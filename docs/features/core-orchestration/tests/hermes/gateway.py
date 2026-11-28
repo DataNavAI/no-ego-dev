@@ -1,4 +1,5 @@
 import asyncio
+import importlib
 import ipaddress
 import json
 import os
@@ -31,6 +32,25 @@ def guard(event, args):
 
 sys.addaudithook(guard)
 
+# A controlled cold-import fault, confined to the disposable test interpreter.
+# It reproduces slow fresh CI imports without delaying model output or altering
+# Hermes routes, agent execution, event transport or Core read deadlines.
+import_delay_ms = int(os.environ.get("NED_TEST_AGENT_IMPORT_DELAY_MS", "0"))
+if not 0 <= import_delay_ms <= 10000:
+    raise ValueError("Invalid test import delay")
+if import_delay_ms:
+    import importlib.abc
+    import time
+
+    class ColdAgentImport(importlib.abc.MetaPathFinder):
+        def find_spec(self, fullname, path=None, target=None):
+            if fullname == "run_agent":
+                sys.meta_path.remove(self)
+                time.sleep(import_delay_ms / 1000)
+            return None
+
+    sys.meta_path.insert(0, ColdAgentImport())
+
 
 async def main():
     import socket
@@ -47,6 +67,12 @@ async def main():
 
     if not Path(api.__file__).resolve().is_relative_to(source):
         raise RuntimeError("Wrong Hermes source imported")
+    # Fresh CI interpreters can spend several seconds in this lazy import.
+    # Complete bootstrap before announcing an available HTTP control plane;
+    # all routes and the agent itself still execute the real pinned Hermes.
+    agent_module = importlib.import_module("run_agent")
+    if not Path(agent_module.__file__).resolve().is_relative_to(source):
+        raise RuntimeError("Wrong Hermes agent source imported")
     gateway = APIServerAdapter(PlatformConfig(enabled=True, extra={
         "host": "127.0.0.1", "port": 0, "key": os.environ["API_SERVER_KEY"],
     }))

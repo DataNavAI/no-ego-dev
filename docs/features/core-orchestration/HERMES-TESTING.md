@@ -43,6 +43,13 @@ aimock's actual SSE frames; it never fabricates Hermes events. This proves parti
 text is readable before terminal completion rather than merely seeing a stream
 content type. Scripted tool responses exercise real file access and delegation.
 
+Fixture bootstrap imports the real pinned agent module before announcing HTTP
+readiness. Its cold import is synchronous and can otherwise block the gateway's
+event loop after run admission, exceeding Core's unchanged one-second control
+read deadlines. The streaming case injects eight seconds of one-time import
+latency to exercise this ordering; the delay is completed during bootstrap.
+Hermes API/agent behavior, partial-output assertions and deadlines remain intact.
+
 Assertions cover streaming and explicit verification/completion, real file-tool
 round trips, attachment-only PDF text and prompt-plus-image delivery from Communicator to the mocked model, child-session bindings, stopping a held model call, deliberate test
 failure and startup failure cleanup. Failures are nonzero; no missing dependency
