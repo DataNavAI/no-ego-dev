@@ -15,7 +15,8 @@ export async function until(read,predicate,description){
   while(Date.now()<deadline){const value=await read();if(predicate(value))return value;await new Promise(resolve=>setTimeout(resolve,20));}
   throw new Error(`Timed out: ${description}`);
 }
-export async function hermesFixture({badSource=false,configureProfile,handleModelRequest,modelEndpointPort}={}){
+export async function hermesFixture({badSource=false,configureProfile,handleModelRequest,modelEndpointPort,agentImportDelayMs=0}={}){
+  if(!Number.isInteger(agentImportDelayMs)||agentImportDelayMs<0||agentImportDelayMs>10000)throw new Error('Invalid test import delay.');
   const root=await mkdtemp(path.join(tmpdir(),'ned-hermes-case-'));
   const home=path.join(root,'hermes'),project=path.join(root,'project'),coreHome=path.join(root,'core');
   const mock=new LLMock({host:'127.0.0.1',port:0,strict:true,chunkSize:1});
@@ -80,7 +81,7 @@ export async function hermesFixture({badSource=false,configureProfile,handleMode
     if(configureProfile)await configureProfile(config,{home,modelUrl});
     await writeFile(path.join(home,'config.yaml'),JSON.stringify(config),{mode:0o600});
     const env={PATH:'/usr/bin:/bin',HOME:root,HERMES_HOME:home,TMPDIR:path.join(root,'tmp'),XDG_CACHE_HOME:path.join(root,'cache'),
-      PYTHONNOUSERSITE:'1',API_SERVER_KEY:'ned-test-gateway-key-0123456789',NO_PROXY:'127.0.0.1,localhost',HERMES_SKIP_CONFIG_MIGRATION:'1',HERMES_INTERACTIVE:'0'};
+      PYTHONNOUSERSITE:'1',API_SERVER_KEY:'ned-test-gateway-key-0123456789',NO_PROXY:'127.0.0.1,localhost',HERMES_SKIP_CONFIG_MIGRATION:'1',HERMES_INTERACTIVE:'0',NED_TEST_AGENT_IMPORT_DELAY_MS:String(agentImportDelayMs)};
     const python=process.env.NED_HERMES_TEST_PYTHON,source=process.env.NED_HERMES_TEST_SOURCE;
     if(!python||!source)throw new Error('Use npm run test:core:hermes to provision Hermes first.');
     child=spawn(python,['-I',fileURLToPath(new URL('./gateway.py',import.meta.url)),badSource?path.join(root,'missing-source'):source,String(modelEndpointPort??proxy.address().port)],{env,cwd:project,stdio:['ignore','pipe','pipe']});

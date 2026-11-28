@@ -58,7 +58,7 @@ Actor: user and Native connector. A background chat remains busy after its initi
 - Cleanup: close listeners/sockets/children and fixture databases; remove fixture state only.
 - Pass evidence: HTTP/WS responses and side-effect/persistence assertions. Staged busy-to-idle auto-update remains a separate release check.
 
-TC-002 also covers unsaved provider API-key input, content-free metadata, explicit clear and successful save. Visible password inputs are combined with composer drafts; input/reset and render changes recheck only presence. Hidden/disabled controls are excluded and field values/names never enter activity metadata.
+TC-002 also covers unsaved provider API-key input, content-free metadata, explicit clear and successful save. The browser fixture buffers the real server acknowledgement through route.fetch before fulfilling it to the document, and binds clear acknowledgement to the client that reported the pending draft (#264). It preserves the current live-agent readiness contract: drafts and recent interactions do not gate maintenance. No page Response body is read after navigation can discard that resource. Visible password inputs are combined with composer drafts; input/reset and render changes recheck only presence. Hidden/disabled controls are excluded and field values/names never enter activity metadata.
 
 ## Coverage and acceptance
 
