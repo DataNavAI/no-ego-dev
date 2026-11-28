@@ -118,7 +118,7 @@ export function startHubConnection(config,targetUrl,{onStatus = ()=>{}, onRegist
       current.on('pong',()=>{alive=true;});
       current.on('message',data=>{
         let message;try{message=JSON.parse(data.toString());}catch{return;}
-        if(message?.type==='maintenance-request'){maintenanceControl.receive(message);return;}
+        if(message?.type==='maintenance-request'){void maintenanceControl.receive(message).catch(()=>{});return;}
         if(message?.type==='ready'){maintenanceControl.announce();preview?.remote?.(message.capabilities?.preview===true);appManifest=message.capabilities?.appManifest===1&&message.capabilities?.preview===true;dashboards?.remote?.(appManifest);lastPreview=undefined;publishPreview();attempt=0;status('online');return;}
         if(message?.type!=='open'||typeof message.id!=='string'||!/^[\w-]{43}$/.test(message.id)||streams.size>=64)return;
         const url=new URL('/tunnel/data',endpoint);url.searchParams.set('id',message.id);

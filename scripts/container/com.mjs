@@ -39,7 +39,7 @@ export async function startContainerCom({origin = 'http://127.0.0.1:8787', port 
   const username=explicit?env.NED_COM_USERNAME:env.HERMES_DASHBOARD_BASIC_AUTH_USERNAME,password=explicit?env.NED_COM_PASSWORD:env.HERMES_DASHBOARD_BASIC_AUTH_PASSWORD;
   const hub = await hubConfiguration(env);
   const hubAwsIdentity = Boolean(hub && containerAwsIdentityAllowed(env));
-  const local = await localMaintenance({env, databasePath});
+  const local = await localMaintenance({env, databasePath, home, gateway});
   const blockedAppPorts=[port,Number(publicUrl.port||80),9119];
   const upstream = createServer({blockedAppPorts,localAppOrigin:publicUrl.origin,identityEnabled:false,hubAwsIdentity,identityOptions,gateway,modelSetup,databasePath,home,env,maintenance:local?.maintenance,basicCredentials:username&&password?{username,password}:undefined});
   const internal = new URL(await upstream.listen().catch(async error => {await local?.close(); throw error;}));

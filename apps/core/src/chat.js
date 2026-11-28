@@ -246,6 +246,9 @@ export function createChatGateway(options = {}) {
     } catch { if (!res.destroyed) return send(503,{error:{code:'gateway_unavailable',message:'Hermes gateway is unavailable.'}}); }
     finally {if(fixed||match[2]!=='chat'||![...turns.values()].some(turn=>turn.abort===abort)){clearTimeout(timer);res.off('close',abort);}}
   };
+  chat.activeSessions=()=>[...turns.values()]
+    .filter(turn=>turn.status==='pending'&&turn.run)
+    .map(turn=>({sessionId:turn.session,state:turn.stopAccepted?'stopping':'running',source:'chat',startedAt:turn.startedAt}));
   chat.close=()=>{for(const turn of turns.values()){turn.abort?.();turn.status='failed';notify(turn);}turns.clear();attachments.close();};
   return chat;
 }
