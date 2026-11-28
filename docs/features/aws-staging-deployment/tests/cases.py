@@ -32,6 +32,23 @@ ORIGINAL = {'profile': 'synthetic edited config/auth', 'database': 'synthetic ta
 
 
 class TargetCases(unittest.TestCase):
+    def test_staging_requires_newest_exact_commit_test_ci_success(self):
+        passed = {'databaseId': 1, 'headSha': COMMIT, 'status': 'completed', 'conclusion': 'success'}
+        def execute(rows):
+            def call(argv, **_):
+                self.assertIn('--commit', argv)
+                self.assertEqual(argv[argv.index('--commit') + 1], COMMIT)
+                self.assertIn('ned-cli.yml', argv)
+                return json.dumps(rows)
+            return call
+        local.require_test_ci(COMMIT, execute([passed]))
+        for rows in ([], [{**passed, 'headSha': 'e' * 40}],
+                     [{**passed, 'conclusion': 'failure'}],
+                     [passed, {**passed, 'databaseId': 2, 'status': 'in_progress', 'conclusion': None}],
+                     [passed, {**passed, 'databaseId': 2, 'conclusion': 'cancelled'}]):
+            with self.subTest(rows=rows), self.assertRaises(local.DeploymentError):
+                local.require_test_ci(COMMIT, execute(rows))
+
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()
         self.addCleanup(self.temp.cleanup)

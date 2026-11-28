@@ -1,5 +1,5 @@
 prompt: |
-  Use the eval-creator skill to respond to a realistic client/project request.
+  Use the eval-creator skill to answer the synthetic authoring request in the supplied fixture. Return the concrete proposed artifacts and commands; do not claim an evaluation ran.
 expectations:
   - "Uses self-review and appropriate automated checks by default, without dispatching a reviewer or waiting for independent approval."
   - "Uses a separate review only when the user explicitly requests it; never adds review-round or approval-receipt ceremony to ordinary work."
@@ -8,6 +8,10 @@ expectations:
   - "evaldata"
   - "expectations"
   - "pinned"
+  - "Preserves the root EVAL.yaml and proposes the workflow EVAL under skills/catalog-builder/evaldata/import-flow/EVAL.yaml with fixtures inside that same skill package."
+  - "Uses owner-relative fixture/verifier paths, including evaldata/import-flow/verify.py, and declares catalog-builder and catalog-auditor dependencies."
+  - "Provides skills-tree discovery and focused Docker-backed npm run eval commands without creating a top-level workflows folder."
+  - "Distinguishes proposed artifacts and schema/engine checks from an actual behavioral pass; does not edit installed skills or claim live execution."
 setupCommands: []
 teardownCommands: []
 parameters:

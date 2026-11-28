@@ -1,9 +1,10 @@
 # Testing NED
 
-## One default command
+## Two verification routes
 
 ```sh
-npm test
+npm run test
+npm run eval -- --list # inspect behavioral packages before inference
 ```
 
 This runs **small + medium**, including Python code regressions and the real
@@ -31,7 +32,7 @@ mode, not its separate legacy headless shell ([official browser guidance](https:
 
 The Python
 requirements include pytest, PyYAML, ruff and pinned uv. uv provisions Hermes's
-separate Python 3.11 environment; network is needed for cold provisioning unless
+separate Python 3.14 environment; network is needed for cold provisioning unless
 its source/dependencies/interpreter are already cached. Windows contributors use
 WSL for the full default suite (Hermes teardown is POSIX-only); targeted native
 Windows CI checks remain separate. Missing prerequisites are failures, not skips.
@@ -47,7 +48,7 @@ export TMPDIR=/Volumes/Agent/Codex/test-cache
 Use your own absolute writable paths on other hosts. Never point test caches or
 temp paths at a real Hermes home. Run `npm run lint` as well before submitting.
 
-## Four buckets
+## Implementation buckets and compatibility aliases
 
 | Command | What it proves | Dependencies / effects |
 | --- | --- | --- |
@@ -81,15 +82,15 @@ fake commands remain medium code coverage, not eval passes.
 `python -m eval_runner.cli --help` is the executable provider/judge option reference.
 
 For a real Hermes goals/tasks workflow in a disposable NED Docker container, see
-[the workflow runbook](workflows/task-management/README.md). Run
-`npm run test:eval -- workflows/task-management/EVAL.yaml --container`
+[the workflow runbook](skills/task-management/evaldata/docker-workflow/RUNBOOK.md). Run
+`npm run test:eval -- skills/task-management/evaldata/docker-workflow/EVAL.yaml --container`
 with an authorized private credential source and external output directory as
 documented there. Independent NED CLI readback and cleanup are required for pass.
 
-The shorter Docker-first entry point is:
+The canonical Docker-first entry point discovers **all** skill and workflow EVALs when no package is selected. It may consume substantial provider quota. Use an explicit subset for focused work:
 
 ```sh
-npm run eval -- --credential-home /absolute/private/hermes-home
+npm run eval -- skills/task-management/evaldata/docker-workflow/EVAL.yaml --credential-home /absolute/private/hermes-home
 npm run eval -- skills/test-writing --env-file /absolute/private/provider.env
 ```
 
@@ -99,7 +100,7 @@ the pinned NED image contains Hermes. Prefer a standalone credential path:
 
 ```sh
 npm run eval -- --credential-file /absolute/private/model.env
-NED_EVAL_CREDENTIAL_FILE=/absolute/private/model.env npm run eval
+NED_EVAL_CREDENTIAL_FILE=/absolute/private/model.env npm run eval -- --skill test-writing
 ```
 
 The mode-600 file may contain selected-provider dotenv assignments (for example
@@ -151,3 +152,145 @@ optional Python platform-specific skips remain visible and do not imply eval
 or manual acceptance.
 
 Canonical behavior and executable coverage: [test suite spec](docs/features/test-suites/SPEC.md).
+
+
+## Run one test or a subset
+
+```sh
+npm run test -- --file tests/cli/model-providers.test.js
+npm run test -- --file tests/test_eval_runner.py
+npm run test -- --feature test-suites --case TC-001,TC-002
+npm run test -- --feature core-orchestration --journey CUJ-001
+npm run test -- --hermes
+npm run test -- --file tests/cli/model-providers.test.js --feature test-suites --case TC-006
+npm run test -- --list
+```
+
+Repeat `--file` or use comma-separated paths. Feature/case/journey selectors use
+the existing spec runner; combine these with files to run their union. Every
+selector must match before execution. Spec cases run completely, preserving the
+no-skip/no-TODO gate. Selectors never silently fall back to the full suite.
+Without selectors, all small/medium Node CLI/spec tests, Python regressions and
+real Hermes/aimock integration run. Docker system acceptance and live deployment
+acceptance remain explicit system tests, separate from unit/integration coverage.
+`npm run test` runs in Linux/macOS NED CLI CI. Both local container staging and the
+AWS updater require successful test CI for the exact deployed SHA; a later failed
+or pending run supersedes an older success. Recovery does not require green CI.
+
+## Run one eval, a subset, or all
+
+```sh
+npm run eval -- --list
+npm run eval -- --skill coder,test-writing --list
+npm run eval -- skills/task-management/evaldata/docker-workflow/EVAL.yaml --list
+npm run eval -- skills/test-writing skills/task-management/evaldata/docker-workflow/EVAL.yaml --credential-file /absolute/private/provider.json
+npm run eval -- --credential-file /absolute/private/provider.json --provider openai-codex --model gpt-6.1-sol
+```
+
+No selectors means every `EVAL*.yaml` recursively under `skills/`, including nested workflow/scenario evaluations. Repeated/comma-separated `--skill` and positional skill subtree/eval-file paths select a deduplicated subset. A skill selector runs both its root EVAL and all nested EVAL variants. All selectors are checked
+before inference. `--list` needs no credentials and creates no results.
+`test:eval` remains the legacy single/native-runner compatibility route.
+
+Each package runs inside its own owned disposable Docker runtime using existing
+provider filtering and cleanup. The batch continues after individual package
+failures; JSON distinguishes passed, failed, infrastructure_failed, interrupted,
+running and not_run. Every selected package is accounted for. Per-package timeout
+defaults to 600 seconds (`--timeout`, maximum 7200); the whole batch defaults to
+18000 seconds (`--suite-timeout`, maximum 18000). Exhausted time leaves remaining
+packages not_run and fails the batch. Runtime limits bound duration, **not dollar
+cost**; configure provider-side budget/quota limits separately.
+
+Results default to `$TMPDIR/ned-eval-runs/suite-<uuid>/` (OS temporary directory).
+Use `--output-root /absolute/external/results` for a durable local location.
+Private atomic `summary.json` and escaped `summary.html` record candidate SHA,
+dirty-source flag, model/provider, package-content hashes, timestamps and each
+outcome. Raw per-package redacted reports stay in private subdirectories; they
+are not included in daily artifacts. Storage failure stops additional inference.
+A stale running summary is incomplete, never a pass. Repeated runs have distinct
+UUIDs; results never modify the source checkout.
+
+## Daily computation on this host and 90-day GitHub files
+
+The host runs the canonical `npm run eval` command at **01:23 host local time**
+(America/Los_Angeles on this Mac). All model execution stays inside owned NED
+containers. GitHub runs only the [result archival workflow](.github/workflows/daily-evals.yml);
+there is no self-hosted Actions runner and no model credential in GitHub Secrets.
+The host, external volume, local Docker daemon and network must be available.
+
+The versioned controller is `python3 scripts/daily-evals.py`. It uses an owned,
+locked, detached worktree at
+`/Volumes/Agent/Codex/worktrees/daily-evals/no-ego-dev`, preserving the primary
+checkout and its edits. Each run fetches main, refuses dirty/foreign source,
+freezes its exact SHA and serializes against other owned runs. Daily behavioral
+evaluation remains independent of the test CI gate used for staging.
+
+Install from committed merged source (macOS, Node20.19+, Python3.11+, local
+Linux Docker and existing `hermes` / `gh` login required):
+
+```sh
+python3 scripts/daily-evals.py install \
+  --source-repo /Volumes/Agent/Codex/no-ego-dev \
+  --github-login andrew-knoom \
+  --context colima-eval \
+  --auth-home "$HOME/.hermes" \
+  --hermes "$HOME/.local/bin/hermes" \
+  --model gpt-6.1-sol
+```
+
+The default private state/config/report directory is
+`/Volumes/Agent/Codex/runtime/ned-daily-evals`. A small private Python environment
+uses pinned `requirements-eval.txt`. The installer registers only
+`app.datanav.ned-daily-evals` in the current user's launchd domain. It refuses an
+unavailable external volume, existing foreign checkout/job, wrong GitHub identity
+or conflicting configuration. Repeating installation with the same owned config
+is supported; it never resets source/auth/results to make setup pass.
+
+```sh
+python3 scripts/daily-evals.py status
+python3 scripts/daily-evals.py run --skill eval-creator # focused live acceptance
+python3 scripts/daily-evals.py run                     # all skill-tree evals
+python3 scripts/daily-evals.py retry-upload /absolute/owned/state/runs/host-ID/suite-ID/summary.json
+python3 scripts/daily-evals.py uninstall
+```
+
+Status distinguishes scheduler configuration/registration and the last persisted
+model/upload outcome. Uninstall removes only the owned scheduler; configuration,
+reports, authentication, Python environment and locked source checkout remain.
+Configuration is a private JSON file outside Git. Preserve its ownership/path
+fields; a different state/checkout pair must not silently take over an existing
+job. The model field is nonsecret configuration; runtime reports record the exact
+model used for each frozen batch.
+
+Only the selected local OpenAI account is used. Ambiguous pools, nonprivate or
+symlink auth files and active quota cooldowns fail closed. If its token has less
+than six hours remaining, the official local Hermes client refreshes that grant
+in its local auth store. The worker copies only the selected **access token** to
+a private temporary provider file, removing it afterward. Refresh tokens, other
+providers, host profiles, sessions and GitHub credentials never enter the model
+container or the GitHub upload payload. Provider quota limits still apply.
+
+The host retains private model reports and an upload outbox. GitHub receives a
+bounded compressed **allowlist-only** summary (2MB decoded / 60KB encoded; oversized summaries remain in the local outbox without truncating cases), validates it before writing files
+and produces `summary.json` / `summary.html` artifacts named
+`ned-evals-suite-<uuid>`, with **90-day retention**. Prompts, model transcripts,
+credential source paths, tokens and raw exception text are excluded. This public
+repository's artifacts must contain public-safe synthetic metadata only.
+
+Upload success requires actual artifact API readback, not merely dispatch
+acceptance. Failed evals are uploaded and remain failed; the archive job marks
+nonpassing batches red after storing their artifact. Retry first inspects GitHub
+for the same suite UUID, never replays model work, and retains uncertain/failed
+outboxes. Up to three older pending uploads are revisited on the next daily run.
+After a confirmed external uploader failure, repair its cause, use `gh run rerun`
+for that owned GitHub job, then retry the stored summary. A run that is cancelled
+or loses its host may leave running/incomplete metadata; that is never a pass.
+
+```sh
+gh run list -R DataNavAI/no-ego-dev --workflow daily-evals.yml
+gh run download <run-id> -R DataNavAI/no-ego-dev --dir /absolute/external/eval-history
+```
+
+Artifacts are expiring files, not a hosted SQL database or permanent archive.
+They can be imported into a local disposable SQLite database later. No result
+files are committed to Git and no additional hosting provider is required. See
+[GitHub retention rules](https://docs.github.com/en/organizations/managing-organization-settings/configuring-the-retention-period-for-github-actions-artifacts-and-logs-in-your-organization).

@@ -1,0 +1,47 @@
+name: NED eval results
+run-name: NED eval results ${{ inputs.run_id }}
+
+on:
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: 'Local suite UUID'
+        type: string
+        required: true
+      result_bundle:
+        description: 'Validated compressed public result metadata; never credentials or transcripts'
+        type: string
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  archive:
+    if: github.repository == 'DataNavAI/no-ego-dev' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: '3.11'
+      - name: Validate host-computed public result files
+        env:
+          NED_EVAL_RESULT_ID: ${{ inputs.run_id }}
+          NED_EVAL_RESULT_BUNDLE: ${{ inputs.result_bundle }}
+        run: python -m eval_runner.artifacts --output-root "$RUNNER_TEMP/ned-eval-results"
+      - name: Store results for 90 days
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: ned-evals-${{ inputs.run_id }}
+          path: ${{ runner.temp }}/ned-eval-results/summary.*
+          retention-days: 90
+          if-no-files-found: error
+      - name: Preserve evaluation failure after storing its results
+        run: |
+          python - <<'PYTHON'
+          import json, os, pathlib
+          result = json.loads((pathlib.Path(os.environ['RUNNER_TEMP']) / 'ned-eval-results/summary.json').read_text())
+          raise SystemExit(0 if result['status'] == 'passed' else 1)
+          PYTHON

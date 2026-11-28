@@ -65,7 +65,7 @@ teardownCommands: []
 parameters:
   skills: [product-dashboard-dev, product-dashboard-evaluator]
   working_directory: $HERMES_HOME/workspace
-  verification_script: skills/product-dashboard-dev/evaldata/verify-dashboard.py
+  verification_script: evaldata/verify-dashboard.py
   expected_artifacts:
     - dashboard/server.py
     - dashboard/sync.py

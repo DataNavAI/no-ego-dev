@@ -61,3 +61,5 @@ Use an approved compatible source on the explicitly authorized existing staging 
 5. After the final code commit, repeat a bounded plan and known-compatible rollout to bind fresh manual evidence to the script commit. Remove only synthetic sentinels; retain private backup data and existing staging state. Do not publish raw logs, env values, auth headers or archives. Record actual results separately from these planned cases.
 
 Credential-free tests: `node --test docs/features/aws-staging-deployment/tests/TC-*.test.js`. Full gates: `npm run lint`, `npm run test:spec -- --all`, `python -m pytest` (or the installed pre-commit `npm run test:all`). TC-003 is manual and requires separate actual AWS evidence; fixture tests are not a live rollout pass.
+
+The updater verifies the newest exact-SHA main-push NED CLI test workflow before planning/applying. Authenticate `gh` for this repository; pending/failed/missing CI blocks rollout before AWS/SSH changes. Recovery is exempt.

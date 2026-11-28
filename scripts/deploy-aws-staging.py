@@ -57,6 +57,18 @@ def validate(args, repo=REPO):
             raise DeploymentError('Requested commit is unavailable locally')
 
 
+def require_test_ci(commit, execute=run):
+    """Use the newest exact-SHA main-push run; never accept stale green attempts."""
+    rows = json.loads(execute(['gh', 'run', 'list', '-R', 'DataNavAI/no-ego-dev',
+                              '--commit', commit, '--branch', 'main', '--event', 'push',
+                              '--workflow', 'ned-cli.yml', '--limit', '100',
+                              '--json', 'databaseId,headSha,status,conclusion'], text=True))
+    latest = max((row for row in rows if row.get('headSha') == commit),
+                 key=lambda row: row['databaseId'], default=None)
+    if not latest or latest.get('status') != 'completed' or latest.get('conclusion') != 'success':
+        raise DeploymentError('Exact-commit NED CLI test CI must pass before staging deployment')
+
+
 def target(args, aws=run):
     prefix = ['aws', '--region', args.region]
     if args.profile:
@@ -106,6 +118,10 @@ def main():
         if not shutil.which(dependency):
             raise DeploymentError('Required command unavailable: ' + dependency)
     validate(args)
+    if args.commit:
+        if not shutil.which('gh'):
+            raise DeploymentError('GitHub CLI required to verify staging test gate')
+        require_test_ci(args.commit)
     host = target(args)
     options = ['-i', args.ssh_key, '-o', 'BatchMode=yes', '-o', 'IdentitiesOnly=yes',
                '-o', 'StrictHostKeyChecking=yes', '-o', 'UserKnownHostsFile=' + args.known_hosts,

@@ -18,7 +18,7 @@ test('TC-002: small and medium are a disjoint complete partition of every active
   const cli = (await readdir('tests/cli')).filter(name => name.endsWith('.test.js')).map(name => `tests/cli/${name}`);
   assert.equal(cli.filter(file => testBucket(file) === 'small').length + cli.filter(file => testBucket(file) === 'medium').length, cli.length);
   const pkg = JSON.parse(await readFile('package.json', 'utf8'));
-  assert.equal(pkg.scripts.test, 'npm run test:small && npm run test:medium');
+  assert.equal(pkg.scripts.test, 'node scripts/verify.mjs test');
   assert.equal(pkg.scripts['test:all'], 'npm test');
   for (const bucket of ['small', 'medium', 'large', 'eval']) assert.equal(pkg.scripts[`test:${bucket}`], `node scripts/run-tests.mjs ${bucket}`);
 });

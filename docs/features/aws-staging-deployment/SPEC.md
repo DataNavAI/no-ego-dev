@@ -13,6 +13,8 @@ Operators deploy an explicit immutable NED commit to an already provisioned, ded
 - FR-004: Write an atomic durable transaction journal before stopping services. SIGINT/SIGTERM trigger rollback; a hard interruption leaves a journal that blocks another deployment until explicit `--recover`. Recovery validates ownership, stops/removes only its own candidate, restores completed backups when needed, and revalidates old health. Never prune volumes or delete unrelated containers. Unrelated volume users block destructive recovery. Keep successful backups privately for operator-controlled retention.
 - FR-005: Emit nonsecret JSON status and nonzero errors with no command output, environment values, passwords, auth headers or provider payloads. Bound SSH/build/readiness operations. SSH host verification is mandatory. Document deployment, dry run, source review/CI prerequisites, downtime, backup scope, failure recovery, limitations and costs in the runbook and AGENTS.md.
 
+- FR-006: Before planning or applying a commit, require the newest exact-SHA main-push NED CLI workflow to have completed successfully. Missing, pending, failed, wrong-SHA and superseded green runs block before AWS/SSH mutation. Recovery remains available without CI.
+
 ## Critical user journeys
 ### CUJ-001: Plan and deploy an approved revision
 Actor: staging operator. Critical because the public staging instance must preserve owner data and authentication. Start with a running dedicated staging host, reviewed commit with passing applicable CI, pinned known-hosts entry, AWS CLI authorization and independent runtime credentials. Run plan, inspect target/revision, quiesce work, run `--apply`. Success: JSON deployed/unchanged, exact image revision, retained profile/database/projects and authenticated public COM. Failures before replacement leave old service untouched; readiness failure rolls back the full stopped snapshot.
@@ -22,14 +24,14 @@ Actor: operator. Critical to avoid mixed image/database state. Start with a fail
 
 ## Detailed test cases
 ### TC-001: Validate immutable source and target before mutation
-- Journey / requirements: CUJ-001 / FR-001, FR-002, FR-005
+- Journey / requirements: CUJ-001 / FR-001, FR-002, FR-005, FR-006
 - Level / automation: integration; [tests/TC-001.test.js](tests/TC-001.test.js).
 - Preconditions / fixtures: synthetic CLI arguments, fake AWS responses and temporary Git repository/credential path metadata; no real AWS calls or secrets.
 - Given: a source SHA and existing staging identity.
-- When: validate plan, mismatched account/tag/state, malformed source/SSH arguments and working-tree changes.
+- When: validate plan, mismatched account/tag/state, malformed source/SSH arguments, working-tree changes and exact-commit CI qualification.
 - Then: valid plan binds exact commit; invalid inputs fail before upload or remote mutation. Archive contains committed bytes only.
 - Steps and assertions: run named Python unittest cases through the Node case; inspect archive bytes and fake-call history, asserting no credential values in errors.
-- Variants / negative cases: absent dependencies/key, symlink credential paths, invalid account/region/name, wrong account, non-staging tag, stopped instance, unknown commit. Provider/model auth and persisted app state are inapplicable to the synthetic target check.
+- Variants / negative cases: absent dependencies/key, symlink credential paths, invalid account/region/name, wrong account, non-staging tag, stopped instance, unknown commit; missing/wrong-SHA/pending/failed CI and a newer failed or pending run overriding an older green one. Provider/model auth and persisted app state are inapplicable to the synthetic target check.
 - Cleanup: temporary directory teardown; no cloud resources.
 - Pass evidence: named assertions with zero skips.
 
@@ -65,6 +67,8 @@ Actor: operator. Critical to avoid mixed image/database state. Start with a fail
 | FR-003 | CUJ-001, CUJ-002 | TC-002, TC-003 | full snapshot and rollback |
 | FR-004 | CUJ-002 | TC-002, TC-003 | journal / lock / ownership / recovery |
 | FR-005 | CUJ-001, CUJ-002 | TC-001, TC-002, TC-003 | redaction / strict SSH / runbook |
+
+| FR-006 | CUJ-001 | TC-001 | newest exact-commit test CI selection and rejection variants |
 
 ## Open questions and coverage gaps
 Actual AWS rollout, unchanged repeat, forced readiness-failure rollback and terminal recovery passed on 2026-10-27 UTC using application commit `950afcf17de99dd54cedcee1e769631654ef715c`. Final commit-bound evidence belongs in [the manual acceptance receipt](../../../.github/manual-test-result.json); this written case alone is not a pass. A stopped-volume snapshot cannot protect external services or undo third-party side effects; migration compatibility remains an operator review obligation. Local volumes are not an off-host disaster-recovery backup. No automatic handling of live agent work or model credential refresh is promised.

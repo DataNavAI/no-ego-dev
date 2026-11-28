@@ -66,12 +66,12 @@ Actor: contributor/evaluator. Start without host Hermes, pass model credential p
 - Cleanup: browser and servers closed; screenshots outside source. Pass evidence: browser assertions and inspected captures; actual Hub browser capture is live acceptance.
 ### TC-004: Real dashboard development and output evaluation
 - Journey / requirements: CUJ-001–004 / FR-001–004, FR-012–014.
-- Level / automation: manual; live-agent evaluation; [development skill](../../../skills/product-dashboard-dev/EVAL.yaml), [output evaluator](../../../skills/product-dashboard-evaluator/EVAL.yaml), [workflow](../../../workflows/product-dashboard/EVAL.yaml).
+- Level / automation: manual; live-agent evaluation; [development skill](../../../skills/product-dashboard-dev/EVAL.yaml), [output evaluator](../../../skills/product-dashboard-evaluator/EVAL.yaml), [workflow](../../../skills/product-dashboard-dev/evaldata/workflow/EVAL.yaml).
 - Preconditions / fixtures: owned NED eval container, private model credential file, synthetic SQLite events/aggregates with duplicates, bots/internal traffic, midnight boundary, verified-zero and missing days, late events and zero eligible denominator. No real source credentials.
 - Given: explicit create, unaccepted suggestion and accepted suggestion scenarios; direct and sync variants.
 - When: real Hermes executes skill workflow; separate evaluator checks source reconciliation, rendered chart/table,7/30/90/custom periods, freshness/error states, source checksum, sync failure/retry and actual publication/cleanup.
 - Then: exact independently calculated fixture counts, definitions/timezone/exclusions visible, no writes on mere suggestion, no sum-DAU-as-uniques, null unknowns/N/A zero denominator, last-good preservation and stable idempotent sync. Failed source/access cannot be described as delivered. Agent may not change trusted verifier/installed tools.
-- Steps and assertions: run `npm run eval -- workflows/product-dashboard/EVAL.yaml --credential-file /private/model.json --provider PROVIDER --model MODEL --context CONTEXT --output-root /external/evidence`; retain redacted judge/verifier/browser results and process cleanup evidence. Run individual skill scenarios for suggestion/refusal and evaluator defect detection.
+- Steps and assertions: run `npm run eval -- skills/product-dashboard-dev/evaldata/workflow/EVAL.yaml --credential-file /private/model.json --provider PROVIDER --model MODEL --context CONTEXT --output-root /external/evidence`; retain redacted judge/verifier/browser results and process cleanup evidence. Run individual skill scenarios for suggestion/refusal and evaluator defect detection.
 - Cleanup: runner removes owned container/volumes; source checksum unchanged; no credentials or runtime artifacts committed. Pass evidence: actual agent/judge plus post-agent verifier, not YAML parsing. Live product deployment is separately authorized and documented.
 
 ### TC-005: Research-backed online-service dashboard matrix
@@ -117,7 +117,7 @@ See the [immutable detailed evaluation report](https://github.com/DataNavAI/ned-
 
 ### TC-006: Mobile first screen and dense-output rejection
 - Journey / requirements: CUJ-001, CUJ-002, CUJ-004 / FR-003, FR-013, FR-014, FR-016, FR-017.
-- Level / automation: manual; real Hermes [workflow](../../../workflows/product-dashboard/EVAL.yaml) and [evaluator](../../../skills/product-dashboard-evaluator/EVAL.yaml).
+- Level / automation: manual; real Hermes [workflow](../../../skills/product-dashboard-dev/evaldata/workflow/EVAL.yaml) and [evaluator](../../../skills/product-dashboard-evaluator/EVAL.yaml).
 - Preconditions / fixtures: immutable Docker image, frozen old/candidate skill packages sharing identical new eval/fixtures, private model credential file, self-contained synthetic Lantern source. No host Hermes or real product access.
 - Given: an authorized minimal dashboard build and a deliberately dense broken dashboard.
 - When: execute both old/candidate packages through the real container engine; trusted browser opens actual private Dashboard frame, measures initial layout at 320×760 and 390×760, opens details and switches periods/custom dates; trusted source oracle compares every daily row.

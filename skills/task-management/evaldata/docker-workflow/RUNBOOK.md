@@ -15,8 +15,8 @@ mode-600 provider dotenv or provider-auth JSON file can be selected by parameter
 or environment variable:
 
 ```sh
-npm run eval -- --credential-file /absolute/private/model.env
-NED_EVAL_CREDENTIAL_FILE=/absolute/private/model.env npm run eval
+npm run eval -- skills/task-management/evaldata/docker-workflow/EVAL.yaml --credential-file /absolute/private/model.env
+NED_EVAL_CREDENTIAL_FILE=/absolute/private/model.env npm run eval -- skills/task-management/evaldata/docker-workflow/EVAL.yaml
 ```
 
 Provider-auth JSON uses Hermes's `providers` map keyed by provider, but requires
@@ -26,15 +26,15 @@ environment variable. Only that provider's entries are copied. The following
 credential-home form remains optional for machines that already have Hermes:
 
 ```sh
-npm run test:eval -- workflows/task-management/EVAL.yaml --container \
+npm run test:eval -- skills/task-management/evaldata/docker-workflow/EVAL.yaml --container \
   --credential-home /absolute/private/hermes-home \
   --output-root /absolute/external/eval-results
 ```
 
-The Docker-first shortcut defaults to this workflow:
+Run only this workflow with its exact nested EVAL path; omitting selectors runs all skills and nested evals:
 
 ```sh
-npm run eval -- --credential-home /absolute/private/hermes-home
+npm run eval -- skills/task-management/evaldata/docker-workflow/EVAL.yaml --credential-home /absolute/private/hermes-home
 npm run eval -- skills/test-writing --env-file /absolute/private/provider.env
 ```
 
@@ -75,5 +75,5 @@ This paid workflow belongs to the opt-in **eval** bucket, not `npm test`.
 Generic harness tests use synthetic packages and fake Docker boundaries; their
 success does not establish that the task-management skill passed this workflow.
 
-See [the scenario and trusted verifier](../../skills/task-management/evaldata/docker-workflow/README.md)
-and [the test-suite specification](../../docs/features/test-suites/SPEC.md).
+See [the scenario and trusted verifier](README.md)
+and [the test-suite specification](../../../../docs/features/test-suites/SPEC.md).

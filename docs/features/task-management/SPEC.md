@@ -224,7 +224,7 @@ SQLite file location is configurable; PostgreSQL/MySQL/remote-engine drivers are
 
 ### TC-014: Real Hermes workflow in a NED Docker container
 - Journey / requirements: CUJ-008 / FR-018, FR-019.
-- Level / automation: manual; [workflow EVAL.yaml](../../../workflows/task-management/EVAL.yaml), [detailed execution case](../test-suites/SPEC.md#tc-005-hermes-completes-synthetic-goalstasks-independently-read-back-via-cli).
+- Level / automation: manual; [workflow EVAL.yaml](../../../skills/task-management/evaldata/docker-workflow/EVAL.yaml), [detailed execution case](../test-suites/SPEC.md#tc-005-hermes-completes-synthetic-goalstasks-independently-read-back-via-cli).
 - Preconditions / fixtures: private authorized provider, normal NED Docker image and fresh owned volumes; [scenario](../../../skills/task-management/evaldata/docker-workflow/scenario.md). Setup creates no task records.
 - Given: an empty synthetic project and the canonical skill available to Hermes.
 - When: ask Hermes to execute the scenario, wait for its reply, then query persisted work with NED CLI through a trusted post-agent verifier.

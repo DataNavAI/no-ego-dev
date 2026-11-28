@@ -1,0 +1,16 @@
+{
+  "candidate_sha": "b57247d1a411712ef2ba441a09a6772133c4e0b3",
+  "tested_at": "2026-11-28T22:23:21.267150+00:00",
+  "environment": "macOS ARM64 host; owned local colima-eval Linux ARM64 Docker; local OpenAI subscription access-only authentication; gpt-6.1-sol",
+  "result": "pass",
+  "commands": [
+    "npm run lint",
+    "npm run test",
+    "python -m pytest",
+    "python -m pytest docs/features/test-suites/tests/host_cases.py docs/features/test-suites/tests/container_cases.py docs/features/test-suites/tests/suite_cases.py -q",
+    "Exact git-archive Docker build with NED_BUILD_REVISION=b57247d1a411712ef2ba441a09a6772133c4e0b3",
+    "Network-isolated nonroot package smoke in exact candidate image",
+    "npm run eval -- --skill eval-creator --context colima-eval --image <verified candidate image ID> --credential-file <private temporary access-only file> --provider openai-codex --model gpt-6.1-sol --output-root <external results directory> --timeout 600"
+  ],
+  "observations": "Full local lint/code gate passed; 215 Python passed with 9 Windows-only cases skipped on macOS, and 10 real pinned Hermes/aimock integration cases passed without skips. All 64 focused evaluation-engine cases passed. Exact candidate image sha256:962c6903fb723dfcc84dad2a85a736fc0e850e7d790adbd4aad234bed45fdc06 contained 56 recursively discovered EVAL files, loaded both nested trusted workflow verifiers, ran nonroot and contained no top-level workflows directory. The real eval-creator agent/judge passed; inspected proposal preserved the existing root eval, used owner-relative nested fixtures and declared cross-skill dependencies without claiming execution. Owned resources and temporary credentials were removed. This is focused acceptance, not a claim that every skill passes. Existing failures #322 and #326 remain tracked separately. Permanent scheduler installation and actual GitHub artifact readback follow merge because the new upload workflow must first exist on main."
+}
