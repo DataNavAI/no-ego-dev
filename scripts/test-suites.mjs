@@ -30,7 +30,7 @@ export function suitePlan(bucket, args = [], env = process.env) {
   if (bucket === 'eval') {
     const container = args.includes('--container');
     const forwarded = args.filter(argument => argument !== '--container');
-    if (container && (!forwarded.length || forwarded[0].startsWith('-'))) forwarded.unshift('workflows/task-management/EVAL.yaml');
+    if (container && (!forwarded.length || forwarded[0].startsWith('-'))) forwarded.unshift('skills/task-management/evaldata/docker-workflow/EVAL.yaml');
     if (!forwarded.length || forwarded[0].startsWith('-'))
       throw new Error('Select an EVAL.yaml or skill folder: npm run test:eval -- skills/<name> [eval_runner options]. This may make paid model calls.');
     return [{ command: 'python', args: ['-m', container ? 'eval_runner.container' : 'eval_runner.cli', ...forwarded] }];

@@ -20,8 +20,8 @@ setupCommands:
 teardownCommands: []
 parameters:
   skills: [task-management]
-  fixture: skills/task-management/evaldata/docker-workflow/scenario.md
+  fixture: evaldata/docker-workflow/scenario.md
   working_directory: $HERMES_HOME/workspace
-  verification_script: skills/task-management/evaldata/docker-workflow/verify.py
+  verification_script: evaldata/docker-workflow/verify.py
   expected_artifacts:
     - RELEASE.txt

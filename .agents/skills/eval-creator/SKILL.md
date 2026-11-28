@@ -1,6 +1,6 @@
 ---
 name: eval-creator
-description: Use when creating deterministic EVAL.yaml files for NoEgoDev skills, agents, or workflows.
+description: Use when creating deterministic EVAL.yaml files for NED skills and their nested agent or workflow scenarios.
 ---
 
 # NED skill discovery: eval-creator

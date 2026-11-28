@@ -45,30 +45,37 @@ def credential_text(filename: Path, provider: str) -> str:
 def run_container(eval_path: Path, output_root: Path, env_file: Path | None = None, *, credential_home=None, credential_file=None, context=None,
                   image=None, provider=None, model=None, base_url=None, timeout=3600,
                   execute=subprocess.run, clock=time.monotonic, pause=time.sleep) -> tuple[int, Path]:
-    spec = load_eval(eval_path / 'EVAL.yaml' if eval_path.is_dir() else eval_path)
-    package = spec.path.parent
-    if not re.fullmatch(r"[a-z0-9][a-z0-9_-]{0,63}", package.name):
-        raise ValueError("Unsafe evaluation package name")
-    packages = []
-    if (package / "SKILL.md").is_file():
-        if _candidate_skill_name(package / "SKILL.md") != package.name:
-            raise ValueError("Select an EVAL beside its canonically named skill")
-        container_package = "/opt/ned/skills/" + package.name
-    elif package.parent == ROOT / "workflows":
-        container_package = "/opt/ned/workflows/" + package.name
-        required = spec.parameters.get("skills")
-        if not isinstance(required, list) or not required or len(required) > 10:
-            raise ValueError("Workflow must declare its candidate skill dependencies")
-        for name in required:
-            if not isinstance(name, str) or not re.fullmatch(r"[a-z0-9][a-z0-9_-]{0,63}", name):
-                raise ValueError("Invalid workflow skill dependency")
-            source = ROOT / "skills" / name
-            if _candidate_skill_name(source / "SKILL.md") != name:
-                raise ValueError("Invalid workflow skill package")
-            packages.append((source, "/opt/ned/skills/" + name))
-    else:
-        raise ValueError("Select a canonical skill or repository workflow EVAL")
-    packages.append((package, container_package))
+    selected = (eval_path / 'EVAL.yaml' if eval_path.is_dir() else eval_path).absolute()
+    if selected.is_symlink():
+        raise ValueError("Evaluation file must not be a symlink")
+    for directory in selected.parents:
+        if directory.is_symlink():
+            raise ValueError("Evaluation package must not use symlink directories")
+        if (directory / "SKILL.md").is_file():
+            break
+    spec = load_eval(selected)
+    package = next((directory for directory in spec.path.parents if (directory / "SKILL.md").is_file()), None)
+    if package is None or not re.fullmatch(r"[a-z0-9][a-z0-9_-]{0,63}", package.name):
+        raise ValueError("Select an evaluation inside a canonically named skill")
+    if _candidate_skill_name(package / "SKILL.md") != package.name:
+        raise ValueError("Evaluation owner must match its canonical skill name")
+    container_package = "/opt/ned/skills/" + package.name
+    container_eval = container_package + "/" + spec.path.relative_to(package).as_posix()
+    packages = [(package, container_package)]
+    required = spec.parameters.get("skills", [])
+    if not isinstance(required, list) or len(required) > 10:
+        raise ValueError("Evaluation skill dependencies must be a bounded list")
+    seen = {package.name}
+    for name in required:
+        if not isinstance(name, str) or not re.fullmatch(r"[a-z0-9][a-z0-9_-]{0,63}", name):
+            raise ValueError("Invalid evaluation skill dependency")
+        if name in seen:
+            continue
+        source = ROOT / "skills" / name
+        if source.is_symlink() or _candidate_skill_name(source / "SKILL.md") != name:
+            raise ValueError("Invalid evaluation skill package")
+        packages.append((source, "/opt/ned/skills/" + name))
+        seen.add(name)
     if sum(source is not None for source in (env_file, credential_home, credential_file)) != 1:
         raise ValueError("Select exactly one private credential source")
     auth_text = None
@@ -234,7 +241,7 @@ def run_container(eval_path: Path, output_root: Path, env_file: Path | None = No
                          "-e", "HERMES_EVAL_CREDENTIAL_HOME=/projects/eval-credentials",
                          "-e", "HERMES_HOME=/opt/data", identity,
                          "/opt/ned/python/bin/python", "-m", "eval_runner.cli",
-                         container_package + "/" + spec.path.name,
+                         container_eval,
                          "--output-root", "/projects/eval-results", "--report", "/projects/eval-results/report",
                          "--hermes-command", "hermes chat -t terminal,skills",
                          "--judge-command", "hermes chat -t skills", "--markdown", check=False)

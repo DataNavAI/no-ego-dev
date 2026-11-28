@@ -6,11 +6,7 @@ on:
   workflow_dispatch:
     inputs:
       skills:
-        description: 'Comma-separated skill names (blank means all when workflows is also blank)'
-        type: string
-        default: ''
-      workflows:
-        description: 'Comma-separated workflow names'
+        description: 'Comma-separated skill names (blank means all skill-tree evals)'
         type: string
         default: ''
 
@@ -41,7 +37,6 @@ jobs:
           NED_EVAL_PROVIDER: ${{ vars.NED_EVAL_PROVIDER }}
           NED_EVAL_MODEL: ${{ vars.NED_EVAL_MODEL }}
           SELECTED_SKILLS: ${{ inputs.skills }}
-          SELECTED_WORKFLOWS: ${{ inputs.workflows }}
         shell: bash
         run: |
           python - <<'PY'
@@ -55,7 +50,7 @@ jobs:
                   with credential.open('x', opener=lambda path, flags: os.open(path, flags, 0o600)) as handle:
                       handle.write(content)
                   command += ['--credential-file', str(credential)]
-              for variable, flag in [('SELECTED_SKILLS', '--skill'), ('SELECTED_WORKFLOWS', '--workflow'),
+              for variable, flag in [('SELECTED_SKILLS', '--skill'),
                                      ('NED_EVAL_PROVIDER', '--provider'), ('NED_EVAL_MODEL', '--model')]:
                   if os.environ.get(variable):
                       command += [flag, os.environ[variable]]

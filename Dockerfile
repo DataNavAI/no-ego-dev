@@ -56,10 +56,9 @@ COPY scripts/stamp-version.mjs scripts/stamp-version.mjs
 COPY scripts/deploy-hermes-skills.mjs scripts/deploy-hermes-skills.mjs
 ARG NED_BUILD_REVISION
 RUN node scripts/stamp-version.mjs "$NED_BUILD_REVISION"
-# Core/COM applications, agent skills/workflows, Hermes plugin and evaluation runtime.
+# Core/COM applications, agent skills and nested evaluations, Hermes plugin and evaluation runtime.
 COPY apps/ apps/
 COPY skills/ skills/
-COPY workflows/ workflows/
 COPY plugins/ned/ plugins/ned/
 COPY eval_runner/ eval_runner/
 COPY distribution.yaml SOUL.md AGENTS.md config.yaml README.md README.ko.md LICENSE .env.EXAMPLE ./

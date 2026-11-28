@@ -20,7 +20,6 @@
     "AGENTS.md",
     "config.yaml",
     "skills/",
-    "workflows/",
     "plugins/ned/",
     "eval_runner/",
     "!**/__pycache__/**",

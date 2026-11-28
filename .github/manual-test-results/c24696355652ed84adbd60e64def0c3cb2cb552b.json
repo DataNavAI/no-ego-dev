@@ -1,0 +1,12 @@
+{
+  "candidate_sha": "c24696355652ed84adbd60e64def0c3cb2cb552b",
+  "result": "pass",
+  "tested_at": "2026-11-28T20:32:56.275404+00:00",
+  "environment": "Isolated arm64 Docker on Colima with the pinned Hermes image, synthetic authentication and a disposable project",
+  "commands": [
+    "npm run test:spec -- --all",
+    "python -m pytest",
+    "python /tmp/ned-active-session-update/accept.py"
+  ],
+  "observations": "Read the authenticated live agent sessions route from the candidate Docker image. An idle Hermes gateway reported zero live work. A real saved working claim without a running session did not prevent prepare, commit or release through the container's private maintenance socket. Unauthenticated access was rejected."
+}

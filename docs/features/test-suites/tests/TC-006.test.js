@@ -28,8 +28,8 @@ test('TC-006: public eval list discovers both inventories and invalid subsets fa
   const all = run(['--list']);
   assert.equal(all.status, 0, all.stderr);
   assert.match(all.stdout, /^skills\/coder\/EVAL.yaml$/m);
-  assert.match(all.stdout, /^workflows\/task-management\/EVAL.yaml$/m);
-  const subset = run(['--list', '--skill', 'coder,test-writing', '--workflow', 'task-management', '--skill', 'coder']);
+  assert.match(all.stdout, /^skills\/task-management\/evaldata\/docker-workflow\/EVAL.yaml$/m);
+  const subset = run(['--list', '--skill', 'coder,test-writing', 'skills/task-management/evaldata/docker-workflow/EVAL.yaml', '--skill', 'coder']);
   assert.equal(subset.status, 0, subset.stderr);
   assert.equal(subset.stdout.trim().split('\n').length, 3);
   const rejected = run(['--list', '--skill', 'coder,missing-package']);

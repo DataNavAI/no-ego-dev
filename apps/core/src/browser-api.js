@@ -19,7 +19,6 @@ export function createBrowserApi({databasePath,home,env=process.env,chatGateway,
   const chat=createChatGateway({home,env,maintenance,...chatGateway,databasePath,logger,beforeChat:async(req,res)=>{const result=await models.prepare(()=>live(req,res));if(!live(req,res))throw new ModelSetupError(401,'model_setup_unauthorized');return result;}});
   const activity=createActivityStreams(databasePath);
   const work=createVerifiedWorkReader({databasePath,home,env,gateway:chatGateway});
-  const removeBusySource=maintenance?.addBusySource(()=>models.isBusy?.()===true||identity.isBusy());
   const handler=async(req,res,send,origin)=>{
     const error=(status,code,message,extra)=>send(status,{error:{code,message}},extra);
     if(req.url==='/api/model-setup'||req.url.startsWith('/api/model-setup?')||req.url.startsWith('/api/model-setup/'))return models.handle(req,res,send,origin,()=>live(req,res),()=>{try{return apiAuthenticated(req);}catch{return false;}});
@@ -68,7 +67,8 @@ export function createBrowserApi({databasePath,home,env=process.env,chatGateway,
     }
     return error(404,'not_found','Not found.');
   };
+  handler.activeSessions=chat.activeSessions;
   handler.setHubRegistration=input=>models.register(input);
-  handler.close=async()=>{removeBusySource?.();await identity.close();chat.close();projects.close();activity.close();await work.close();await models.close();};
+  handler.close=async()=>{await identity.close();chat.close();projects.close();activity.close();await work.close();await models.close();};
   return handler;
 }

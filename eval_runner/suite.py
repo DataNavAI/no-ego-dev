@@ -19,36 +19,42 @@ import uuid
 import yaml
 
 from .container import ROOT, run_container
-from .core import _write_private_text
+from .core import _eval_package_dir, _write_private_text
 
 
-def select_evals(paths=(), skills=(), workflows=(), root=ROOT):
-    inventory = sorted(p.resolve() for area in ("skills", "workflows") for p in (root / area).glob("*/EVAL.yaml"))
+def select_evals(paths=(), skills=(), root=ROOT):
+    candidates = list((root / "skills").rglob("EVAL*.yaml"))
+    if any(p.is_symlink() for p in candidates):
+        raise ValueError("Evaluation files must not be symlinks")
+    inventory = sorted(p.resolve() for p in candidates)
     if not inventory:
-        raise ValueError("No canonical evaluations found")
+        raise ValueError("No skill evaluations found")
     requested = list(paths)
-    for area, values in (("skills", skills), ("workflows", workflows)):
-        for value in values:
-            for name in value.split(","):
-                if not re.fullmatch(r"[a-z0-9][a-z0-9_-]{0,63}", name):
-                    raise ValueError("Invalid evaluation selector")
-                requested.append(root / area / name)
+    for value in skills:
+        for name in value.split(","):
+            if not re.fullmatch(r"[a-z0-9][a-z0-9_-]{0,63}", name):
+                raise ValueError("Invalid skill selector")
+            requested.append(root / "skills" / name)
     if not requested:
-        packages = [p.parent for p in (root / "skills").glob("*/SKILL.md")]
-        packages += [p for p in (root / "workflows").iterdir() if p.is_dir()]
+        packages = [p.parent for p in (root / "skills").rglob("SKILL.md")]
         if any(not (package / "EVAL.yaml").is_file() for package in packages):
-            raise ValueError("Canonical package missing EVAL.yaml; all-package evaluation is incomplete")
+            raise ValueError("Canonical skill missing EVAL.yaml; all-skill evaluation is incomplete")
     selected = set()
     for raw in requested:
         path = Path(raw).expanduser()
         path = (root / path).resolve() if not path.is_absolute() else path.resolve()
-        if not any(path == root / area or root / area in path.parents for area in ("skills", "workflows")):
-            raise ValueError("Select packages inside canonical skills or workflows")
+        if path != root / "skills" and root / "skills" not in path.parents:
+            raise ValueError("Select evaluations inside the skills tree")
         matches = [item for item in inventory if item == path or path in item.parents]
         if not matches or path == root:
-            raise ValueError("Every selector must match a canonical skill or workflow evaluation")
+            raise ValueError("Every selector must match a skill evaluation")
         selected.update(matches)
-    return sorted(selected) if requested else inventory
+    result = sorted(selected) if requested else inventory
+    for filename in result:
+        owner = _eval_package_dir(filename)
+        if root / "skills" not in owner.parents or not (owner / "SKILL.md").is_file():
+            raise ValueError("Every evaluation must belong to a skill under skills/")
+    return result
 
 
 def source_identity(root):
@@ -104,11 +110,12 @@ def run_suite(paths, output_root, options, *, root=ROOT, execute=run_container, 
     for filename in paths:
         package = filename.relative_to(root).as_posix()
         digest = hashlib.sha256()
-        for source in sorted(filename.parent.rglob("*")):
+        owner = _eval_package_dir(filename)
+        for source in sorted(owner.rglob("*")):
             if source.is_symlink():
                 raise ValueError("Evaluation packages cannot contain symlinks")
             if source.is_file():
-                digest.update(source.relative_to(filename.parent).as_posix().encode() + b"\0")
+                digest.update(source.relative_to(owner).as_posix().encode() + b"\0")
                 digest.update(source.read_bytes())
         summary["evaluations"].append({"package": package, "package_sha256": digest.hexdigest(),
                                        "status": "not_run", "exit_code": None, "elapsed_seconds": 0})
@@ -168,10 +175,9 @@ def run_suite(paths, output_root, options, *, root=ROOT, execute=run_container, 
 
 
 def main(argv=None):
-    parser = argparse.ArgumentParser(description="All NED skill/workflow evals, or selected packages; real model costs apply")
+    parser = argparse.ArgumentParser(description="All NED skill-tree evals, or selected packages; real model costs apply")
     parser.add_argument("paths", nargs="*")
     parser.add_argument("--skill", action="append", default=[])
-    parser.add_argument("--workflow", action="append", default=[])
     parser.add_argument("--list", action="store_true")
     parser.add_argument("--output-root", type=Path, default=Path(tempfile.gettempdir()) / "ned-eval-runs")
     credentials = parser.add_mutually_exclusive_group()
@@ -188,7 +194,7 @@ def main(argv=None):
         raise InterruptedError
     handlers = {name: signal.signal(name, interrupt) for name in (signal.SIGINT, signal.SIGTERM)}
     try:
-        paths = select_evals(args.paths, args.skill, args.workflow)
+        paths = select_evals(args.paths, args.skill)
         if args.list:
             print("\n".join(filename.relative_to(ROOT).as_posix() for filename in paths))
             return 0

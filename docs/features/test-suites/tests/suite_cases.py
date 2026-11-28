@@ -14,14 +14,15 @@ def candidate(tmp_path):
     root.mkdir()
     (root / 'config.yaml').write_text('model:\n  provider: openai-codex\n  default: gpt-5.3-codex\n')
     files = []
-    for area, name in [('skills', 'one'), ('skills', 'two'), ('workflows', 'flow')]:
+    for area, name in [('skills', 'one'), ('skills', 'two'), ('skills', 'one/evaldata/flow')]:
         directory = root / area / name
         directory.mkdir(parents=True)
         filename = directory / 'EVAL.yaml'
         filename.write_text('prompt: synthetic\nexpectations: [synthetic]\n')
-        if area == 'skills':
+        if '/' not in name:
             (directory / 'SKILL.md').write_text('Synthetic skill boundary fixture')
         files.append(filename)
+    (root / 'workflows').mkdir()  # Legacy empty tree must not supply evaluations.
     return root, files, tmp_path / 'results'
 
 
@@ -34,10 +35,28 @@ def run(candidate, execute, **kwargs):
 def test_discovery_deduplicates_and_rejects_every_missing_or_outside_selector(candidate):
     root, files, _ = candidate
     assert select_evals(root=root) == sorted(files)
-    assert select_evals(['skills/one'], ['one,two'], ['flow'], root=root) == sorted(files)
+    assert select_evals(['skills/one'], ['one,two'], root=root) == sorted(files)
     for paths, skills in [(['skills/one', 'missing'], []), (['/'], []), ([root], []), ([], ['one,']), ([], ['one,missing'])]:
         with pytest.raises(ValueError):
             select_evals(paths, skills, root=root)
+    assert select_evals(['skills/one/evaldata/flow/EVAL.yaml'], root=root) == [files[2]]
+    variant = files[2].with_name('EVAL-boundary.yaml')
+    variant.write_text(files[2].read_text())
+    assert variant in select_evals(skills=['one'], root=root)
+    (root / 'workflows').rmdir()
+    assert variant in select_evals(root=root)
+    alias = files[2].with_name('EVAL-alias.yaml')
+    alias.symlink_to(files[2])
+    with pytest.raises(ValueError, match='symlink'):
+        select_evals(root=root)
+    alias.unlink()
+    orphan = root / 'skills/orphan/EVAL.yaml'
+    orphan.parent.mkdir()
+    orphan.write_text('prompt: synthetic\nexpectations: [synthetic]\n')
+    with pytest.raises(ValueError, match='belong to a skill'):
+        select_evals(root=root)
+    orphan.unlink()
+    orphan.parent.rmdir()
     files[1].unlink()
     with pytest.raises(ValueError, match='missing EVAL'):
         select_evals(root=root)

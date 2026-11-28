@@ -51,6 +51,7 @@ enable coordination and preview registration resources. Every API requires authe
 | `GET /api/v1/capabilities` | UI capabilities; service ned-api/version1 | Authenticated |
 | `/api/v1/projects` | Project UI read models, delivery, attempt/session inspection | Authenticated; read-only presentation methods |
 | `/api/v1/chat` | Selected Hermes sessions, messages, attachments and turns | Authenticated; same-origin, bounded mutations/streams |
+| `GET /api/v1/agents/active` | Current agent sessions and live activity counts | Authenticated |
 | `/api/v1/workspace/events`, `/api/v1/activity/events` | Read-model SSE updates | Authenticated |
 | `GET/PUT/DELETE /api/v1/preview` | One active preview registration/status per selected instance; local-link only, no embedded/private relay | Authenticated; mutations exact Origin |
 | `/api/v1/secrets` | Explicit private vault operations and secret cards | Authenticated; explicit privacy headers/Origin |
@@ -180,6 +181,16 @@ ordering guarantee from native#181/Hub#134.
 Process health alone is not proof of configured inference. Account-level provider
 inheritance and guided setup remain planned in native#182/Hub#135; provider/OAuth
 acceptance and hosted image rollout are separate from deterministic transport tests.
+
+### Active agent sessions
+
+`GET /api/v1/agents/active` reports `sessions`, `activity` and
+`hasUnidentifiedActivity`. Each identified session contains `sessionId`,
+`state`, `source` (`chat` or `task`) and `startedAt` when known.
+`activity.busy` reflects live gateway execution, including work that Hermes
+counts without returning a session ID. The gateway and API run counts can
+overlap. Treat HTTP 503 (`activity_unavailable`) as unknown and retry.
+This route supports Hermes versions that expose live API work counts.
 
 ### Activity streams
 

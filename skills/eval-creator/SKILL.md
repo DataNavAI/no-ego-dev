@@ -1,6 +1,6 @@
 ---
 name: eval-creator
-description: "Use when creating deterministic EVAL.yaml files for NoEgoDev skills, agents, or workflows."
+description: "Use when creating deterministic EVAL.yaml files for NED skills and their nested agent or workflow scenarios."
 version: 0.1.1
 author: NoEgoDev
 license: MIT
@@ -31,7 +31,7 @@ parameters: map                # fixture locators, commit SHAs, URLs, metadata
 
 ## Rules
 
-1. Store the eval next to the thing it evaluates: `skills/<name>/EVAL.yaml`, `agents/<name>/EVAL.yaml`, or `workflows/<name>/EVAL.yaml`.
+1. Store the eval next to the thing it evaluates: `skills/<name>/EVAL.yaml`. Put additional workflow/scenario evaluations at `skills/<name>/evaldata/<scenario>/EVAL.yaml`; keep their fixtures and helpers in that owning skill package. `npm run eval` recursively discovers `EVAL*.yaml` under `skills/` and runs them in disposable NED containers. Nested fixture and verifier paths resolve relative to the owning skill root. Declare cross-skill dependencies with `parameters.skills`; do not create a separate top-level workflows directory.
 2. Put every referenced fixture, helper script, seed file, or sample project under the sibling `evaldata/` directory.
 3. Never evaluate against moving targets. Pin GitHub repos to commit SHAs, freeze API responses as fixtures, and keep expected artifacts in `evaldata/`.
 4. Expectations must be objectively judgeable. Prefer “creates docs/PRD.md containing value proposition and CUJ” over “makes a good plan”.
@@ -44,7 +44,7 @@ parameters: map                # fixture locators, commit SHAs, URLs, metadata
 2. Create a realistic but small prompt.
 3. Add fixtures under `evaldata/`.
 4. Write specific expectations.
-5. Run the eval with `python -m eval_runner.cli <folder> --markdown`.
+5. Run the eval with `npm run eval -- <skill-folder-or-nested-EVAL-path> --credential-file <private-provider-file>`; use `npm run eval -- --list` for credential-free recursive discovery.
 6. Tighten only incorrect eval prompts; do not weaken correct expectations just to pass.
 
 ## Verification Checklist

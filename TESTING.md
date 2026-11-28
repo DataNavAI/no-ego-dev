@@ -32,7 +32,7 @@ mode, not its separate legacy headless shell ([official browser guidance](https:
 
 The Python
 requirements include pytest, PyYAML, ruff and pinned uv. uv provisions Hermes's
-separate Python 3.11 environment; network is needed for cold provisioning unless
+separate Python 3.14 environment; network is needed for cold provisioning unless
 its source/dependencies/interpreter are already cached. Windows contributors use
 WSL for the full default suite (Hermes teardown is POSIX-only); targeted native
 Windows CI checks remain separate. Missing prerequisites are failures, not skips.
@@ -82,15 +82,15 @@ fake commands remain medium code coverage, not eval passes.
 `python -m eval_runner.cli --help` is the executable provider/judge option reference.
 
 For a real Hermes goals/tasks workflow in a disposable NED Docker container, see
-[the workflow runbook](workflows/task-management/README.md). Run
-`npm run test:eval -- workflows/task-management/EVAL.yaml --container`
+[the workflow runbook](skills/task-management/evaldata/docker-workflow/RUNBOOK.md). Run
+`npm run test:eval -- skills/task-management/evaldata/docker-workflow/EVAL.yaml --container`
 with an authorized private credential source and external output directory as
 documented there. Independent NED CLI readback and cleanup are required for pass.
 
 The canonical Docker-first entry point discovers **all** skill and workflow EVALs when no package is selected. It may consume substantial provider quota. Use an explicit subset for focused work:
 
 ```sh
-npm run eval -- --workflow task-management --credential-home /absolute/private/hermes-home
+npm run eval -- skills/task-management/evaldata/docker-workflow/EVAL.yaml --credential-home /absolute/private/hermes-home
 npm run eval -- skills/test-writing --env-file /absolute/private/provider.env
 ```
 
@@ -182,14 +182,12 @@ or pending run supersedes an older success. Recovery does not require green CI.
 ```sh
 npm run eval -- --list
 npm run eval -- --skill coder,test-writing --list
-npm run eval -- --workflow task-management --list
-npm run eval -- skills/test-writing workflows/task-management --credential-file /absolute/private/provider.json
+npm run eval -- skills/task-management/evaldata/docker-workflow/EVAL.yaml --list
+npm run eval -- skills/test-writing skills/task-management/evaldata/docker-workflow/EVAL.yaml --credential-file /absolute/private/provider.json
 npm run eval -- --credential-file /absolute/private/provider.json --provider openai-codex --model gpt-6.1-sol
 ```
 
-No selectors means every canonical `skills/**/EVAL.yaml` and
-`workflows/**/EVAL.yaml`; repeated/comma-separated `--skill`/`--workflow` and
-positional package paths select a deduplicated subset. All selectors are checked
+No selectors means every `EVAL*.yaml` recursively under `skills/`, including nested workflow/scenario evaluations. Repeated/comma-separated `--skill` and positional skill subtree/eval-file paths select a deduplicated subset. A skill selector runs both its root EVAL and all nested EVAL variants. All selectors are checked
 before inference. `--list` needs no credentials and creates no results.
 `test:eval` remains the legacy single/native-runner compatibility route.
 
@@ -213,8 +211,8 @@ UUIDs; results never modify the source checkout.
 
 ## Daily GitHub Actions and 90-day file history
 
-[Daily NED evals](../.github/workflows/daily-evals.yml) runs at **09:23 UTC daily**
-on main (01:23 PST / 02:23 PDT), with a main-only manual skill/workflow subset
+[Daily NED evals](.github/workflows/daily-evals.yml) runs at **09:23 UTC daily**
+on main (01:23 PST / 02:23 PDT), with a main-only manual skill subset
 selector. GitHub may delay scheduled jobs. Its serialized, bounded job invokes
 `npm run eval`; no PR workflow receives provider credentials. Ordinary code CI
 and staging gates remain independent of model quality evals.

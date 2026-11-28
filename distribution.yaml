@@ -9,7 +9,6 @@ distribution_owned:
   - AGENTS.md
   - config.yaml
   - skills/
-  - workflows/
   - plugins/ned/
   - skills/identity-for-agent/
   - eval_runner/
