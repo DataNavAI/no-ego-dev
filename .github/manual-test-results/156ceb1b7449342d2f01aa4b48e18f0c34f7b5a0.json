@@ -1,0 +1,17 @@
+{
+  "candidate_sha": "156ceb1b7449342d2f01aa4b48e18f0c34f7b5a0",
+  "tested_at": "2026-11-28T21:07:59.835015+00:00",
+  "environment": "Owned macOS isolated checkout; disposable real Docker resources in colima-ned-staging; pinned real Hermes integration with model-only local stub. No running-instance changes or external model calls.",
+  "result": "pass",
+  "commands": [
+    "Normal full commit gate on exact integrated candidate: npm run lint and npm run test:all (all automated spec buckets, Python, real Hermes integration)",
+    "node --test docs/features/managed-updates/tests/TC-002.test.js (6/6 current-contract cases)",
+    "python docs/features/standalone-container/tests/container_acceptance.py --context colima-ned-staging",
+    "python3 ../verify-retirement.py",
+    "shasum -a 256 -c ../skill-candidate.sha256",
+    "Previously frozen paired coder skill scenarios (unchanged evaluated files): revised 6/6 scoped expectations, baseline 5/6",
+    "Synthetic diagnostic RED/GREEN probe: old handler hides assertion location; revised handler exposes harness line without private exception text",
+    "Earlier final head c5133f0 hosted CI: all 8 checks pass; new-base final-head CI remains required"
+  ],
+  "observations": "Exact integrated candidate 156ceb1b7449342d2f01aa4b48e18f0c34f7b5a0 preserves main #323 live-agent-only maintenance readiness semantics: drafts and recent interactions do not gate replacement. The clear acknowledgement still buffers the genuine server response outside the document lifetime and binds it to the pending-draft client; privacy, clear/save and current readiness assertions pass. All local commit checks passed including 10 real Hermes integration cases. Real Docker TC-003/004/009 passed with clean exit 0 in 3.41s, authenticated HTTP/perimeter, service replacement, retained task/project/profile state, negative startup and tool fixtures, and verified owned-resource cleanup. Native COM remains stopped, port50090 closed, retired launch jobs disabled/unloaded/archived, saved data/admin tools preserved, Docker original revision/start time/health unchanged. Explicit image-update deferral remains active. Evaluated coder policy bytes match the frozen paired agent evaluation; those synthetic decisions are separate from actual host proof. Safe container diagnostics report shutdown time/exit, retention stage and harness line without raw errors or configuration. The original intermittent container failure (#320) and preceding macOS partial-stream timeout (#327) remain non-reproducible and open; no causal runtime repair, blind retry, timeout extension or assertion relaxation is claimed. The earlier c5133f0 head passed all hosted checks, but main #323 merged during CI and required this integration; that old green result is not claimed as current-candidate CI. Final evidence-head checks must pass before merge. After merge deploy only canonical instruction files and verify fresh load, without restarting Docker or native COM. Historical receipts describe their own older maintenance contracts, not current behavior."
+}
