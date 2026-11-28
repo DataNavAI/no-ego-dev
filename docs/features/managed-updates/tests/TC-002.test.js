@@ -112,13 +112,25 @@ test('TC-002: unsaved provider keys never gate maintenance or leak values',{time
  const app=createCommunicatorServer({home:dir,env,databasePath,maintenance,modelSetup,gateway:{key:''}});await app.listen();cleanup.push(()=>app.close());
  const browser=await chromium.launch({headless:true});cleanup.push(()=>browser.close());const context=await browser.newContext({extraHTTPHeaders:{Authorization:'Bearer '+app.apiCredential}}),page=await context.newPage(),bodies=[];
  page.on('request',request=>{if(request.url().endsWith('/api/v1/activity/interaction'))bodies.push(request.postDataJSON());});
+ // Capture the real server acknowledgement outside the document's CDP response
+ // lifetime: a later navigation can discard a page Response before json() reads it.
+ let clearClientId,onCleared;
+ await page.route('**/api/v1/activity/interaction',async route=>{
+  const input=route.request().postDataJSON();
+  const observe=input.hasDraft===false&&input.clientId===clearClientId?onCleared:null;
+  const response=await route.fetch(),body=await response.json();
+  await route.fulfill({response});
+  observe?.(body);
+ });
+ cleanup.push(()=>page.unrouteAll({behavior:'wait'}));
  const initial=page.waitForResponse(response=>response.url().endsWith('/api/v1/activity/interaction'));await page.goto(app.url);await initial;
  const key=page.getByLabel('API key',{exact:true});await expect(key).toBeVisible();now=301000;await key.fill(secret);
  await expect.poll(()=>bodies.some(body=>body.hasDraft)).toBe(true);
  assert.equal((await maintenance.prepare(intent)).ready,true);
  assert.equal(JSON.stringify(bodies).includes(secret),false);
- const cleared=page.waitForResponse(response=>response.url().endsWith('/api/v1/activity/interaction')&&response.request().postDataJSON().hasDraft===false);
- await key.fill('');assert.equal((await(await cleared).json()).accepted,true);
+ const cleared=new Promise(resolve=>{onCleared=resolve;});
+ clearClientId=bodies.findLast(body=>body.hasDraft===true).clientId;assert.equal(typeof clearClientId,'string');
+ await key.fill('');assert.equal((await cleared).accepted,true);onCleared=undefined;
  await key.fill(secret);await page.getByRole('button',{name:'Connect provider',exact:true}).click();
  await expect(key).not.toBeVisible();assert.equal(saved,true);
  assert.equal(JSON.stringify(bodies).includes(secret),false);

@@ -182,6 +182,12 @@ remain rejected. TC-003 and TC-007 cover this provider compatibility boundary.
   bootstrap failure; assert actual model request journal and Hermes/Core readback;
   use explicit stream barriers rather than timing-only assertions. Assert gateway
   process exit, refused connections and removed profile after teardown.
+  Bootstrap must load the real agent module before announcing fixture readiness;
+  otherwise a cold lazy import can block the gateway event loop during bounded
+  Core observations. The streaming case injects a one-time eight-second cold
+  import delay and retains the same partial-text, running-state, completion and
+  verification assertions. This is bootstrap latency fault injection, not a retry
+  or a longer Core request/assertion deadline; no agent/API behavior is replaced.
   If the pre-completion text assertion times out, emit a failure-only observation
   snapshot: Core state/error code, run-ID presence, result character count,
   gateway status/output count and model request/forwarded character counts. Never

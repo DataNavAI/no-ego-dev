@@ -236,16 +236,22 @@ def main():
             started = time.monotonic()
             docker("stop", "--timeout", "30", name)
             stop_seconds = time.monotonic() - started
-            assert stop_seconds < 30 and docker("inspect", name, "--format", "{{.State.ExitCode}}") == "0"  # noqa: S101
+            exit_code = int(docker("inspect", name, "--format", "{{.State.ExitCode}}"))
+            print(json.dumps({"case": "TC-004", "shutdown": {"seconds": round(stop_seconds, 2), "exit_code": exit_code}}), flush=True)
+            assert stop_seconds < 30 and exit_code == 0  # noqa: S101
             docker("rm", name)
             com_origin = "http://127.0.0.1:8790"
+            stage = "TC-004 retained project and authenticated HTTP"
             launch()
             healthy()
             assert http_checks()["projects"][0]["displayPath"] == "/projects/acceptance"  # noqa: S101
+            stage = "TC-004 retained task identity"
             retained = json.loads(docker("exec", "--user", "hermes", name, "ned", "task", "list", "--project", "/projects/acceptance", "--json"))
             assert retained[0]["id"] == task["id"]  # noqa: S101
             for location in ("/projects/acceptance/sentinel", "/opt/data/operator-sentinel"):
+                stage = "TC-004 retained " + ("project sentinel" if location.startswith("/projects/") else "profile sentinel")
                 assert docker("exec", "--user", "hermes", name, "cat", location) == "synthetic"  # noqa: S101
+            stage = "TC-004 retained profile configuration"
             assert "# retained" in docker("exec", "--user", "hermes", name, "tail", "-2", "/opt/data/config.yaml")  # noqa: S101
             stage = "TC-003 missing authentication"
             noauth = command("run", "--name", containers[1], image, check=False, timeout=60)
@@ -271,7 +277,15 @@ def main():
                        "dashboard_root": "authenticated /sessions redirect with query retained",
                        "observations": "Actual authenticated dashboard and COM HTTP/perimeter, complete profile/CLI, service replacement, clean shutdown, retained state and negative startup passed; no model calls."}
     except Exception as error:
-        raise RuntimeError(f"{stage}: acceptance failed ({type(error).__name__}); no pass recorded") from None
+        # Report only this harness's line number, never exception text, source
+        # lines, locals or arbitrary Docker output (which may contain auth).
+        trace = error.__traceback__
+        line = None
+        while trace:
+            if trace.tb_frame.f_code.co_filename == __file__:
+                line = trace.tb_lineno
+            trace = trace.tb_next
+        raise RuntimeError(f"{stage}: acceptance failed ({type(error).__name__}, harness line {line}); no pass recorded") from None
     finally:
         # Ignore further signals only while bounded, resource-scoped cleanup executes.
         for signum in original_signals:

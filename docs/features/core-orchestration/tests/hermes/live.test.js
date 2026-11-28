@@ -11,7 +11,7 @@ import {fileURLToPath} from 'node:url';
 import {hermesFixture,until} from './fixture.js';
 
 test('real Hermes agent streams model-only stub output before verified Core completion',{timeout:60000},async t=>{
-  const fixture=await hermesFixture();t.after(()=>fixture.close());
+  const fixture=await hermesFixture({agentImportDelayMs:8000});t.after(()=>fixture.close());
   const barrier=fixture.barrier('NED_STREAM_CASE','delta');
   fixture.mock.onMessage('NED_STREAM_CASE',{content:'Hermes streamed answer.'});
   const run=await fixture.attempt('NED_STREAM_CASE');

@@ -1,0 +1,16 @@
+{
+  "candidate_sha": "f704005f129afe2284eeb85356e42fabbef9c452",
+  "tested_at": "2026-11-28T21:39:06.784316+00:00",
+  "environment": "Isolated macOS checkout; real pinned Hermes with local model-only stub and disposable profiles; Docker-only host state independently read back. No user runtime restart or live inference.",
+  "result": "pass",
+  "commands": [
+    "Normal full lint/test:all commit gate on f704005: all automated spec buckets, Python and all 10 real Hermes integration cases",
+    "NED_HERMES_TEST_CACHE=/Volumes/Agent/Codex/test-cache/hermes-integration npm run test:core:hermes on exact f704005 (10/10 pass, no skips)",
+    "Controlled cold-import RED before bootstrap correction; same real streaming case GREEN after correction",
+    "python3 ../verify-retirement.py",
+    "shasum -a 256 -c ../skill-candidate.sha256",
+    "git diff --exit-code 156ceb1 HEAD -- <complete runtime image input paths> (unchanged inputs; revision stamp intentionally differs)",
+    "Previously frozen paired coder-skill scenarios: candidate 6/6 scoped expectations, baseline 5/6; evaluated bytes unchanged"
+  ],
+  "observations": "The first real-Hermes streaming case now injects a one-time eight-second run_agent import latency. Under the old advertised-ready ordering it failed with the exact CI metadata: Core unknown/run_unavailable, live gateway, 2 model requests and 8 forwarded characters; RED exit 1 preserved. Loading the real pinned agent module during fixture bootstrap, before connecting/announcing readiness, makes the same case pass. The module source path is checked, real API/agent/session/SSE behavior and isolation audit guard remain intact. Core one-second reads, test deadlines, partial-output/running/completion/verification assertions and model-only stubbing are unchanged; no retry or fake event. Full commit gate passes; exact committed candidate Hermes suite passes all10 in33.97s without skips. This supersedes earlier #327 non-reproducible observations. Current main #323 live-agent-only maintenance semantics are integrated; the buffered real browser clear acknowledgement preserves privacy, explicit clear/save and current readiness assertions. Native COM remains stopped, port50090 closed, retired jobs disabled/unloaded/archived, data/admin tools retained and Docker healthy on its original image/start time. User image-update deferral persists. Frozen evaluated coder instructions still match the actual paired synthetic assessment; separate from operational proof. Docker TC-003/004/009 previously passed on156ceb1, with identical runtime/image inputs through this candidate except Git version stamping; this is carried component evidence, not a claim that the new SHA image was locally tested. Final-head native amd64/arm64 CI must verify that image before merge. Original generic container failure #320 remains non-reproducible/open; safe shutdown/stage/line diagnostics retained without relaxed acceptance. No production gateway/runtime repair, service restart, image promotion, provider grant or external model call occurred. After all final-head CI passes and merge is verified, copy merged canonical skill files and fresh-load validate without native COM or Docker restart."
+}
