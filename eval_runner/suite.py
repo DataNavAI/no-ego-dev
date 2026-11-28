@@ -4,7 +4,6 @@ from __future__ import annotations
 import argparse
 from datetime import datetime, timezone
 import hashlib
-import html
 import json
 import os
 from pathlib import Path
@@ -18,6 +17,7 @@ import uuid
 
 import yaml
 
+from .artifacts import render_summary, require_result_volume
 from .container import ROOT, run_container
 from .core import _eval_package_dir, _write_private_text
 
@@ -72,19 +72,14 @@ def now():
 
 
 def persist(summary, directory):
+    require_result_volume()
     _write_private_text(directory / "summary.json", json.dumps(summary, indent=2) + "\n")
-    rows = "".join("<tr>" + "".join(f"<td>{html.escape(str(item[key]))}</td>" for key in
-                                  ("package", "status", "exit_code", "elapsed_seconds")) + "</tr>"
-                   for item in summary["evaluations"])
-    _write_private_text(directory / "summary.html", "<!doctype html><html lang=en><meta charset=utf-8>"
-                        "<title>NED eval summary</title><h1>NED eval summary</h1><p>"
-                        + html.escape(summary["status"]) + " — " + html.escape(summary["commit"])
-                        + "</p><table><tr><th>Package</th><th>Status</th><th>Exit</th><th>Seconds</th></tr>"
-                        + rows + "</table></html>\n")
+    _write_private_text(directory / "summary.html", render_summary(summary))
 
 
 def run_suite(paths, output_root, options, *, root=ROOT, execute=run_container, clock=time.monotonic,
               identity=source_identity, save=persist, suite_timeout=18000):
+    require_result_volume()
     output_root = Path(output_root).expanduser().resolve()
     if output_root == root or root in output_root.parents:
         raise ValueError("Evaluation results must stay outside the checkout")

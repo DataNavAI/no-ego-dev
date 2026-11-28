@@ -209,40 +209,88 @@ are not included in daily artifacts. Storage failure stops additional inference.
 A stale running summary is incomplete, never a pass. Repeated runs have distinct
 UUIDs; results never modify the source checkout.
 
-## Daily GitHub Actions and 90-day file history
+## Daily computation on this host and 90-day GitHub files
 
-[Daily NED evals](.github/workflows/daily-evals.yml) runs at **09:23 UTC daily**
-on main (01:23 PST / 02:23 PDT), with a main-only manual skill subset
-selector. GitHub may delay scheduled jobs. Its serialized, bounded job invokes
-`npm run eval`; no PR workflow receives provider credentials. Ordinary code CI
-and staging gates remain independent of model quality evals.
+The host runs the canonical `npm run eval` command at **01:23 host local time**
+(America/Los_Angeles on this Mac). All model execution stays inside owned NED
+containers. GitHub runs only the [result archival workflow](.github/workflows/daily-evals.yml);
+there is no self-hosted Actions runner and no model credential in GitHub Secrets.
+The host, external volume, local Docker daemon and network must be available.
 
-Configure repository variables `NED_EVAL_PROVIDER` / `NED_EVAL_MODEL`, and secret
-`NED_EVAL_CREDENTIAL_JSON` containing a **selected-provider-only** standalone auth
-JSON. The workflow writes it to a private temporary file and removes it afterward.
-Do not upload a whole host profile or put a token in YAML, command arguments,
-issues or artifacts. API-key/OAuth support is the existing runner's provider
-support; a static OAuth snapshot is not unattended refresh persistence. Local
-subscription sessions can expire or rotate; establish a durable credential source
-before claiming continuous daily authentication. Missing credentials fail visibly
-with not_run items, never a skill pass.
+The versioned controller is `python3 scripts/daily-evals.py`. It uses an owned,
+locked, detached worktree at
+`/Volumes/Agent/Codex/worktrees/daily-evals/no-ego-dev`, preserving the primary
+checkout and its edits. Each run fetches main, refuses dirty/foreign source,
+freezes its exact SHA and serializes against other owned runs. Daily behavioral
+evaluation remains independent of the test CI gate used for staging.
 
-Each run uploads only the allowlisted `summary.json` / `summary.html`, named
-`ned-evals-<run-id>-<attempt>`, with **90-day retention** (subject to organization
-policy/storage limits). This public repository's artifacts must contain public-safe
-synthetic metadata only. Prompts, agent transcripts, auth and raw exception text
-are excluded. A cancelled/killed runner cannot guarantee final artifact upload;
-inspect the Actions job itself for those infrastructure failures.
+Install from committed merged source (macOS, Node20.19+, Python3.11+, local
+Linux Docker and existing `hermes` / `gh` login required):
 
-Browse Actions → Daily NED evals → run → Artifacts, or download outside Git:
+```sh
+python3 scripts/daily-evals.py install \
+  --source-repo /Volumes/Agent/Codex/no-ego-dev \
+  --github-login andrew-knoom \
+  --context colima-eval \
+  --auth-home "$HOME/.hermes" \
+  --hermes "$HOME/.local/bin/hermes" \
+  --model gpt-6.1-sol
+```
+
+The default private state/config/report directory is
+`/Volumes/Agent/Codex/runtime/ned-daily-evals`. A small private Python environment
+uses pinned `requirements-eval.txt`. The installer registers only
+`app.datanav.ned-daily-evals` in the current user's launchd domain. It refuses an
+unavailable external volume, existing foreign checkout/job, wrong GitHub identity
+or conflicting configuration. Repeating installation with the same owned config
+is supported; it never resets source/auth/results to make setup pass.
+
+```sh
+python3 scripts/daily-evals.py status
+python3 scripts/daily-evals.py run --skill eval-creator # focused live acceptance
+python3 scripts/daily-evals.py run                     # all skill-tree evals
+python3 scripts/daily-evals.py retry-upload /absolute/owned/state/runs/host-ID/suite-ID/summary.json
+python3 scripts/daily-evals.py uninstall
+```
+
+Status distinguishes scheduler configuration/registration and the last persisted
+model/upload outcome. Uninstall removes only the owned scheduler; configuration,
+reports, authentication, Python environment and locked source checkout remain.
+Configuration is a private JSON file outside Git. Preserve its ownership/path
+fields; a different state/checkout pair must not silently take over an existing
+job. The model field is nonsecret configuration; runtime reports record the exact
+model used for each frozen batch.
+
+Only the selected local OpenAI account is used. Ambiguous pools, nonprivate or
+symlink auth files and active quota cooldowns fail closed. If its token has less
+than six hours remaining, the official local Hermes client refreshes that grant
+in its local auth store. The worker copies only the selected **access token** to
+a private temporary provider file, removing it afterward. Refresh tokens, other
+providers, host profiles, sessions and GitHub credentials never enter the model
+container or the GitHub upload payload. Provider quota limits still apply.
+
+The host retains private model reports and an upload outbox. GitHub receives a
+bounded compressed **allowlist-only** summary (2MB decoded / 60KB encoded; oversized summaries remain in the local outbox without truncating cases), validates it before writing files
+and produces `summary.json` / `summary.html` artifacts named
+`ned-evals-suite-<uuid>`, with **90-day retention**. Prompts, model transcripts,
+credential source paths, tokens and raw exception text are excluded. This public
+repository's artifacts must contain public-safe synthetic metadata only.
+
+Upload success requires actual artifact API readback, not merely dispatch
+acceptance. Failed evals are uploaded and remain failed; the archive job marks
+nonpassing batches red after storing their artifact. Retry first inspects GitHub
+for the same suite UUID, never replays model work, and retains uncertain/failed
+outboxes. Up to three older pending uploads are revisited on the next daily run.
+After a confirmed external uploader failure, repair its cause, use `gh run rerun`
+for that owned GitHub job, then retry the stored summary. A run that is cancelled
+or loses its host may leave running/incomplete metadata; that is never a pass.
 
 ```sh
 gh run list -R DataNavAI/no-ego-dev --workflow daily-evals.yml
 gh run download <run-id> -R DataNavAI/no-ego-dev --dir /absolute/external/eval-history
 ```
 
-The JSON files can be filtered with Python or imported into a disposable local
-SQLite database later. GitHub Actions artifacts are expiring files, not a hosted
-SQL service or permanent archive. The chosen design adds no database hosting
-provider and commits no runtime result files. See GitHub's
-[retention rules](https://docs.github.com/en/organizations/managing-organization-settings/configuring-the-retention-period-for-github-actions-artifacts-and-logs-in-your-organization).
+Artifacts are expiring files, not a hosted SQL database or permanent archive.
+They can be imported into a local disposable SQLite database later. No result
+files are committed to Git and no additional hosting provider is required. See
+[GitHub retention rules](https://docs.github.com/en/organizations/managing-organization-settings/configuring-the-retention-period-for-github-actions-artifacts-and-logs-in-your-organization).

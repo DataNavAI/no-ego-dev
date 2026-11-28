@@ -16,6 +16,7 @@ from urllib.parse import urlsplit
 
 import yaml
 
+from .artifacts import require_result_volume
 from .core import _provider_env_names, _candidate_skill_name, _copy_runtime_credentials, load_eval
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -45,6 +46,7 @@ def credential_text(filename: Path, provider: str) -> str:
 def run_container(eval_path: Path, output_root: Path, env_file: Path | None = None, *, credential_home=None, credential_file=None, context=None,
                   image=None, provider=None, model=None, base_url=None, timeout=3600,
                   execute=subprocess.run, clock=time.monotonic, pause=time.sleep) -> tuple[int, Path]:
+    require_result_volume()
     selected = (eval_path / 'EVAL.yaml' if eval_path.is_dir() else eval_path).absolute()
     if selected.is_symlink():
         raise ValueError("Evaluation file must not be a symlink")
