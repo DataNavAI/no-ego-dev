@@ -1,12 +1,12 @@
 # Feature: Contributor test suites
 
 Status: implemented
-Related issues: [#170](https://github.com/DataNavAI/no-ego-dev/issues/170).
+Related issues: [#170](https://github.com/DataNavAI/no-ego-dev/issues/170), [#321](https://github.com/DataNavAI/no-ego-dev/issues/321).
 
 ## User outcome and scope
 
-Contributors need one reliable default command and four meaningful verification
-buckets. Small means in-process logic/controller checks with synthetic boundaries;
+Contributors need two canonical routes, `npm run test` and `npm run eval`,
+with focused selectors and meaningful implementation buckets. Small means in-process logic/controller checks with synthetic boundaries;
 reading immutable fixtures is permitted, but real sockets, databases, child
 processes and mutable filesystem fixtures belong in medium. Medium means isolated
 local integration, including Chromium, Python evaluation-engine regression tests,
@@ -30,9 +30,9 @@ suite; existing targeted Windows checks remain supported.
 - FR-001: `npm test` executes small then medium, failing on the first failed command. `test:all` is a compatibility alias for the same safe local gate, not a claim that staging/evals ran. Every existing automated CLI/spec file belongs to exactly one local bucket; unlisted files default to medium. Each selected spec file must retain the existing named-case/no-skip execution gate.
 - FR-002: Medium includes `python -m pytest` and automatically provisions/exercises/tears down real Hermes with aimock exactly once. Missing Python/pytest/PyYAML/uv fails, not skips. Default Hermes cache is temporary-directory based outside the checkout; an absolute external cache override is supported. `test:core` selects only Core spec cases and real Hermes, without duplicating other CLI/Python cases. Existing direct commands remain available.
 - FR-003: Large/eval are never implicit in npm test or the pre-commit gate. Large requires `--url` with an explicit HTTPS NED staging host, or `--container`. Production, credentials in URLs and cross-origin auth redirects are rejected. The staging browser smoke requires a served composer and live NED backend health, blocks non-GET/HEAD and cross-origin requests, never sends a message, and closes its browser. Optional authorization is read only from a private file, not logged. Container acceptance retains its existing ownership/cleanup behavior.
-- FR-004: Eval requires an explicit skill/EVAL path, forwards existing eval-runner arguments, produces reports outside the checkout by default and preserves the runner's failure statuses as a nonzero suite result. It may use real providers only through explicit opt-in execution; a code test of the evaluation engine is never represented as skill acceptance.
+- FR-004: The legacy `test:eval` requires an explicit skill/EVAL path, forwards existing eval-runner arguments, produces reports outside the checkout by default and preserves the runner's failure statuses as a nonzero suite result. It may use real providers only through explicit opt-in execution; a code test of the evaluation engine is never represented as skill acceptance.
 - FR-005: The standard Linux/macOS CI npm-test jobs run the same default gate, with Python, uv and Chromium dependencies installed. Do not retain a duplicate Hermes workflow or a duplicate Python invocation. Documentation identifies setup, aliases, classification, exclusions and actual staging/eval coverage gaps.
-- FR-007: `npm run eval -- [skill-folder-or-EVAL] --env-file <private-file>` or `--credential-home <private-Hermes-home>` uses Docker by default; without a package it selects the task-management workflow. Credential-home runs copy only the explicitly selected provider's API-key/OAuth entries and model selectors, never mount the host profile or import unrelated credentials, sessions or configuration. Reject nonprivate or symlink credential files and invalid provider selectors. Existing `test:eval` native behavior remains compatible. Generic skill evals may use the semantic judge alone; the goals/tasks workflow additionally requires its deterministic CLI verifier.
+- FR-007: `npm run eval -- [skill-folder-or-EVAL ...] --env-file <private-file>` or `--credential-home <private-Hermes-home>` uses Docker by default; without selectors it selects every canonical skill and workflow EVAL. Credential-home runs copy only the explicitly selected provider's API-key/OAuth entries and model selectors, never mount the host profile or import unrelated credentials, sessions or configuration. Reject nonprivate or symlink credential files and invalid provider selectors. Existing `test:eval` native behavior remains compatible. Generic skill evals may use the semantic judge alone; the goals/tasks workflow additionally requires its deterministic CLI verifier.
 - FR-008: Docker builds and staged public evaluation packages remain readable by the unprivileged Hermes user when the host source was installed under umask077 (directories0700/files0600). Normalize public distribution source permissions only inside the image/container; preserve host permissions and keep credential copies private0600.
 - FR-009: `--credential-file <private-path>` accepts selected-provider dotenv credentials or provider-auth JSON without requiring any host Hermes executable, Python package, home or configuration. `NED_EVAL_CREDENTIAL_FILE` supplies that path when no explicit credential-source option is given; explicit options take precedence. Provider/model selection comes from repository defaults or explicit flags, not an implicit host Hermes lookup. Hermes, its gateway/profile and model execution are provisioned inside Docker. Invalid/missing/private-file failures never invoke a host Hermes or claim an eval pass.
 - FR-006: Explicit `test:eval -- <EVAL-path> --container --env-file <private-file>` (or `--credential-home <private-Hermes-home>`) runs a real model-backed Hermes agent and existing evaluator inside a disposable NED Docker container. The goals/tasks workflow then uses an independently captured verifier to query NED CLI state. Require a reachable Docker context, an immutable resolved image identity, private provider-only credentials and bounded execution. Publish no host ports, mount no host profiles/socket, and use only newly owned containers/volumes. Copy redacted reports outside the checkout; remove owned resources on success, error or interruption, report cleanup failures nonzero, and never prune unrelated Docker resources. Scrub selected original and refreshed runtime credential values before report export. Missing Docker/auth is infrastructure failure, never skill success. Model stubs prove harness wiring only.
@@ -84,7 +84,7 @@ need explicit environment/access and may incur cost. Choose large plus a staging
 URL/container, or eval plus a package. Success is scoped acceptance/report, not
 inferred from npm test. Missing target/access is a failure, not a skip; repair
 credentials privately or use existing manual acceptance procedures. No implicit
-production target, deployment, messages or all-skills paid evaluation.
+production target, deployment or messages. Executing the canonical eval route is explicit opt-in to the selected packages (all by default).
 
 ## Detailed test cases
 
@@ -157,3 +157,48 @@ count as behavioral acceptance. The pinned Hermes suite is POSIX-only.
 
 ### Isolated Hermes runtime boot (#290)
 FR-009 / CUJ-003 / TC-004 enhancement: evaluation-owned NED containers use an init-reaped idle bootstrap and private owned volumes, with a real CLI/Python toolchain-readiness probe. They do not boot the image's default S6 Hermes gateway, whose authoritative /opt/data profile cannot serve arbitrary isolated evaluation homes. The normal upstream CLI starts identity-fenced gateways for agent/judge profiles; owned container teardown removes them. A workflow needing COM starts it explicitly. Ordinary NED deployment/image health behavior is unchanged. `container_cases.py::test_eval_boot_owns_its_runtime_without_attaching_to_container_s6` verifies launch isolation, no published ports and readiness-before-agent; lifecycle failure variants retain fail-closed cleanup. Live Docker/profile and actual model-backed acceptance are separate evidence, not established by the boundary test.
+
+## Canonical routes and daily history enhancement
+
+- FR-010: `npm run test` runs all existing automated Node CLI/spec, Python unit/integration and pinned Hermes/aimock checks. Repeated/comma-separated `--file`, `--feature`, `--case`, `--journey` selectors select complete files/cases, with `--hermes` selecting real Hermes integration. Unknown or empty selectors fail before running anything. `--list` lists the plan without executing. No selectors means all; selectors mean their union, with feature/case/journey filters combined using existing spec semantics. `test:all` remains the same complete gate. Legacy focused aliases remain supported.
+- FR-011: `npm run eval` discovers every EVAL.yaml beside canonical skill/workflow packages, sorted and deduplicated. A canonical package missing EVAL.yaml fails the all-package run rather than being silently omitted. Explicit package paths, `--skill` and `--workflow` support repeated/comma-separated subsets. Each selector must match; missing packages fail before model calls. `--list` is credential/database free. Every selected package has its own isolated container and outcome; continue after a failed package. Nonzero outcomes, cleanup failures, timeout/interruption and unexecuted selections never count as passes. No host Hermes installation/profile is required.
+- FR-012: Each real eval execution writes a private atomic JSON summary and escaped HTML summary outside Git. Record a UUID batch, exact Git SHA plus dirty flag, provider/model, GitHub run identity, timestamps, package hashes and per-package status/exit code. Persist running before inference and each outcome afterward. Storage errors stop further inference and fail the command. Publish only allowlisted metadata, never prompts, model output, credential source, tokens or raw exception text. Stale running records indicate incomplete execution and are never passes. No database or new hosting service is required.
+- FR-013: A daily default-branch GitHub Actions workflow invokes the canonical eval route at 09:23 UTC, with manual subset dispatch, read-only repository token, concurrency serialization, bounded job/package/runtime and private temporary provider credentials. Selected-provider model credentials are a repository secret; missing configuration fails visibly. Upload only summary JSON/HTML through Actions artifacts with 90-day retention, including failed/interrupted runs when the runner can execute finalizers. No release archive, database or result files are committed. Evals do not gate ordinary test CI or staging. Scheduled execution may be delayed by GitHub. Test CI invokes `npm run test`; staging requires successful exact-commit test CI before rollout.
+
+### CUJ-004: Select code verification or behavioral evaluation
+Actor: contributor. Critical because a focused run must neither silently omit requested checks nor start paid inference accidentally. Starting from a configured checkout, run either default route or a subset; inspect `--list` first if desired. Success means all selected checks executed; invalid selection fails before any work. Retry the same selection after correcting a failure. Test fixtures and disposable eval resources are cleaned by their owning harnesses.
+
+### CUJ-005: Inspect durable daily evaluation history
+Actor: maintainer. Critical because disposable Actions runners cannot retain the history used to detect regressions. Starting with private provider secrets configured, the daily job runs all packages and retains summaries as downloadable Actions artifacts for 90 days. Filter JSON by commit/package/model; a failed or interrupted job remains visibly incomplete or failed. Retry creates a new UUID and artifact name, preserving earlier evidence until retention expiry. Local storage failure stops inference and fails the job. Artifact upload failure fails the job; retry after resolving storage access. GitHub artifacts are file storage, not a queryable hosted database.
+
+### TC-006: Canonical selection and fail-closed dispatch
+- Journey / requirements: CUJ-004 / FR-010, FR-011.
+- Level / automation: integration; [tests/TC-006.test.js](tests/TC-006.test.js).
+- Preconditions / fixtures: actual inventory plus temporary synthetic runner packages; no provider credentials or user state.
+- Given: default commands, repeated/subset selectors and invalid selectors.
+- When: inspect plans and invoke credential-free list/invalid modes.
+- Then: defaults retain every previous code-test boundary and discover all canonical EVALs; explicit files/packages are deduplicated; one nonexistent selector rejects the entire request. Listing performs no model calls or DB writes.
+- Steps and assertions: execute the linked test, asserting selected paths, ordered commands, exit codes and no PASS on failed discovery. Full case files execute without name-pattern skips.
+- Variants / negative cases: missing values, unknown paths/options, empty comma elements, cross-checkout paths and duplicate selections. Runtime interruption is covered by the existing process/container lifecycle engine cases.
+- Cleanup: temporary directories removed; no real database or model used.
+- Pass evidence: zero failed/skipped/cancelled/TODO subtests.
+
+### TC-007: Persist batch outcomes and stop on unavailable history
+- Journey / requirements: CUJ-005 / FR-012, FR-013.
+- Level / automation: integration; [tests/TC-007.test.js](tests/TC-007.test.js), Python engine regression cases.
+- Preconditions / fixtures: temporary real result directories, synthetic EVAL metadata and injected container boundaries; no external provider/database.
+- Given: running batch with multiple selected evaluations.
+- When: executions pass/fail/raise, summary writes fail or interruption occurs.
+- Then: every selected item is accounted for; fail/infrastructure/not-run remain distinct; no secrets or raw exception text enter metadata; inference stops on persistence error. Reopen actual JSON/HTML files to verify persisted outcomes and escaping.
+- Steps and assertions: linked engine tests verify orchestration and failure boundaries. Use actual temporary filesystem storage to reopen mixed-status summaries; inject a failed save and assert no later inference. Validate daily workflow configuration and canonical test/staging gates by code review.
+- Variants / negative cases: missing auth, report path inside checkout, timeout, dirty source, interrupted execution and same-SHA repeat run (new UUID). Concurrent scheduling serializes daily jobs; separate manual runs have unique IDs.
+- Cleanup: temporary output directories removed by teardown; model fixtures make no live calls. Existing hosted artifacts are untouched.
+- Pass evidence: automated engine assertions plus JSON/HTML readback. This establishes engine correctness, not skill quality or successful scheduled execution.
+
+| Requirement | Journey | Test cases | Automated test / manual procedure |
+| --- | --- | --- | --- |
+| FR-010, FR-011 | CUJ-004 | TC-006 | TC-006.test.js, default test CI |
+| FR-012, FR-013 | CUJ-005 | TC-007 | TC-007.test.js; daily Actions artifact readback |
+
+### Enhancement rollout limits
+Repository provider secrets and the first real all-package scheduled run require configured external access. Engine tests and synthetic model runs never establish skill/workflow quality. Record these separately until a hosted daily run finishes. Runner code and result schema belong in Git; runtime summaries, reports and credentials do not. The user chose 90-day Actions artifacts instead of PostgreSQL or a long-term Release archive.

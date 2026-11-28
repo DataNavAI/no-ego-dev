@@ -3,4 +3,6 @@
 select = ["E4", "E7", "E9", "F", "S"]
 
 [lint.per-file-ignores]
+# Pytest assertions are the observable test oracle, never production validation.
+"docs/features/test-suites/tests/suite_cases.py" = ["S101"]
 "skills/task-management/evaldata/docker-workflow/verify.py" = ["S603"]

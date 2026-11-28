@@ -1,9 +1,10 @@
 # Testing NED
 
-## One default command
+## Two verification routes
 
 ```sh
-npm test
+npm run test
+npm run eval -- --list # inspect behavioral packages before inference
 ```
 
 This runs **small + medium**, including Python code regressions and the real
@@ -47,7 +48,7 @@ export TMPDIR=/Volumes/Agent/Codex/test-cache
 Use your own absolute writable paths on other hosts. Never point test caches or
 temp paths at a real Hermes home. Run `npm run lint` as well before submitting.
 
-## Four buckets
+## Implementation buckets and compatibility aliases
 
 | Command | What it proves | Dependencies / effects |
 | --- | --- | --- |
@@ -86,10 +87,10 @@ For a real Hermes goals/tasks workflow in a disposable NED Docker container, see
 with an authorized private credential source and external output directory as
 documented there. Independent NED CLI readback and cleanup are required for pass.
 
-The shorter Docker-first entry point is:
+The canonical Docker-first entry point discovers **all** skill and workflow EVALs when no package is selected. It may consume substantial provider quota. Use an explicit subset for focused work:
 
 ```sh
-npm run eval -- --credential-home /absolute/private/hermes-home
+npm run eval -- --workflow task-management --credential-home /absolute/private/hermes-home
 npm run eval -- skills/test-writing --env-file /absolute/private/provider.env
 ```
 
@@ -99,7 +100,7 @@ the pinned NED image contains Hermes. Prefer a standalone credential path:
 
 ```sh
 npm run eval -- --credential-file /absolute/private/model.env
-NED_EVAL_CREDENTIAL_FILE=/absolute/private/model.env npm run eval
+NED_EVAL_CREDENTIAL_FILE=/absolute/private/model.env npm run eval -- --skill test-writing
 ```
 
 The mode-600 file may contain selected-provider dotenv assignments (for example
@@ -151,3 +152,99 @@ optional Python platform-specific skips remain visible and do not imply eval
 or manual acceptance.
 
 Canonical behavior and executable coverage: [test suite spec](docs/features/test-suites/SPEC.md).
+
+
+## Run one test or a subset
+
+```sh
+npm run test -- --file tests/cli/model-providers.test.js
+npm run test -- --file tests/test_eval_runner.py
+npm run test -- --feature test-suites --case TC-001,TC-002
+npm run test -- --feature core-orchestration --journey CUJ-001
+npm run test -- --hermes
+npm run test -- --file tests/cli/model-providers.test.js --feature test-suites --case TC-006
+npm run test -- --list
+```
+
+Repeat `--file` or use comma-separated paths. Feature/case/journey selectors use
+the existing spec runner; combine these with files to run their union. Every
+selector must match before execution. Spec cases run completely, preserving the
+no-skip/no-TODO gate. Selectors never silently fall back to the full suite.
+Without selectors, all small/medium Node CLI/spec tests, Python regressions and
+real Hermes/aimock integration run. Docker system acceptance and live deployment
+acceptance remain explicit system tests, separate from unit/integration coverage.
+`npm run test` runs in Linux/macOS NED CLI CI. Both local container staging and the
+AWS updater require successful test CI for the exact deployed SHA; a later failed
+or pending run supersedes an older success. Recovery does not require green CI.
+
+## Run one eval, a subset, or all
+
+```sh
+npm run eval -- --list
+npm run eval -- --skill coder,test-writing --list
+npm run eval -- --workflow task-management --list
+npm run eval -- skills/test-writing workflows/task-management --credential-file /absolute/private/provider.json
+npm run eval -- --credential-file /absolute/private/provider.json --provider openai-codex --model gpt-6.1-sol
+```
+
+No selectors means every canonical `skills/**/EVAL.yaml` and
+`workflows/**/EVAL.yaml`; repeated/comma-separated `--skill`/`--workflow` and
+positional package paths select a deduplicated subset. All selectors are checked
+before inference. `--list` needs no credentials and creates no results.
+`test:eval` remains the legacy single/native-runner compatibility route.
+
+Each package runs inside its own owned disposable Docker runtime using existing
+provider filtering and cleanup. The batch continues after individual package
+failures; JSON distinguishes passed, failed, infrastructure_failed, interrupted,
+running and not_run. Every selected package is accounted for. Per-package timeout
+defaults to 600 seconds (`--timeout`, maximum 7200); the whole batch defaults to
+18000 seconds (`--suite-timeout`, maximum 18000). Exhausted time leaves remaining
+packages not_run and fails the batch. Runtime limits bound duration, **not dollar
+cost**; configure provider-side budget/quota limits separately.
+
+Results default to `$TMPDIR/ned-eval-runs/suite-<uuid>/` (OS temporary directory).
+Use `--output-root /absolute/external/results` for a durable local location.
+Private atomic `summary.json` and escaped `summary.html` record candidate SHA,
+dirty-source flag, model/provider, package-content hashes, timestamps and each
+outcome. Raw per-package redacted reports stay in private subdirectories; they
+are not included in daily artifacts. Storage failure stops additional inference.
+A stale running summary is incomplete, never a pass. Repeated runs have distinct
+UUIDs; results never modify the source checkout.
+
+## Daily GitHub Actions and 90-day file history
+
+[Daily NED evals](../.github/workflows/daily-evals.yml) runs at **09:23 UTC daily**
+on main (01:23 PST / 02:23 PDT), with a main-only manual skill/workflow subset
+selector. GitHub may delay scheduled jobs. Its serialized, bounded job invokes
+`npm run eval`; no PR workflow receives provider credentials. Ordinary code CI
+and staging gates remain independent of model quality evals.
+
+Configure repository variables `NED_EVAL_PROVIDER` / `NED_EVAL_MODEL`, and secret
+`NED_EVAL_CREDENTIAL_JSON` containing a **selected-provider-only** standalone auth
+JSON. The workflow writes it to a private temporary file and removes it afterward.
+Do not upload a whole host profile or put a token in YAML, command arguments,
+issues or artifacts. API-key/OAuth support is the existing runner's provider
+support; a static OAuth snapshot is not unattended refresh persistence. Local
+subscription sessions can expire or rotate; establish a durable credential source
+before claiming continuous daily authentication. Missing credentials fail visibly
+with not_run items, never a skill pass.
+
+Each run uploads only the allowlisted `summary.json` / `summary.html`, named
+`ned-evals-<run-id>-<attempt>`, with **90-day retention** (subject to organization
+policy/storage limits). This public repository's artifacts must contain public-safe
+synthetic metadata only. Prompts, agent transcripts, auth and raw exception text
+are excluded. A cancelled/killed runner cannot guarantee final artifact upload;
+inspect the Actions job itself for those infrastructure failures.
+
+Browse Actions → Daily NED evals → run → Artifacts, or download outside Git:
+
+```sh
+gh run list -R DataNavAI/no-ego-dev --workflow daily-evals.yml
+gh run download <run-id> -R DataNavAI/no-ego-dev --dir /absolute/external/eval-history
+```
+
+The JSON files can be filtered with Python or imported into a disposable local
+SQLite database later. GitHub Actions artifacts are expiring files, not a hosted
+SQL service or permanent archive. The chosen design adds no database hosting
+provider and commits no runtime result files. See GitHub's
+[retention rules](https://docs.github.com/en/organizations/managing-organization-settings/configuring-the-retention-period-for-github-actions-artifacts-and-logs-in-your-organization).

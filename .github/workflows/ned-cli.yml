@@ -28,7 +28,7 @@ jobs:
       - run: npm ci
       - run: npx playwright install --with-deps chromium
       - run: npm run lint
-      - run: npm test
+      - run: npm run test
         env:
           NED_HERMES_TEST_CACHE: ${{ runner.temp }}/ned-hermes-cache
           TMPDIR: ${{ runner.temp }}
@@ -78,7 +78,7 @@ jobs:
       - run: npm ci
       - run: npx playwright install --with-deps chromium
       - run: npm run lint
-      - run: npm test
+      - run: npm run test
         env:
           NED_HERMES_TEST_CACHE: ${{ runner.temp }}/ned-hermes-cache
           TMPDIR: ${{ runner.temp }}
