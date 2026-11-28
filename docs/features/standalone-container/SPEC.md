@@ -131,7 +131,7 @@ Success: shell, source control/search, archive/crypto, compilers, Python/Node/na
 - Level / automation: integration; [tests/TC-007.test.js](tests/TC-007.test.js).
 - Preconditions / fixtures: disposable SQLite file and Unix socket, fixed synthetic image and identity, controlled clock and process state.
 - Given: a recent or active local container; when a prepared claim is interrupted by work, then commit is denied. When an idle claim commits, new work is rejected until release.
-- Steps and assertions: run `npm run test:spec -- --feature standalone-container --case TC-007`. Assert private socket permissions, wrong-generation and wrong-method denial, quiet window, process deferral, invalidation on work, blocked admission, and release.
+- Steps and assertions: run `npm run test:spec -- --feature standalone-container --case TC-007`. Assert private socket permissions, wrong-generation and wrong-method denial, live agent deferral, unavailable activity evidence, invalidation on work, blocked admission, and release.
 - Cleanup: close the socket and remove its temporary directory.
 - Pass evidence: named automated case with every assertion passing.
 
@@ -173,7 +173,7 @@ Linux arm64 Docker build/run and HTTP acceptance passed; see [acceptance](ACCEPT
 
 - FR-012: A standalone container can opt in to staging Hub registration with a dedicated private Hub token file and a stable instance name. The authenticated outbound tunnel and direct loopback UI use the same COM server. Ordinary standalone containers without registration settings continue to start independently of Hub.
 - TC-006 also exercises opt-in registration wiring using a synthetic token and connector, including shared COM identity and connector shutdown.
-- FR-013: The opt-in Mac updater follows current main only after native CLI and smoke CI pass for that exact commit. It uses one local update process, builds before downtime, and takes a Core maintenance lease before replacing an already-running container. Unverified work or process activity defers updates. Replacement boots on copies of all three volumes. Failed readiness restores the previous container and its original volumes.
+- FR-013: The opt-in Mac updater follows current main only after native CLI and smoke CI pass for that exact commit. It uses one local update process, builds before downtime, and takes a Core maintenance lease before replacing an already-running container. Working agent sessions or unavailable live activity evidence defer updates. In-flight admissions are fenced against replacement. Replacement boots on copies of all three volumes. Failed readiness restores the previous container and its original volumes.
 - TC-007 covers the lease admission and protected local control boundary. The live updater setup, registration, and stopped-volume copy/rollback are verified separately with the [runbook](RUNBOOK.md).
 
 - FR-014: Publish one public standalone GitHub Container Registry image with native AMD64 and ARM64 variants for Linux-container Docker. A single `docker run` command pulls it anonymously, starts the local container, and registers it using the operator’s private staging Hub token. Named volumes persist runtime data. Published COM ports bind to loopback.

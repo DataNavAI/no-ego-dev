@@ -62,6 +62,14 @@ export function createHermesGateway(options={}) {
   function session(value,id){const entry=value?.session;if(!entry||entry.id!==id||typeof entry.title!=='string'||typeof entry.source!=='string')throw new HermesError('invalid_gateway_response');return entry;}
   function run(value,id){if(!value||!validId(value.run_id)||id&&value.run_id!==id||!statuses.has(value.status))throw new HermesError('invalid_gateway_response');return value;}
   return {
+    activity:()=>tracked(async()=>{
+      const health=await request('/health/detailed');
+      const gatewayAgents=health?.active_agents, apiRuns=health?.api_server?.active_runs;
+      const activeDelegations=health?.readiness?.checks?.background_queues?.active_delegations;
+      if(![gatewayAgents,apiRuns,activeDelegations].every(count=>Number.isSafeInteger(count)&&count>=0)||
+        typeof health.gateway_busy!=='boolean'||!['running','degraded'].includes(health.gateway_state))throw new HermesError('invalid_gateway_response');
+      return {gatewayAgents,apiRuns,activeDelegations,busy:health.gateway_busy||gatewayAgents>0||apiRuns>0||activeDelegations>0};
+    }),
     identity:()=>tracked(async()=>(await configuration()).identity),
     capabilities:(identity,options={})=>tracked(async()=>{const value=await request('/v1/capabilities',{identity,...options});const capability=value?.features?.runs_idempotency;return {supported:capability?.supported===true&&capability?.durable===true&&Number.isFinite(capability?.retention_seconds)&&capability.retention_seconds>60};}),
     createKnownSession:(intent,identity,options={})=>tracked(async()=>session(await request('/api/sessions',{method:'POST',body:{id:intent.id,title:intent.title,source:'api_server'},identity,...options}),intent.id)),
