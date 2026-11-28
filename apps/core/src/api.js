@@ -1,4 +1,6 @@
 import {existsSync} from 'node:fs';
+import {readActiveAgentSessions} from './active-agent-sessions.js';
+import {createHermesGateway} from './hermes.js';
 import {createManagedMaintenance,MaintenanceError} from './maintenance.js';
 import {randomUUID} from 'node:crypto';
 import {createPreviewDelivery} from './preview-delivery.js';
@@ -16,8 +18,9 @@ export function createNedApiHandler({boundOrigin,operatorService,operatorCredent
   options.databasePath=operatorService?.database?.filename??options.database?.filename??options.databasePath??resolveDatabasePath(options);
   let operatorPending,operatorHandler,ownedService,closing=false,closePromise;
   const ownMaintenance=!options.maintenance;
-  const maintenance=options.maintenance??createManagedMaintenance({database:operatorService?.database??options.database,databasePath:options.databasePath,env:options.env,resetQuietClock:browserEnabled});
+  const maintenance=options.maintenance??createManagedMaintenance({database:operatorService?.database??options.database,databasePath:options.databasePath,env:options.env,home:options.home,gateway:options.chatGateway});
   options.maintenance=maintenance;
+  const agentGateway=createHermesGateway({home:options.home,env:options.env,...options.chatGateway});
   const credential=()=>operatorCredential??loadApiCredential(options);
   const apiAuthenticated=req=>authenticated(req.headers.authorization,credential(),options.basicCredentials);
   const dashboards=createDashboardHandler({...options,browserEnabled,boundOrigin,isControlAuthorization:header=>authenticated(header,credential(),options.basicCredentials)});
@@ -58,6 +61,12 @@ export function createNedApiHandler({boundOrigin,operatorService,operatorCredent
         send(200,maintenance.interaction(input));return true;
       }
     if(route.kind==='unknown')return error(404,'not_found','Not found.'),true;
+    if(route.handler==='activeAgents'){
+      if(req.method!=='GET')return error(405,'method_not_allowed','Method not allowed.'),true;
+      try{send(200,await readActiveAgentSessions(agentGateway,options.databasePath,()=>browser?.activeSessions()??[]));}
+      catch{error(503,'activity_unavailable','Agent activity is unavailable.');}
+      return true;
+    }
     if(!['GET','HEAD','OPTIONS'].includes(req.method))release=maintenance.enter('request');
     if(route.handler==='dashboards'){await dashboards(req,res,send,origin,()=>!closing&&apiAuthenticated(req));return true;}
     if(route.handler==='preview'&&previewDelivery){startPreview();touchDelivery();}
@@ -111,6 +120,6 @@ export function createNedApiHandler({boundOrigin,operatorService,operatorCredent
   handler.setHubRegistration=input=>browser?.setHubRegistration(input);
   handler.credential=credential;
   handler.authenticated=req=>authenticated(req.headers.authorization,credential(),options.basicCredentials);
-  handler.close=()=>closePromise??=(async()=>{closing=true;clearInterval(deliveryTimer);if(previewDelivery&&existsSync(options.databasePath))try{preview.service.delivery(deliveryOwner,false,true);}catch{/* expiry also revokes */}await dashboards.close();await previewDelivery?.close();preview.close();await browser?.close();operatorHandler?.close();await operatorPending?.catch(()=>{});operatorHandler?.close();await ownedService?.close();})().finally(()=>{if(ownMaintenance)maintenance.close();});
+  handler.close=()=>closePromise??=(async()=>{closing=true;await agentGateway.close();clearInterval(deliveryTimer);if(previewDelivery&&existsSync(options.databasePath))try{preview.service.delivery(deliveryOwner,false,true);}catch{/* expiry also revokes */}await dashboards.close();await previewDelivery?.close();preview.close();await browser?.close();operatorHandler?.close();await operatorPending?.catch(()=>{});operatorHandler?.close();await ownedService?.close();})().finally(()=>{if(ownMaintenance)maintenance.close();});
   return handler;
 }

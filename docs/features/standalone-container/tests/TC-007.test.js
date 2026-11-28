@@ -13,9 +13,9 @@ test('TC-007: only an idle local maintenance lease can atomically stop admission
   const socketPath = join(root, 'maintenance.sock');
   const instanceId = randomUUID();
   const env = {NED_LOCAL_MAINTENANCE: '1', NED_MANAGED_INSTANCE_ID: instanceId, NED_MANAGED_GENERATION: '1'};
-  let now = 1, processIdle = true;
+  let activity = {busy: false};
   const server = await localMaintenance({env, databasePath: join(root, 'ned.sqlite'), path: socketPath,
-    clock: () => now, processInspector: () => ({idle: processIdle, reason: 'active_command'})});
+    agentActivity: async () => activity});
   t.after(() => server.close());
   assert.equal((await stat(socketPath)).mode & 0o777, 0o600);
   const request = {instanceId, generation: 1, requestId: randomUUID(), targetImage: 'candidate@sha256:' + 'a'.repeat(64)};
@@ -29,18 +29,17 @@ test('TC-007: only an idle local maintenance lease can atomically stop admission
     req.end(method === 'POST' ? JSON.stringify(body) : undefined);
   });
 
-  assert.equal((await call('prepare')).reason, 'recent_activity');
   assert.equal((await call('prepare', {...request, generation: 2})).code, 400);
   assert.equal((await call('prepare', request, 'GET')).code, 400);
-  now += 300_001;
-  processIdle = false;
-  assert.equal((await call('prepare')).reason, 'active_command');
-  processIdle = true;
+  activity = {busy: true};
+  assert.equal((await call('prepare')).reason, 'active_agents');
+  activity = undefined;
+  assert.equal((await call('prepare')).reason, 'unknown_activity');
+  activity = {busy: false};
   assert.equal((await call('prepare')).ready, true);
   const finish = server.maintenance.enter('chat');
   assert.equal((await call('commit')).ready, false);
   finish();
-  now += 300_001;
   assert.equal((await call('prepare')).state, 'prepared');
   assert.equal((await call('commit')).state, 'committed');
   assert.throws(() => server.maintenance.enter('chat'), /maintenance/);

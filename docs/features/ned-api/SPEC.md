@@ -74,6 +74,8 @@ release/deployment verification are separate; no staging rollout is implied.
   The authenticated shell remains hidden/inert until controllers mount; access
   revoked during module loading cannot be restored by that pending load.
 
+- FR-011: Authenticated `GET /api/v1/agents/active` returns verified active session IDs, live Hermes activity counts, and an indication when some activity cannot be attributed to a session. If live activity evidence is unavailable it returns HTTP 503. This read does not create work or expose credentials. Coverage is shared with [managed updates](../managed-updates/SPEC.md).
+
 ## Critical user journeys
 
 ### CUJ-004: Sign in directly and resume safely
@@ -119,6 +121,13 @@ resource/method class without valid credentials, then authenticate through beare
 Basic or trusted Hub channel. Public tunnels must not authenticate callers merely
 because they know the URL. Critical because all instance data and operations
 require authority. Failures expose no storage/credentials and start no work.
+
+### CUJ-006: Check current agent sessions
+
+An authenticated operator starts with a running NED instance and checks which
+agent sessions are working. They make a read request to the active sessions
+resource, review identified sessions and any activity without an ID, and retry
+if Hermes activity evidence is unavailable. This supports safe restart decisions.
 
 ## Detailed test cases
 
@@ -251,6 +260,18 @@ require authority. Failures expose no storage/credentials and start no work.
 - Cleanup: close readers/streams and cancel owned retry timers; no filesystem state.
 - Pass evidence: named assertions and actual browser streaming regressions.
 
+### TC-008: Authenticated active agent sessions
+
+- Journey / requirements: CUJ-006 / FR-011.
+- Level / automation: integration; [TC-008.test.js](tests/TC-008.test.js).
+- Preconditions / fixtures: local NED with synthetic gateway health and chat stream, no real credentials or prior work.
+- Given: an authenticated NED operator and an idle gateway.
+- When: the operator reads the resource before, during and after a chat turn.
+- Then: the idle result has no sessions; the running result identifies the session and state; active work without an ID remains visible in the counts.
+- Variants / negative cases: missing credentials return 401; malformed upstream activity evidence returns 503.
+- Cleanup: close both listeners and remove the temporary runtime directory.
+- Pass evidence: HTTP status and response body assertions in the integration case.
+
 ## Coverage and acceptance
 
 | Requirements | Journeys | Cases / evidence |
@@ -261,6 +282,7 @@ require authority. Failures expose no storage/credentials and start no work.
 | FR-008 | CUJ-001–CUJ-003 | Canonical docs reviewed against implementation; full gates |
 | FR-009 | CUJ-005 | TC-005 |
 | FR-010 | CUJ-004 | TC-006, TC-007; communicator new/existing chat cases |
+| FR-011 | CUJ-006 | TC-008 |
 
 Release requires complete automated cases, independent exact-candidate review,
 native container acceptance, green CI, merge and verified default local install/
