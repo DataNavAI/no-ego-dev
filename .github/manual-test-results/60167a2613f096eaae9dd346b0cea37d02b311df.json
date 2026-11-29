@@ -1,0 +1,12 @@
+{
+  "candidate_sha": "60167a2613f096eaae9dd346b0cea37d02b311df",
+  "tested_at": "2026-11-29T03:06:37.282545+00:00",
+  "environment": "macOS, Node 25.6.1, Chromium; isolated browserChat profiles and synthetic project data; no live task mutations",
+  "result": "pass",
+  "commands": [
+    "npm run lint",
+    "npm run test:all (normal pre-commit hook: all automated spec cases, Python and real Hermes integration)",
+    "node --test docs/features/communicator/tests/TC-041.test.js docs/features/communicator/tests/TC-062.test.js docs/features/communicator/tests/TC-065.test.js docs/features/communicator/tests/TC-067.test.js"
+  ],
+  "observations": "RED reproduced the absent immediate activation request. Exact committed candidate passes nine focused assertions: paused-clock browser navigation/focus updates, visible five-second fallback, hidden-pane/background suppression, coalesced pending requests, retained draft, incomplete-goal filtering and disclosure state. Self-review: existing workspace event and auth listeners unchanged; no additional interval, UI copy or layout changes. Full gates passed; Python 215 passed/9 environment skips, Hermes 10 passed. Unrelated manual/provider/release cases were not run and are not claimed passed. Local Docker delivery remains explicitly user-deferred; source acceptance is not live runtime acceptance."
+}
