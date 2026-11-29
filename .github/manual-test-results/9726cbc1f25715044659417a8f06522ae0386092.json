@@ -1,0 +1,17 @@
+{
+  "candidate_sha": "9726cbc1f25715044659417a8f06522ae0386092",
+  "tested_at": "2026-11-29T00:39:17.555908+00:00",
+  "environment": "macOS ARM64 user launchd; required external Agent volume mounted; background Python removable-volume permission granted by user; existing authenticated gh keyring",
+  "result": "pass",
+  "commands": [
+    "npm run lint",
+    "npm run test",
+    "python -m pytest",
+    "python -m pytest docs/features/test-suites/tests/host_cases.py docs/features/test-suites/tests/container_cases.py docs/features/test-suites/tests/suite_cases.py -q",
+    "Generate an owned one-shot launchd job using exact candidate expected_plist and prepare_launchd_logs; retain its production environment and replace run with retry-upload of the existing owned summary",
+    "launchctl bootstrap gui/<current uid> <private owned acceptance plist>",
+    "launchctl print gui/<current uid>/<owned acceptance label>",
+    "Verify stored artifact ID, unchanged dispatch count, private native stdout/stderr and empty stderr; bootout and remove only owned one-shot job"
+  ],
+  "observations": "All 65 focused evaluation-engine cases passed, including RED-to-GREEN native log placement/privacy/reinstall preservation and foreign symlink refusal. Full local lint and npm run test gate passed: 215 Python passed with 9 Windows-only skips on macOS, and 10 real pinned Hermes/aimock integration cases passed. All seven non-manual PR checks passed at this exact code SHA, including native AMD64/ARM64 image acceptance. After the user granted macOS removable-volume access, an actual launchd background invocation using the exact candidate log provisioning/plist implementation exited0, with private native log files and empty stderr. It read the owned external source/state and authenticated through the local gh keyring, confirmed GitHub run46198183928 artifact15284094449 stored, and retained dispatch_attempts1: no duplicate upload or model replay. The preceding real focused model run on merged3c24051 remains passed with 90-day GitHub artifact retention; this log-only change does not claim a new all-skill behavioral pass. Removed the owned one-shot job and retained existing auth/reports/config. Permanent schedule installation follows gated merge. Existing main NED-container update deferral remains in force."
+}
