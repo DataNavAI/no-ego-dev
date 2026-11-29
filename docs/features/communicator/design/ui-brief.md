@@ -1,6 +1,7 @@
 # NEDCOM UI brief — candidate 1
 
 ## Goals & Tasks (UI-AC-27)
+Filter correction (#333 / FR-111): hide inactive task rows, not incomplete goal headings. Keep incomplete empty/nested/idle goals in the same existing layout; show the existing idle copy No task working now. Completed-only goals remain hidden by default.
 Selected direction: [compact A](goals-tasks-review.md), using the [Base contract](design-system.md). Default desktop right workspace: Goals & Tasks; Preview and Dashboard remain native tabs with arrows/Home/End. Mobile opens the same pane through existing navigation; no extra header buttons. Verify1280×900,390×844,320×844 with zero horizontal page overflow, preserving draft, pinned multiline composer and debug toggle.
 
 First view: goal name/estimated finish, active tasks first, title/status, compact tracked/remaining time, small screenshot/document link, Details. Hide impact paragraphs and attempts until requested; completed tasks collapse initially. Multiple active goal groups remain explicit; standalone tasks have no fabricated goal. Unknown copy: Time not recorded; Finish not estimated; Not estimated; Impact not recorded; No output yet; No execution attempts recorded; No session bound. Empty: No goals or tasks yet. Idle: No task working now. Failures offer Retry. Screenshots are same-origin decoded PNG; documents/logs are text, never HTML.

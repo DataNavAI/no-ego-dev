@@ -1,0 +1,13 @@
+{
+  "candidate_sha": "b2856fcbfb1a947937d7cbf85ef22509f575c35b",
+  "tested_at": "2026-11-29T02:08:55.656953+00:00",
+  "environment": "macOS, Node25 and real headless Chromium served-COM fixtures; desktop1280x844 and mobile viewport390x844. Synthetic project/task data, no model/provider calls or running-instance changes.",
+  "result": "pass",
+  "commands": [
+    "node --test docs/features/communicator/tests/TC-062.test.js docs/features/communicator/tests/TC-065.test.js",
+    "Normal full commit gate: npm run lint and npm run test:all (all automated spec buckets, Python, real Hermes integration)",
+    "Visual inspection of incomplete-goals-1280.png and incomplete-goals-390.png captures",
+    "All eight hosted checks on exact synthetic merge commit b2856fcbfb1a947937d7cbf85ef22509f575c35b before fast-forwarding the feature branch to that existing tested commit"
+  ],
+  "observations": "Regression RED on original renderer: Empty goal heading missing with Show inactive tasks unchecked. The same case passes after retaining incomplete goal groups independently of filtered task rows. Exact committed candidate passes all4 selected tests: incomplete empty, ready-only, nested and completed-task-only goals stay visible on desktop/mobile before/after toggling; ready/blocked/completed task rows and completed-only goal headings remain absent by default. Enabling inactive work restores the expected rows/groups. Existing active-session/dependency behavior, main-chat return and independent goal disclosures pass. Filtered empty groups reuse No task working now rather than falsely claiming no tasks exist. Captures inspected; browser assertion confirms no horizontal page overflow. Full local gate passes; Python215 passed/9 expected environment-dependent skips and real Hermes10/10. Other manual/external spec cases are not claimed as passed. No task data, layout system, provider credentials or live NED runtime changed. Final-head CI must pass before merge. Docker image update remains explicitly deferred by user; this receipt is source/fixture acceptance, not runtime delivery. Branch protection required current main d243416 to be included. Fast-forwarded to the existing exact GitHub merge commit b2856fc already tested by all eight hosted jobs; no new merge commit or bypass was created. Exact integrated browser cases pass again. Refreshing the evidence-only head and its full local gate; final-head CI must pass again before normal merge. Runtime Docker delivery remains deferred and issue333 remains open pending delivery."
+}
