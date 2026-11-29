@@ -1,0 +1,12 @@
+{
+  "candidate_sha": "94eaeb8e98f8e0bbd169c1f1c5d67ff1ef0502af",
+  "result": "pass",
+  "tested_at": "2026-11-29T02:02:30.161616+00:00",
+  "environment": "Isolated Hermes skill evaluation with synthetic provider status checkpoints",
+  "commands": [
+    "python -m eval_runner.cli skills/ned-provider-identity --markdown",
+    "npm run test:spec -- --all",
+    "python -m pytest"
+  ],
+  "observations": "Hermes behavioral eval passed. It exercised GitHub account mismatch and denied repository access, AWS approval expiry and wrong role, the current private Connections fallback, and the distinction between simulated evidence and live sign-in acceptance. Real GitHub and AWS consent and resource reads were not run."
+}
