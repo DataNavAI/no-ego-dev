@@ -211,8 +211,8 @@ UUIDs; results never modify the source checkout.
 
 ## Daily computation on this host and 90-day GitHub files
 
-The host runs the canonical `npm run eval` command at **01:23 host local time**
-(America/Los_Angeles on this Mac). All model execution stays inside owned NED
+The host runs the canonical `npm run eval` command at **00:00 host local time**
+(America/Los_Angeles on this Mac: PST in winter, PDT in summer). All model execution stays inside owned NED
 containers. GitHub runs only the [result archival workflow](.github/workflows/daily-evals.yml);
 there is no self-hosted Actions runner and no model credential in GitHub Secrets.
 The host, external volume, local Docker daemon and network must be available.
@@ -264,8 +264,8 @@ Python executable to access removable volumes when macOS requests it. A successf
 interactive run inherits the terminal/app's access and does not establish this
 background permission. Do not bypass the OS prompt or move the checkout/state to
 an internal disk. Verify an actual launchd invocation and artifact readback; a
-registered job alone is insufficient. When upgrading an installation using the old
-external log paths, uninstall its owned job using that version first, then install
+registered job alone is insufficient. When upgrading an installation whose managed calendar or log paths change,
+uninstall its owned job using the installed version first, then install
 from current merged main; retained configuration, auth and history are reused.
 
 Status distinguishes scheduler configuration/registration and the last persisted
@@ -283,6 +283,11 @@ in its local auth store. The worker copies only the selected **access token** to
 a private temporary provider file, removing it afterward. Refresh tokens, other
 providers, host profiles, sessions and GitHub credentials never enter the model
 container or the GitHub upload payload. Provider quota limits still apply.
+
+View results in [GitHub Actions → NED eval results](https://github.com/DataNavAI/no-ego-dev/actions/workflows/daily-evals.yml).
+Open a run, scroll to **Artifacts**, download its `ned-evals-suite-<uuid>` archive,
+and open `summary.html` for the report or `summary.json` for structured results.
+Failed evaluations also retain their reports.
 
 The host retains private model reports and an upload outbox. GitHub receives a
 bounded compressed **allowlist-only** summary (2MB decoded / 60KB encoded; oversized summaries remain in the local outbox without truncating cases), validates it before writing files
