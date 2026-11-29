@@ -128,7 +128,7 @@ export function mountGoalTasks({document,fetch}){
     filter.addEventListener('change',()=>{showInactive=filter.checked;draw();});
     panel.append(label);
     const visible=snapshot.items.filter(item=>!['task','issue'].includes(item.type)||showInactive||item.status==='working');
-    const groups=goalGroups(visible).filter(group=>showInactive||group.tasks.length),activeGoals=groups.filter(group=>group.tasks.some(item=>item.status==='working'));
+    const groups=goalGroups(visible).filter(group=>showInactive||group.tasks.length||(group.goal&&group.goal.status!=='done')),activeGoals=groups.filter(group=>group.tasks.some(item=>item.status==='working'));
     if(activeGoals.length)panel.append(node('p',activeGoals.length===1?'Current work':`${activeGoals.length} active workstreams`,'delivery-muted'));
     if(!activeGoals.length)panel.append(node('p','No task working now.','delivery-muted'));
     const tasks=new Map(visible.filter(item=>['task','issue'].includes(item.type)).map(item=>[item.id,item]));
@@ -203,7 +203,7 @@ export function mountGoalTasks({document,fetch}){
       }
       if(complete.length)taskList.append(completed);
       if(group.tasks.length)section.append(taskList);
-      else section.append(node('p','No tasks yet.','delivery-muted'));
+      else section.append(node('p',showInactive?'No tasks yet.':'No task working now.','delivery-muted'));
       if(!group.tasks.length||group.tasks.some(item=>!blockers.has(item.id)))panel.append(section);
     }
     for(const [id,children] of nested)cards.get(id)?.append(children);
