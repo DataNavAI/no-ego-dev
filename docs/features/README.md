@@ -118,3 +118,5 @@ Project navigation cleanup #309: [FR-114–116 / TC-063](communicator/SPEC.md#pr
 Docker-only local NED #316: [development workflow FR-008–010 / TC-006](development-workflow/SPEC.md#docker-only-local-ned-316) retires duplicate native COM launchers, preserves state, and prevents native-service fallback during future delivery. Skills staging remains file-only.
 
 Compact Project canvas #314: [FR-120 / CUJ-044 / TC-066](communicator/SPEC.md#compact-project-canvas-314) removes redundant wrapper headers, retaining compact navigation, app actions and accessible status.
+
+Goals freshness #337: [FR-121 / CUJ-045 / TC-067](communicator/SPEC.md#goals-freshness-337) adds immediate visible-pane activation and foreground refresh; existing push and polling remain active.

@@ -76,9 +76,13 @@ export function mountProjectWork({document,fetch}){
   }
   project.addEventListener('ned-work-refresh',load);
   document.addEventListener('ned-auth-restored',load);
-  document.defaultView?.setInterval?.(()=>{
+  const refreshVisible=()=>{
     const goals=document.getElementById('goals-panel');
     if(goals&&!goals.hidden&&!goals.closest('[hidden]')&&!document.hidden)void load();
-  },5000);
+  };
+  document.addEventListener('ned-context-layout',refreshVisible);
+  document.addEventListener('visibilitychange',refreshVisible);
+  document.defaultView?.addEventListener?.('focus',refreshVisible);
+  document.defaultView?.setInterval?.(refreshVisible,5000);
   void load();
 }
