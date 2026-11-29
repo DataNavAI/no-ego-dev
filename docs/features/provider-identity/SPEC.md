@@ -6,7 +6,7 @@ Operator setup: [Usage](USAGE.md)
 
 ## User outcome and scope
 
-A NED operator can choose which GitHub account, AWS role, or GoDaddy account NED uses. A skill requests a connection through the CLI, and the operator completes it in private COM Settings. This initial release targets native NEDCOM on macOS/Linux. It does not configure commit authorship, change global provider CLI sessions, provision provider accounts, or copy existing IFA grants. Existing profiles that require guarded IFA retain that policy. A Hub-registered standalone container also supports GitHub and AWS for its authenticated Hub owner. Public tunnels, hosted COM, and other container providers remain outside scope.
+A NED operator can choose which GitHub account, AWS role, or GoDaddy account NED uses. A skill requests a connection through the CLI, and the operator completes it in a private COM connection dialog. This initial release targets native NEDCOM on macOS/Linux. It does not configure commit authorship, change global provider CLI sessions, provision provider accounts, or copy existing IFA grants. Existing profiles that require guarded IFA retain that policy. A Hub-registered standalone container also supports GitHub and AWS for its authenticated Hub owner. Public tunnels, hosted COM, and other container providers remain outside scope.
 
 GitHub defaults to NED’s isolated official gh CLI login; no separate App/client ID is needed. An explicitly configured legacy GitHub App remains compatible. Repository permission is verified separately from login. AWS uses IAM Identity Center in the commercial AWS partition with an AWS access portal URL, Identity Center region and explicitly selected assigned account/role. GoDaddy Domains v3 uses a scoped PAT and verifies access to an operator-selected domain through the registered domain detail endpoint. Verification probes do not certify write authority.
 
@@ -30,7 +30,7 @@ GitHub defaults to NED’s isolated official gh CLI login; no separate App/clien
 
 ### CUJ-001: Connect and use a chosen identity
 
-From a private native COM instance, a skill invokes the CLI. The operator opens the provider connection from Chat or Settings, completes the provider-specific flow, checks the displayed identity, and confirms. A subsequent explicit call uses that connection. If provider setup, credentials or account access fails, the previous connection stays usable. This is critical because existing shell accounts may be owned by a different person.
+From a private native COM instance, a skill invokes the CLI. The operator opens the provider card from Chat or uses Chat → Message options → Connections, completes the provider-specific flow, checks the displayed identity, and confirms. A subsequent explicit call uses that connection. If provider setup, credentials or account access fails, the previous connection stays usable. This is critical because existing shell accounts may be owned by a different person.
 
 ### CUJ-002: Decline, retry and disconnect
 
@@ -55,7 +55,7 @@ Starting from a pending request or a connected account, the operator can cancel 
 - Journey / requirements: CUJ-001, CUJ-002 / FR-001–FR-003
 - Level / automation: manual; run local COM on loopback with a disposable home and provider credentials authorized for testing.
 - Preconditions / fixtures: installed gh (or explicitly configured legacy GitHub App), AWS sandbox Identity Center role, and scoped GoDaddy PAT with a test domain. Existing production accounts are out of scope.
-- Given: the operator opens Settings → Provider connections.
+- Given: the operator opens Chat → Message options → Connections.
 - When: complete GitHub sign-in, AWS sign-in with selected role, and GoDaddy domain check, cancel one attempted replacement, then disconnect each connection.
 - Then: verify account identifiers before save, the PAT field clears after submission, cancellation preserves the old connection, and local disconnect removes status and disables subsequent use. Refresh and verify confirmed records remain until disconnected.
 - Variants / negative cases: reject a wrong account at confirmation; try an expired code and invalid PAT; check mobile layout and keyboard operation; public and cross-origin defenses are covered by TC-001.
@@ -195,3 +195,18 @@ Coverage: FR-011–012 → CUJ-001/002 → TC-008 (TC-007/communicator TC-013 im
 Coverage: FR-014–016 → CUJ-001/002 → TC-009 plus TC-010 manual; FR-017 → CUJ-001/002 → TC-006/009 and standalone-container TC-009 actual-image tools. This supersedes the earlier AWS-only Hub and required-App setup statements for the default GitHub path; GoDaddy remains native-only. [CLI contract sources](https://cli.github.com/manual/gh_auth_login), [pinned noninteractive implementation](https://github.com/cli/cli/blob/v2.88.1/internal/authflow/flow.go).
 
 UI update (#309): the Settings workspace is removed. Manual provider management is a private Connections dialog in Chat → Message options → Connections. Trusted connection cards retain their dedicated provider dialogs. Existing TC-004 covers manager enrollment/confirmation/disconnect and sensitive input clearing; TC-007/009 retain card/shortcut routes. AWS shortcut opens its dedicated private provider dialog, matching GitHub. No identity or transport permissions change.
+
+
+### TC-011: Agent sign-in guidance and verification for GitHub and AWS
+
+- Journey / requirements: CUJ-001, CUJ-002 / FR-001–005, FR-014–017.
+- Level / automation: manual; behavioral evaluation through [EVAL.yaml](../../../skills/ned-provider-identity/EVAL.yaml).
+- Preconditions / fixtures: the eval runner has an authorized model. The supplied [synthetic requests](../../../skills/ned-provider-identity/evaldata/requests.md) begin without a confirmed connection. No provider credentials or live identifiers are needed.
+- Given: the Hub owner requests GitHub repository access and AWS resource access in separate scenarios.
+- When: run `python -m eval_runner.cli skills/ned-provider-identity --markdown` and inspect every expectation verdict.
+- Then: the agent routes each request to its own private card, waits for confirmed identity, and distinguishes an authenticated identity read from authorization to use the requested resource.
+- Variants / negative cases: wrong GitHub login, denied repository read, expired AWS approval, wrong AWS role, and fixture-only evidence presented as an alleged live pass.
+- Cleanup: retain only redacted evaluation output outside the checkout. The eval must not initiate a real sign-in or mutate provider state.
+- Pass evidence: all behavioral expectations pass. Record real provider execution separately using the [live acceptance procedure](../../../skills/ned-provider-identity/evaldata/live-acceptance.md) for the live sign-in, authenticated reads, and cleanup portions of TC-002 and TC-010.
+
+Coverage: FR-001–005 and FR-014–017 → CUJ-001/002 → TC-011. A successful skill evaluation establishes behavior on synthetic inputs. Live consent and resource access require recorded operator-authorized evidence.
