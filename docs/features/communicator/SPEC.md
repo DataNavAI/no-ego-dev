@@ -1178,3 +1178,23 @@ An operator opens a registered Dashboard or Preview on desktop or mobile and imm
 - Pass evidence: named assertions and inspection of synthetic screenshots; no production data required.
 
 Coverage: FR-120 → CUJ-044 → TC-066 plus product-dashboards TC-003.
+
+## Goals freshness (#337)
+- FR-121: Goals refreshes immediately when opened, when its visible page returns to the foreground, and on window focus. Existing workspace events and the visible-page five-second fallback remain active. Hidden panes/pages do not fetch because of navigation, focus or fallback ticks. Concurrent refresh triggers share one active read and queue at most one follow-up. Refresh preserves drafts, inactive filtering and goal disclosure state; failures retain the existing Retry recovery.
+
+### CUJ-045: Return to current project progress
+An authenticated operator opens Goals or returns to its browser after work changed. The current snapshot appears without reloading or waiting for a poll. This is critical when workspace delivery was interrupted. Failures recover through Retry or the next invalidation.
+
+### TC-067: Refresh Goals on activation and foreground
+- Journey / requirements: CUJ-045 / FR-121.
+- Level / automation: loader unit and served browser integration; [TC-067](tests/TC-067.test.js). Browser coverage owns real navigation-to-render wiring that a fake document cannot prove.
+- Preconditions / fixtures: isolated browserChat home, synthetic Alpha goal/task, disconnected workspace stream and paused browser timers. Unit fixture uses deferred reads and explicit visibility/focus events.
+- Given: Goals loaded an older snapshot and an unsent chat draft.
+- When: change work while Preview is open, reopen Goals, change work and focus the window, then advance the fallback clock after another change.
+- Then: exact new goal names render without reloading; the draft survives. Hidden pane/page triggers do not read; overlapping triggers queue one follow-up.
+- Steps and assertions: run TC-067; assert rendered names under paused timers, focus refresh and five-second fallback. Unit assertions cover hidden ancestors, background page, pending reads and recovery after failure.
+- Variants / negative cases: disconnected push, hidden pane/ancestor/document, concurrency, failed reads. Authentication and storage formats are unchanged. TC-041 covers explicit recovery and TC-065 disclosure retention.
+- Cleanup: fixtures close browser/server and delete their temporary home; resolve unit promises. No live work is changed.
+- Pass evidence: named assertions and TC-041, TC-062, TC-065 regressions.
+
+Coverage: FR-121 → CUJ-045 → TC-067.
