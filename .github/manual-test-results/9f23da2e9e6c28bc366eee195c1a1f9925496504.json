@@ -1,0 +1,15 @@
+{
+  "candidate_sha": "9f23da2e9e6c28bc366eee195c1a1f9925496504",
+  "tested_at": "2026-11-29T02:30:48.822301+00:00",
+  "environment": "macOS, Node25 and real headless Chromium served-COM fixtures; desktop1280x844 and mobile viewport390x844. Synthetic project/task data, no model/provider calls or running-instance changes.",
+  "result": "pass",
+  "commands": [
+    "node --test docs/features/communicator/tests/TC-062.test.js docs/features/communicator/tests/TC-065.test.js",
+    "Normal full commit gate: npm run lint and npm run test:all (all automated spec buckets, Python, real Hermes integration)",
+    "Visual inspection of incomplete-goals-1280.png and incomplete-goals-390.png captures",
+    "git show --no-patch --pretty=%P 9f23da2e9e6c28bc366eee195c1a1f9925496504 (parents75fa180 and96a6b5e verified)",
+    "git merge-base --is-ancestor 75fa180b19ccf4bef4810f141ec2b5618bc7037f HEAD",
+    "git diff --exit-code 0205825 HEAD -- apps/com/src/public/goals-tasks.js docs/features/communicator/SPEC.md docs/features/communicator/tests/TC-062.test.js docs/features/communicator/design/ui-brief.md"
+  ],
+  "observations": "Regression RED on original renderer: Empty goal heading missing with Show inactive tasks unchecked. The same case passes after retaining incomplete goal groups independently of filtered task rows. Exact committed candidate passes all4 selected tests: incomplete empty, ready-only, nested and completed-task-only goals stay visible on desktop/mobile before/after toggling; ready/blocked/completed task rows and completed-only goal headings remain absent by default. Enabling inactive work restores the expected rows/groups. Existing active-session/dependency behavior, main-chat return and independent goal disclosures pass. Filtered empty groups reuse No task working now rather than falsely claiming no tasks exist. Captures inspected; browser assertion confirms no horizontal page overflow. Full local gate passes; Python215 passed/9 expected environment-dependent skips and real Hermes10/10. Other manual/external spec cases are not claimed as passed. No task data, layout system, provider credentials or live NED runtime changed. Final-head CI must pass before merge. Docker image update remains explicitly deferred by user; this receipt is source/fixture acceptance, not runtime delivery. Actual latest-main integration is9f23da2 with verified parents75fa180 (main) and96a6b5e (feature checkpoint). All4 exact integrated browser cases pass; renderer/spec/UI brief/TC062 bytes match0205825. The previously prepared9bbaa15 receipt incorrectly assumed a stale GitHub candidate included75fa180; ancestry verification rejected it before publication. That invalid unpublished receipt is retained privately and is not part of this PR. This receipt covers the real verified integration; the evidence-only commit runs the full local gate and requires fresh final-head CI before normal merge. Issue333 remains open pending user-deferred Docker delivery."
+}
