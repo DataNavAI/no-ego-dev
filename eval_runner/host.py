@@ -412,7 +412,7 @@ def prepare_launchd_logs(config):
 def expected_plist(config, config_path):
     output, error = launchd_log_paths(config)
     return {"Label": LABEL, "ProgramArguments": [config["python"], str(Path(config["checkout"]) / "scripts/daily-evals.py"), "run", "--config", str(config_path)],
-            "StartCalendarInterval": {"Hour": 1, "Minute": 23}, "RunAtLoad": False, "Umask": 0o077, "ExitTimeOut": 180,
+            "StartCalendarInterval": {"Hour": 0, "Minute": 0}, "RunAtLoad": False, "Umask": 0o077, "ExitTimeOut": 180,
             "EnvironmentVariables": {"PATH": os.pathsep.join([str(Path(config["hermes"]).parent), str(Path(shutil.which("gh") or "/opt/homebrew/bin/gh").parent), "/opt/homebrew/bin", "/usr/local/bin", "/usr/bin", "/bin"])},
             "StandardOutPath": str(output), "StandardErrorPath": str(error)}
 
@@ -479,7 +479,7 @@ def install(args, call=command):
             if loaded:
                 if not registered_here(loaded, target):
                     raise ValueError("Foreign loaded scheduler; no mutation allowed")
-                return {"installed": True, "label": LABEL, "schedule": "01:23 host local time", "commit": revision}
+                return {"installed": True, "label": LABEL, "schedule": "00:00 host local time", "commit": revision}
         else:
             target.parent.mkdir(parents=True, exist_ok=True)
             with target.open("xb") as handle:
@@ -489,7 +489,7 @@ def install(args, call=command):
         loaded = call(["launchctl", "print", f"gui/{os.getuid()}/{LABEL}"])
         if not registered_here(loaded, target):
             raise RuntimeError("Scheduler registration could not be confirmed")
-        return {"installed": True, "label": LABEL, "schedule": "01:23 host local time", "commit": revision}
+        return {"installed": True, "label": LABEL, "schedule": "00:00 host local time", "commit": revision}
 
 
 def uninstall(config, filename, call=command):
@@ -550,7 +550,7 @@ def main(argv=None):
             except RuntimeError:
                 loaded = False
             status_file = Path(config["state_root"]) / "status.json"
-            print(json.dumps({"configured": target.exists(), "loaded": loaded, "label": LABEL, "schedule": "01:23 host local time", "last_run": json.loads(status_file.read_text()) if status_file.exists() else None}))
+            print(json.dumps({"configured": target.exists(), "loaded": loaded, "label": LABEL, "schedule": "00:00 host local time", "last_run": json.loads(status_file.read_text()) if status_file.exists() else None}))
         elif args.action == "uninstall":
             print(json.dumps(uninstall(config, args.config)))
         else:

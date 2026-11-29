@@ -447,12 +447,14 @@ def test_install_repeats_only_owned_registration_without_taking_existing_destina
     args=argparse.Namespace(state_root=state,checkout=Path(config['checkout']),source_repo=Path(config['source_repo']),
                             auth_home=Path(config['auth_home']),hermes=config['hermes'],github_login=config['github_login'],
                             context=config['docker_context'],model=config['model'])
-    assert host.install(args,call)['installed']
+    result=host.install(args,call)
+    assert result['installed'] and result['schedule']=='00:00 host local time'
     assert host.install(args,call)['installed']
     assert sum(argv[:2]==['launchctl','bootstrap'] for argv in calls)==1
     assert target.exists()
     import plistlib
     job=plistlib.loads(target.read_bytes())
+    assert job['StartCalendarInterval']=={'Hour':0,'Minute':0}
     for key in ('StandardOutPath','StandardErrorPath'):
         filename=Path(job[key])
         assert filename.parent==tmp_path/'launchd-logs'
