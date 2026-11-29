@@ -91,3 +91,34 @@ test('TC-062: work projection reports only bound running sessions and their reco
   core.store.updateAttempt(projectId,attempt.id,{state:'failed'});
   assert.deepEqual(active(),[]);
 });
+
+test('TC-062: incomplete goals survive the inactive-task filter on desktop and mobile',{timeout:30000},async t=>{
+  const goal=(id,title,status='planned',parentId=null)=>({id,title,type:'goal',status,parentId,dependsOn:[]});
+  const task=(id,parentId,status)=>({id,title:id,type:'task',status,parentId,dependsOn:[]});
+  const titles=['Empty goal','Ready goal','Parent goal','Nested goal','Unfinished goal'];
+  const items=[goal('empty',titles[0]),goal('idle',titles[1]),task('Ready task','idle','ready'),
+    goal('parent',titles[2]),goal('nested',titles[3],'planned','parent'),task('Blocked task','nested','blocked'),
+    goal('unfinished',titles[4]),task('Completed task','unfinished','done'),
+    goal('finished','Finished goal','done'),task('Archived task','finished','done')];
+  const {page,ready}=await browserChat(t,{preparePage:page=>page.route('**/api/v1/projects/work',route=>
+    route.fulfill({json:{projects:[{id:'alpha',name:'Alpha',items}]}}))});
+  await ready();await page.locator('#goals-pane-tab').click();
+  const goals=page.locator('#goals-panel'),filter=goals.getByRole('checkbox',{name:'Show inactive tasks'});
+  for(const width of [1280,390]){
+    await page.setViewportSize({width,height:844});
+    if(width===390)await page.locator('#mobile-goals-nav').click();
+    await expect(filter).not.toBeChecked();
+    for(const title of titles)await expect(goals.getByRole('heading',{name:title,exact:true})).toBeVisible();
+    for(const title of ['Ready task','Blocked task','Completed task','Finished goal'])await expect(goals.getByRole('heading',{name:title,exact:true})).toHaveCount(0);
+    await expect(goals.locator('.delivery-goal').filter({has:page.getByRole('heading',{name:'Ready goal',exact:true})})).toContainText('No task working now.');
+    assert.equal(await page.evaluate(()=>globalThis.document.documentElement.scrollWidth<=globalThis.innerWidth),true);
+    const evidence=process.env.NED_UI_EVIDENCE_DIR;
+    if(evidence)await page.screenshot({path:join(evidence,`incomplete-goals-${width}.png`)});
+    await filter.check();
+    await expect(goals.getByRole('heading',{name:'Ready task',exact:true})).toBeVisible();
+    await expect(goals.getByRole('heading',{name:'Blocked task',exact:true})).toBeVisible();
+    await expect(goals.getByRole('heading',{name:'Finished goal',exact:true})).toBeVisible();
+    await filter.uncheck();
+    for(const title of titles)await expect(goals.getByRole('heading',{name:title,exact:true})).toBeVisible();
+  }
+});

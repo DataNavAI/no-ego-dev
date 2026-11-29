@@ -1,0 +1,12 @@
+{
+  "candidate_sha": "0205825f5aeda8b22f89c2ef0a128253f131efb4",
+  "tested_at": "2026-11-29T01:51:05.071556+00:00",
+  "environment": "macOS, Node25 and real headless Chromium served-COM fixtures; desktop1280x844 and mobile viewport390x844. Synthetic project/task data, no model/provider calls or running-instance changes.",
+  "result": "pass",
+  "commands": [
+    "node --test docs/features/communicator/tests/TC-062.test.js docs/features/communicator/tests/TC-065.test.js",
+    "Normal full commit gate: npm run lint and npm run test:all (all automated spec buckets, Python, real Hermes integration)",
+    "Visual inspection of incomplete-goals-1280.png and incomplete-goals-390.png captures"
+  ],
+  "observations": "Regression RED on original renderer: Empty goal heading missing with Show inactive tasks unchecked. The same case passes after retaining incomplete goal groups independently of filtered task rows. Exact committed candidate passes all4 selected tests: incomplete empty, ready-only, nested and completed-task-only goals stay visible on desktop/mobile before/after toggling; ready/blocked/completed task rows and completed-only goal headings remain absent by default. Enabling inactive work restores the expected rows/groups. Existing active-session/dependency behavior, main-chat return and independent goal disclosures pass. Filtered empty groups reuse No task working now rather than falsely claiming no tasks exist. Captures inspected; browser assertion confirms no horizontal page overflow. Full local gate passes; Python215 passed/9 expected environment-dependent skips and real Hermes10/10. Other manual/external spec cases are not claimed as passed. No task data, layout system, provider credentials or live NED runtime changed. Final-head CI must pass before merge. Docker image update remains explicitly deferred by user; this receipt is source/fixture acceptance, not runtime delivery."
+}
