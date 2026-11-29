@@ -1,0 +1,17 @@
+{
+  "candidate_sha": "0567cb2425421a70628669a3150236e6c3b6e011",
+  "tested_at": "2026-11-29T01:35:10.753332+00:00",
+  "environment": "macOS ARM64 user launchd; host timezone America/Los_Angeles; required Agent volume mounted; existing owned daily job/config retained",
+  "result": "pass",
+  "commands": [
+    "npm run lint",
+    "npm run test:all via the versioned pre-commit hook (includes npm run test and python -m pytest)",
+    "python -m pytest docs/features/test-suites/tests/host_cases.py -q",
+    "Create a private owned temporary launchd job with exact candidate expected_plist and existing owned config; assert RunAtLoad false and no skill selector",
+    "launchctl bootstrap gui/<current uid> <owned temporary midnight plist>",
+    "launchctl print gui/<current uid>/<owned temporary label>",
+    "launchctl bootout gui/<current uid>/<owned temporary label>; remove only its verified plist",
+    "HTTP GET https://github.com/DataNavAI/no-ego-dev/actions/workflows/daily-evals.yml"
+  ],
+  "observations": "The installer regression first failed against the old01:23 calendar, then passed at00:00. All31 focused host cases and full local lint/test gate passed; the full gate includes all65 engine cases,215 Python passes (9 Windows-only skips on macOS) and10 real pinned Hermes/aimock integration cases. Actual launchd registration at this exact code SHA displayed Minute0 and Hour0 under com.apple.launchd.calendarinterval, with runs0 and no model invocation. The temporary job was removed; permanent job, auth, config and result history were preserved. The results workflow page returned HTTP200. This is midnight America/Los_Angeles: PST in winter/PDT in summer. It does not claim fixed UTC-8 year-round or a new all-skill behavioral pass. Permanent job replacement follows gated merge using the installed old-version uninstall followed by new-version install. The existing main-container update deferral remains respected."
+}
