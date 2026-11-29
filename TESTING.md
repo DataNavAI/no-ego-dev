@@ -253,9 +253,24 @@ python3 scripts/daily-evals.py retry-upload /absolute/owned/state/runs/host-ID/s
 python3 scripts/daily-evals.py uninstall
 ```
 
+Launchd diagnostic logs use private, per-install files named
+`app.datanav.ned-daily-evals-<ownership UUID>.{out,err}.log` in
+`~/Library/Logs`. Only these launchd logs use native storage; the source checkout,
+model reports and outbox remain on the required external volume. macOS launchd
+cannot reliably open stdout/stderr on this removable volume before process start.
+
+Before calling the schedule operational, unlock the Mac and allow the background
+Python executable to access removable volumes when macOS requests it. A successful
+interactive run inherits the terminal/app's access and does not establish this
+background permission. Do not bypass the OS prompt or move the checkout/state to
+an internal disk. Verify an actual launchd invocation and artifact readback; a
+registered job alone is insufficient. When upgrading an installation using the old
+external log paths, uninstall its owned job using that version first, then install
+from current merged main; retained configuration, auth and history are reused.
+
 Status distinguishes scheduler configuration/registration and the last persisted
 model/upload outcome. Uninstall removes only the owned scheduler; configuration,
-reports, authentication, Python environment and locked source checkout remain.
+reports, authentication, Python environment, diagnostic logs and locked source checkout remain.
 Configuration is a private JSON file outside Git. Preserve its ownership/path
 fields; a different state/checkout pair must not silently take over an existing
 job. The model field is nonsecret configuration; runtime reports record the exact

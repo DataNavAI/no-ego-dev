@@ -26,6 +26,7 @@ def summary():
 def config(tmp_path, monkeypatch):
     monkeypatch.setattr(host, 'VOLUME', tmp_path)
     monkeypatch.setattr(host, 'require_volume', lambda: None)
+    monkeypatch.setattr(host, 'log_directory', lambda: tmp_path/'launchd-logs', raising=False)
     state = tmp_path / 'state'
     state.mkdir(mode=0o700)
     home = tmp_path / 'auth'
@@ -450,6 +451,15 @@ def test_install_repeats_only_owned_registration_without_taking_existing_destina
     assert host.install(args,call)['installed']
     assert sum(argv[:2]==['launchctl','bootstrap'] for argv in calls)==1
     assert target.exists()
+    import plistlib
+    job=plistlib.loads(target.read_bytes())
+    for key in ('StandardOutPath','StandardErrorPath'):
+        filename=Path(job[key])
+        assert filename.parent==tmp_path/'launchd-logs'
+        assert filename.is_file() and filename.stat().st_mode & 0o077 == 0
+        filename.write_text('preserve previous diagnostics')
+    assert host.install(args,call)['installed']
+    assert all(Path(job[key]).read_text()=='preserve previous diagnostics' for key in ('StandardOutPath','StandardErrorPath'))
     # A foreign loaded path with a matching prefix must never pass ownership validation.
     assert not host.registered_here('path = '+str(target)+'.foreign',target)
 
@@ -512,3 +522,15 @@ def test_installer_cannot_change_source_while_daily_worker_holds_lock(config,mon
         host.install(args,forbidden)
     assert not Path(config['checkout']).exists()
     assert not (state/'venv').exists()
+
+
+def test_launchd_log_symlink_rejects_foreign_file_without_truncation(config,tmp_path):
+    directory=host.log_directory()
+    directory.mkdir()
+    foreign=tmp_path/'foreign-log'
+    foreign.write_text('retain existing user data')
+    host.launchd_log_paths(config)[0].symlink_to(foreign)
+    with pytest.raises(ValueError,match='Private current-user regular file required'):
+        host.prepare_launchd_logs(config)
+    assert foreign.read_text()=='retain existing user data'
+    assert not host.launchd_log_paths(config)[1].exists()

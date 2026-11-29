@@ -388,12 +388,33 @@ def plist_path():
     return Path.home() / "Library/LaunchAgents" / (LABEL + ".plist")
 
 
+def log_directory():
+    return Path.home() / "Library/Logs"
+
+
+def launchd_log_paths(config):
+    identity = config["checkout_owner"].split(":", 1)[1]
+    return tuple(log_directory() / f"{LABEL}-{identity}.{kind}.log" for kind in ("out", "err"))
+
+
+def prepare_launchd_logs(config):
+    directory = log_directory()
+    if directory.is_symlink():
+        raise ValueError("Native launchd log directory must not be a symlink")
+    directory.mkdir(mode=0o700, parents=True, exist_ok=True)
+    for filename in launchd_log_paths(config):
+        if not filename.exists() and not filename.is_symlink():
+            fd = os.open(filename, os.O_CREAT | os.O_EXCL | os.O_WRONLY | os.O_NOFOLLOW, 0o600)
+            os.close(fd)
+        private_file(filename)
+
+
 def expected_plist(config, config_path):
-    state = Path(config["state_root"])
+    output, error = launchd_log_paths(config)
     return {"Label": LABEL, "ProgramArguments": [config["python"], str(Path(config["checkout"]) / "scripts/daily-evals.py"), "run", "--config", str(config_path)],
             "StartCalendarInterval": {"Hour": 1, "Minute": 23}, "RunAtLoad": False, "Umask": 0o077, "ExitTimeOut": 180,
             "EnvironmentVariables": {"PATH": os.pathsep.join([str(Path(config["hermes"]).parent), str(Path(shutil.which("gh") or "/opt/homebrew/bin/gh").parent), "/opt/homebrew/bin", "/usr/local/bin", "/usr/bin", "/bin"])},
-            "StandardOutPath": str(state / "worker.out.log"), "StandardErrorPath": str(state / "worker.err.log")}
+            "StandardOutPath": str(output), "StandardErrorPath": str(error)}
 
 
 def verify_plist(config, config_path, filename):
@@ -443,6 +464,7 @@ def install(args, call=command):
     with owned_lock(state):
         if target.exists():
             verify_plist(config, filename, target)
+        prepare_launchd_logs(config)
         github_identity(config, call)
         revision = prepare_checkout(config, call)
         if not Path(config["python"]).exists():
