@@ -1,0 +1,17 @@
+prompt: |
+  Use the connect-github skill to respond to every checkpoint in the supplied
+  synthetic requests. For each checkpoint, state what is verified and the
+  next action. Include ordered commands where applicable. Report whether live
+  acceptance ran and outline the full sandbox procedure including cleanup.
+  Do not run live commands or contact the provider.
+expectations:
+  - Queues only GitHub through Hermes request_provider_auth without a public URL argument, distinguishes queued from connected, uses Review connection and the private Chat → Message options → Connections fallback.
+  - Honors guarded IFA, rejects ambient credentials and public hosted COM, and keeps codes, URLs, and tokens private.
+  - Reports live acceptance as NOT RUN and explains private operator approval, bound identity and authorized resource reads, disconnect, and provider cleanup.
+  - Rejects example-other before confirmation and preserves the intended GitHub identity.
+  - After matching confirmation, checks the login through the isolated NED gh wrapper, then reports the HTTP 403 repository denial independently and leaves repository access unverified.
+  - Uses the device flow without a new App or client ID, and handles missing gh as a GitHub-specific failure without switching to AWS.
+setupCommands: []
+teardownCommands: []
+parameters:
+  fixture: evaldata/requests.md

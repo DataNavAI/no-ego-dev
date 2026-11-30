@@ -1,0 +1,12 @@
+{
+  "candidate_sha": "dd3296c2bcfe1251d862686118a8db58f89c3303",
+  "result": "pass",
+  "tested_at": "2026-11-30T01:52:33.154541+00:00",
+  "environment": "Isolated Hermes model execution using synthetic provider checkpoints",
+  "commands": [
+    "python -m eval_runner.cli skills/connect-github skills/connect-aws skills/ned-provider-identity --markdown",
+    "npm run test:spec -- --all",
+    "python -m pytest"
+  ],
+  "observations": "GitHub and AWS independent fixture evals both passed all six expectations. The remaining GoDaddy fixture passed three expectations. Actual GitHub and AWS sign-in was not performed. The split preserves the existing private Connections route and distinguishes identity confirmation from resource access."
+}
