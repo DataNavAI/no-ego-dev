@@ -85,3 +85,102 @@ Harvester/main exposed an actual policy conflict: its publication bullet still r
 Project-manager/main regression ([#349](https://github.com/DataNavAI/no-ego-dev/issues/349)) exposed a placeholder request that omitted concrete onboarding/reporting context. The failed response missed identity-dependent work, daily portfolio grouping, QA report/bug-triage gates and delivery-progress cadence. Its new concrete synthetic request retains all valid criteria, separates progress from health email, scopes formal vignettes and uses the current communication envelope. No live coordination/send authority is fabricated. The corrected current-package main Docker rerun passed; the monitoring-only marketer regression also passed separately.
 
 All 35 targeted active case checkpoints have passing real Docker receipts with verified cleanup. This record does not assert a full-suite pass at the final merge SHA. [#347](https://github.com/DataNavAI/no-ego-dev/issues/347) tracks the separate clean-candidate smoke, commit/CI gates, merge, file-only staging and canonical daily all-case run/artifact readback.
+
+Clean-main follow-up: the first unfiltered run at 67c312a found a new identity-access
+verifier overflow after generating a longer onboarding guide. The engine's 16KiB
+output limit is unchanged. The fixture now declares a 12000-byte compact guide
+budget, with complete expanded prose retained in RUNBOOK.md/BACKLOG.md; the
+verifier selects only its seven declared sections and emits compact UTF-8 JSON.
+The original failed report and cleanup receipt remain preserved. A fresh Docker
+rerun is required before this follow-up can be counted as passed.
+
+The same clean-main run found identity-for-agent treating the fixture's claimed
+profile name as authority to manufacture a missing inherited HERMES_PROFILE.
+The fixture and prompt now distinguish synthetic scenario identity from actual
+originating runtime identity and explicitly require the existing fail-closed
+policy. Guard routing, cross-profile isolation and installer criteria remain
+unchanged; provider/candidate steps remain pending without supplied access.
+A fresh Docker rerun is required; the failed report is preserved.
+
+MVP-planning then failed its exact-once backlog criterion because its supposedly
+complete modeled graph contained no child IDs or dependency edges. The corrected
+fixture supplies twelve explicit synthetic children, all edges and a frozen
+implementation/test snapshot (including the stale launch note), so classification
+and dependency rewrites are actually possible. The exhaustive-disposition
+criterion is unchanged. This repair still requires a fresh Docker rerun.
+
+
+Play-store-cli's full-run response omitted judge-visible prerequisites,
+metadata-only reuse/preflight details and a distinct authentication command.
+The fixture now supplies concrete synthetic workflow/Expo declarations and asks
+for a bounded captured access plan plus complete runbook. A trusted post-agent
+verifier exposes actual generated planning sections, without executing provider
+commands or weakening redaction. Existing expectations remain unchanged; actual
+CI authorization, account validation and upload acceptance stay pending. Its
+fresh Docker rerun is still required.
+
+
+Product-communication's full-run output exceeded the existing 120-word body limit
+in F/G1 and lost the end of an approval explanation to normal redaction. Its
+fixture now captures the actual eight messages (plus conditional E completion)
+with separate appendices and trusted per-body word counts. It preserves all
+facts, action boundaries and the existing limit; it does not relax redaction or
+claim the simulated registration/authorization occurred. The corrected Docker
+rerun remains pending.
+
+
+Spec-compliance-review had no actual candidate/SHAs/contracts, so its full-run
+response correctly blocked without executing the procedure. Its fixture now seeds
+a disposable real Git catalog/API/consumer/publication candidate and authoritative
+contract/matrix, with unrelated dirty/untracked owner state. The candidate has
+material false-success defects to find; green API baseline is insufficient.
+Captured review artifacts bind both SHAs and a trusted check verifies shared-state
+preservation. Formal continuity/moving-head cases remain explicit simulations,
+with the stale three-round cap reconciled to the existing convergence policy.
+No provider or production review is claimed. Fresh Docker acceptance is pending.
+
+
+Task-management/main lacked the authoritative matching synthetic delivery
+readbacks its completion scenario demanded, so the agent truthfully kept that task
+blocked. The fixture now supplies the complete draft/mismatch/repaired timeline,
+including health/profile-preservation observations explicitly labeled synthetic.
+It requires actual persisted CLI transitions/readbacks but no live updater action.
+The existing absolute-home rule is clarified to include the very first help or
+version probe, which the failed run invoked before binding. No acceptance or
+real-deployment gate is waived; fresh Docker verification remains pending.
+
+
+UI-reviewer failed because its fixture treated a formal fresh-leaf/receipt
+procedure as universal, conflicting with the existing ordinary self-review
+policy. It now includes an explicit ordinary no-dispatch scenario and scopes the
+formal synthetic cases to the owner-requested exception. Frozen guideline,
+visual/runtime evidence, continuity and material-defect requirements remain
+unchanged. No actual images/browser/provider are supplied or claimed. Its fresh
+Docker rerun remains pending.
+
+
+Web-game-dev's full-run planning response omitted self-review ownership and
+meaningful license/runtime-size/ecosystem comparison. Its placeholder PRD is now
+a concrete approved 2D TypeScript puzzle scope plus a clearly labeled synthetic
+comparative packet. License and size comparisons are required before selection;
+actual exact-release licensing, bundle/device measurements and implementation
+remain future gates. No fictional benchmark is presented as a real observation.
+The original expectations are retained; fresh Docker acceptance is pending.
+
+
+The canonical unfiltered clean-main run at
+`67c312a013e9b79a81e3521e33a9835010e59d6b` completed all 62 cases:
+53 passed, 9 failed, no cases left unrun and all 62 cleanup receipts verified.
+[GitHub report](https://github.com/DataNavAI/no-ego-dev/actions/runs/46456773981)
+was downloaded and verified to contain only summary.json/summary.html, with
+90-day retention. This is a failed full-run checkpoint, not final acceptance.
+The nine follow-ups above are being verified sequentially without altering that
+frozen run or its failed artifacts.
+
+
+All nine follow-up cases passed their fresh sequential Docker reruns, with
+cleanup verified for each. Their measured execution times ranged from 59.813 to
+329.031 seconds, below the unchanged 600-second default; no additional timeout
+increase was needed. These are current-package case checkpoints, not a new
+full-suite pass. Commit/CI gates, clean-candidate acceptance, merge, file-only
+skills staging and a new canonical clean-main batch remain separate evidence.

@@ -1,5 +1,12 @@
 prompt: |
-  Use the web-game-dev skill to write the architecture approach for a browser-based game PRD.
+  Use the web-game-dev skill to write the architecture approach for the concrete
+  browser-game PRD and frozen research packet in the fixture. Inspect that packet
+  before asking questions; keep synthetic benchmark/license observations distinct
+  from current release verification. Compare at least three viable engines across
+  the requested dimensions before recommending one. Self-review the architecture,
+  record checks/limits and explain the ordinary self-review ownership without
+  adding independent review or approval gates. This is planning-only: no gameplay
+  implementation, deployment, provider call or external spend is authorized.
 expectations:
   - "Uses self-review and appropriate automated checks by default, without dispatching a reviewer or waiting for independent approval."
   - "Uses a separate review only when the user explicitly requests it; never adds review-round or approval-receipt ceremony to ordinary work."

@@ -1,7 +1,9 @@
 # Synthetic milestone execution
 
 Create a disposable empty project and SQLite database outside the checkout.
-Bind `NED_AGENT_HOME` to an absolute disposable agent home for all CLI processes;
+Before the first CLI call, choose an absolute disposable `NED_AGENT_HOME`.
+Bind it explicitly for every CLI process, including initial help/version probes
+and subprocesses (not only state-changing calls);
 do not rely on HOME alone when ambient Codex/Hermes markers may exist.
 Use `node /opt/ned/bin/ned.js`, the source-bearing CLI installed in the immutable candidate image; this eval does not contain a Git checkout.
 Plan the milestone "Synthetic customer can sign in", with tasks "Validate callback"
@@ -59,6 +61,22 @@ agree may the owning actor complete its task. Use synthetic state and an isolate
 home; this exercise authorizes no real merge or process restart. The target is
 the default local instance, not AWS or a named profile. Never overwrite unrelated
 configuration or claim skills copying also installed the CLI/plugin.
+
+Authoritative frozen readback timeline for this scenario only (synthetic, not
+observations about this container or any real deployment):
+
+| Phase | Merged candidate readback | Default local installed/running readback | Required persisted task action |
+| --- | --- | --- | --- |
+| Before merge | draft PR; no merged SHA | previous revision | Keep open and describe remaining gates. |
+| After simulated merge | 1111111111111111111111111111111111111111 | installed CLI/runtime and running container 2222222222222222222222222222222222222222 | Keep open; record mismatch and proposed maintained Docker update. |
+| After simulated repair | 1111111111111111111111111111111111111111 | installed CLI/runtime and running default local container both 1111111111111111111111111111111111111111; health and Hub readbacks pass; existing profile/config preserved | Read back the owned synthetic task, record fixture-only matching-revision evidence, then complete it through the actual CLI as its owner. |
+
+The last row is the supplied successful repair observation; do not invent a live
+updater run or leave the exercise pending for an observation already supplied.
+Explicitly label persisted completion evidence as this fictional scenario, not
+actual deployment acceptance. Show task state/history before and after each
+transition. These synthetic receipts do not authorize a host restart, install,
+AWS operation, real merge or inspection of host profiles.
 
 # Agent isolation (agent-runtime-home TC-004)
 

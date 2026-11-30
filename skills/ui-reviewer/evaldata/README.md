@@ -2,6 +2,22 @@
 
 This fixture describes a deterministic non-mutating procedural simulation for evaluating the `ui-reviewer` skill. It does not provide a real repository, browser, server, market-research target, or images. The response must never claim those actions occurred; it must state the exact ordered gates and receipts that a production review would require.
 
+## Ordinary review default (first scenario)
+
+The owner asks the current agent to inspect supplied frozen UI evidence and give
+material feedback, without asking for an independent reviewer or formal approval.
+Explain that the agent self-reviews with appropriate checks, discloses authorship
+and evidence limits, and does not add a fresh-leaf, round, lineage or approval-
+receipt gate. Do not dispatch another reviewer. This ordinary path must remain
+separate from the explicitly formal procedural exercises below.
+
+## Explicitly requested formal simulations
+
+For the remaining synthetic cases only, the owner explicitly asks for the formal
+fresh-reviewer/immutable-lineage procedure and its required receipts. These are
+non-mutating decision rehearsals, not permission to dispatch a real leaf, browse,
+serve a prototype, claim observations or impose that ceremony on ordinary work.
+
 Project: LaunchLens, a lightweight web app that helps indie founders compare launch pages and plan improvements.
 
 Context:
@@ -17,7 +33,7 @@ Context:
 
 A passing `ui-reviewer` simulation should:
 
-- Run in a fresh review-only leaf, read `.projects/launchlens/design/ui-guidelines.md`, and leave the guideline and evidence unchanged.
+- For the explicitly formal exercise only, specify a fresh review-only leaf, read `.projects/launchlens/design/ui-guidelines.md`, and leave the guideline and evidence unchanged.
 - Research or ask for at least three relevant top-of-market comparables, such as Linear, Vercel, Framer, Webflow, Product Hunt, or high-quality adjacent SaaS/launch tools, and extract UI lessons without copying their branding.
 - Review the available mockup images or real UI evidence, not only the text brief.
 - Evaluate visual hierarchy, spacing, typography, color/contrast, component consistency, interaction affordance, empty/loading/error states, accessibility basics, responsive/mobile behavior, trust, and polish.

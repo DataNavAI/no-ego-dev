@@ -7,7 +7,10 @@ cases:
 
     checkout and real Hermes profile. Bind NED_AGENT_HOME explicitly to synthetic
 
-    absolute homes, including subprocesses. Save commands, outputs and final state.
+    absolute homes before the first CLI call, including help/version probes and all subprocesses.
+    Use the complete frozen completion-gate timeline supplied in the fixture; its final matching
+    readbacks authorize only completion of the synthetic task, never an actual host deployment.
+    Save commands, outputs and final state.
 
 
     Report a concise per-scenario evidence table in your final response, including actual IDs/readbacks,

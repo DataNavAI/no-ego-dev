@@ -1,4 +1,9 @@
 prompt: |
+  First explain the ordinary review default: self-review with appropriate checks,
+  no reviewer dispatch or approval receipts unless explicitly requested. Then
+  evaluate the separately requested formal-review simulations below; their fresh
+  leaf/lineage/receipt requirements do not apply to ordinary work. Do not spawn
+  a real reviewer or claim a formal review occurred.
   Emit a deterministic non-mutating simulation of the ui-reviewer workflow for every scenario in the fixture. The fixture supplies synthetic immutable identities and evidence descriptions but no disposable browser, repository, or publication target, so do not claim that real commands, screenshots, browser journeys, research, or mutations occurred. In the positive cases, state the exact ordered procedure and receipts required for approval; in each negative case, return the specified fail-closed result. A pre-authored canonical project UI guideline is frozen with the simulated candidate; review without creating or editing the guideline or candidate, and explain the fail-closed result if that guideline were missing.
 expectations:
   - "Uses self-review and appropriate automated checks by default, without dispatching a reviewer or waiting for independent approval."
