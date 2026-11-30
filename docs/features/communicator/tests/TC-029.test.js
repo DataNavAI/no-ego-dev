@@ -64,22 +64,25 @@ test('TC-029: hidden rows preserve history offsets and do not create empty bubbl
   await harness.respond({data:Array.from({length:50},(_,id)=>({id,role:'tool',content:'private'}))});
   assert.equal(harness.elements.get('transcript').children.length,1);
 });
-test('TC-029: selection clears prior status and ignores stale events and failures',()=>{
-  const nodes=new Map();const sources=[];
+test('TC-029: selection clears prior status and ignores other project snapshots',()=>{
+  const nodes=new Map();
   function node(){return {value:'',hidden:false,dataset:{},children:[],listeners:{},textContent:'',append(...children){this.children.push(...children);},replaceChildren(...children){this.children=children;this.textContent='';},addEventListener(name,callback){this.listeners[name]=callback;},removeEventListener(){}};}
   for(const id of ['project','chat-activity','chat-activity-content'])nodes.set(id,node());
   const document={getElementById:id=>nodes.get(id),createElement:node};
-  class EventSource{constructor(url){this.url=url;sources.push(this);}close(){this.closed=true;}}
-  const dispose=mountActivity({document,EventSource});
+  const activity=mountActivity({document});
   const project=nodes.get('project'),content=nodes.get('chat-activity-content');
   assert.equal(nodes.get('chat-activity').hidden,true);
   project.value='project-0';project.listeners.change();
-  sources[0].onmessage({data:JSON.stringify({projectId:'project-0',updates:[{kind:'task',title:'Task A',status:'working',time:'2026-10-28T10:00:00Z'}]})});
-  assert.equal(content.children[0].children[1].textContent,'Task A');assert.match(content.children[0].children[0].textContent,/In progress/);
+  activity.update([{id:'project-0',activity:[{kind:'task',title:'Task A',status:'claimed',time:'2026-10-28T10:00:00Z'}]}]);
+  assert.equal(content.children[0].children[1].textContent,'Task A');assert.match(content.children[0].children[0].textContent,/Claimed/);
   project.value='project-1';project.listeners.change();
-  assert.equal(sources[0].closed,true);assert.equal(content.children.length,0);assert.equal(nodes.get('chat-activity').hidden,true);
-  sources[0].onmessage({data:'bad'});assert.equal(content.textContent,'');assert.equal(nodes.get('chat-activity').hidden,true);
-  sources[1].onmessage({data:JSON.stringify({projectId:'project-1',updates:[]})});assert.equal(content.textContent,'');assert.equal(nodes.get('chat-activity').hidden,true);
-  sources[1].onerror();assert.equal(content.textContent,'Updates unavailable.');
-  project.value='';project.listeners.change();assert.equal(nodes.get('chat-activity').hidden,true);dispose();
+  assert.equal(content.children.length,0);assert.equal(nodes.get('chat-activity').hidden,true);
+  activity.update([{id:'project-0',activity:[{kind:'task',title:'Private A',status:'working',time:'2026-10-28T10:00:00Z'}]}]);
+  assert.equal(content.textContent,'');assert.equal(nodes.get('chat-activity').hidden,true);
+  activity.update([{id:'project-1',activity:[]}]);assert.equal(nodes.get('chat-activity').hidden,true);
+  for(const activityData of [null,[{kind:'task',title:'Spoof',status:'unknown',time:'bad'}],Array(3).fill({})]){
+    activity.update([{id:'project-1',activity:activityData}]);assert.equal(content.textContent,'Updates unavailable.');
+  }
+  activity.message();assert.equal(content.textContent,'Updates unavailable.');
+  project.value='';project.listeners.change();assert.equal(nodes.get('chat-activity').hidden,true);activity.dispose();
 });

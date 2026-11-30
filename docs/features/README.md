@@ -121,3 +121,5 @@ Docker-only local NED #316: [development workflow FR-008–010 / TC-006](develop
 Compact Project canvas #314: [FR-120 / CUJ-044 / TC-066](communicator/SPEC.md#compact-project-canvas-314) removes redundant wrapper headers, retaining compact navigation, app actions and accessible status.
 
 Goals freshness #337: [FR-121 / CUJ-045 / TC-067](communicator/SPEC.md#goals-freshness-337) adds immediate visible-pane activation and foreground refresh; existing push and polling remain active.
+
+Consistent Chat/Goals status #340: [FR-122 / CUJ-046 / TC-068](communicator/SPEC.md#consistent-chat-and-goals-status-340) shares verified work state instead of treating historical claims as live execution.

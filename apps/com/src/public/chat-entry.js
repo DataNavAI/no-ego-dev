@@ -1,8 +1,7 @@
 import {mountAgentSession} from './agent-session.js';
 import {mountIdleActivity} from './idle-activity.js';
 import {mountChat} from './chat-ui.js';
-import {apiFetch,ApiEventSource} from './api-client.js';
-import {mountActivity} from './activity-ui.js';
+import {apiFetch} from './api-client.js';
 import {mountPaneResize} from './pane-resize.js';
 import {mountDebugPane} from './debug-pane.js';
 import {marked} from '/vendor/marked.js';
@@ -11,7 +10,6 @@ mountDebugPane({document,request:apiFetch});
 let hasDraft=false;
 const idleActivity=mountIdleActivity({document,request:apiFetch,hasDraft:()=>hasDraft});
 mountChat({marked,DOMPurify,idleActivity:{changed:value=>{hasDraft=value.hasDraft;idleActivity.changed();}}});
-mountActivity({document,EventSource:ApiEventSource});
 mountPaneResize({shell:document.getElementById('app-shell'),divider:document.getElementById('pane-divider')});
 
 const viewport=globalThis.visualViewport;

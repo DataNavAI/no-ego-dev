@@ -61,7 +61,10 @@ test('TC-064: project and task API verify a bound run instead of equating a clai
   ]){
     state=nextState;code=responseCode;sid=session;
     const {projects}=await read('/api/v1/projects/work');
-    const item=map(projects.find(entry=>entry.id===projectId).items).get(managed.id);
+    const current=projects.find(entry=>entry.id===projectId);
+    const item=map(current.items).get(managed.id);
+    const recent=current.activity.find(update=>update.itemId===managed.id);
+    assert.equal(recent.status,item.status,'activity and Goals share verified status');
     assert.equal(item.status,'claimed');
     assert.equal(item.claimStatus,'working');
     assert.equal(item.executionState,expected);

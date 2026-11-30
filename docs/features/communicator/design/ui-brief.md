@@ -1,6 +1,7 @@
 # NEDCOM UI brief — candidate 1
 
 ## Goals & Tasks (UI-AC-27)
+Consistency (#340 / FR-122): chat activity uses the same verified work snapshot as Goals. Use Claimed for an inactive claim, retain In progress only for verified running work. Preserve the existing card layout, dismissal, project scope and failure copy.
 Freshness (#337 / FR-121): opening Goals or returning to its visible page refreshes immediately, preserving filter, disclosure state and draft. No layout or copy changes.
 Filter correction (#333 / FR-111): hide inactive task rows, not incomplete goal headings. Keep incomplete empty/nested/idle goals in the same existing layout; show the existing idle copy No task working now. Completed-only goals remain hidden by default.
 Selected direction: [compact A](goals-tasks-review.md), using the [Base contract](design-system.md). Default desktop right workspace: Goals & Tasks; Preview and Dashboard remain native tabs with arrows/Home/End. Mobile opens the same pane through existing navigation; no extra header buttons. Verify1280×900,390×844,320×844 with zero horizontal page overflow, preserving draft, pinned multiline composer and debug toggle.

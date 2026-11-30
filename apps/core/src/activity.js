@@ -13,7 +13,7 @@ export function readActivity(databasePath=resolveDatabasePath(),projectId){
       if(!row)continue;
       const value=JSON.parse(row.value);
       if(!value||value.projectId!==projectId||value.id!==row.item_id||!types.includes(value.type)||typeof value.title!=='string'||!value.title.trim()||value.title.length>1000||!statuses.has(value.status)||!Number.isFinite(Date.parse(row.created_at)))throw new Error('Unavailable');
-      updates.push({kind:types[0],title:value.title,status:value.status,time:row.created_at,sequence:row.sequence});
+      updates.push({itemId:row.item_id,kind:types[0],title:value.title,status:value.status,time:row.created_at,sequence:row.sequence});
     }
     return {projectId,updates};
   }finally{database?.close();}
