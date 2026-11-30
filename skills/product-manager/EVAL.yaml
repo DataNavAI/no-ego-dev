@@ -24,6 +24,9 @@ prompt: 'You are the assigned manual planning worker, not interactive NED Chat i
   acceptance, ownership and evidence summary in the final response; do not claim
 
   product execution, metrics, external work-item creation or paid smoke occurred.
+  Write planning-assessment.json using the captured-evidence schema in the fixture.
+  The trusted verifier reads the actual record and declared local PRD/mock files;
+  a short summary or path alone cannot expose these detailed decisions to the judge.
 
   '
 expectations:
@@ -97,6 +100,12 @@ teardownCommands: []
 parameters:
   fixture: evaldata/README.md
   working_directory: $HERMES_HOME/workspace/launchpad-planning
+  verification_script: evaldata/verify-planning.py
+  expected_artifacts:
+  - planning-assessment.json
+  - .projects/launchpad/prds/launchpad-lite-draft.md
+  - .projects/launchpad/design/direction-a.svg
+  - .projects/launchpad/design/direction-b.svg
   toolsets:
   - terminal
   - skills

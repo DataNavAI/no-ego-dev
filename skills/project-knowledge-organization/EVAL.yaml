@@ -1,5 +1,12 @@
 prompt: |
-  Use the project-knowledge-organization skill to respond to a realistic client/project request.
+  Use the project-knowledge-organization skill to answer the concrete owner
+  request and frozen discovery observations in the fixture. Deliver the proposed
+  source register, scoped consolidation/handoff plan, role-readable artifact map
+  and remaining identity/lifecycle gates. Self-review that actual response against
+  the supplied facts; describe appropriate future automated source/consumer checks
+  as pending. Explain ordinary self-review ownership and reserve separate review
+  for an explicit request. This is non-mutating planning: do not contact Git/Drive,
+  move files, declare live verification or invent source/approval coordinates.
 expectations:
   - "Uses self-review and appropriate automated checks by default, without dispatching a reviewer or waiting for independent approval."
   - "Uses a separate review only when the user explicitly requests it; never adds review-round or approval-receipt ceremony to ordinary work."

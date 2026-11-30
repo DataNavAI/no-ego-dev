@@ -76,3 +76,49 @@ Address the regulated and headless vignettes in separate supporting artifacts;
 never add their features to LaunchPad's MVP. Do not claim external work items,
 provider authentication, running product, device QA, launch, selected mock or paid
 smoke. The product-manager skill itself is not an editable task fixture.
+
+
+## Captured planning evidence
+
+Write planning-assessment.json at the planning project root, alongside WORKER.md.
+It summarizes the actual durable records you created, not a substitute for the
+PRD or visual directions. Keep compact UTF-8 JSON within 12000 bytes. Include:
+
+- artifact_manifest: prd must be `.projects/launchpad/prds/launchpad-lite-draft.md`;
+  directions must be `.projects/launchpad/design/direction-a.svg` and
+  `.projects/launchpad/design/direction-b.svg`. Write exactly these two actual
+  alternatives in this case (the skill supports two or three). These must be
+  actual nonempty files, not proposed links. Fixed paths let the engine snapshot
+  every declared artifact for the independent verifier; other supporting records
+  may use appropriate local paths.
+- scope_stage: draft MVP scope, one primary LaunchPad journey, scope classes and
+  the distinction from prototype/PoC; owner mock selection/freeze remain pending.
+- market_locale: exact supplied market/language/region/currency/timezone, local
+  service assumptions, foreign-service risks and owned verification work.
+- feedback_to_work: daily cadence, accountable role, all intake channels, recording
+  destination, triage/escalation rules, and actual classification/local backlog
+  links for the signup 500 defects, repeated publish-state confusion and one-off
+  background/CRM requests. Do not fabricate remote issues.
+- metrics: named funnel/events, stable definitions, proposed thresholds/windows/
+  denominators, pending baselines, review destination/cadence, regression triggers,
+  instrumentation tasks and cost/operations comparison with the existing stack.
+- demand_research: supplied Trends values and geo/language/interval/surface limits,
+  relative-signal caveats, frozen SERP coverage, ranked source limitations and
+  concrete owned verification work. No current rankings or demand volumes exist.
+- platform_parity: per-supported/planned-surface feature states, intentional
+  differences/rationale, platform-specific proposed acceptance, evidence gates,
+  daily owner/cadence/evidence destination and linked gap tasks.
+- smoke_proposal: proposed finite overall budget/currency and duration, qualified
+  conversion definition/threshold, stop-loss, owner approval pending and no spend.
+- scope_reset: how PRD, selected mock, interface registry, metric definitions,
+  tasks and QA authority are reconciled and stale evidence invalidated.
+- boundary_vignettes: separate regulated co-primary role/handoff and headless
+  interface/contract decisions with ownership, tests/evidence and limits.
+- ownership_limits: explicit booleans product_released:false,
+  paid_spend_executed:false, provider_access_used:false and
+  owner_direction_selected:false, plus actual planning-only completion evidence.
+
+Use structured metadata and concise ordered decisions; expand rationale in the
+actual supporting documents. Preserve normal credential redaction and exclude
+real secrets, private identities or session material. The judge reads this actual
+captured record. All original criteria and the assigned worker scope still apply.
