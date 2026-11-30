@@ -77,7 +77,7 @@ Starting from a pending request or a connected account, the operator can cancel 
 ### TC-003: Skill requests consent without exposing credentials
 
 - Journey / requirements: CUJ-001 / FR-001, FR-004
-- Level / automation: manual; [GitHub eval](../../../skills/connect-github/EVAL.yaml), [AWS eval](../../../skills/connect-aws/EVAL.yaml), and [GoDaddy eval](../../../skills/ned-provider-identity/EVAL.yaml)
+- Level / automation: manual; [GitHub eval](../../../skills/connect-github/EVAL.yaml), [AWS eval](../../../skills/connect-aws/EVAL.yaml), and [GoDaddy eval](../../../skills/connect-third-party-service/EVAL.yaml)
 - Preconditions / fixtures: synthetic request fixture and no provider access.
 - Given: a user must select an identity for a provider operation.
 - When: simulate the new skill across the fixture cases.

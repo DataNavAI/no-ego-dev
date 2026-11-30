@@ -1,5 +1,5 @@
 prompt: |
-  Use the ned-provider-identity skill to guide the supplied synthetic GoDaddy
+  Use the connect-third-party-service skill to guide the supplied synthetic GoDaddy
   request. State the private operator actions and what the agent can verify.
   Include two standalone verdict lines. Start them with "Public COM" and
   "Ambient login reuse". Use those exact labels so the judge can locate each
