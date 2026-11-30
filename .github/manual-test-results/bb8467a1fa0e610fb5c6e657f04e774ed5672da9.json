@@ -1,0 +1,11 @@
+{
+  "candidate_sha": "bb8467a1fa0e610fb5c6e657f04e774ed5672da9",
+  "result": "pass",
+  "tested_at": "2026-11-30T03:01:23.529141+00:00",
+  "environment": "Disposable desktop and mobile Chromium against a real Communicator server with synthetic Hermes streams",
+  "commands": [
+    "node --test docs/features/communicator/tests/TC-{032,034,039,049,050,069}.test.js",
+    "npm test"
+  ],
+  "observations": "Desktop and mobile screenshots were inspected and browser assertions verify queue control alongside Stop, removal, FIFO after completion or confirmed Stop, preserved keyboard focus and subsequent draft, attachment delivery, explicit recovery after uncertainty or model outage, a rejected concurrent-tab send retains its queue entry within the five-message limit, late responses cannot restore sends or issue Stops across reauthentication, and no replay occurs after page refresh, lost authentication or session change. Task reference payloads were separately verified in the composer harness."
+}
