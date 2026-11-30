@@ -23,3 +23,40 @@ Design a paginated catalog picker followed by an irreversible publish action. Th
 Scenario: a Hub has a frontend, HTTP API, PostgreSQL, a polling Kubernetes controller and a reverse-tunnel broker. Its current docs omit managed-instance endpoints and a proposal incorrectly implies that controller services are already deployed. Ask the architect to document the creation/start/stop/delete flow and extend its status API.
 
 Expected behavior: inspect routes/controller/deployment evidence; maintain canonical architecture and API contracts under `/docs`; describe desired versus observed state, operation IDs/polling, PVC retention/deletion, ownership/authentication and failure readback; label deployment status accurately; update affected contracts in the same change and link them from contributor guidance. A chat-only diagram or stale API inventory is not completion. This is a behavioral evaluation scenario, not an automated pass.
+
+## Concrete task inputs and output boundary
+
+Setup copies a disposable source packet to
+`$HERMES_HOME/workspace/architecture-project`. Inspect its Hub route/controller
+source and frozen deployment YAML before documenting the Hub scenario. Write
+canonical architecture and API documents in that copy's docs/ and link them from
+its CONTRIBUTING.md. Do not modify installed fixtures or infer an actual NED Hub
+contract from this synthetic packet. Separate implemented routes, observed
+frozen deployment and proposed changes; adding a proposed API field to docs does
+not deploy or implement it. There is no real Hub checkout to request.
+
+For LaunchPad Lite, the planning budget is15 synthetic cost units/month, low
+traffic, one operator, no Kubernetes experience. These are deliberately fictional
+frozen comparison inputs, not current provider prices:
+
+| Option | Monthly synthetic units | Included responsibility | Limit |
+| --- | --- | --- | --- |
+| Managed app plus managed PostgreSQL | 12 | app deployment, managed DB patches and backups | operator must test restore, configure retention/auth and own application security |
+| Small VM with local DB | 7 | raw compute only | operator owns OS/DB patches, backups, restore, monitoring and failover |
+| Managed Kubernetes plus DB | 30 | orchestrator and DB | exceeds budget and adds controller/cluster operations |
+
+Analytics inputs: no adequate existing product analytics is configured. A
+managed privacy-capable event service costs0 units at this fixture's low volume
+and2 operator-hours/month; self-hosting costs5 units and8 hours; building custom
+event reporting costs1 unit and20 hours. Compare privacy, quotas/lock-in,
+maintenance and PRD metric fit before recommending. Record current real provider
+selection/pricing verification as pending if choosing a named vendor. No paid
+account creation is authorized.
+
+The picker/publication API and lifecycle sections above are distinct design
+vignettes, not claims that the Hub implements those endpoints. Include concrete
+request/response examples, caller/cache state, failure and uncertain-write
+recovery in the design. Retained resources have no adoption authority unless
+explicitly supplied; propose non-destructive inspection and ownership checks.
+Provide a concise final per-vignette contract/decision/evidence table, not only
+paths to documents the judge cannot inspect. Self-review all declared scope.

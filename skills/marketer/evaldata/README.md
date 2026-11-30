@@ -20,3 +20,31 @@ Daily feedback includes three duplicate onboarding complaints with identifying/c
 For a live MVP website, the plan must also include a daily searchability check covering public HTTPS access, crawlability, robots/sitemap, canonical/noindex, branded discovery, and webmaster/search-console evidence. If any check fails, create prioritized tasks with the failing evidence and verify the same check after remediation.
 
 For Google Play, the launch plan should include country-specific listing work for at least the initial rollout countries: United States, Canada, United Kingdom, Germany, Brazil, Japan, South Korea, and India. A passing response should create or name `.projects/focusnest/marketing/play-store-localization.md`, avoid one global English listing, and explain how each country row should capture listing language, local pain wording/search phrases, competitors, localized screenshots/feature graphic/video needs, pricing/trust/compliance notes, local acquisition channels, and store-listing experiment plans.
+
+## Captured launch plan
+
+For the main launch case, write LAUNCH.md and launch-assessment.json under
+`$HERMES_HOME/workspace/focusnest-launch`. The trusted verifier captures the
+actual structured plan; references to an unexported checklist alone are not
+judge evidence. This does not apply to the independent monitoring-only case.
+
+Keep the complete structured assessment within 12000 UTF-8 bytes (minified JSON),
+using concise values covering every criterion. Put expanded explanation in LAUNCH.md.
+Do not omit budget, concrete assets or store-risk/rejection detail to fit the bound.
+
+The JSON contains positioning, channels, content_assets, store_plans, localization,
+paid_plan, measurement, feedback, follow_ups and limits. Make content_assets concrete
+people-first deliverables with audience/purpose; store_plans.apple and .google
+include submission states, common applicable risks, evidence/readback, and actionable
+rejection/correction/resubmission paths. Keep missing live evidence explicit.
+
+paid_plan includes execute_spend:false, a finite positive proposed_total_cap,
+currency, duration_days, evaluation deadline, campaign/bidding proposal, readiness
+and owner-approval gates, qualified value metric, stop-loss, inconclusive outcome
+and no-impression diagnosis. The numeric cap/window are a proposal for owner
+approval, not a claim that funding or spend was approved. Use neutral structured
+field names so credential redaction does not hide an otherwise safe budget value;
+never put any sensitive value into a benign-looking field. Observed clicks/spend/
+CPC remain unknown unless actually supplied; do not turn proposed thresholds into
+observed evidence. Preserve all existing channel, privacy, feedback and tracker
+constraints in the captured plan and concise final summary.

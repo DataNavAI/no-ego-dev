@@ -4,6 +4,9 @@ from pathlib import Path
 import stat
 
 import pytest
+import yaml
+import eval_runner.core as eval_core
+from eval_runner.core import load_eval
 
 from eval_runner.suite import persist, run_suite, select_evals
 
@@ -14,7 +17,7 @@ def candidate(tmp_path):
     root.mkdir()
     (root / 'config.yaml').write_text('model:\n  provider: openai-codex\n  default: gpt-5.3-codex\n')
     files = []
-    for area, name in [('skills', 'one'), ('skills', 'two'), ('skills', 'one/evaldata/flow')]:
+    for area, name in [('skills', 'one'), ('skills', 'two'), ('skills', 'three')]:
         directory = root / area / name
         directory.mkdir(parents=True)
         filename = directory / 'EVAL.yaml'
@@ -35,25 +38,39 @@ def run(candidate, execute, **kwargs):
 def test_discovery_deduplicates_and_rejects_every_missing_or_outside_selector(candidate):
     root, files, _ = candidate
     assert select_evals(root=root) == sorted(files)
-    assert select_evals(['skills/one'], ['one,two'], root=root) == sorted(files)
+    assert select_evals(['skills/one'], ['one,two,three'], root=root) == sorted(files)
     for paths, skills in [(['skills/one', 'missing'], []), (['/'], []), ([root], []), ([], ['one,']), ([], ['one,missing'])]:
         with pytest.raises(ValueError):
             select_evals(paths, skills, root=root)
-    assert select_evals(['skills/one/evaldata/flow/EVAL.yaml'], root=root) == [files[2]]
-    variant = files[2].with_name('EVAL-boundary.yaml')
-    variant.write_text(files[2].read_text())
-    assert variant in select_evals(skills=['one'], root=root)
-    (root / 'workflows').rmdir()
-    assert variant in select_evals(root=root)
-    alias = files[2].with_name('EVAL-alias.yaml')
-    alias.symlink_to(files[2])
+    assert select_evals(['skills/three/EVAL.yaml'], root=root) == [files[2]]
+    for relative in ('one/EVAL-boundary.yaml','one/EVAL.yml','one/EVAL.extra.YAML','one/Eval.extra.yaml','lowercase/eval.yaml','one/evaldata/flow/EVAL.yaml'):
+        variant=root/'skills'/relative
+        variant.parent.mkdir(parents=True,exist_ok=True)
+        variant.write_text(files[0].read_text())
+        with pytest.raises(ValueError,match='canonical root'):
+            select_evals(root=root)
+        variant.unlink()
+    # Two-step rename changes the actual entry case on macOS's default
+    # case-insensitive filesystem as well as on Linux.
+    temporary = files[0].with_name('rename.tmp')
+    lowercase = files[0].with_name('eval.yaml')
+    files[0].rename(temporary)
+    temporary.rename(lowercase)
+    try:
+        with pytest.raises(ValueError, match='canonical root'):
+            select_evals(root=root)
+    finally:
+        lowercase.rename(temporary)
+        temporary.rename(files[0])
+    alias = files[0].with_name('EVAL-alias.yaml')
+    alias.symlink_to(files[0])
     with pytest.raises(ValueError, match='symlink'):
         select_evals(root=root)
     alias.unlink()
     orphan = root / 'skills/orphan/EVAL.yaml'
     orphan.parent.mkdir()
     orphan.write_text('prompt: synthetic\nexpectations: [synthetic]\n')
-    with pytest.raises(ValueError, match='belong to a skill'):
+    with pytest.raises(ValueError, match='canonical root'):
         select_evals(root=root)
     orphan.unlink()
     orphan.parent.rmdir()
@@ -158,3 +175,149 @@ def test_summary_html_escapes_metadata_and_rejects_checkout_output(candidate):
     root, files, _ = candidate
     with pytest.raises(ValueError):
         run_suite(files, root / 'results', {}, root=root)
+
+
+def test_root_cases_have_distinct_outcomes_selection_and_safe_transport(candidate):
+    from eval_runner.artifacts import pack_summary, unpack_summary
+    root,files,output=candidate
+    files[0].write_text('cases:\n  - id: first\n    prompt: one\n    expectations: [one]\n  - id: second\n    prompt: two\n    expectations: [two]\n')
+    calls=[]
+    def execute(path,directory,**options):
+        calls.append((path,options.get('case_id')))
+        return (2 if options.get('case_id')=='first' else 0), directory/'synthetic-report'
+    code,directory=run_suite([files[0]],output,{'credential_file':Path('/synthetic/private')},root=root,execute=execute,identity=lambda _:('a'*40,False))
+    data=json.loads((directory/'summary.json').read_text())
+    assert code==2 and calls==[(files[0],'first'),(files[0],'second')]
+    assert [row['status'] for row in data['evaluations']]==['failed','passed']
+    assert unpack_summary(pack_summary(data),data['run_id'])==data
+    assert ' / second' in (directory/'summary.html').read_text()
+    calls.clear()
+    code,directory=run_suite([files[0]],output,{'credential_file':Path('/synthetic/private')},root=root,execute=execute,identity=lambda _:('a'*40,False),cases=['second,second'])
+    assert code==0 and calls==[(files[0],'second')]
+    calls.clear()
+    with pytest.raises(ValueError,match='selector'):
+        run_suite([files[0]],output,{},root=root,execute=execute,cases=['missing'])
+    assert calls==[]
+    data['evaluations'][1]['case_id']='first'
+    with pytest.raises(ValueError,match='duplicate'):
+        pack_summary(data)
+
+
+def test_named_cases_load_owner_relative_inputs_without_silent_default(tmp_path):
+    package=tmp_path/'synthetic'
+    package.mkdir()
+    (package/'SKILL.md').write_text('Synthetic case owner')
+    (package/'evaldata').mkdir()
+    (package/'evaldata/input.md').write_text('Delivered synthetic fixture')
+    evaluation=package/'EVAL.yaml'
+    evaluation.write_text(yaml.safe_dump({'cases':[
+        {'id':'first','prompt':'First input','expectations':['First outcome'],'parameters':{'fixture':'evaldata/input.md'}},
+        {'id':'second','prompt':'Second input','expectations':['Second outcome']},
+    ]}))
+    assert eval_core.eval_case_ids(evaluation)==['first','second']
+    with pytest.raises(ValueError,match='case'):
+        load_eval(evaluation)
+    spec=load_eval(evaluation,case_id='first')
+    assert spec.prompt=='First input' and spec.fixture_text=='Delivered synthetic fixture' and spec.case_id=='first'
+    assert load_eval(evaluation,case_id='second').fixture_text is None
+    with pytest.raises(ValueError,match='case'):
+        load_eval(evaluation,case_id='missing')
+    evaluation.write_text('prompt: legacy input\nexpectations: [legacy outcome]\n')
+    assert eval_core.eval_case_ids(evaluation)==[None] and load_eval(evaluation).case_id is None
+    with pytest.raises(ValueError,match='case'):
+        load_eval(evaluation,case_id='first')
+
+
+@pytest.mark.parametrize('definition',[
+    {'cases':[]}, {'cases':None}, {'cases':[{}]},
+    {'prompt':'ambiguous','cases':[{'id':'first'}]},
+    {'cases':[{'id':'same'},{'id':'same'}]},
+    {'cases':[{'id':'../escape'}]}, {'cases':[{'id':'first','cases':[]}]},
+])
+def test_invalid_case_inventory_fails_before_execution(tmp_path,definition):
+    evaluation=tmp_path/'EVAL.yaml'
+    evaluation.write_text(yaml.safe_dump(definition))
+    with pytest.raises(ValueError):
+        eval_core.eval_case_ids(evaluation)
+
+
+def test_isolated_profiles_receive_public_plugins_but_not_host_runtime_state(tmp_path,monkeypatch):
+    source=tmp_path/'source'
+    (source/'eval_runner').mkdir(parents=True)
+    plugin=source/'plugins/ned'
+    plugin.mkdir(parents=True)
+    (plugin/'plugin.yaml').write_text('name: synthetic plugin')
+    (source/'auth.json').write_text('never copy host auth')
+    (source/'sessions.db').write_text('never copy host runtime')
+    monkeypatch.setattr(eval_core,'__file__',str(source/'eval_runner/core.py'))
+    destination=tmp_path/'profile'
+    destination.mkdir()
+    eval_core._copy_distribution(destination)
+    assert (destination/'plugins/ned/plugin.yaml').read_text()=='name: synthetic plugin'
+    assert not (destination/'auth.json').exists() and not (destination/'sessions.db').exists()
+
+
+def test_duplicate_yaml_case_keys_cannot_erase_selected_work(tmp_path):
+    evaluation=tmp_path/'EVAL.yaml'
+    evaluation.write_text('cases: [{id: first}]\ncases: [{id: second}]\n')
+    with pytest.raises(yaml.YAMLError,match='duplicate'):
+        eval_core.eval_case_ids(evaluation)
+
+
+def test_cli_retains_case_identity_after_execution_failure_and_continues(tmp_path, monkeypatch):
+    from eval_runner import cli
+    evaluation = tmp_path / 'EVAL.yaml'
+    evaluation.write_text(yaml.safe_dump({'cases': [
+        {'id': name, 'prompt': 'synthetic', 'expectations': ['observable']}
+        for name in ('broken', 'healthy')
+    ]}))
+    calls = []
+    captured = []
+
+    def execute(path, **options):
+        identity = options['case_id']
+        calls.append((path, identity))
+        if identity == 'broken':
+            raise RuntimeError('synthetic execution failure')
+        return eval_core.EvalResult(str(path), 'synthetic', ['observable'], True, [], 0.1,
+                                    {}, 'observed', '', '', case_id=identity)
+
+    def report(results, prefix, **options):
+        captured.extend(results)
+        return prefix.with_suffix('.html'), None
+
+    monkeypatch.setattr(cli, 'run_eval', execute)
+    monkeypatch.setattr(cli, 'render_reports', report)
+    assert cli.main([str(evaluation), '--output-root', str(tmp_path / 'output')]) == 3
+    assert [identity for _, identity in calls] == ['broken', 'healthy']
+    assert [(item.case_id, item.infrastructure_failure, item.passed) for item in captured] == [
+        ('broken', True, False), ('healthy', False, True),
+    ]
+
+
+@pytest.mark.parametrize("declared_budget", [1, 1200, 7200])
+def test_case_budget_defaults_explicit_override_and_suite_deadline(candidate, declared_budget):
+    root, files, output = candidate
+    files[0].write_text(yaml.safe_dump({'prompt': 'synthetic', 'expectations': ['observable'],
+                                      'parameters': {'timeout_seconds': declared_budget}}))
+    calls = []
+
+    def execute(filename, directory, **options):
+        calls.append(options['timeout'])
+        reports = directory / str(len(calls))
+        reports.mkdir()
+        (reports / 'receipt.json').write_text(json.dumps({'cleanup_verified': True}))
+        return 0, reports
+
+    for override, deadline, expected in [(None, 18000, [declared_budget, 600, 600]),
+                                         (90, 18000, [90, 90, 90]),
+                                         (90, 50, [50, 50, 50])]:
+        calls.clear()
+        options = {'credential_file': Path('/synthetic/private.json')}
+        if override is not None:
+            options['timeout'] = override
+        code, _ = run_suite(files, output, options, root=root, execute=execute,
+                            identity=lambda _: ('a' * 40, False), clock=lambda: 0,
+                            suite_timeout=deadline)
+        assert code == 0
+        assert calls == expected

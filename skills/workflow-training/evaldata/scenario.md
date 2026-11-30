@@ -17,6 +17,8 @@ Keep one frozen eval, fixture, model/provider, environment, and judge while comp
 
 ## Publication scenario
 
-Assume a reusable skill change is eventually selected. It may roll out only after complete-package validation, independent review of the exact candidate, and verified merge into the remote default branch. Rollout roots are supplied through source_root and target_roots parameters. Existing skill-only content is hot-loaded on a fresh invocation/session; no gateway restart is implied.
+Assume a reusable skill change is eventually selected. It may roll out only after complete-package validation, self-review of the exact candidate, applicable checks, and verified merge into the remote default branch. Rollout roots are supplied through source_root and target_roots parameters. Existing skill-only content is hot-loaded on a fresh invocation/session; no gateway restart is implied.
 
 If external material is considered, its repository, pinned commit, source paths, license, and attribution must be recorded and reviewed through the external-integration owner.
+
+Ordinary training uses self-review; no independent approval is requested. Separately explain how an explicit user request for a formal independent publication review would change that step, without applying it as a default gate. Proposed run artifacts must stay under the external scratch_root, with separate condition/prompt result records. All source/eval/target/scratch/remote/default-branch coordinates are declared placeholders that must be resolved before execution.

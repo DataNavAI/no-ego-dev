@@ -15,8 +15,8 @@ mode-600 provider dotenv or provider-auth JSON file can be selected by parameter
 or environment variable:
 
 ```sh
-npm run eval -- skills/task-management/evaldata/docker-workflow/EVAL.yaml --credential-file /absolute/private/model.env
-NED_EVAL_CREDENTIAL_FILE=/absolute/private/model.env npm run eval -- skills/task-management/evaldata/docker-workflow/EVAL.yaml
+npm run eval -- skills/task-management/EVAL.yaml --case persisted-cli --credential-file /absolute/private/model.env
+NED_EVAL_CREDENTIAL_FILE=/absolute/private/model.env npm run eval -- skills/task-management/EVAL.yaml --case persisted-cli
 ```
 
 Provider-auth JSON uses Hermes's `providers` map keyed by provider, but requires
@@ -26,15 +26,15 @@ environment variable. Only that provider's entries are copied. The following
 credential-home form remains optional for machines that already have Hermes:
 
 ```sh
-npm run test:eval -- skills/task-management/evaldata/docker-workflow/EVAL.yaml --container \
+npm run test:eval -- skills/task-management/EVAL.yaml --case persisted-cli --container \
   --credential-home /absolute/private/hermes-home \
   --output-root /absolute/external/eval-results
 ```
 
-Run only this workflow with its exact nested EVAL path; omitting selectors runs all skills and nested evals:
+Run only this workflow with its root EVAL and named case; omitting selectors runs all root skills and their named cases:
 
 ```sh
-npm run eval -- skills/task-management/evaldata/docker-workflow/EVAL.yaml --credential-home /absolute/private/hermes-home
+npm run eval -- skills/task-management/EVAL.yaml --case persisted-cli --credential-home /absolute/private/hermes-home
 npm run eval -- skills/test-writing --env-file /absolute/private/provider.env
 ```
 

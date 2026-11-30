@@ -39,6 +39,7 @@ class EvalSpec:
     verification_script: str | None
     verification_program: bytes | None
     expected_artifacts: tuple[str, ...]
+    case_id: str | None = None
 
 
 class PostAgentVerificationFailure(RuntimeError):
@@ -68,6 +69,7 @@ class EvalResult:
     result_path: str
     run_dir: str
     infrastructure_failure: bool = False
+    case_id: str | None = None
 
     def to_dict(self) -> dict[str, Any]:
         data = dataclasses.asdict(self)
@@ -257,12 +259,39 @@ def _load_post_agent_verifier(
     return script, _read_package_verifier(eval_path, script), tuple(normalized)
 
 
-def load_eval(path: str | Path) -> EvalSpec:
+def _eval_definitions(path: str | Path) -> tuple[Path, dict[str | None, dict]]:
     _ensure_yaml()
     eval_path = Path(path).expanduser().resolve()
-    data = yaml.safe_load(eval_path.read_text()) or {}
+    data = yaml.load(eval_path.read_text(), Loader=_UniqueKeySafeLoader) or {}
     if not isinstance(data, dict):
         raise ValueError(f"{eval_path} must contain a YAML mapping")
+    if "cases" not in data:
+        return eval_path, {None: data}
+    cases = data["cases"]
+    if set(data) != {"cases"} or not isinstance(cases, list) or not 1 <= len(cases) <= 16:
+        raise ValueError("Use either one eval definition or a bounded cases list")
+    definitions = {}
+    for case in cases:
+        if not isinstance(case, dict) or "cases" in case:
+            raise ValueError("Each case must be a complete non-nested definition")
+        identity = case.get("id")
+        if not isinstance(identity, str) or not re.fullmatch(r"[a-z0-9]+(?:-[a-z0-9]+)*", identity) or len(identity) > 64:
+            raise ValueError("Each case requires a stable lowercase kebab-case id")
+        if identity in definitions:
+            raise ValueError("Duplicate case id")
+        definitions[identity] = case
+    return eval_path, definitions
+
+
+def eval_case_ids(path: str | Path) -> list[str | None]:
+    return list(_eval_definitions(path)[1])
+
+
+def load_eval(path: str | Path, case_id: str | None = None) -> EvalSpec:
+    eval_path, definitions = _eval_definitions(path)
+    if case_id not in definitions:
+        raise ValueError("Select an existing case id for a multi-case EVAL.yaml")
+    data = definitions[case_id]
     prompt = data.get("prompt")
     expectations = data.get("expectations")
     if not isinstance(prompt, str) or not prompt.strip():
@@ -274,6 +303,16 @@ def load_eval(path: str | Path) -> EvalSpec:
     parameters = data.get("parameters", {}) or {}
     if not isinstance(parameters, dict):
         raise ValueError("parameters must be a map")
+    if "timeout_seconds" in parameters:
+        budget = parameters["timeout_seconds"]
+        if type(budget) is not int or not 1 <= budget <= 7200:
+            raise ValueError("parameters.timeout_seconds must be an integer from 1 to 7200")
+    if "toolsets" in parameters:
+        toolsets = parameters["toolsets"]
+        if not isinstance(toolsets, list) or not toolsets or len(toolsets) > 4 or any(
+            not isinstance(name, str) or name not in {"terminal", "skills", "ned", "vision"} for name in toolsets
+        ) or len(toolsets) != len(set(toolsets)) or "skills" not in toolsets:
+            raise ValueError("parameters.toolsets must select distinct supported isolated toolsets")
     verification_script, verification_program, expected_artifacts = _load_post_agent_verifier(
         eval_path, parameters
     )
@@ -290,6 +329,7 @@ def load_eval(path: str | Path) -> EvalSpec:
         verification_script,
         verification_program,
         expected_artifacts,
+        case_id,
     )
 
 
@@ -454,8 +494,11 @@ def _prepare_windows_isolated_process(proc: subprocess.Popen[str]) -> int:
 
 
 def _terminate_windows_process_tree(process_id: int) -> None:
-    subprocess.run(
-        ["taskkill", "/PID", str(process_id), "/T", "/F"],
+    executable = shutil.which("taskkill")
+    if executable is None:
+        raise RuntimeError("Windows process cleanup executable unavailable")
+    subprocess.run(  # noqa: S603 -- resolved OS utility; only the owned numeric child PID is supplied
+        [executable, "/PID", str(process_id), "/T", "/F"],
         stdout=subprocess.DEVNULL,
         stderr=subprocess.DEVNULL,
         check=False,
@@ -481,7 +524,7 @@ def _run_oneshot_command(
             windows_flags = getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0)
             if windows_isolated:
                 windows_flags |= getattr(subprocess, "CREATE_SUSPENDED", 0x00000004)
-        proc = subprocess.Popen(
+        proc = subprocess.Popen(  # noqa: S603 -- versioned setup shell hooks or literal argv; model prompt transport is regression-tested
             command,
             cwd=cwd,
             env=env,
@@ -544,7 +587,7 @@ def _run_oneshot_command(
 
 def _copy_distribution(run_profile: Path) -> None:
     root = Path(__file__).resolve().parents[1]
-    for name in ["SOUL.md", "AGENTS.md", "config.yaml", "skills", "evaldata"]:
+    for name in ["SOUL.md", "AGENTS.md", "config.yaml", "skills", "evaldata", "plugins"]:
         src = root / name
         if not src.exists():
             continue
@@ -1057,6 +1100,11 @@ def _fixture_text(spec: EvalSpec) -> str | None:
 
 def _prompt_with_fixture(spec: EvalSpec) -> str:
     parts = [spec.prompt]
+    owner = _eval_package_dir(spec.path)
+    if (owner / "SKILL.md").is_file():
+        parts.append("Packaged eval resources: resolve evaldata paths relative to "
+                     "$HERMES_HOME/skills/" + owner.name + "/, not the working directory. "
+                     "Do not modify the installed skill or trusted fixture/verifier files.")
     if spec.parameters:
         parts.extend(
             [
@@ -1378,7 +1426,7 @@ def _run_bounded_verifier_command(
     if os.name == "nt":
         windows_flags = getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0)
         windows_flags |= getattr(subprocess, "CREATE_SUSPENDED", 0x00000004)
-    proc = subprocess.Popen(
+    proc = subprocess.Popen(  # noqa: S603 -- trusted captured verifier, literal argv and shell=False
         command,
         cwd=cwd,
         env=env,
@@ -1991,6 +2039,12 @@ def _isolated_runtime_env(run_profile: Path) -> dict[str, str]:
     env = {key: value for key, value in os.environ.items() if key in allowed}
     env["HERMES_HOME"] = str(run_profile)
     env["HOME"] = str(run_profile)
+    cli = Path(__file__).resolve().parents[1] / "bin/ned.js"
+    if cli.is_file():
+        env["NED_CLI_PATH"] = str(cli)
+        node = shutil.which("node")
+        if node:
+            env["NED_NODE_PATH"] = node
     return env
 
 
@@ -1999,6 +2053,7 @@ def run_eval(
     output_root: str | Path = ".eval-runs",
     hermes_command: str = "hermes chat -t skills",
     judge_command: str | None = None,
+    case_id: str | None = None,
 ) -> EvalResult:
     if not hermes_command or not hermes_command.strip():
         raise ValueError("hermes_command is required; evals must run through a real Hermes-compatible oneshot command")
@@ -2009,7 +2064,7 @@ def run_eval(
     spec: EvalSpec | None = None
     run_dir: Path | None = None
     try:
-        spec = load_eval(eval_path)
+        spec = load_eval(eval_path, case_id=case_id)
         stamp = time.strftime("%Y%m%d-%H%M%S")
         output_root_path = Path(output_root).expanduser().resolve()
         output_root_path.mkdir(parents=True, mode=0o700, exist_ok=True)
@@ -2046,6 +2101,7 @@ def run_eval(
             result_path=result_path,
             run_dir=str(run_dir) if run_dir is not None else "",
             infrastructure_failure=True,
+            case_id=case_id,
         )
         if result_path:
             try:
@@ -2155,6 +2211,7 @@ def run_eval(
         result_path=str(run_dir / "result.json"),
         run_dir=str(run_dir),
         infrastructure_failure=infrastructure_failure,
+        case_id=case_id,
     )
     try:
         _write_private_text(Path(result.result_path), json.dumps(result.to_dict(), indent=2))
@@ -2179,7 +2236,7 @@ def render_reports(results: list[EvalResult], output_prefix: str | Path, markdow
         safe_result_path = _redact_credentials(r.result_path)
         rows.append(
             "<tr>"
-            f"<td>{html.escape(Path(safe_eval_path).parent.name)}</td>"
+            f"<td>{html.escape(Path(safe_eval_path).parent.name + (' / ' + r.case_id if r.case_id else ''))}</td>"
             f"<td>{status}</td>"
             f"<td>{r.elapsed_seconds:.2f}s</td>"
             f"<td><pre>{html.escape(safe_prompt)}</pre></td>"
@@ -2201,7 +2258,7 @@ def render_reports(results: list[EvalResult], output_prefix: str | Path, markdow
             safe_eval_path = _redact_credentials(r.eval_path)
             safe_result_path = _redact_credentials(r.result_path)
             lines.extend([
-                f"## {Path(safe_eval_path).parent.name}: {status}",
+                f"## {Path(safe_eval_path).parent.name}{' / ' + r.case_id if r.case_id else ''}: {status}",
                 f"- Eval: `{safe_eval_path}`",
                 f"- Elapsed: {r.elapsed_seconds:.2f}s",
                 f"- Result JSON: `{safe_result_path}`",

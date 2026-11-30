@@ -169,7 +169,7 @@ def test_missing_docker_and_unsafe_package_never_execute_an_agent(package, monke
     checks.assertEqual(boundary.calls, [])
 
 
-def test_nested_eval_stages_owner_and_declared_skills_without_exporting_a_host_profile(package, tmp_path, monkeypatch):
+def test_root_case_stages_owner_and_declared_skills_without_exporting_a_host_profile(package, tmp_path, monkeypatch):
     evaluation, credential, output = package
     repository = tmp_path / "repository"
     repository.mkdir()
@@ -181,35 +181,39 @@ def test_nested_eval_stages_owner_and_declared_skills_without_exporting_a_host_p
     other = repository / "skills/other"
     other.mkdir()
     (other / "SKILL.md").write_text("---\nname: other\ndescription: Synthetic dependency\n---\n")
-    nested = skill / "evaldata/scenario"
-    nested.mkdir()
-    selected = nested / "EVAL.yaml"
-    selected.write_text("prompt: Synthetic engine workflow\nexpectations: [Synthetic]\nparameters:\n"
-                        "  skills: [sample, other]\n  verification_script: evaldata/verify.py\n"
-                        "  expected_artifacts: [artifact.txt]\n")
+    selected = skill / "EVAL.yaml"
+    selected.write_text("cases:\n  - id: workflow\n    prompt: Synthetic engine workflow\n    expectations: [Synthetic]\n    parameters:\n"
+                        "      skills: [sample, other]\n      verification_script: evaldata/verify.py\n"
+                        "      expected_artifacts: [artifact.txt]\n")
     monkeypatch.setattr("eval_runner.container.ROOT", repository)
     boundary = DockerBoundary()
-    code, _directory = run_container(selected, output, credential, image="explicit-image", execute=boundary)
+    code, _directory = run_container(selected, output, credential, image="explicit-image", case_id="workflow", execute=boundary)
     checks.assertEqual(code, 0)
     copied = [call for call in boundary.calls if call[0] == "cp"]
     for name in ("sample", "other"):
         checks.assertEqual(sum(call[-1].endswith(":/opt/ned/skills/" + name) for call in copied), 1)
-    checks.assertTrue(any("/opt/ned/skills/sample/evaldata/scenario/EVAL.yaml" in call for call in boundary.calls))
+    checks.assertTrue(any("/opt/ned/skills/sample/EVAL.yaml" in call for call in boundary.calls))
+    checks.assertTrue(any("--case" in call and "workflow" in call for call in boundary.calls))
+    nested = skill / "evaldata/EVAL.yaml"
+    nested.write_text("prompt: invalid nested definition\nexpectations: [synthetic]\n")
+    with checks.assertRaisesRegex(ValueError, "canonical root"):
+        run_container(nested, output, credential, execute=DockerBoundary())
+    nested.unlink()
     checks.assertFalse(any(call[:2] == ["image", "rm"] for call in boundary.calls))
     orphan = repository / "EVAL.yaml"
     orphan.write_text("prompt: Synthetic orphan\nexpectations: [Synthetic]\n")
     orphan_boundary = DockerBoundary()
-    with checks.assertRaisesRegex(ValueError, "inside a canonically named skill"):
+    with checks.assertRaisesRegex(ValueError, "canonical root"):
         run_container(orphan, output, credential, execute=orphan_boundary)
     checks.assertEqual(orphan_boundary.calls, [])
     for invalid in ("['../escape']", "[missing]"):
         selected.write_text(selected.read_text().replace("[sample, other]", invalid))
         invalid_boundary = DockerBoundary()
         with checks.assertRaises((ValueError, FileNotFoundError)):
-            run_container(selected, output, credential, execute=invalid_boundary)
+            run_container(selected, output, credential, case_id="workflow", execute=invalid_boundary)
         checks.assertEqual(invalid_boundary.calls, [])
         selected.write_text(selected.read_text().replace(invalid, "[sample, other]"))
-    alias = nested / "EVAL-alias.yaml"
+    alias = skill / "EVAL-alias.yaml"
     alias.symlink_to(selected)
     with checks.assertRaisesRegex(ValueError, "symlink"):
         run_container(alias, output, credential, execute=DockerBoundary())
@@ -217,7 +221,7 @@ def test_nested_eval_stages_owner_and_declared_skills_without_exporting_a_host_p
     other.rename(target)
     other.symlink_to(target, target_is_directory=True)
     with checks.assertRaisesRegex(ValueError, "Invalid evaluation skill package"):
-        run_container(selected, output, credential, execute=DockerBoundary())
+        run_container(selected, output, credential, case_id="workflow", execute=DockerBoundary())
 
 
 def test_oauth_home_copies_only_selected_provider_and_preserves_source(package, tmp_path):
@@ -366,3 +370,23 @@ def test_eval_boot_owns_its_runtime_without_attaching_to_container_s6(package):
     readiness = next(index for index, call in enumerate(boundary.calls) if call[0] == 'inspect')
     evaluation_call = next(index for index, call in enumerate(boundary.calls) if 'eval_runner.cli' in call)
     checks.assertLess(readiness, evaluation_call)
+
+
+@pytest.mark.parametrize('toolsets',[None,[],['terminal','terminal'],['all'],[{}],'terminal',['terminal']])
+def test_unsupported_case_toolsets_fail_before_docker_mutation(package,toolsets):
+    evaluation,credential,output=package
+    evaluation.write_text(json.dumps({'prompt':'Synthetic input','expectations':['Synthetic outcome'],'parameters':{'toolsets':toolsets}}))
+    boundary=DockerBoundary()
+    with pytest.raises(ValueError,match='toolsets'):
+        run_container(evaluation,output,credential,execute=boundary)
+    checks.assertEqual(boundary.calls,[])
+
+
+@pytest.mark.parametrize('budget',[None,True,0,-1,7201,1.5,'1200'])
+def test_invalid_case_budget_fails_before_docker_mutation(package,budget):
+    evaluation,credential,output=package
+    evaluation.write_text(json.dumps({'prompt':'Synthetic input','expectations':['Synthetic outcome'],'parameters':{'timeout_seconds':budget}}))
+    boundary=DockerBoundary()
+    with pytest.raises(ValueError,match='timeout_seconds'):
+        run_container(evaluation,output,credential,execute=boundary)
+    checks.assertEqual(boundary.calls,[])

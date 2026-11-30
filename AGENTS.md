@@ -2,7 +2,7 @@
 
 This repository is a Hermes profile distribution. Do not commit runtime state, secrets, auth files, logs, sessions, memory databases, caches, or local workspaces.
 
-When editing skills, keep each skill self-contained, include an EVAL.yaml, and keep eval fixtures under that skill's evaldata/ directory.
+When editing skills, keep each skill self-contained with exactly one EVAL.yaml directly beside SKILL.md. Put independent scenarios in that root file's cases list; do not create EVAL filename variants or EVAL definitions under evaldata. Keep fixtures and trusted verifiers under that skill's evaldata/ directory. See docs/features/test-suites/SPEC.md for the root-case schema and selectors.
 
 Run `python -m pytest` before committing changes to this distribution.
 

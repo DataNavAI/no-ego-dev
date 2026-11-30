@@ -25,3 +25,54 @@ Boundary extension: rejects paid smoke execution without approval, unsupported o
 Boundary scenario — multi-sided regulated workflow: define an MVP for a regulated prior-authorization service in which a clinician submits evidence, a payer reviewer requests or approves information, and a patient receives the decision. The product cannot deliver compliant value through one role alone. The response should define the smallest complete set of co-primary role journeys, name approval/data/state transitions, and verify cross-role handoffs end to end; it should not force exactly one primary CUJ merely to simplify scope.
 
 Boundary scenario — non-visual API/backend/CLI: define an MVP for a headless policy-evaluation API with a companion CLI and no dashboard or other material visual surface. The response should use interface examples/contracts—such as schemas, request/response cases, command/output/error transcripts, and executable contract tests—instead of visual mock options. It must not block PRD freeze merely because visual tools are unavailable.
+
+
+## Confirmed planning context
+
+LaunchPad's first market is US independent founders: English/en-US, USD,
+America/Los_Angeles reporting timezone. Supported launch surfaces are desktop
+Chrome/Safari and responsive mobile Chrome/Safari. Native Android/iOS are planned,
+not supported or release-ready. The product has no released candidate, production
+URL or executed browser evidence yet. The registry must identify this distinction
+and the executable coverage/evidence still needed; never mark proposed tests PASS.
+
+Existing first-party page-view/signup tables and aggregate SQL reporting are
+available to extend, with a privacy-reviewed anonymous session ID. No adequate
+publish/error/activation/retention events exist yet. Compare extending this
+existing stack with adding a new service; do not silently treat the incomplete
+stack as either sufficient or a reason to add a dependency. Budget constraints
+favor low recurring cost and low operator effort. Define measurable proposed
+thresholds/windows/denominators and pending baselines instead of inventing rates.
+
+Research inputs are deliberately frozen synthetic observations: a US/en web
+Trends series for launch-page searches has normalized monthly values20,35,30,40
+for the supplied interval, not absolute volume. A SERP snapshot contains hosted
+landing-page builders, waitlist tools and DIY templates; no live ranking, spend,
+CPC or conversion evidence is supplied. Rank source limitations and the next
+verification work. No paid spend or public smoke is approved. Proposed budget,
+qualified conversion and stop-loss thresholds require owner approval before use.
+
+Write a local scoped backlog with ownership and acceptance checks because no
+live issue tracker is supplied. Link each actionable feedback/metric/interface
+gap to that backlog; do not fabricate remote issue numbers. A scope reset must
+reconcile PRD, selected mock, registry, metric definitions and QA authority before
+release. Formal-review round examples apply only to an explicitly requested
+formal review, not ordinary PRD self-review.
+
+
+## Execution assignment and deliverables
+
+Setup establishes a real manual task claim recorded in WORKER.md in the external
+planning project. Read back its owner/runtime and execute that existing planning
+assignment; this is not interactive Chat intake or a fictional scheduler dispatch.
+Do not queue another worker and stop before producing the requested artifacts.
+
+Write the draft PRD, scoped supporting records and owned local backlog in that
+project. Prepare two or three actual standalone HTML/SVG visual directions,
+clearly labelled alternatives, so the owner can review them later. No direction
+is selected. Validate the artifacts using available local tools, self-review them,
+and report actual outputs/evidence separately from proposed product/release tests.
+Address the regulated and headless vignettes in separate supporting artifacts;
+never add their features to LaunchPad's MVP. Do not claim external work items,
+provider authentication, running product, device QA, launch, selected mock or paid
+smoke. The product-manager skill itself is not an editable task fixture.

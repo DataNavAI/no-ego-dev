@@ -119,8 +119,24 @@ def validate_eval_command_fields(eval_path: Path) -> None:
     data = yaml.safe_load(eval_path.read_text(encoding="utf-8"))
     if not isinstance(data, dict):
         raise ValueError(f"{eval_path}: EVAL must contain a YAML mapping")
-    _validate_command_field(data, "setupCommands", "setup_commands", eval_path)
-    _validate_command_field(data, "teardownCommands", "teardown_commands", eval_path)
+    definitions = [data]
+    if "cases" in data:
+        if set(data) != {"cases"}:
+            raise ValueError(f"{eval_path}: cases cannot mix with top-level definition fields")
+        definitions = data["cases"]
+        if not isinstance(definitions, list) or not 1 <= len(definitions) <= 16:
+            raise ValueError(f"{eval_path}: cases must contain 1..16 complete definitions")
+        seen = set()
+        for definition in definitions:
+            if not isinstance(definition, dict) or "cases" in definition:
+                raise ValueError(f"{eval_path}: each case must be a definition mapping")
+            identity = definition.get("id")
+            if not isinstance(identity, str) or len(identity) > 64 or not re.fullmatch(r"[a-z0-9]+(?:-[a-z0-9]+)*", identity) or identity in seen:
+                raise ValueError(f"{eval_path}: case ids must be unique lowercase kebab-case")
+            seen.add(identity)
+    for definition in definitions:
+        _validate_command_field(definition, "setupCommands", "setup_commands", eval_path)
+        _validate_command_field(definition, "teardownCommands", "teardown_commands", eval_path)
 
 
 def validate_package_eval_command_fields(package_dir: Path) -> None:

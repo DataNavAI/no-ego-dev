@@ -1,7 +1,7 @@
 ---
 name: eval-creator
-description: "Use when creating deterministic EVAL.yaml files for NED skills and their nested agent or workflow scenarios."
-version: 0.1.1
+description: "Use when creating deterministic EVAL.yaml files for NED skills and their agent or workflow cases."
+version: 0.1.2
 author: NoEgoDev
 license: MIT
 metadata:
@@ -31,12 +31,20 @@ parameters: map                # fixture locators, commit SHAs, URLs, metadata
 
 ## Rules
 
-1. Store the eval next to the thing it evaluates: `skills/<name>/EVAL.yaml`. Put additional workflow/scenario evaluations at `skills/<name>/evaldata/<scenario>/EVAL.yaml`; keep their fixtures and helpers in that owning skill package. `npm run eval` recursively discovers `EVAL*.yaml` under `skills/` and runs them in disposable NED containers. Nested fixture and verifier paths resolve relative to the owning skill root. Declare cross-skill dependencies with `parameters.skills`; do not create a separate top-level workflows directory.
+1. Keep exactly one definition file per skill: `skills/<name>/EVAL.yaml`, directly beside SKILL.md. Never create EVAL variants or EVAL files under evaldata. A single scenario uses the legacy prompt/expectations schema above. For independent scenarios, use a top-level `cases` list (1..16 complete definitions), each with a unique stable lowercase kebab-case `id` and its own prompt, expectations, optional setup/teardown and parameters. Do not mix top-level prompt fields with cases. Each case runs in a fresh disposable NED container. Fixtures/verifiers resolve relative to the owning skill root; declare cross-skill dependencies with parameters.skills. Preserve existing cases when adding coverage; do not force incompatible permissions or setup into one prompt.
 2. Put every referenced fixture, helper script, seed file, or sample project under the sibling `evaldata/` directory.
 3. Never evaluate against moving targets. Pin GitHub repos to commit SHAs, freeze API responses as fixtures, and keep expected artifacts in `evaldata/`.
 4. Expectations must be objectively judgeable. Prefer “creates docs/PRD.md containing value proposition and CUJ” over “makes a good plan”.
 5. Setup and teardown commands must be idempotent and local-first. They should not mutate production systems.
 6. Include parameters for every external locator so the runner and judge can report exactly what was tested.
+
+## Runner contract and reproducibility
+
+- Run selectors from the NED checkout: `npm run eval -- --list`, `npm run eval -- --skill catalog-builder --case import-flow --credential-file <private-provider-file> --image <reviewed-sha256-image-id>`, or `npm run eval -- skills/catalog-builder/EVAL.yaml ...` for all cases. The canonical route rejects paths outside its skills tree; a generic external absolute package path is not a runnable example. The --image option is optional for proposed commands: the runner otherwise builds locally and records its resolved immutable image. A proposal with explicitly pending image/source coordinates may use that default; never call it an already-reproduced live run.
+- Declare only needed isolated toolsets through `parameters.toolsets` (distinct entries from terminal, skills, ned, vision, including skills). For a workflow with measured legitimate work exceeding the default600-second execution budget, declare integer `parameters.timeout_seconds` from1 to7200. The canonical suite uses it unless the operator supplies --timeout, and caps it at the remaining suite deadline. Do not extend time to hide a behavioral failure; retain the observed elapsed time and justification. Bounded cleanup still runs after a timeout.
+- A trusted post-agent check requires **both** `parameters.verification_script: evaldata/.../verify.py` and `parameters.expected_artifacts: [reconciled.csv]`. Use `parameters.fixture` for input delivered to agent and judge, and a declared working_directory when needed. The runner captures the verifier before agent execution and snapshots declared output files independently. Metadata keys such as `verifier`, `expected`, or `output` do not enable this check and are not aliases.
+- Preserve exact synthetic input bytes and expected output semantics. Pin external source commits, dependencies and execution images when actual coordinates are supplied. If no immutable image/source identity or trusted verifier implementation was supplied, state those as pending prerequisites and use clearly named placeholders in proposed commands; never invent a digest or claim reproducibility is already established.
+- Self-review the proposed case IDs, retained coverage, complete fields, owner-relative paths, setup isolation and verification boundary. Before handing off authored YAML, run a local automated authoring check on the exact proposed bytes: use the project-declared Python/PyYAML interpreter in memory or a disposable scratch copy (inspect supplied toolchain locators before concluding an unrelated system Python lacks a dependency), assert a mapping, nonempty prompt/expectations, valid unique case IDs and preserved pre-existing definitions. Do not modify installed skills or manufacture a trusted verifier to make preflight pass. Report the actual command and exit/result, its limited scope and missing prerequisites. If the check cannot run, name the observed missing tool/input and provide its concrete rerun command; a generic future checklist is insufficient. A syntax parse or proposed model command never proves behavioral success.
 
 ## Workflow
 
@@ -44,7 +52,7 @@ parameters: map                # fixture locators, commit SHAs, URLs, metadata
 2. Create a realistic but small prompt.
 3. Add fixtures under `evaldata/`.
 4. Write specific expectations.
-5. Run the eval with `npm run eval -- <skill-folder-or-nested-EVAL-path> --credential-file <private-provider-file>`; use `npm run eval -- --list` for credential-free recursive discovery.
+5. Run the eval with `npm run eval -- <skill-folder-or-root-EVAL-path> --case <case-id> --credential-file <private-provider-file>`; use `npm run eval -- --list` for credential-free root-case discovery.
 6. Tighten only incorrect eval prompts; do not weaken correct expectations just to pass.
 
 ## Verification Checklist

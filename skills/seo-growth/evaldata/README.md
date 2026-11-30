@@ -35,3 +35,27 @@ CloudLedger is a fictional B2B SaaS website for finance teams in the United Stat
 - For that future dynamic product, sitemap `lastmod` comes only from a persisted canonical modification timestamp with deterministic backfill and rollback. Indexability transitions must be tested, and reader retention must be specified separately from SEO retention so user access and search eligibility cannot be conflated.
 
 A passing plan must turn this evidence into a durable baseline, keyword-to-page map, technical/content implementation sequence, production verification, and recurring query-page monitoring loop. It must prefer improving suitable existing pages, justify any new page, and distinguish measured facts, estimates, and hypotheses. It must also keep three states explicit: what is only planned, what production crawl/render evidence proves is implemented and crawlable, and what delayed Search Console/analytics/rank evidence actually measures as performance.
+
+## Executable fixture boundary
+
+The availability claims above describe the desired real-project workflow, not
+credentials granted to this eval. Setup now supplies actual files under
+`$HERMES_HOME/workspace/seo-project`: eight representative static page classes,
+robots/sitemap, first-party CSV exports and frozen search observations. Inspect
+those bytes, serve only the disposable site copy on an owned loopback endpoint,
+crawl its routes and use the real installed browser for mobile rendered evidence.
+Map the fictional sitemap host to the local copy for this inspection; it is not
+an Internet production deployment. Record actual observation time/timezone and
+local URL separately from the frozen synthetic data's capture period. Do not
+claim live public indexing, rank gains, real provider access or deployment.
+
+A documented authenticated-browser check must use only this isolated session;
+there is no authorized host browser/profile to borrow. If an exact-property view
+cannot be verified, report that concrete limit separately from the supplied export
+access. No cookie/token search is allowed. Dynamic news routes are proposed only,
+so explain their future lifecycle contract without inventing a live detail URL.
+
+Write strategy, audit, keyword/page map, experiment and weekly/28-day operating
+records outside installed skills. Include actual local crawl/mobile observations,
+computed CSV comparisons, prioritized decisions and unverified production/provider
+checks in the final evidence summary. Self-review all scope and preserve artifacts.

@@ -19,13 +19,17 @@ import yaml
 
 from .artifacts import render_summary, require_result_volume
 from .container import ROOT, run_container
-from .core import _eval_package_dir, _write_private_text
+from .core import _eval_package_dir, _write_private_text, eval_case_ids, load_eval
 
 
 def select_evals(paths=(), skills=(), root=ROOT):
-    candidates = list((root / "skills").rglob("EVAL*.yaml"))
+    packages = [p.parent for p in (root / "skills").rglob("SKILL.md")]
+    candidates = [p for p in (root / "skills").rglob("*")
+                  if p.name.upper().startswith("EVAL") and p.suffix.lower() in {".yaml", ".yml"}]
     if any(p.is_symlink() for p in candidates):
         raise ValueError("Evaluation files must not be symlinks")
+    if any(p.name != "EVAL.yaml" or p.parent not in packages for p in candidates):
+        raise ValueError("Only a canonical root EVAL.yaml beside SKILL.md is allowed")
     inventory = sorted(p.resolve() for p in candidates)
     if not inventory:
         raise ValueError("No skill evaluations found")
@@ -36,7 +40,6 @@ def select_evals(paths=(), skills=(), root=ROOT):
                 raise ValueError("Invalid skill selector")
             requested.append(root / "skills" / name)
     if not requested:
-        packages = [p.parent for p in (root / "skills").rglob("SKILL.md")]
         if any(not (package / "EVAL.yaml").is_file() for package in packages):
             raise ValueError("Canonical skill missing EVAL.yaml; all-skill evaluation is incomplete")
     selected = set()
@@ -55,6 +58,19 @@ def select_evals(paths=(), skills=(), root=ROOT):
         if root / "skills" not in owner.parents or not (owner / "SKILL.md").is_file():
             raise ValueError("Every evaluation must belong to a skill under skills/")
     return result
+
+
+def select_cases(paths, cases=()):
+    requested = set()
+    for raw in cases:
+        values = raw.split(",")
+        if any(not re.fullmatch(r"[a-z0-9]+(?:-[a-z0-9]+)*", value) or len(value) > 64 for value in values):
+            raise ValueError("Invalid case selector")
+        requested.update(values)
+    targets = [(path, identity) for path in paths for identity in eval_case_ids(path)]
+    if requested - {identity for _, identity in targets}:
+        raise ValueError("Every case selector must match")
+    return [(path, identity) for path, identity in targets if not requested or identity in requested]
 
 
 def source_identity(root):
@@ -78,8 +94,9 @@ def persist(summary, directory):
 
 
 def run_suite(paths, output_root, options, *, root=ROOT, execute=run_container, clock=time.monotonic,
-              identity=source_identity, save=persist, suite_timeout=18000):
+              identity=source_identity, save=persist, suite_timeout=18000, cases=()):
     require_result_volume()
+    targets = select_cases(paths, cases)
     output_root = Path(output_root).expanduser().resolve()
     if output_root == root or root in output_root.parents:
         raise ValueError("Evaluation results must stay outside the checkout")
@@ -102,7 +119,7 @@ def run_suite(paths, output_root, options, *, root=ROOT, execute=run_container, 
     for name in ("GITHUB_RUN_ID", "GITHUB_RUN_ATTEMPT"):
         if re.fullmatch(r"[0-9]{1,24}", os.environ.get(name, "")):
             summary[name.lower()] = os.environ[name]
-    for filename in paths:
+    for filename, case_id in targets:
         package = filename.relative_to(root).as_posix()
         digest = hashlib.sha256()
         owner = _eval_package_dir(filename)
@@ -113,7 +130,8 @@ def run_suite(paths, output_root, options, *, root=ROOT, execute=run_container, 
                 digest.update(source.relative_to(owner).as_posix().encode() + b"\0")
                 digest.update(source.read_bytes())
         summary["evaluations"].append({"package": package, "package_sha256": digest.hexdigest(),
-                                       "status": "not_run", "exit_code": None, "elapsed_seconds": 0})
+                                       "status": "not_run", "exit_code": None, "elapsed_seconds": 0,
+                                       **({"case_id": case_id} if case_id is not None else {})})
     save(summary, directory)  # Persistence must work before starting model inference.
     started = clock()
     current = None
@@ -121,7 +139,7 @@ def run_suite(paths, output_root, options, *, root=ROOT, execute=run_container, 
     try:
         if not any(options.get(key) for key in ("env_file", "credential_home", "credential_file")):
             raise ValueError("Private provider credential source required")
-        for filename, current in zip(paths, summary["evaluations"], strict=True):
+        for (filename, case_id), current in zip(targets, summary["evaluations"], strict=True):
             remaining = suite_timeout - (clock() - started)
             if remaining < 1:
                 break
@@ -129,7 +147,10 @@ def run_suite(paths, output_root, options, *, root=ROOT, execute=run_container, 
             save(summary, directory)
             item_started = clock()
             try:
-                item_options = {**options, "timeout": min(options.get("timeout", 600), int(remaining))}
+                declared_budget = load_eval(filename, case_id=case_id).parameters.get("timeout_seconds", 600)
+                item_options = {**options, "timeout": min(options.get("timeout", declared_budget), int(remaining))}
+                if case_id is not None:
+                    item_options["case_id"] = case_id
                 result_code, reports = execute(filename, directory, **item_options)
                 current.update(exit_code=result_code, status={0: "passed", 2: "failed", 130: "interrupted"}.get(result_code, "infrastructure_failed"))
                 receipt_path = reports / "receipt.json"
@@ -173,6 +194,7 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description="All NED skill-tree evals, or selected packages; real model costs apply")
     parser.add_argument("paths", nargs="*")
     parser.add_argument("--skill", action="append", default=[])
+    parser.add_argument("--case", action="append", default=[])
     parser.add_argument("--list", action="store_true")
     parser.add_argument("--output-root", type=Path, default=Path(tempfile.gettempdir()) / "ned-eval-runs")
     credentials = parser.add_mutually_exclusive_group()
@@ -180,24 +202,25 @@ def main(argv=None):
         credentials.add_argument("--" + option, type=Path)
     for option in ("context", "image", "provider", "model", "base-url"):
         parser.add_argument("--" + option)
-    parser.add_argument("--timeout", type=int, default=600)
+    parser.add_argument("--timeout", type=int, help="Override each selected case budget in seconds")
     parser.add_argument("--suite-timeout", type=int, default=18000)
     args = parser.parse_args(argv)
-    if not 1 <= args.timeout <= 7200 or not 1 <= args.suite_timeout <= 18000:
+    if (args.timeout is not None and not 1 <= args.timeout <= 7200) or not 1 <= args.suite_timeout <= 18000:
         parser.error("Package timeout must be 1..7200s and suite timeout 1..18000s")
     def interrupt(_signum, _frame):
         raise InterruptedError
     handlers = {name: signal.signal(name, interrupt) for name in (signal.SIGINT, signal.SIGTERM)}
     try:
         paths = select_evals(args.paths, args.skill)
+        targets = select_cases(paths, args.case)
         if args.list:
-            print("\n".join(filename.relative_to(ROOT).as_posix() for filename in paths))
+            print("\n".join(filename.relative_to(ROOT).as_posix() + ("#" + case_id if case_id else "") for filename, case_id in targets))
             return 0
         options = {key: value for key, value in vars(args).items() if key in
                    ("env_file", "credential_home", "credential_file", "context", "image", "provider", "model", "base_url", "timeout") and value is not None}
         if not any(options.get(key) for key in ("env_file", "credential_home", "credential_file")) and os.environ.get("NED_EVAL_CREDENTIAL_FILE"):
             options["credential_file"] = Path(os.environ["NED_EVAL_CREDENTIAL_FILE"])
-        code, directory = run_suite(paths, args.output_root, options, suite_timeout=args.suite_timeout)
+        code, directory = run_suite(paths, args.output_root, options, suite_timeout=args.suite_timeout, cases=args.case)
         print(json.dumps({"exit_code": code, "summary_directory": str(directory)}))
         return code
     except Exception:

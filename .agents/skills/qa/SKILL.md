@@ -1,6 +1,6 @@
 ---
 name: qa
-description: "Run defined QA cases in a subagent, collect logs/screenshots and produce an evidence-backed report audited by a separate qa-audit subagent before delivery. Use for QA execution, reports and bug triage; route website case design and browser coverage to website-qa."
+description: "Execute defined QA cases, collect logs/screenshots and self-review an evidence-backed report. Use for QA execution, reporting and bug triage; route website case design and browser coverage to website-qa, and use separate audits when explicitly requested or required by the governing release gate."
 ---
 
 # NED skill discovery: qa

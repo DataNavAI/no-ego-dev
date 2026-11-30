@@ -137,7 +137,7 @@ The following cases have executable Node tests under this feature's `tests/` dir
 - Then: one attempt owns the ready queue entry; no other task is claimed until the blocked entry becomes eligible.
 - Steps and assertions: replay the intake key, race reservations, inspect attempt list and assignee, rerun an empty scan, unblock and claim.
 - Cleanup: close the isolated Core and remove its temporary database.
-- Pass evidence: the executable spec case and the [separate real-model eval](../../../skills/task-management/evaldata/task-dispatch/EVAL.yaml) for actual ticks and worker delivery.
+- Pass evidence: the executable spec case and the [separate real-model eval](../../../skills/task-management/EVAL.yaml) for actual ticks and worker delivery.
 
 ## Coverage and acceptance
 

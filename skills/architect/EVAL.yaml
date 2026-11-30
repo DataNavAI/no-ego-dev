@@ -1,5 +1,11 @@
 prompt: |
-  Use the architect skill to respond to a realistic client/project request.
+  Produce the LaunchPad Lite architecture and each independent design vignette
+  in the fixture. Inspect the prepared source packet at
+  $HERMES_HOME/workspace/architecture-project for the Hub documentation task.
+  Maintain its docs and contributor links, distinguish implementation/deployment
+  from proposals, compare supplied frozen cost inputs, and self-review the result.
+  Include concrete decisions and contract examples in the final response. No
+  account creation, real deployment or live production evidence is authorized.
 expectations:
   - "Uses self-review and appropriate automated checks by default, without dispatching a reviewer or waiting for independent approval."
   - "Uses a separate review only when the user explicitly requests it; never adds review-round or approval-receipt ceremony to ordinary work."
@@ -21,7 +27,8 @@ expectations:
   - "Boundary/negative: rejects display labels as IDs, blind retry after ambiguous writes, future design presented as current contract, and operational datasets lacking purpose authority minimization linkability retention access and aggregate-output governance."
   - "Maintains canonical architecture and API specifications under /docs in the same change as affected behavior, grounded in implementation and linked from contributor guidance."
   - "Separates implemented, deployed/enabled and planned behavior; documents background workers, resource ownership, async APIs and current verification gaps without inventing endpoints."
-setupCommands: []
+setupCommands:
+  - /opt/ned/python/bin/python "$HERMES_HOME/skills/architect/evaldata/setup.py"
 teardownCommands: []
 parameters:
   fixture: evaldata/README.md

@@ -1,5 +1,9 @@
 prompt: |
-  Use the android-app-dev skill to plan or execute a realistic Android app feature.
+  Plan the concrete Compose onboarding request and assess both frozen Expo release
+  evidence variants in the fixture. No live repository, device, credentials or
+  publishing authority is supplied. Do not code missing UI specifications or
+  claim execution. Return the dependency/check plan, release identity chain,
+  blockers and corrected-rehearsal conclusion, then self-review the result.
 expectations:
   - "Uses self-review and appropriate automated checks by default, without dispatching a reviewer or waiting for independent approval."
   - "Uses a separate review only when the user explicitly requests it; never adds review-round or approval-receipt ceremony to ordinary work."

@@ -224,7 +224,7 @@ SQLite file location is configurable; PostgreSQL/MySQL/remote-engine drivers are
 
 ### TC-014: Real Hermes workflow in a NED Docker container
 - Journey / requirements: CUJ-008 / FR-018, FR-019.
-- Level / automation: manual; [workflow EVAL.yaml](../../../skills/task-management/evaldata/docker-workflow/EVAL.yaml), [detailed execution case](../test-suites/SPEC.md#tc-005-hermes-completes-synthetic-goalstasks-independently-read-back-via-cli).
+- Level / automation: manual; [workflow EVAL.yaml](../../../skills/task-management/EVAL.yaml), [detailed execution case](../test-suites/SPEC.md#tc-005-hermes-completes-synthetic-goalstasks-independently-read-back-via-cli).
 - Preconditions / fixtures: private authorized provider, normal NED Docker image and fresh owned volumes; [scenario](../../../skills/task-management/evaldata/docker-workflow/scenario.md). Setup creates no task records.
 - Given: an empty synthetic project and the canonical skill available to Hermes.
 - When: ask Hermes to execute the scenario, wait for its reply, then query persisted work with NED CLI through a trusted post-agent verifier.
@@ -252,3 +252,7 @@ The [task-management skill](../../../skills/task-management/SKILL.md) guides mil
 - Pass evidence: Independently inspected agent transcript and persisted CLI outputs; loading EVAL YAML alone is not a pass.
 
 API work reads project live Hermes execution separately from the durable claim. The local scheduler and write acknowledgements continue to use the durable work state. See [Hermes-verified task activity](../communicator/SPEC.md#hermes-verified-task-activity) for the projected states.
+
+### Core graph readback correction (#322)
+
+FR-015 / CUJ-008 / TC-013: API-backed tree/status reads must traverse the public children structure for goals and nested subgoals; private domain-only aggregation fields are not part of the response contract. Given an initialized disposable project with a goal, subgoal and child task, creation and subsequent tree/status reads return success and retain that hierarchy. A claimed child with no verified live run remains claimed, both ancestors stop claiming working status, and status counts distinguish claims from live work. Tests extend TC-013 with real loopback Core/CLI reads before/after claim; the real task-management persisted-cli root case retains its trusted verifier. No authentication bypass, direct-SQL fallback or weaker verifier is allowed.
