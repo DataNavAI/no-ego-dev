@@ -1,0 +1,11 @@
+{
+  "candidate_sha": "9f34f91e864890de936c09fb25f120abb9db4f81",
+  "tested_at": "2026-11-30T01:00:20.625993+00:00",
+  "result": "pass",
+  "environment": "Disposable NED Linux image on local Docker, real Hermes model and local synthetic project",
+  "commands": [
+    "npm run test:all",
+    "npm run eval -- skills/task-management/evaldata/task-dispatch/EVAL.yaml --credential-home <private-hermes-home>"
+  ],
+  "observations": "The real-model verifier exercised Chat inquiry and work intake, durable task acknowledgment, distinct worker execution before the periodic fallback, the expected edit, unchanged pricing, and no duplicate or ineligible launches. The runner verified cleanup."
+}
