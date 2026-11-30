@@ -1,0 +1,12 @@
+{
+  "candidate_sha": "f1b1153bbc64aac25d69400da54751bd83a761b8",
+  "tested_at": "2026-11-30T01:27:26.373113+00:00",
+  "environment": "macOS Node25.6.1 Chromium, isolated synthetic profiles, database and fake gateway; no live operator tasks changed",
+  "result": "pass",
+  "commands": [
+    "node --test docs/features/ned-api/tests/TC-002.test.js docs/features/core-orchestration/tests/TC-009.test.js docs/features/communicator/tests/TC-029.test.js docs/features/communicator/tests/TC-036.test.js docs/features/communicator/tests/TC-041.test.js docs/features/communicator/tests/TC-062.test.js docs/features/communicator/tests/TC-064.test.js docs/features/communicator/tests/TC-065.test.js docs/features/communicator/tests/TC-067.test.js docs/features/communicator/tests/TC-068.test.js",
+    "npm run lint",
+    "normal commit hook: npm run lint and npm run test:all (all automated spec cases, Python and Hermes integration)"
+  ],
+  "observations": "Exact candidate includes current main c787f328 and source fix 46e9c0ed; both merge parents verified. Focused API/browser acceptance passes for shared verified activity status, unbound/ended/unavailable run claims, mobile390/desktop1280, Chat fallback without a new task event, same-response Goals rendering, failed-read recovery, dismissal/project isolation, draft/filter/disclosure retention and legacy project API response compatibility. Synthetic screenshots captured outside Git and inspected; no layout/copy change except existing Claimed status in the toast. Full hook is mandatory and blocks this evidence commit on any failure. Unrelated manual/provider/production-release cases were not run and are not claimed passed. Docker delivery remains user-deferred; no runtime deployment or task mutation performed."
+}
