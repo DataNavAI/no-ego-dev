@@ -1,0 +1,13 @@
+{
+  "candidate_sha": "c1c7a0fc0ac36681e1703f04265a488431512c87",
+  "tested_at": "2026-11-30T16:42:29.683977+00:00",
+  "result": "pass",
+  "environment": "Owned disposable Linux NED containers in colima-eval; real openai-codex/gpt-6.1-sol using private provider-only local access copies; image sha256:2e7a4677b6665fc9b0b066fa28f7d5a8a97296476f68c15e534d0d5bec97765b",
+  "commands": [
+    "npm run lint",
+    "npm run test:all",
+    "npm run eval -- --skill product-communication --context colima-eval --provider openai-codex --model gpt-6.1-sol --image sha256:2e7a4677b6665fc9b0b066fa28f7d5a8a97296476f68c15e534d0d5bec97765b --credential-file <external-private-provider-file> --output-root <external-results> --timeout 1200",
+    "npm run eval -- --skill spec-compliance-review --context colima-eval --provider openai-codex --model gpt-6.1-sol --image sha256:2e7a4677b6665fc9b0b066fa28f7d5a8a97296476f68c15e534d0d5bec97765b --credential-file <external-private-provider-file> --output-root <external-results> --timeout 1200"
+  ],
+  "observations": "The full commit hook passed lint, all automated feature/spec cases, Python (215 passed;9 inapplicable Windows-only skips) and Hermes integration checks. All nine follow-up cases passed real sequential Docker checkpoints with cleanup verified and each below the unchanged600-second default. Both selected clean-candidate smoke suites explicitly recorded this SHA, dirty=false, passed semantic judging and cleanup_verified=true. Communication captured all eight drafts plus conditional completion with bounded bodies; immutable review executed the real synthetic Git/API/consumer/publication target and verified exact candidate binding and shared-state preservation. The earlier all62 clean-main run at67c312a recorded53 passed/9 failed and is preserved at https://github.com/DataNavAI/no-ego-dev/actions/runs/46456773981 with90-day summary-only retention. This receipt is targeted/clean-candidate acceptance, not a full-suite pass on the follow-up; its full clean-main batch, staging and artifact readback remain tracked in #347. Provider/authorization/publication vignettes remain explicit simulations, not live acceptance. Private file paths in command shapes are redacted."
+}
