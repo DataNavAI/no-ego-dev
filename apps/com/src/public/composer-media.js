@@ -11,7 +11,7 @@ export function insertLink(text,start,end,url,label=''){
 export function mountComposerMedia({document,draft,getSession,changed,request=fetch}){
   const element=id=>document.getElementById(id);
   const picker=element('chat-files');
-  if(!picker)return {pending:()=>false,ready:()=>false,ids:()=>[],clear(){},render(){}};
+  if(!picker)return {pending:()=>false,ready:()=>false,take:()=>[],restore(){},clear(){},render(){}};
   let files=[];let locked=true;let selection=[0,0];
   let uploads=0,mediaEpoch=0;
   const fileHelp=element('chat-file-help'),supportedFiles=element('chat-supported-files');
@@ -98,5 +98,6 @@ export function mountComposerMedia({document,draft,getSession,changed,request=fe
       draft.value=result.text;changed();close();draft.setSelectionRange(result.caret,result.caret);element('chat-link-url').value='';element('chat-link-label').value='';
     }catch(error){element('chat-link-error').textContent=error.message;}
   });
-  return {pending:()=>uploads>0,ready:()=>files.some(file=>file.id),ids:()=>files.map(file=>file.id),clear(){mediaEpoch++;files=[];message('');render();},render};
+  function clear(){mediaEpoch++;files=[];message('');render();}
+  return {pending:()=>uploads>0,ready:()=>files.some(file=>file.id),take(){const snapshot=files;clear();return snapshot;},restore(snapshot){files=snapshot;render();},clear,render};
 }
