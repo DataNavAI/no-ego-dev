@@ -10,13 +10,13 @@ import {createProjectReader,ProjectError} from './projects.js';
 
 const capabilities={service:'nedcom',readOnly:false,capabilities:{projects:true,tasks:true,artifacts:false,preview:true,dashboards:true,chat:true}};
 
-export function createBrowserApi({databasePath,home,env=process.env,chatGateway,logger,secretsEnabled=true,modelSetup,maintenance,identityOptions,identityEnabled=false,hubAwsIdentity=false,apiAuthenticated=()=>true}={}){
+export function createBrowserApi({databasePath,home,env=process.env,chatGateway,logger,secretsEnabled=true,modelSetup,maintenance,identityOptions,identityEnabled=false,hubAwsIdentity=false,apiAuthenticated=()=>true,onChatSettled}={}){
   const secrets=createSecretsHandler({home,env,enabled:secretsEnabled});
   const identity=createIdentityHandler({githubClientId:env.NED_GITHUB_APP_CLIENT_ID,...identityOptions,home,env,enabled:secretsEnabled&&(hubAwsIdentity||identityEnabled&&nativeIdentityAllowed(env)),allowedProviders:hubAwsIdentity?['aws','github']:undefined,awsChatShortcut:hubAwsIdentity});
   const projects=createProjectReader({databasePath,home,env});
   const models=modelSetup??createModelSetup({home,env,enabled:secretsEnabled});
   const live=(req,res)=>{try{return !res.destroyed&&apiAuthenticated(req);}catch{return false;}};
-  const chat=createChatGateway({home,env,maintenance,...chatGateway,databasePath,logger,beforeChat:async(req,res)=>{const result=await models.prepare(()=>live(req,res));if(!live(req,res))throw new ModelSetupError(401,'model_setup_unauthorized');return result;}});
+  const chat=createChatGateway({home,env,maintenance,...chatGateway,databasePath,logger,onChatSettled,beforeChat:async(req,res)=>{const result=await models.prepare(()=>live(req,res));if(!live(req,res))throw new ModelSetupError(401,'model_setup_unauthorized');return result;}});
   const activity=createActivityStreams(databasePath);
   const work=createVerifiedWorkReader({databasePath,home,env,gateway:chatGateway});
   const handler=async(req,res,send,origin)=>{
@@ -68,6 +68,7 @@ export function createBrowserApi({databasePath,home,env=process.env,chatGateway,
     return error(404,'not_found','Not found.');
   };
   handler.activeSessions=chat.activeSessions;
+  handler.chatBusy=chat.isBusy;
   handler.setHubRegistration=input=>models.register(input);
   handler.close=async()=>{await identity.close();chat.close();projects.close();activity.close();await work.close();await models.close();};
   return handler;

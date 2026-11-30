@@ -7,3 +7,5 @@ Read and follow the [canonical skill instructions](../../../skills/task-manageme
 Runtime-isolation scenarios are included in that skill's self-contained evaluation fixtures.
 
 Secret entry and retrieval scenarios are included in the canonical evaluation.
+
+Interactive NED Chat intake and scheduled worker handoff are described in the canonical skill.

@@ -17,6 +17,8 @@ Ordinary work completes through author self-review, appropriate checks and alrea
 - FR-006: Deploy canonical skills from merged main to the default local Hermes instance and verify source/target equality, preserving unrelated skills and profile/configuration/credential data.
 - FR-007: After a NED feature merge, update/restart the owned local NED container on latest verified remote main using the maintained updater, preserve persistent state and credentials, and verify running revision, generation, health and configured Hub connectivity before completion. Deferred/busy/unverified delivery remains pending. Native service restart or skills-only staging is insufficient; unrelated projects are outside this rule.
 
+- FR-011: Main answers simple inquiries directly and acknowledges work after durable intake. A scheduler outside the interactive session dispatches a worker only for a ready, inactive task whose claim succeeded.
+
 ## Critical journeys and manual cases
 
 ### TC-001: Ordinary implementation
@@ -58,6 +60,18 @@ Ordinary work completes through author self-review, appropriate checks and alrea
 - Cleanup: discard synthetic observations; any actual staging uses the maintained updater and preserves its rollback resources.
 - Pass evidence: record agent decisions and observed tool calls for all three scenarios separately from repository code tests; no behavioral pass is implied by parsing YAML.
 
+### TC-007: Chat intake hands off to scheduled workers (real-model container eval)
+
+- Journey / requirements: CUJ-007 / FR-011. The interactive user gets an immediate answer or durable task acknowledgment. The NED Core owner runs the scheduled scan outside chat and creates a separate Hermes session for each accepted worker.
+- Level / automation: manual; [EVAL.yaml](../../../skills/task-management/evaldata/task-dispatch/EVAL.yaml) using a real model and disposable NED image.
+- Preconditions: isolated NED project, synthetic help page, and ready, active, blocked and completed tasks.
+- Given: the user asks a factual question and then requests a help-page edit through NED Chat.
+- When: the main session responds and the separate scheduler reaches its next tick.
+- Then: the first turn creates no work, the second acknowledges a persisted task, and only the scheduler starts workers for eligible tasks.
+- Steps and assertions: assert durable intake and the scheduler’s active-chat guard. Set the fallback interval beyond the eval deadline and observe dispatch on Chat completion. Inspect durable task history, worker attempts, and the synthetic help page. Verify skipped states, duplicate prevention across ticks and a competing claim.
+- Cleanup: remove the disposable container and its owned volumes and keep credentials outside the repository.
+- Pass evidence: independent readback of task creation, scheduled worker identity, and acceptance evidence from the changed help page.
+
 | Requirement | Journey | Cases / evidence |
 | --- | --- | --- |
 | FR-001/002 | CUJ-001 | TC-001; coder and immutable-candidate-verification evals; issue165 delivery |
@@ -66,6 +80,7 @@ Ordinary work completes through author self-review, appropriate checks and alrea
 | FR-005 | CUJ-001/002 | TC-001/002; caller/reference/evaluation consistency inspection |
 | FR-006 | CUJ-001 | TC-001; merged-source local skills staging and readback |
 | FR-007 | CUJ-005 | TC-005; coder local-container-after-merge behavioral scenarios |
+| FR-011 | CUJ-007 | TC-007; real-model container eval |
 
 Skill behavior is evaluated through real/manual agent tasks, not code tests matching instruction wording. YAML/schema checks and repository tests verify package/runtime integrity only. Report manual cases actually exercised separately from unexecuted scenarios; no claim of statistical skill quality follows from parsing files or green runtime tests.
 

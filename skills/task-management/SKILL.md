@@ -56,6 +56,10 @@ For every actionable user development request—including a feature, bug fix, re
 4. On scope changes, inspect the current task and record newly required work as a separate linked task under the existing unfinished goal when appropriate. The CLI has no generic title/description edit, reparent, reopen, or arbitrary status command: never invent those commands or edit SQLite directly. Preserve original records; create explicit follow-up work for completed tasks or goals. For an active task, finish only its original verified scope and separately track additions.
 5. Keep blockers, ownership, dependencies and completion evidence current through the supported commands below. Read back persisted state after each mutation. Do not claim another actor's task or close a milestone merely because a response was sent. If tracking is unavailable, report the failure and keep completion unverified while repairing the CLI/setup; never claim a record was saved.
 
+## Interactive NED Chat handoff
+
+In interactive NED Chat, use `ned task queue` for a new execution task and report the persisted ID to the user. This command creates the task and makes it eligible for scheduled dispatch. The interactive session leaves claiming and implementation to the dispatcher and its worker. A scheduled worker executes its own assigned scope and reports evidence. Ordinary task creation outside this path remains available for manual tracking.
+
 ## Context and planning
 
 ### Runtime isolation

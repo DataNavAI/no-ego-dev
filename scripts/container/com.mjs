@@ -32,6 +32,7 @@ async function hubConfiguration(env) {
 }
 
 export async function startContainerCom({origin = 'http://127.0.0.1:8787', port = 8787, host = '0.0.0.0', databasePath,home,env=process.env, createServer = createCommunicatorServer, connectHub = startHubConnection, onHubStatus,identityOptions,gateway,modelSetup} = {}) {
+  env={NED_TASK_DISPATCH_INTERVAL_SECONDS:'60',...env};
   const publicUrl = new URL(origin);
   if (publicUrl.protocol !== 'http:' || publicUrl.username || publicUrl.password || publicUrl.pathname !== '/' || publicUrl.search || publicUrl.hash || !['127.0.0.1','localhost'].includes(publicUrl.hostname)) throw new Error('NED_COM_ORIGIN must be a loopback HTTP origin.');
   const explicit=env.NED_COM_USERNAME!==undefined||env.NED_COM_PASSWORD!==undefined;
