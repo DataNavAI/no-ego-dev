@@ -38,7 +38,7 @@ Coverage: FR-045–046 → CUJ-014 → TC-027 and TC-028. The component adapter,
 
 ## Chat activity revision
 - FR-041: Hide all tool calls/results and unknown structured assistant payloads, including tool-only empty bubbles. Preserve explicit conversational text and raw pagination offsets. Never infer progress from arbitrary shell JSON. This supersedes expandable-tool and raw-data fallbacks in FR-022/023 and TC-013. The sole typed exception is secret-management FR-010: an exact validated native `ned` secure-share receipt renders a private retrieval card, never raw tool inputs, outputs or secret bytes. Invalid or other tool results remain hidden; secret-management TC-005/006 covers redaction and explicit retrieval.
-- FR-042: Show Latest goal & task updates for the selected registered project from the connected database: latest goal/subgoal event and latest task/issue event, validated title/status/time only. Deliver via HTTP SSE, checking the database at most once per second. Clear stale content immediately on selection/disconnection. Hide without a selection; No updates yet for an empty ledger; Updates unavailable on failure. Read only, with no descriptions, actors or cross-project data.
+- FR-042: Show Latest goal & task updates for the selected registered project from the connected database: latest goal/subgoal event and latest task/issue event, validated title/status/time only. Use the same verified work snapshot as Goals (FR-122); workspace SSE invalidates that shared read and a visible Chat/Goals five-second poll covers run changes without task events. The legacy activity SSE endpoint remains compatible for historical event clients. Clear stale content on project selection or a failed shared work read. Hide without a selection; No updates yet for an empty ledger; Updates unavailable on failure. Read only, with no descriptions, actors or cross-project data.
 ### CUJ-015: Read conversation and project progress
 Actor: project owner. Prerequisites: connected chat and registered project. Select project, read conversational text and latest work status, switch project. Success is readable text plus trustworthy progress without tool noise. Failures clear stale status and recover by reselecting or refreshing. This is critical to understanding agent outcomes.
 ### TC-029: Hidden tools and authoritative live progress
@@ -1180,7 +1180,7 @@ An operator opens a registered Dashboard or Preview on desktop or mobile and imm
 Coverage: FR-120 → CUJ-044 → TC-066 plus product-dashboards TC-003.
 
 ## Goals freshness (#337)
-- FR-121: Goals refreshes immediately when opened, when its visible page returns to the foreground, and on window focus. Existing workspace events and the visible-page five-second fallback remain active. Hidden panes/pages do not fetch because of navigation, focus or fallback ticks. Concurrent refresh triggers share one active read and queue at most one follow-up. Refresh preserves drafts, inactive filtering and goal disclosure state; failures retain the existing Retry recovery.
+- FR-121: Goals refreshes immediately when opened, when its visible page returns to the foreground, and on window focus. Existing workspace events and the visible-page five-second fallback remain active. When both Goals and Chat are hidden, navigation/focus/fallback ticks do not read work; background pages also remain quiet. Concurrent refresh triggers share one active read and queue at most one follow-up. Refresh preserves drafts, inactive filtering and goal disclosure state; failures retain the existing Retry recovery.
 
 ### CUJ-045: Return to current project progress
 An authenticated operator opens Goals or returns to its browser after work changed. The current snapshot appears without reloading or waiting for a poll. This is critical when workspace delivery was interrupted. Failures recover through Retry or the next invalidation.
@@ -1198,3 +1198,23 @@ An authenticated operator opens Goals or returns to its browser after work chang
 - Pass evidence: named assertions and TC-041, TC-062, TC-065 regressions.
 
 Coverage: FR-121 → CUJ-045 → TC-067.
+
+## Consistent chat and Goals status (#340)
+- FR-122: Chat project activity and Goals render from one successful verified work response. Recent event IDs select the latest goal/task, but title/status come from the current work items, never the historical claim snapshot. Only a verified live run is In progress; inactive/unbound/unverified claims are Claimed, matching Goals. Run completion without a task event refreshes both through the existing five-second fallback while Chat or Goals is visible. Background pages and unrelated hidden views do not poll. Failure clears stale activity; next successful read restores it. Dismissal persists for unchanged content; project changes cannot leak another project's activity. No task state is mutated.
+
+### CUJ-046: Trust the same progress in Chat and Goals
+An authenticated operator sees a recent task in Chat, opens Goals, and returns after its bound run ends. Both surfaces describe the same verified state. This is critical to avoid claiming idle work is running. Unavailable work reads show the existing error states and recover on the next refresh.
+
+### TC-068: Shared verified progress snapshot
+- Journey / requirements: CUJ-046 / FR-122.
+- Level / automation: browser integration [TC-068](tests/TC-068.test.js), verified API [TC-064](tests/TC-064.test.js), activity component TC-029/036.
+- Preconditions / fixtures: isolated browserChat profile, selected Alpha project, synthetic goal/task and recent event metadata; controllable work response and browser clock; no live credentials or tasks.
+- Given: task event claims Working but the verified task is Claimed with no live session.
+- When: load Chat, open Goals, enable inactive tasks; advance through a verified working snapshot and then an inactive snapshot without adding an event; fail and recover a work read.
+- Then: Chat and Goals agree at every render; only working tasks show by default; Claimed tasks remain accessible through inactive filtering; no independent activity stream is opened. Draft survives. Existing unit cases verify dismissal and project isolation.
+- Steps and assertions: run linked cases; assert exact labels and task visibility at desktop1280/mobile390, clock-driven Chat fallback and unavailable/recovery states. API checks compare activity status to the verified task through running/queued/inactive/unverified variants.
+- Variants / negative cases: unbound claims, ended runs, unavailable or mismatched gateway, malformed activity metadata, cross-project IDs, failed reads. No writes to task state; existing read-only/security assertions remain.
+- Cleanup: close test-owned browser/server/database and remove temporary home. Save optional synthetic screenshots outside Git.
+- Pass evidence: named browser/API/component assertions; runtime rollout is separate and subject to the existing user deferral.
+
+Coverage: FR-122 → CUJ-046 → TC-068, TC-064, TC-029/036.

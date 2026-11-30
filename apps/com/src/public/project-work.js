@@ -1,6 +1,7 @@
 import {executionPlan} from './work-plan.js';
 import {dashboardModel} from './dashboard-model.js';
 import {mountGoalTasks} from './goals-tasks.js';
+import {mountActivity} from './activity-ui.js';
 const labels={planned:'Planned',ready:'Ready',working:'In progress',claimed:'Claimed',blocked:'Blocked',done:'Done'};
 export function renderProjectWork(document,container,data,{showCompleted=false,onReference=()=>{},onFilter=()=>{},filterId='goals-show-completed',progressById,counts}={}){
   if(!Array.isArray(data.items)||data.items.length>50000)throw new Error('Invalid work');
@@ -38,6 +39,7 @@ export function renderProjectWork(document,container,data,{showCompleted=false,o
 }
 export function mountProjectWork({document,fetch}){
   const delivery=mountGoalTasks({document,fetch});
+  const activity=mountActivity({document});
   const project=document.getElementById('project');
   let snapshot;let pending=false;let refreshQueued=false;
   const draw=()=>{
@@ -64,10 +66,12 @@ export function mountProjectWork({document,fetch}){
           dependsOn:item.dependsOn.map(key),projectId:owner.id,projectName:owner.name}));
       });
       dashboardModel(items);
+      activity?.update(data.projects);
       const next={projectId:'all-projects',items};
       if(previous&&JSON.stringify(previous)===JSON.stringify(next))return;
       snapshot=next;draw();
     }catch{
+      activity?.message();
       snapshot=undefined;message('Progress could not be loaded.',true);
     }finally{
       pending=false;
@@ -77,8 +81,8 @@ export function mountProjectWork({document,fetch}){
   project.addEventListener('ned-work-refresh',load);
   document.addEventListener('ned-auth-restored',load);
   const refreshVisible=()=>{
-    const goals=document.getElementById('goals-panel');
-    if(goals&&!goals.hidden&&!goals.closest('[hidden]')&&!document.hidden)void load();
+    const visible=id=>{const pane=document.getElementById(id);return pane&&!pane.hidden&&!pane.closest('[hidden]');};
+    if(!document.hidden&&(visible('goals-panel')||visible('left-pane')))void load();
   };
   document.addEventListener('ned-context-layout',refreshVisible);
   document.addEventListener('visibilitychange',refreshVisible);
