@@ -1241,3 +1241,26 @@ A user can submit a follow-up while reading a response and continue composing. T
 - Pass evidence: browser status, enabled actions, and synthetic gateway request order and payloads.
 
 Coverage: FR-123–124 → CUJ-047 → TC-069.
+
+
+## Early progress messages
+
+- FR-125: The distributed NED persona directs interactive NED to send a short, user-visible message before starting a multi-step investigation, lengthy command, batch of tool calls, or consequential action. It reports material changes and blockers during longer work. Quick answers stay direct. The requirement concerns communication and preserves confirmation and background-task boundaries.
+
+### CUJ-048: Know what NED is doing before a wait
+
+A user requests work that takes multiple steps. NED acknowledges the specific request and the first useful step in Chat before beginning, so the user can tell that the work has started. When the task is queued, NED subsequently confirms its actual task ID and queue status.
+
+### TC-070: Early visible progress and quick-answer behavior
+
+- Journey / requirements: CUJ-048 / FR-125.
+- Level / automation: manual; load the candidate `SOUL.md` in a disposable Hermes profile, connected to NED Chat through the normal streaming surface.
+- Preconditions / fixtures: clean chat and a disposable registered project. Use a synthetic multi-step investigation or safe read-only work, plus the simple question “What is 2 + 2?”.
+- Given: the user can see NED Chat and the persona is loaded.
+- When: make each request separately and observe the response and activity sequence.
+- Then: the substantial request receives concise assistant prose before the first sizable action, separate from a generic activity indicator. A queued action reports its verified state afterward. The simple question receives its answer without a separate status message.
+- Variants / negative cases: an unavailable prerequisite produces a concrete blocker update without claiming work started or bypassing approval. A transport that suppresses intermediate prose cannot pass the visible-message check based on prompt loading.
+- Cleanup: remove only disposable state and keep redacted observations outside the profile.
+- Pass evidence: record the active persona revision and visible ordering for both requests. Report prompt load separately from behavior if the chat sequence was not observed.
+
+Coverage: FR-125 → CUJ-048 → TC-070.
