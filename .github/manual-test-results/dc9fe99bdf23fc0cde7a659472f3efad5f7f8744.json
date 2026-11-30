@@ -1,0 +1,12 @@
+{
+  "candidate_sha": "dc9fe99bdf23fc0cde7a659472f3efad5f7f8744",
+  "result": "pass",
+  "tested_at": "2026-11-30T07:10:54.722657+00:00",
+  "environment": "Isolated Hermes response evaluation and disposable Chromium with synthetic NED streams",
+  "commands": [
+    "python -m eval_runner.cli skills/tell-user-first --markdown",
+    "node --test /tmp/ned-tell-user-first-probe.mjs",
+    "npm test"
+  ],
+  "observations": "The skill passed all five behavioral expectations. Desktop and mobile browser checks excluded stale prose, spinners and a card-only response, then reported first and final timing for streamed and final-only prose. Real-model latency baseline was not measured."
+}

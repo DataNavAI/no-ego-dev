@@ -1264,3 +1264,17 @@ A user requests work that takes multiple steps. NED acknowledges the specific re
 - Pass evidence: record the active persona revision and visible ordering for both requests. Report prompt load separately from behavior if the chat sequence was not observed.
 
 Coverage: FR-125 → CUJ-048 → TC-070.
+
+### TC-071: Early updates and time to first visible text
+
+- Journey / requirements: CUJ-048 / FR-125.
+- Level / automation: manual; skill evaluation through [tell-user-first/EVAL.yaml](../../../skills/tell-user-first/EVAL.yaml). Browser timing uses the accompanying [measurement procedure](../../../skills/tell-user-first/evaldata/measure-visible-text.md).
+- Preconditions / fixtures: use the skill's synthetic scenarios for behavior and a disposable Chat session for timing. Record the NED revision and configured model.
+- Given: a quick question, a sizable read-only task, and an access blocker.
+- When: run the skill eval and audit each expectation. For timing, submit comparable requests through visible browser Chat with its timing probe armed.
+- Then: quick answers are direct, sizable work starts with useful user-visible prose, and a blocker is reported truthfully. The browser records submit-to-first-visible-prose separately from submit-to-final-prose.
+- Variants / negative cases: progress spinners and stale transcript text do not count. A timeout or no visible prose is a failed timing sample. A passing skill eval does not supply latency measurements.
+- Cleanup: stop the probe or close the disposable tab. Retain only redacted timing and observation data.
+- Pass evidence: judged behavior plus separately identified real-model or mocked browser samples. Record a baseline before setting comparative latency thresholds.
+
+Coverage: FR-125 → CUJ-048 → TC-070 and TC-071.
