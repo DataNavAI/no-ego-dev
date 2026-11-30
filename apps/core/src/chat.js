@@ -239,7 +239,7 @@ export function createChatGateway(options = {}) {
       if(match[1])validateMessagePage(data.data);
       return send(200,match[1] ? {data:data.data.map(row => ({id:row.id,role:row.role,content:row.content ?? '',...(row.tool_name!==undefined?{tool_name:row.tool_name}:{}),...(typeof row.name==='string'?{name:row.name}:{}),...(row.tool_calls!==undefined?{tool_calls:row.tool_calls}:{}),...(row.tool_call_id!==undefined?{tool_call_id:row.tool_call_id}:{})}))} : {data:data.data.filter(row => /^[A-Za-z0-9_-]{1,200}$/.test(row.id)).map(row => ({id:row.id,title:typeof row.title === 'string' ? row.title : 'Untitled chat'})),has_more:data.has_more === true});
       }catch(error) {const phase=requestPhase(req.url);if(phase)options.logger?.event('chat_failure',requestDiagnostic(phase,{status:503,error}));controller.abort();return finish(503,{error:{code:'gateway_unavailable',message:'Hermes gateway is unavailable.'}});}
-      finally {release?.();clearTimeout(timer);res.off('close',abort);}
+      finally {release?.();clearTimeout(timer);res.off('close',abort);if(turn)options.onChatSettled?.();}
       };
       if(turn){send(202,{turn:{id:turn.id,status:'pending'}});void execute();return;}
       return await execute();
@@ -249,6 +249,7 @@ export function createChatGateway(options = {}) {
   chat.activeSessions=()=>[...turns.values()]
     .filter(turn=>turn.status==='pending'&&turn.run)
     .map(turn=>({sessionId:turn.session,state:turn.stopAccepted?'stopping':'running',source:'chat',startedAt:turn.startedAt}));
+  chat.isBusy=()=>[...turns.values()].some(turn=>turn.status==='pending');
   chat.close=()=>{for(const turn of turns.values()){turn.abort?.();turn.status='failed';notify(turn);}turns.clear();attachments.close();};
   return chat;
 }

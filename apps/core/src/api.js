@@ -29,13 +29,15 @@ export function createNedApiHandler({boundOrigin,operatorService,operatorCredent
   const deliveryOwner=randomUUID();let deliveryTimer,remotePreview=false;
   const touchDelivery=()=>{if(previewDelivery&&existsSync(options.databasePath))try{preview.service.delivery(deliveryOwner,remotePreview);}catch{/* failed health expires closed */}};
   const startPreview=()=>{if(!deliveryTimer&&previewDelivery){touchDelivery();deliveryTimer=setInterval(touchDelivery,2000);deliveryTimer.unref();}};
-  const browser=browserEnabled?createBrowserApi({...options,apiAuthenticated}):null;
+  const browser=browserEnabled?createBrowserApi({...options,apiAuthenticated,onChatSettled:()=> (operatorService??ownedService)?.runtime?.wakeDispatch?.()}):null;
+  options.chatBusy=()=>browser?.chatBusy?.()===true;
   const operator=()=>operatorPending??=(async()=>{
     const service=operatorService??await createCoreService(options);
     if(!operatorService)ownedService=service;
     operatorHandler=createCoreHandler({service,credential,boundOrigin});
     return operatorHandler;
-  })();
+  })().catch(error=>{operatorPending=null;throw error;});
+  if(!operatorService&&Number((options.env??process.env).NED_TASK_DISPATCH_INTERVAL_SECONDS)>0)void operator().catch(()=>{});
   const handler=async(req,res)=>{
     const route=nedApiPath(req.url,req.method);
     if(!route.api)return false;

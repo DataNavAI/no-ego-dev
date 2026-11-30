@@ -6,7 +6,7 @@ import {createCoreStore,decode,hash,fail} from './store.js';
 import {createVerifiedWorkReader} from './work-execution.js';
 import {deliveryNamespace,validateDelivery} from './delivery.js';
 import {resolveRuntimeHome} from '../../../src/runtime-home.js';
-import {createTaskCommand} from './task-management.js';
+import {createTaskCommand,scheduledInstructions} from './task-management.js';
 
 const activeStates=['queued','preparing','dispatching','running','stopping','unknown','awaiting_verification'];
 const evidence=input=>{if(!Array.isArray(input)||input.length<1||input.length>20||input.some(item=>!item||Object.keys(item).some(key=>!['kind','reference'].includes(key))||!['test','review','manual'].includes(item.kind)||typeof item.reference!=='string'||!item.reference.trim()||item.reference.length>2048))fail('invalid_evidence',400);return input;};
@@ -36,6 +36,34 @@ export async function createCoreService(options={}) {
       else if(typeof row.input_text!=='string'||!row.definition_revision)reason='snapshot_unavailable';
       else {try{store.requireCapacity({effect:true});if(Buffer.byteLength(row.input_text)>16384)reason='input_too_large';else {attempt=store.transaction(()=>{sql.prepare("UPDATE ned_core_occurrences SET state='materializing' WHERE id=?").run(row.id);if(!taskId){const item=services.get(projectId).sync.createItem('task',target.template);taskId=item.id;sql.prepare('INSERT INTO ned_core_enrollments VALUES(?,?,1,?,?)').run(projectId,taskId,now(),now());}return reserve(projectId,taskId,{instructions:row.input_text,role:'worker'});});}}catch(error){if(['capacity_exhausted','storage_unavailable'].includes(error.code))throw error;reason=['not_ready','not_owner','not_enrolled','attempt_active'].includes(error.code)?'readiness_changed':'invalid_target';}}
       sql.prepare('UPDATE ned_core_occurrences SET state=?,attempt_id=?,task_id=?,reason=? WHERE id=?').run(attempt?'materialized':'skipped',attempt?.id||null,taskId||null,reason,row.id);store.event(projectId,'automation',row.automation_id,attempt?'occurrence.materialized':'occurrence.skipped',{attemptId:attempt?.id,reason});output.push({id:row.id,attemptId:attempt?.id,reason});}return output;});}
+  const dispatchCandidates=sql.prepare(`SELECT q.project_id,q.task_id FROM ned_core_task_queue q
+    JOIN ned_work_items w ON q.project_id=w.project_id AND q.task_id=w.id
+    WHERE w.state='open' AND NOT EXISTS (SELECT 1 FROM ned_core_attempts a WHERE a.project_id=q.project_id AND a.task_id=q.task_id)
+    AND NOT EXISTS (SELECT 1 FROM ned_core_enrollments e WHERE e.project_id=q.project_id AND e.task_id=q.task_id AND e.enabled=0)
+    ORDER BY w.priority,w.created_at,q.project_id,q.task_id`);
+  async function dispatchReadyTask(){
+    const readyByProject=new Map();
+    for(const {project_id:projectId,task_id:taskId} of dispatchCandidates.all()){
+      if(options.chatBusy?.()||!store.capacity({effect:true}).available)return null;
+      if(!availableProject(projectId))continue;
+      const task=await tasks(projectId);
+      if(!readyByProject.has(projectId))readyByProject.set(projectId,new Set(task.sync.getReadyTasks().map(item=>item.id)));
+      if(!readyByProject.get(projectId).has(taskId))continue;
+      const release=maintenance.enter('task');
+      try{
+        const attempt=store.transaction(()=>{
+          if(options.chatBusy?.()||!store.capacity({effect:true}).available)return null;
+          const item=task.sync.getItem(taskId);
+          if(item.status!=='ready'||item.assignee||enrollment(projectId,taskId)?.enabled===0||
+            sql.prepare('SELECT 1 FROM ned_core_attempts WHERE project_id=? AND task_id=?').get(projectId,taskId))return null;
+          sql.prepare('INSERT OR IGNORE INTO ned_core_enrollments VALUES(?,?,1,?,?)').run(projectId,taskId,now(),now());
+          return reserve(projectId,taskId,{instructions:scheduledInstructions(task.project.path,item),role:'worker'});
+        });
+        if(attempt)return attempt;
+      }finally{release();}
+    }
+    return null;
+  }
   function saveDelivery(projectId,taskId,value){const result={...value,updatedAt:now()};sql.prepare('INSERT INTO ned_feature_data(namespace,key,value) VALUES(?,?,?) ON CONFLICT(namespace,key) DO UPDATE SET value=excluded.value').run(deliveryNamespace(projectId),taskId,JSON.stringify(result));store.event(projectId,'task',taskId,'delivery.updated',{});return {updatedAt:result.updatedAt};}
   const workReader=createVerifiedWorkReader({databasePath:db.filename,home:options.home,env:options.env,gateway:options.chatGateway??options.gateway});
   const service={store,database:db,mutate,maintenance,
@@ -66,7 +94,11 @@ export async function createCoreService(options={}) {
     requestReconcile(input,key){return mutate('coordinator/reconcile',key,input,()=>store.createTick(key));},getTick:store.getTick,
     async close(){await workReader.close();if(!options.maintenance)maintenance.close();store.close();}
   };
-  store.runtimeEligibility=runtimeEligibility;store.materializeDue=materializeDue;
+  store.scheduledAttempts=()=>sql.prepare(`SELECT a.project_id,a.id FROM ned_core_attempts a
+    JOIN ned_core_task_queue q ON q.project_id=a.project_id AND q.task_id=a.task_id
+    WHERE a.state IN ('queued','preparing') ORDER BY a.created_at,a.id LIMIT 10`).all()
+    .map(row=>store.getAttempt(row.project_id,row.id));
+  store.dispatchReadyTask=dispatchReadyTask;store.runtimeEligibility=runtimeEligibility;store.materializeDue=materializeDue;
   try{for(const project of sql.prepare('SELECT id FROM ned_projects').all()){try{await tasks(project.id);}catch(error){if(error.code!=='project_unavailable')throw error;}}}catch(error){if(!options.maintenance)maintenance.close();store.close();throw error;}
   return service;
 }

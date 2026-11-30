@@ -13,6 +13,9 @@ export async function createCoreRuntime(options={}) {
   const owner=createExecutionOwner(options);
   const activeLimit=options.limits?.active??1;
   if(!Number.isInteger(activeLimit)||activeLimit<1||activeLimit>4)throw new Error('Invalid Core execution capacity.');
+  const intervalMs=(options.dispatchIntervalSeconds??0)*1000;
+  const clock=options.dispatchClock??Date.now;
+  let nextDispatch=clock()+intervalMs;
   const streams=new Map(),failures=new Map(),subagentParents=new Map();
   let closing=false,closePromise,maintenancePromise,generation=0,observationCursor=0,lastError=null;
   function update(attempt,patch,event){owner.assert();return store.updateAttempt(attempt.projectId,attempt.id,patch,event);}
@@ -51,6 +54,7 @@ export async function createCoreRuntime(options={}) {
     else if(status.status==='interrupted')unknown(row,'run_interrupted');
     else if(status.status==='waiting_for_approval')update(row,{errorCode:'waiting_for_approval'},'attempt.waiting_for_approval');
     else if(['queued','running','stopping'].includes(status.status)&&row.errorCode==='waiting_for_approval')update(row,{errorCode:null},'attempt.running');
+    if(['completed','failed','cancelled'].includes(status.status)&&intervalMs)nextDispatch=Math.min(nextDispatch,clock());
   });}
   function child(attempt,event){return fence(attempt,observedStates,row=>{
     if(!safeId(event.child_session_id)||!safeId(event.subagent_id)||!safeId(event.delegation_id)){incomplete(attempt);return;}
@@ -191,16 +195,25 @@ export async function createCoreRuntime(options={}) {
   }
   async function tick(request){
     const deadline=Date.now()+10000,counts={admissions:0,observations:0,outbox:0};
-    store.updateTick(request.id,{state:'running',ownerGeneration:generation});
+    if(request)store.updateTick(request.id,{state:'running',ownerGeneration:generation});
     try{
-      store.materializeDue();
-      for(const attempt of store.listAttempts({states:['queued','preparing'],limit:10})){
+      if(request)store.materializeDue();
+      else {
+        const running=store.listAttempts({states:['queued','preparing',...activeStates],limit:activeLimit});
+        if(running.length<activeLimit)await store.dispatchReadyTask();
+        if(options.chatBusy?.())return;
+      }
+      const attempts=request?store.listAttempts({states:['queued','preparing'],limit:10}):store.scheduledAttempts();
+      for(const attempt of attempts){
         if(closing||Date.now()>=deadline||counts.admissions>=1)break;
         if(await admit(attempt,deadline))counts.admissions++;
         counts.outbox++;
       }
-      store.updateTick(request.id,{state:'completed',counts,finishedAt:store.now()});
-    }catch(error){store.updateTick(request.id,{state:'failed',counts:{...counts,errorCode:error.code??'coordinator_unavailable'},finishedAt:store.now()});}
+      if(request)store.updateTick(request.id,{state:'completed',counts,finishedAt:store.now()});
+    }catch(error){
+      if(!request)throw error;
+      store.updateTick(request.id,{state:'failed',counts:{...counts,errorCode:error.code??'coordinator_unavailable'},finishedAt:store.now()});
+    }
   }
   async function performMaintenance(){
     if(closing||!acquire())return;
@@ -212,7 +225,12 @@ export async function createCoreRuntime(options={}) {
     const active=store.listAttempts({states:observedStates,limit:1000});
     for(let offset=0;offset<Math.min(active.length,10)&&!closing;offset++)await observe(active[(observationCursor+offset)%active.length]);
     observationCursor=active.length?(observationCursor+10)%active.length:0;
-    const pending=store.pendingTicks()[0];if(pending&&!closing)await tick(pending);
+    const pending=store.pendingTicks()[0];
+    if(pending&&!closing)await tick(pending);
+    if(!closing&&intervalMs&&clock()>=nextDispatch&&!options.chatBusy?.()){
+      nextDispatch=clock()+intervalMs;
+      await tick();
+    }
     let naming=0;
     for(const attempt of store.listAttempts({states:[...observedStates,'awaiting_verification'],limit:10})){
       if(naming>=10||closing)break;naming+=await nameBindings(attempt,10-naming);
@@ -227,6 +245,11 @@ export async function createCoreRuntime(options={}) {
   return {
     requestReconcile(key){if(closing)throw new Error('Core is closing.');const request=store.createTick(typeof key==='string'?key:key?.key??randomUUID());void maintenance();return request;},
     getTick:id=>store.getTick(id),
+    wakeDispatch(){
+      if(closing||!intervalMs)return;
+      nextDispatch=Math.min(nextDispatch,clock());
+      void maintenance();
+    },
     maintenance,
     status:()=>({owner:owner.held,instanceId:owner.instanceId,generation,closing,execution:owner.held?'ready':'owner_busy',...(lastError?{errorCode:lastError}:{})}),
     close(){

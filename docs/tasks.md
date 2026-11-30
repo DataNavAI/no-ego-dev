@@ -29,6 +29,11 @@ Database engine support in this revision is SQLite. PostgreSQL/MySQL/remote URLs
 
 The project defaults to cwd, resolved through realpath. Explicitly pass the same root path from nested working directories. Moving the project creates a different identity; symlink aliases resolve to the same project. Actors default to `human:<OS username>`; agents should pass a stable `--actor agent:<id>`. Actor labels are not authenticated identities.
 
+## Queue from NED Chat
+
+Use `ned task queue "Title" --description "Scope and acceptance checks" --project /absolute/project --actor agent:ned-chat --json` to persist a task for the container scheduler. The queue uses the same task board. Interactive Chat wakes dispatch when its reply finishes, and a periodic scan recovers missed wakeups. Plain `ned task create` continues to create manually tracked work. Scheduled workers use the existing Core verification lifecycle.
+
+
 ## Create and inspect work
 
 ```bash

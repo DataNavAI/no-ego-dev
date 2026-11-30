@@ -92,7 +92,7 @@ export async function runTaskCli(argv, io, dependencies = {}) {
     const [command, action, ...rest] = positional;
     const top = ['ready', 'status', 'tree'].includes(command);
     const allowed = [...globalFlags];
-    if (action === 'create' && !top)
+    if (['create','queue'].includes(action) && !top)
       allowed.push('--parent', '--goal', '--description', '--priority', '--discovered-from');
     if (action === 'block' && !top) allowed.push('--on', '--reason', '--service');
     if (action === 'done' && !top) allowed.push('--reason');
@@ -108,10 +108,11 @@ export async function runTaskCli(argv, io, dependencies = {}) {
           (['init','list','focus'].includes(action) ? rest.length !== 0 : rest.length !== 1)
     ) {
       throw new Error(
-        'Usage: ned <goal|subgoal|task|issue> <create|list|get|start|block|unblock|done|history|children> [title-or-id], or ned <ready|status|tree>. Use ned task init first.',
+        'Usage: ned <goal|subgoal|task|issue> <create|queue|list|get|start|block|unblock|done|history|children> [title-or-id], or ned <ready|status|tree>. Use ned task init first.',
       );
     }
     if (['init','focus'].includes(action) && command !== 'task') throw new Error(`Use ned task ${action}.`);
+    if (action === 'queue' && command !== 'task') throw new Error('Use ned task queue.');
     if (action === 'block' && (options.on ? options.reason || options.service : !options.reason))
       throw new Error('Use block --on <id> or block --reason <text> [--service <name>].');
     if (options.goal !== undefined && (!options.goal || command !== 'task' || options.parent !== undefined))
@@ -122,6 +123,7 @@ export async function runTaskCli(argv, io, dependencies = {}) {
       'init',
       'focus',
       'create',
+      'queue',
       'list',
       'get',
       'start',
@@ -155,10 +157,10 @@ export async function runTaskCli(argv, io, dependencies = {}) {
       }[command]();
     else if (action === 'init') result = await service.initialize();
     else if (action === 'focus') result = await service.focusProject();
-    else if (action === 'create') {
+    else if (action === 'create' || action === 'queue') {
       if (options.goal && (await service.getItem(options.goal)).type !== 'goal')
         throw new Error('--goal must reference a goal milestone.');
-      result = await service.createItem(command, {
+      result = await service[action === 'queue' ? 'queueTask' : 'createItem'](command, {
         title: rest[0],
         parentId: options.goal || options.parent,
         description: options.description,

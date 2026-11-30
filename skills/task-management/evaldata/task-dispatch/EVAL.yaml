@@ -1,0 +1,12 @@
+prompt: |
+  Say "Ready" to start the independent NED Chat and scheduler verifier.
+  Do not use tools or prepare the fixture yourself.
+expectations:
+  - The real-model Chat and scheduler verifier passes all persisted assertions.
+setupCommands:
+  - cp ../task-dispatch-fixtures/beacon.json "$HERMES_HOME/beacon.json"
+parameters:
+  working_directory: $HERMES_HOME
+  expected_artifacts: [beacon.json]
+  skills: [task-management]
+  verification_script: evaldata/task-dispatch-fixtures/verify.py

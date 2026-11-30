@@ -196,3 +196,11 @@ Keep [architecture](docs/architecture.md) and [API contracts](docs/api.md) curre
 Use `python3 scripts/daily-evals.py` and [TESTING.md](TESTING.md#daily-computation-on-this-host-and-90-day-github-files) for the owned host schedule. The local machine runs `npm run eval` inside disposable NED containers; `.github/workflows/daily-evals.yml` only validates/uploads public-safe summary files for90days. Do not register a self-hosted Actions runner or upload model/refresh credentials to GitHub.
 
 The owned launchd label is `app.datanav.ned-daily-evals`; private state is `/Volumes/Agent/Codex/runtime/ned-daily-evals`, and its retained locked source checkout is `/Volumes/Agent/Codex/worktrees/daily-evals/no-ego-dev`. Verify the external volume before any checkout/state creation. Preserve dirty/foreign source, existing jobs, local auth, reports and outboxes. Use the official local auth client for refresh and export only selected-provider access credentials into private temporary files. Require GitHub artifact readback before claiming an upload succeeded; model failures and pending/incomplete work never count as passes. Status/uninstall are versioned commands; uninstall preserves authentication, source and result history.
+
+## Production release QA
+
+Publishing the public NED image to `:latest` follows the normal merge and image checks. Promotion to `:prod` is a production release and requires the gate below.
+
+Before promoting to `:prod`, run agent-driven QA on the exact candidate using the [release QA plan](docs/qa/RELEASE_PLAN.md). Bind the release plan and journey map to the applicable core and feature PRD revisions and supported interfaces. Have a fresh `qa-plan-eval` reviewer approve the plan, then delegate execution using `qa` and obtain a separate `qa-audit` approval of the frozen run report.
+
+Require PASS on every applicable required case and retain the candidate identity, reviewed plan, report, audit and evidence links with the release record. A required FAIL, BLOCKED or NOT RUN case, missing evidence, or a candidate change blocks promotion until verified on the exact candidate. Run in an authorized production-equivalent environment. This gate supplements existing release, deployment and authorization requirements.

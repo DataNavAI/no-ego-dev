@@ -4,18 +4,29 @@ import {fail,decode} from './store.js';
 import {readDelivery,validateDelivery} from './delivery.js';
 
 const reads=new Set(['getItems','getItem','getChildren','getDependencies','getReadyTasks','getTree','getGoalProgress','getStatus','getActivity','getDelivery','getTaskAttempts']);
-const arity={initialize:[0,0],focusProject:[0,0],createItem:[2,2],getItems:[0,0],getItem:[1,1],getChildren:[1,1],getDependencies:[1,1],getReadyTasks:[0,0],getTree:[0,0],getGoalProgress:[1,1],getStatus:[0,0],getActivity:[1,1],startTask:[1,1],completeTask:[1,2],blockTask:[2,2],unblockTask:[1,1],getDelivery:[1,1],setDelivery:[2,2],getTaskAttempts:[1,2]};
+const arity={initialize:[0,0],focusProject:[0,0],createItem:[2,2],queueTask:[2,2],getItems:[0,0],getItem:[1,1],getChildren:[1,1],getDependencies:[1,1],getReadyTasks:[0,0],getTree:[0,0],getGoalProgress:[1,1],getStatus:[0,0],getActivity:[1,1],startTask:[1,1],completeTask:[1,2],blockTask:[2,2],unblockTask:[1,1],getDelivery:[1,1],setDelivery:[2,2],getTaskAttempts:[1,2]};
 const object=(value,keys)=>value&&typeof value==='object'&&!Array.isArray(value)&&Object.keys(value).every(key=>keys.includes(key));
 
 const taskReads=new Set(['getItem','getItems','getChildren','getTree','getStatus']);
+
+export function scheduledInstructions(project,item){
+  return `You are the scheduled NED worker assigned to task ${item.id}.
+Work directly in project ${JSON.stringify(project)}. Implement only this assigned task,
+verify its acceptance criteria, and report evidence. Leave task tracking and
+completion to NED Core. Do not queue or delegate the assignment.
+
+${item.title}
+
+${item.description}`;
+}
 
 export function createTaskCommand({store,mutate,saveDelivery,workReader}){
   return async function taskCommand(input,key){
     const {project,actor,operation,args}=input;
     const bounds=Object.hasOwn(arity,operation)?arity[operation]:null;
     if(typeof project!=='string'||!path.isAbsolute(project)||typeof actor!=='string'||!bounds||!Array.isArray(args)||args.length<bounds[0]||args.length>bounds[1])fail('invalid_task_command',400);
-    if(operation==='createItem'){
-      if(typeof args[0]!=='string'||!object(args[1],['title','parentId','description','priority','discoveredFrom']))fail('invalid_task_command',400);
+    if(operation==='createItem'||operation==='queueTask'){
+      if(typeof args[0]!=='string'||(operation==='queueTask'&&args[0]!=='task')||!object(args[1],['title','parentId','description','priority','discoveredFrom']))fail('invalid_task_command',400);
     }else if(args.length&&typeof args[0]!=='string')fail('invalid_task_command',400);
     if(operation==='blockTask'&&!object(args[1],['on','reason','service']))fail('invalid_task_command',400);
     if(operation==='setDelivery'&&!object(args[1],['impact','remainingSeconds','estimatedFinish','outputs']))fail('invalid_task_command',400);
@@ -35,6 +46,12 @@ export function createTaskCommand({store,mutate,saveDelivery,workReader}){
         if(args[1])try{const cursor=JSON.parse(Buffer.from(args[1],'base64url').toString());if(cursor.v!==1||cursor.projectId!==projectId||cursor.taskId!==args[0]||!Number.isSafeInteger(cursor.offset)||cursor.offset<0)throw new Error();offset=cursor.offset;}catch{fail('invalid_cursor',400);}
         const rows=store.sql.prepare('SELECT id,number,state,role,session_id,run_id,error_code,created_at,updated_at FROM ned_core_attempts WHERE project_id=? AND task_id=? ORDER BY number DESC,id LIMIT 21 OFFSET ?').all(projectId,args[0],offset).map(decode);
         return {data:rows.slice(0,20),nextCursor:rows.length>20?Buffer.from(JSON.stringify({v:1,projectId,taskId:args[0],offset:offset+20})).toString('base64url'):null};
+      }
+      if(operation==='queueTask'){
+        const item=task.sync.createItem(...args);
+        if(Buffer.byteLength(scheduledInstructions(task.project.path,item))>16384)fail('invalid_instructions',400);
+        store.sql.prepare('INSERT INTO ned_core_task_queue(project_id,task_id) VALUES(?,?)').run(projectId,item.id);
+        return item;
       }
       return task.sync[operation](...args);
     };
