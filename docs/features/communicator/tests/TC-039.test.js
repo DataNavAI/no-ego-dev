@@ -139,13 +139,13 @@ test('TC-039: normal completion wins a racing Stop; rejected Stop preserves live
   }
 });
 
-test('TC-039: a failed Stop re-enables only Stop while live prose continues and a newer draft survives',async()=>{
+test('TC-039: a failed Stop re-enables Stop while live prose continues and an unsubmitted draft survives',async()=>{
   const chat=await ready(),draft=chat.elements.get('chat-message'),send=chat.elements.get('chat-send');
   draft.value='Original message';chat.elements.get('chat-form').dispatch('submit');await chat.respond({turn:{id:turnId,status:'pending'}},202);
   send.click();assert.equal(chat.requests.length,2);
   const streamRequest=chat.requests.shift();
   await chat.respond({},503);assert.equal(send.disabled,false);assert.equal(send.attributes['aria-label'],'Stop response');assert.match(chat.elements.get('chat-status').textContent,/Could not stop/);
-  chat.requests.unshift(streamRequest);draft.value='New draft';chat.elements.get('chat-form').dispatch('submit');assert.equal(chat.requests.length,1);
+  chat.requests.unshift(streamRequest);draft.value='New draft';assert.equal(chat.requests.length,1);
   await chat.respond({turn:{id:turnId,status:'pending'},stream:{cursor:0,next:8,text:'Still on'}});assert.match(chat.elements.get('transcript').textContent,/Still on/);
   await chat.respond({turn:{id:turnId,status:'completed'},session_id:'nedcom-main',message:{role:'assistant',content:'Completed'}});await chat.respond({data:page(52)});
   assert.equal(draft.value,'New draft');assert.equal(send.attributes['aria-label'],'Send message');assert.equal(chat.requests.length,0);

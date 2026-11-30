@@ -10,7 +10,7 @@ import {createCommunicatorServer} from '../../ned-api/tests/auth-client.js';
 import {streamEvents,streamFrame} from './stream-fixtures.js';
 
 export {expect};
-export async function browserChat(t,{modelSetup,existing=false,rows=[],historyFailure=false,edgeFixedFailures=0,identityOptions,onTurn,startApp,preparePage,viewport={width:1280,height:900},deferLogin=false,browserOptions={}}={}){
+export async function browserChat(t,{modelSetup,existing=false,rows=[],historyFailure=false,edgeFixedFailures=0,stopAvailable=false,identityOptions,onTurn,startApp,preparePage,viewport={width:1280,height:900},deferLogin=false,browserOptions={}}={}){
   const home=await mkdtemp(join(tmpdir(),'ned-chat-browser-'));
   let database,app,browser,gateway;
   t.after(async()=>{
@@ -28,6 +28,7 @@ export async function browserChat(t,{modelSetup,existing=false,rows=[],historyFa
     requests.push({method:req.method,url:req.url,payload:payload?JSON.parse(payload):undefined});
     const json=(status,data)=>{res.writeHead(status,{'content-type':'application/json'});res.end(JSON.stringify(data));};
     if(req.headers.authorization!=='Bearer synthetic-browser-key')return json(401,{});
+    if(stopAvailable&&req.method==='POST'&&req.url==='/v1/runs/run_synthetic/stop')return json(200,{run_id:'run_synthetic',status:'stopping'});
     const id=req.url.match(/^\/api\/sessions\/([^/?]+)/)?.[1];
     const entry=sessions.get(id);
     if(id&&req.url===`/api/sessions/${id}`&&req.method==='GET')return json(entry?200:404,entry?{session:entry.session}:{});

@@ -46,10 +46,10 @@ test('TC-034: reference pills deduplicate, preserve identity/draft on failure an
  await h.respond({error:{code:'invalid_reference',message:'Remove stale reference.'}},400);
  assert.equal(get('chat-task-references').children.length,1);assert.equal(get('chat-message').value,'What remains?');assert.equal(get('chat-send').disabled,false);
  const id='00000000-0000-0000-0000-000000000001';get('chat-form').dispatch('submit');
- add({...ref,itemId:'ignored'});assert.equal(get('chat-task-references').children.length,1);
+ add({...ref,itemId:'next',title:'Next draft task'});assert.equal(get('chat-task-references').children.length,1);
  await h.respond({turn:{id,status:'pending'}});await h.respond({turn:{id,status:'completed'},session_id:'nedcom-main',message:{content:'Confirmed'}});await h.respond({data:[{id:1,role:'assistant',content:'Confirmed'}]});
- assert.equal(get('chat-task-references').children.length,0);assert.equal(get('chat-message').value,'');
- add(ref);get('chat-message').value='';get('chat-message').dispatch('keydown',{key:'Enter'});assert.equal(h.requests.length,1,'reference-only message is accepted by composer');
+ assert.equal(get('chat-task-references').children.length,1);assert.equal(get('chat-task-references').children[0].children[0].textContent,'Next draft task');assert.equal(get('chat-message').value,'');
+ get('chat-task-references').children[0].children[2].click();add(ref);get('chat-message').value='';get('chat-message').dispatch('keydown',{key:'Enter'});assert.equal(h.requests.length,1,'reference-only message is accepted by composer');
  await h.respond({error:{code:'invalid_reference',message:'Stale'}},400);
 });
 test('TC-034: rendered nested task order survives dependencies across goal branches',async()=>{
@@ -70,4 +70,23 @@ test('TC-034: uncertain delivery retains references and locks replay/removal',as
  assert.equal(h.requests[0].url,`/api/v1/chat/sessions/nedcom-main/turns/${id}/events`);await h.respond({},503);
  assert.equal(get('chat-task-references').children.length,1);assert.equal(get('chat-message').value,'Keep draft');assert.equal(get('chat-send').disabled,true);
  get('chat-task-references').children[0].children[2].click();assert.equal(get('chat-task-references').children.length,1);get('chat-form').dispatch('submit');assert.equal(h.requests.length,0);
+});
+
+test('TC-034: queued task references travel with their own turn and do not replace a later draft',async()=>{
+ const h=await chatHarness({references:true}),get=id=>h.elements.get(id);
+ const session={id:'nedcom-main',title:'NED Chat',source:'api_server'};
+ const first='00000000-0000-0000-0000-000000000003';
+ await h.respond({session});await h.respond({data:[]});
+ get('chat-message').value='First turn';get('chat-form').dispatch('submit');
+ await h.respond({turn:{id:first,status:'pending'}});
+ h.document.dispatchEvent({type:'ned-reference-work',detail:{projectId:'a',itemId:'queued',title:'Queued task',projectName:'Alpha'}});
+ get('chat-form').dispatch('submit');
+ assert.equal(get('chat-task-references').children.length,0);
+ assert.equal(h.requests.length,1,'only the active stream is open');
+ h.document.dispatchEvent({type:'ned-reference-work',detail:{projectId:'a',itemId:'later',title:'Later draft task',projectName:'Alpha'}});
+ await h.respond({turn:{id:first,status:'completed'},session_id:session.id,message:{role:'assistant',content:'First response'}});
+ await h.respond({data:[{id:1,role:'assistant',content:'First response'}]});
+ assert.deepEqual(JSON.parse(h.requests[0].options.body),{input:'',references:[{projectId:'a',itemId:'queued'}]});
+ assert.equal(get('chat-task-references').children[0].children[0].textContent,'Later draft task');
+ await h.respond({error:{code:'invalid_reference',message:'Remove stale reference.'}},400);
 });

@@ -1218,3 +1218,26 @@ An authenticated operator sees a recent task in Chat, opens Goals, and returns a
 - Pass evidence: named browser/API/component assertions; runtime rollout is separate and subject to the existing user deferral.
 
 Coverage: FR-122 → CUJ-046 → TC-068, TC-064, TC-029/036.
+
+## Queued chat messages
+
+- FR-123: While NED is replying in the main chat, Enter and a Queue message button enqueue up to five messages for the current chat tab and session. A queued message captures its text, already uploaded attachments, and task references. Show queued messages and allow removing them before submission. Stop remains available independently of the draft.
+- FR-124: Submit the queue in order after a confirmed completion or stop, with one turn active at a time. Delivery uncertainty, a rejected queued message, or an unavailable model pauses the queue and preserves unsent entries. After recovery, require explicit resume. Queue contents are in memory and end with the tab or page reload. Never send an entry to a different chat session or after access loss.
+
+### CUJ-047: Send the next message during a reply
+
+A user can submit a follow-up while reading a response and continue composing. The waiting message is visible until its turn begins. Removing a waiting entry prevents submission. If delivery is uncertain, recover the chat and explicitly resume unsent entries.
+
+### TC-069: Queue, cancel, and recover chat sends
+
+- Journey / requirements: CUJ-047 / FR-123–124.
+- Level / automation: browser integration [TC-069](tests/TC-069.test.js).
+- Preconditions / fixtures: real NED Communicator with synthetic model streams, a disposable session, and controllable turn completion.
+- Given: the first reply is held open.
+- When: queue the second and third messages by keyboard and button, remove an entry, and release the first stream.
+- Then: no second provider call occurs before completion, remaining entries dispatch once in order, Stop stays accessible, and a later draft stays editable.
+- Variants / negative cases: attach a file to a queued message, stop the previous turn, test the five-message limit during a held rejected admission, simulate uncertain delivery, and reject a queued send when a different tab takes the next turn. A reload of chat history must not automatically resume the queue after an error. Session change, access loss followed by restoration during admission, or page reload does not replay queued work.
+- Cleanup: close the browser and fixture gateway; remove disposable runtime state.
+- Pass evidence: browser status, enabled actions, and synthetic gateway request order and payloads.
+
+Coverage: FR-123–124 → CUJ-047 → TC-069.

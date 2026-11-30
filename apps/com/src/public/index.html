@@ -32,6 +32,11 @@
       <p id="chat-status" role="status" aria-live="polite">Loading chat…</p>
       <button id="chat-retry">Reload</button>
 
+      <section id="chat-queue" aria-label="Message queue" hidden>
+        <p id="chat-queue-status" role="status"></p>
+        <ol id="chat-queue-list"></ol>
+        <button id="chat-resume-queue" type="button" hidden>Resume queue</button>
+      </section>
       <form id="chat-form">
         <ul id="chat-task-references" class="task-reference-list" aria-label="Referenced tasks"></ul><p id="chat-reference-status" class="sr-only" role="status"></p>
         <button id="chat-tools-toggle" type="button" aria-label="Message options" aria-controls="chat-tools" aria-expanded="false"><svg aria-hidden="true" viewBox="0 0 20 20"><path d="M10 4v12M4 10h12"/></svg></button>
@@ -39,6 +44,7 @@
         <label class="sr-only" for="chat-message">Message</label>
         <textarea id="chat-message" rows="1" maxlength="8000" placeholder="Ask anything"></textarea>
         <button id="chat-send" type="submit" aria-label="Send message"><svg aria-hidden="true" viewBox="0 0 16 16"><path d="m4 8 4-4 4 4M8 4v8"/></svg></button>
+        <button id="chat-queue-send" type="submit" aria-label="Queue message" title="Queue message" hidden><svg aria-hidden="true" viewBox="0 0 16 16"><path d="m4 8 4-4 4 4M8 4v8"/></svg></button>
         <div class="composer-context">
         <ul id="chat-attachments" class="attachment-list" aria-label="Attached files"></ul>
         <p id="chat-attachment-status" role="status" aria-live="polite"></p>

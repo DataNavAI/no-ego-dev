@@ -1,6 +1,6 @@
 export function mountTaskReferences({document,draft,changed}){
   const container=document.getElementById('chat-task-references');
-  if(!container)return {ready:()=>false,values:()=>[],render(){},clear(){}};
+  if(!container)return {ready:()=>false,render(){},clear(){},take:()=>[],restore(){}};
   const status=document.getElementById('chat-reference-status');
   let references=[],locked=true;
   function render(disabled=locked){
@@ -24,5 +24,6 @@ export function mountTaskReferences({document,draft,changed}){
     }
     status.textContent='';render();changed();document.getElementById('left-toggle').click();draft.focus({preventScroll:true});
   });
-  return {ready:()=>references.length>0,values:()=>references.map(({projectId,itemId})=>({projectId,itemId})),render,clear(){references=[];status.textContent='';render();}};
+  function clear(){references=[];status.textContent='';render();}
+  return {ready:()=>references.length>0,render,clear,take(){const snapshot=references;clear();return snapshot;},restore(snapshot){references=snapshot;render();}};
 }
