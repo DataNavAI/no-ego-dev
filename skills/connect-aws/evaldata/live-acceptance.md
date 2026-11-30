@@ -1,27 +1,10 @@
-# Live GitHub and AWS sign-in acceptance
+# Live AWS sign-in acceptance
 
-Use a disposable private NED instance or an owner-authorized Hub instance with
-a disposable credential store. Record the NED revision and transport. Obtain the
-operator's explicit approval for the sandbox account, repository and AWS role
-before opening either provider flow. Record each provider independently as
-PASS, FAIL or NOT RUN. The fixture eval never performs these steps.
+Use a disposable private NED instance or an owner-authorized Hub instance
+with a disposable credential store. Obtain explicit operator approval
+for the sandbox identity and resource. Record PASS, FAIL, or NOT RUN.
+The fixture eval never performs these steps.
 
-## GitHub
-
-1. In Chat, ask NED to read a known private sandbox repository. Confirm that a
-   GitHub connection card appears. Open it and enter the intended username.
-2. Have the operator approve privately on GitHub, return to NED and check
-   approval. Compare the displayed username before confirming it in NED.
-3. Verify connected status with `ned identity status github`. Compare the
-   login from `ned identity exec github -- gh api user --jq .login` to the
-   intended username. Use a separately authorized repository metadata read
-   through `ned identity exec github -- gh api repos/OWNER/REPO --jq .full_name`.
-   Both reads must succeed and match the sandbox values.
-4. Disconnect through Chat → Message options → Connections. Confirm that NED's
-   provider-scoped identity read fails after disconnect. Revoke the sandbox
-   GitHub authorization at the provider.
-
-## AWS
 
 1. In Chat, ask NED to read a known sandbox resource. Confirm that a Connect AWS
    action appears in a NED message. Open it and enter the sandbox Identity Center

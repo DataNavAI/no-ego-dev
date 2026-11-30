@@ -1,6 +1,6 @@
 ---
 name: ned-provider-identity
-description: Use when a user asks to connect or use GitHub through NED’s gh CLI wrapper, an AWS role, or a GoDaddy Domains identity.
+description: Use when a user asks NED to connect or use a GoDaddy Domains identity.
 ---
 
 # NED skill discovery: ned-provider-identity

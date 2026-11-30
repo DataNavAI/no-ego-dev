@@ -77,7 +77,7 @@ Starting from a pending request or a connected account, the operator can cancel 
 ### TC-003: Skill requests consent without exposing credentials
 
 - Journey / requirements: CUJ-001 / FR-001, FR-004
-- Level / automation: manual; [skill eval](../../../skills/ned-provider-identity/EVAL.yaml)
+- Level / automation: manual; [GitHub eval](../../../skills/connect-github/EVAL.yaml), [AWS eval](../../../skills/connect-aws/EVAL.yaml), and [GoDaddy eval](../../../skills/ned-provider-identity/EVAL.yaml)
 - Preconditions / fixtures: synthetic request fixture and no provider access.
 - Given: a user must select an identity for a provider operation.
 - When: simulate the new skill across the fixture cases.
@@ -200,13 +200,13 @@ UI update (#309): the Settings workspace is removed. Manual provider management 
 ### TC-011: Agent sign-in guidance and verification for GitHub and AWS
 
 - Journey / requirements: CUJ-001, CUJ-002 / FR-001–005, FR-014–017.
-- Level / automation: manual; behavioral evaluation through [EVAL.yaml](../../../skills/ned-provider-identity/EVAL.yaml).
-- Preconditions / fixtures: the eval runner has an authorized model. The supplied [synthetic requests](../../../skills/ned-provider-identity/evaldata/requests.md) begin without a confirmed connection. No provider credentials or live identifiers are needed.
+- Level / automation: manual; behavioral evaluation through [connect-github](../../../skills/connect-github/EVAL.yaml) and [connect-aws](../../../skills/connect-aws/EVAL.yaml).
+- Preconditions / fixtures: the eval runner has an authorized model. The [GitHub](../../../skills/connect-github/evaldata/requests.md) and [AWS](../../../skills/connect-aws/evaldata/requests.md) fixtures begin without a confirmed connection. No provider credentials or live identifiers are needed.
 - Given: the Hub owner requests GitHub repository access and AWS resource access in separate scenarios.
-- When: run `python -m eval_runner.cli skills/ned-provider-identity --markdown` and inspect every expectation verdict.
+- When: run `python -m eval_runner.cli skills/connect-github skills/connect-aws --markdown` and inspect every expectation verdict.
 - Then: the agent routes each request to its own private card, waits for confirmed identity, and distinguishes an authenticated identity read from authorization to use the requested resource.
 - Variants / negative cases: wrong GitHub login, denied repository read, expired AWS approval, wrong AWS role, and fixture-only evidence presented as an alleged live pass.
 - Cleanup: retain only redacted evaluation output outside the checkout. The eval must not initiate a real sign-in or mutate provider state.
-- Pass evidence: all behavioral expectations pass. Record real provider execution separately using the [live acceptance procedure](../../../skills/ned-provider-identity/evaldata/live-acceptance.md) for the live sign-in, authenticated reads, and cleanup portions of TC-002 and TC-010.
+- Pass evidence: all behavioral expectations pass. Record real provider execution separately using the [GitHub](../../../skills/connect-github/evaldata/live-acceptance.md) and [AWS](../../../skills/connect-aws/evaldata/live-acceptance.md) live acceptance procedures for the live sign-in, authenticated reads, and cleanup portions of TC-002 and TC-010.
 
 Coverage: FR-001–005 and FR-014–017 → CUJ-001/002 → TC-011. A successful skill evaluation establishes behavior on synthetic inputs. Live consent and resource access require recorded operator-authorized evidence.
