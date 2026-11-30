@@ -1,0 +1,13 @@
+{
+  "candidate_sha": "6ed7814734ecf23dc497e3ff610cd1f9cdb77ff0",
+  "tested_at": "2026-11-30T12:31:13.831072+00:00",
+  "result": "pass",
+  "environment": "Owned disposable Linux NED containers in colima-eval; real openai-codex/gpt-6.1-sol using a private provider-only local access copy; image sha256:5e7f21caa51d964361e039b8490a1bf0877f8991a62c18ea8d3804ba7605dc57",
+  "commands": [
+    "npm run lint",
+    "npm run test:all",
+    "npm run eval -- --skill eval-creator --context colima-eval --provider openai-codex --model gpt-6.1-sol --image sha256:5e7f21caa51d964361e039b8490a1bf0877f8991a62c18ea8d3804ba7605dc57 --credential-file <external-private-provider-file> --output-root <external-results> --timeout 900",
+    "npm run eval -- --skill task-management --case persisted-cli --context colima-eval --provider openai-codex --model gpt-6.1-sol --image sha256:5e7f21caa51d964361e039b8490a1bf0877f8991a62c18ea8d3804ba7605dc57 --credential-file <external-private-provider-file> --output-root <external-results> --timeout 900"
+  ],
+  "observations": "Required lint and all automated spec/code checks passed on the candidate contents (Python:215 passed,9 inapplicable Windows-only skips). Both real container smoke suites explicitly reported this clean candidate SHA, passed semantic acceptance and cleanup_verified=true. Authoring preserved complete canonical root cases, fixture/verifier boundaries and truthful unexecuted model gates. The persisted CLI workflow passed independent status/tree/typed-list/history/delivery verification after actual synthetic goal/task execution, covering the Core readback repair. Inventory has53 root EVAL files and62 cases;35 targeted active case checkpoints passed during sequential repair. Provider/store/publication vignettes are explicit simulations, not live-provider acceptance. This receipt covers candidate smoke and targeted repair evidence; the full clean-main daily suite,90-day artifact readback and deployment are tracked separately in #347. Private credential/result paths are redacted in the recorded command shapes."
+}
