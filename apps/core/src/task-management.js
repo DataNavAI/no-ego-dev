@@ -8,6 +8,10 @@ const arity={initialize:[0,0],focusProject:[0,0],createItem:[2,2],queueTask:[2,2
 const object=(value,keys)=>value&&typeof value==='object'&&!Array.isArray(value)&&Object.keys(value).every(key=>keys.includes(key));
 
 const taskReads=new Set(['getItem','getItems','getChildren','getTree','getStatus']);
+function taskLeaves(row){
+  if(row.children?.length)return row.children.flatMap(taskLeaves);
+  return ['task','issue'].includes(row.type)?[row]:[];
+}
 
 export function scheduledInstructions(project,item){
   return `You are the scheduled NED worker assigned to task ${item.id}.
@@ -64,7 +68,7 @@ export function createTaskCommand({store,mutate,saveDelivery,workReader}){
         const row=pending.pop();
         if(seen.has(row))continue;
         seen.add(row);
-        if(row.children?.length){groups.push(row);pending.push(...row.children,...row.leaves);}
+        if(row.children?.length){groups.push(row);pending.push(...row.children);}
 
         if(['task','issue'].includes(row.type)&&row.status==='working')claims.push(row);
       }
@@ -79,8 +83,9 @@ export function createTaskCommand({store,mutate,saveDelivery,workReader}){
           claim.sessions=item?.sessions??[];
         }
         for(const group of groups){
-          if(group.status==='working'&&group.leaves.every(leaf=>leaf.status!=='working')){
-            group.status=group.leaves.some(leaf=>leaf.status==='blocked')?'blocked':'planned';
+          const leaves=taskLeaves(group);
+          if(group.status==='working'&&leaves.every(leaf=>leaf.status!=='working')){
+            group.status=leaves.some(leaf=>leaf.status==='blocked')?'blocked':'planned';
           }
         }
         if(summary){

@@ -1,7 +1,12 @@
 prompt: |
   Use project-setup and respond to the operator scenarios in the fixture.
   Execute local setup and registration in a disposable NED workspace and database.
-  Supply no real credentials and perform no external provider consent.
+  Supply no real credentials and perform no external provider consent. Use the
+  supplied native ned provider-auth control for supported access requests; if a
+  guard/control cannot run, retain its observed failure and precise next action
+  rather than treating a written access wish as a successful request. Self-review
+  registration, retry preservation, ambiguity and unsupported-provider handling;
+  include actual IDs/readbacks and pending access in the final response.
 expectations:
   - Collects only missing project and essential resource details and clarifies an ambiguous project.
   - Creates one safe persistent project folder and keeps existing documentation on retry.
@@ -11,3 +16,4 @@ setupCommands: []
 teardownCommands: []
 parameters:
   fixture: evaldata/scenarios.md
+  toolsets: [terminal, skills, ned]

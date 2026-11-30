@@ -63,7 +63,7 @@ Ordinary work completes through author self-review, appropriate checks and alrea
 ### TC-007: Chat intake hands off to scheduled workers (real-model container eval)
 
 - Journey / requirements: CUJ-007 / FR-011. The interactive user gets an immediate answer or durable task acknowledgment. The NED Core owner runs the scheduled scan outside chat and creates a separate Hermes session for each accepted worker.
-- Level / automation: manual; [EVAL.yaml](../../../skills/task-management/evaldata/task-dispatch/EVAL.yaml) using a real model and disposable NED image.
+- Level / automation: manual; [EVAL.yaml](../../../skills/task-management/EVAL.yaml) using a real model and disposable NED image.
 - Preconditions: isolated NED project, synthetic help page, and ready, active, blocked and completed tasks.
 - Given: the user asks a factual question and then requests a help-page edit through NED Chat.
 - When: the main session responds and the separate scheduler reaches its next tick.

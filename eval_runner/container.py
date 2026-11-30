@@ -44,7 +44,7 @@ def credential_text(filename: Path, provider: str) -> str:
 
 
 def run_container(eval_path: Path, output_root: Path, env_file: Path | None = None, *, credential_home=None, credential_file=None, context=None,
-                  image=None, provider=None, model=None, base_url=None, timeout=3600,
+                  image=None, provider=None, model=None, base_url=None, timeout=3600, case_id=None,
                   execute=subprocess.run, clock=time.monotonic, pause=time.sleep) -> tuple[int, Path]:
     require_result_volume()
     selected = (eval_path / 'EVAL.yaml' if eval_path.is_dir() else eval_path).absolute()
@@ -55,7 +55,9 @@ def run_container(eval_path: Path, output_root: Path, env_file: Path | None = No
             raise ValueError("Evaluation package must not use symlink directories")
         if (directory / "SKILL.md").is_file():
             break
-    spec = load_eval(selected)
+    if selected.name != "EVAL.yaml" or not (selected.parent / "SKILL.md").is_file():
+        raise ValueError("Select the canonical root EVAL.yaml beside SKILL.md")
+    spec = load_eval(selected, case_id=case_id)
     package = next((directory for directory in spec.path.parents if (directory / "SKILL.md").is_file()), None)
     if package is None or not re.fullmatch(r"[a-z0-9][a-z0-9_-]{0,63}", package.name):
         raise ValueError("Select an evaluation inside a canonically named skill")
@@ -225,7 +227,6 @@ def run_container(eval_path: Path, output_root: Path, env_file: Path | None = No
                 raise RuntimeError("Evaluation runtime toolchain did not become ready")
             pause(1)
         call("exec", identity, "mkdir", "-p", "/opt/ned-eval")
-        call("exec", identity, "mkdir", "-p", "/opt/ned/workflows")
         for source, target in packages:
             call("exec", identity, "rm", "-rf", target)
             call("cp", str(source), identity + ":" + target)
@@ -244,8 +245,9 @@ def run_container(eval_path: Path, output_root: Path, env_file: Path | None = No
                          "-e", "HERMES_HOME=/opt/data", identity,
                          "/opt/ned/python/bin/python", "-m", "eval_runner.cli",
                          container_eval,
+                         *(["--case", case_id] if case_id is not None else []),
                          "--output-root", "/projects/eval-results", "--report", "/projects/eval-results/report",
-                         "--hermes-command", "hermes chat -t terminal,skills",
+                         "--hermes-command", "hermes chat -t " + ",".join(spec.parameters.get("toolsets", ["terminal", "skills"])),
                          "--judge-command", "hermes chat -t skills", "--markdown", check=False)
         call(*entry, "export")
         for name in ("result.json", "report.html", "report.md"):
@@ -284,6 +286,7 @@ def main(argv=None) -> int:
     parser.add_argument("--output-root", type=Path, required=True)
     parser.add_argument("--context")
     parser.add_argument("--image")
+    parser.add_argument("--case", dest="case_id")
     parser.add_argument("--provider")
     parser.add_argument("--model")
     parser.add_argument("--base-url")

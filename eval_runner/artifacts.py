@@ -59,13 +59,18 @@ def validate_summary(data):
     seen = set()
     for row in rows:
         fields = {"package", "package_sha256", "status", "exit_code", "elapsed_seconds"}
-        optional = {"started_at", "finished_at", "image_id", "cleanup_verified", "token_counts"}
+        optional = {"started_at", "finished_at", "image_id", "cleanup_verified", "token_counts", "case_id"}
         if not isinstance(row, dict) or not fields <= row.keys() or row.keys() - fields - optional:
             raise ValueError("Only allowlisted evaluation fields may be uploaded")
         _text(row["package"], r"skills/(?:[a-zA-Z0-9_-]+/)(?:[a-zA-Z0-9_.-]+/)*EVAL[a-zA-Z0-9_.-]*\.yaml")
-        if any(part in {".", ".."} for part in row["package"].split("/")) or row["package"] in seen:
+        if "case_id" in row:
+            _text(row["case_id"], r"[a-z0-9]+(?:-[a-z0-9]+)*")
+            if len(row["case_id"]) > 64:
+                raise ValueError("Invalid case identity")
+        identity = (row["package"], row.get("case_id"))
+        if any(part in {".", ".."} for part in row["package"].split("/")) or identity in seen:
             raise ValueError("Unsafe or duplicate evaluation path")
-        seen.add(row["package"])
+        seen.add(identity)
         _text(row["package_sha256"], r"[a-f0-9]{64}")
         if row["status"] not in STATES or row["exit_code"] is not None and (type(row["exit_code"]) is not int or row["exit_code"] not in {0, 1, 2, 3, 130}):
             raise ValueError("Invalid evaluation outcome")
@@ -114,8 +119,9 @@ def unpack_summary(bundle, expected_id):
 
 
 def render_summary(data):
-    rows = "".join("<tr>" + "".join(f"<td>{html.escape(str(item[key]))}</td>" for key in
-                                  ("package", "status", "exit_code", "elapsed_seconds")) + "</tr>"
+    rows = "".join("<tr><td>" + html.escape(item["package"] + (" / " + item["case_id"] if item.get("case_id") else "")) + "</td>"
+                   + "".join(f"<td>{html.escape(str(item[key]))}</td>" for key in
+                             ("status", "exit_code", "elapsed_seconds")) + "</tr>"
                    for item in data["evaluations"])
     return ("<!doctype html><html lang=en><meta charset=utf-8><title>NED eval summary</title>"
             "<h1>NED eval summary</h1><p>" + html.escape(data["status"]) + " — " + html.escape(data["commit"])

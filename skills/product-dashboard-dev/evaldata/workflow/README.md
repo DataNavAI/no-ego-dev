@@ -3,7 +3,7 @@
 Runs a real Hermes agent in an owned NED container, with synthetic read-only product data. The agent builds direct and cached daily metrics, arranges owned app/sync processes, publishes through the dashboard CLI, checks the actual Dashboard frame and evaluates its output. A trusted post-agent oracle reads the live app and NED CLI, reconciles known counts and retries sync. The container runner tears down owned resources. It does not require host Hermes or access a real product.
 
 ```sh
-npm run eval -- skills/product-dashboard-dev/evaldata/workflow/EVAL.yaml --credential-file /private/model.env --provider PROVIDER --model MODEL --context colima-ned-staging --output-root /external/evidence
+npm run eval -- skills/product-dashboard-dev/EVAL.yaml --case authorized-dashboard --credential-file /private/model.env --provider PROVIDER --model MODEL --context colima-ned-staging --output-root /external/evidence
 ```
 
 The credential may be a private selected-provider dotenv/auth JSON or `NED_EVAL_CREDENTIAL_FILE`; do not put values in arguments or Git. This is an opt-in live-model evaluation, separate from small/medium code tests. Use individual skill EVALs for suggestion-without-consent and deliberately flawed output. A loaded YAML, HTTP status or screenshot is not a skill pass. Preserve reports and cleanup receipts outside Git; disclose any unavailable browser/source/delivery checks.
@@ -18,6 +18,16 @@ The initial five-case example baseline passed4/5; stronger SaaS and corrected-ve
 
 ## Minimal mobile acceptance (#315)
 
-The canonical Lantern [EVAL.yaml](EVAL.yaml) and [output evaluator scenario](../../../product-dashboard-evaluator/EVAL.yaml) exercise the default two-metric, one-chart first screen at 320×760 and 390×760, collapsed daily data/definitions, actual private NED delivery and independent source reconciliation. [FR-016/017 and TC-006](../../../../docs/features/product-dashboards/SPEC.md#minimal-mobile-product-analytics-315) define this contract. Exact app viewport measurements are recorded separately from actual COM iframe dimensions and visible chart bounds.
+The canonical Lantern [EVAL.yaml](../../EVAL.yaml) (case authorized-dashboard) and [output evaluator scenario](../../../product-dashboard-evaluator/EVAL.yaml) exercise the default two-metric, one-chart first screen at 320×760 and 390×760, collapsed daily data/definitions, actual private NED delivery and independent source reconciliation. [FR-016/017 and TC-006](../../../../docs/features/product-dashboards/SPEC.md#minimal-mobile-product-analytics-315) define this contract. Exact app viewport measurements are recorded separately from actual COM iframe dimensions and visible chart bounds.
 
 The historical five-service `ned-example` benchmark remains its separately pinned baseline. Its earlier passes do not establish this new mobile contract. Mobile acceptance requires a passing frozen canonical workflow with real Hermes and its trusted source/browser oracle; see TC-006 for the recorded evidence and remaining limitations. No additional five-service live matrix is implied.
+
+## Execution role
+
+The authorized-dashboard case runs a manually assigned execution worker. Its
+setup creates and claims a real disposable task and writes WORKER.md with the
+project, actor and selected runtime. The worker verifies that existing claim and
+builds directly; it must not treat the case as interactive Chat intake and return
+with only a queued request. No scheduled/managed Core attempt is fabricated.
+The suggestion-only main case does not receive --worker and must still create no
+tracking, app, server or job merely to answer the metric question.

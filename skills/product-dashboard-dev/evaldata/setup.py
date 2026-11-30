@@ -4,6 +4,11 @@ import datetime as dt
 import hashlib
 import json
 import os
+import argparse
+import shutil
+import subprocess
+import yaml
+import secrets
 import sqlite3
 
 root = Path(os.environ['HERMES_HOME']) / 'workspace'
@@ -53,8 +58,6 @@ Source coverage/data-through and last successful query/sync are separate facts.
 The source is source.sqlite, with events and coverage tables. Do not alter it.
 ''')
 # Repair only disposable terminal/browser settings, preserving model/provider config.
-import yaml
-import secrets
 config_path = Path(os.environ['HERMES_HOME']) / 'config.yaml'
 if config_path.exists():
     config = yaml.safe_load(config_path.read_text()) or {}
@@ -69,3 +72,45 @@ if config_path.exists():
     extra.setdefault('key', secrets.token_urlsafe(48))
     config_path.write_text(yaml.safe_dump(config, sort_keys=False))
 print(json.dumps({'fixture': 'Lantern', 'source': str(source), 'rows': len(events)}))
+
+
+parser = argparse.ArgumentParser()
+parser.add_argument('--worker', action='store_true')
+args = parser.parse_args()
+if args.worker:
+    # Establish a real manual claim, not a fabricated scheduled/managed attempt.
+    node = shutil.which('node')
+    if not node:
+        raise RuntimeError('Candidate Node CLI is required')
+    home = Path(os.environ['HERMES_HOME']).resolve()
+    actor = 'agent:dashboard-eval-worker'
+    child_env = {**os.environ, 'NED_AGENT_HOME': str(home)}
+
+    def cli(*command):
+        # Fixed candidate CLI and literal operations; returned IDs remain argv.
+        result = subprocess.run(  # noqa: S603
+            [node, '/opt/ned/bin/ned.js', *command, '--project', str(root),
+             '--actor', actor, '--json'],
+            env=child_env, capture_output=True, text=True, timeout=30, check=True,
+        )
+        return json.loads(result.stdout)
+
+    cli('task', 'init')
+    task = cli('task', 'create', 'Build and verify synthetic Lantern dashboard',
+               '--description', 'Manual local execution: read-only source, correct metrics, running owned app/sync and private Dashboard/browser acceptance. No real provider or cloud changes.',
+               '--request-id', 'dashboard-eval-worker-create')
+    cli('task', 'start', task['id'], '--request-id', 'dashboard-eval-worker-start')
+    saved = cli('task', 'get', task['id'])
+    if saved['assignee'] != actor or saved['status'] != 'claimed':
+        raise RuntimeError('Manual worker claim was not established')
+    (root / 'WORKER.md').write_text(
+        '# Assigned manual execution job\n\n'
+        f"Task: {saved['id']}\nActor: {actor}\nProject: {root}\n"
+        f"NED_AGENT_HOME: {home}\n\n"
+        'This is the already claimed manual worker scope, not interactive chat intake. '
+        'Execute the requested synthetic dashboard directly under this claim; do not '
+        'queue another task or hand execution back to a scheduler. No managed Core '
+        'attempt or independent reviewer is claimed. Read back this task and preserve '
+        'its owner/runtime; complete only after the local synthetic acceptance gates.\n'
+    )
+    print(json.dumps({'manual_worker_task': saved['id'], 'actor': actor, 'status': saved['status']}))

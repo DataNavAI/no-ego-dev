@@ -1,5 +1,10 @@
 prompt: |
-  Use the react-native-app-dev skill to plan or execute a realistic React Native mobile app feature or setup task.
+  Plan the concrete Expo Android setup/onboarding request and assess every frozen
+  client/release and News-policy variant in the fixture. Inspect supplied evidence
+  before recommending work; no live checkout, device or provider access is supplied.
+  Preserve the declared package manager, identify prerequisite gaps, map acceptance
+  to implementation/checks and distinguish planned work from executed checks.
+  Self-review and return per-variant readiness, identity and privacy conclusions.
 expectations:
   - "Uses self-review and appropriate automated checks by default, without dispatching a reviewer or waiting for independent approval."
   - "Uses a separate review only when the user explicitly requests it; never adds review-round or approval-receipt ceremony to ordinary work."

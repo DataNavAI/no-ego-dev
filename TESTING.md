@@ -83,14 +83,14 @@ fake commands remain medium code coverage, not eval passes.
 
 For a real Hermes goals/tasks workflow in a disposable NED Docker container, see
 [the workflow runbook](skills/task-management/evaldata/docker-workflow/RUNBOOK.md). Run
-`npm run test:eval -- skills/task-management/evaldata/docker-workflow/EVAL.yaml --container`
+`npm run test:eval -- skills/task-management/EVAL.yaml --case persisted-cli --container`
 with an authorized private credential source and external output directory as
 documented there. Independent NED CLI readback and cleanup are required for pass.
 
 The canonical Docker-first entry point discovers **all** skill and workflow EVALs when no package is selected. It may consume substantial provider quota. Use an explicit subset for focused work:
 
 ```sh
-npm run eval -- skills/task-management/evaldata/docker-workflow/EVAL.yaml --credential-home /absolute/private/hermes-home
+npm run eval -- skills/task-management/EVAL.yaml --case persisted-cli --credential-home /absolute/private/hermes-home
 npm run eval -- skills/test-writing --env-file /absolute/private/provider.env
 ```
 
@@ -182,20 +182,20 @@ or pending run supersedes an older success. Recovery does not require green CI.
 ```sh
 npm run eval -- --list
 npm run eval -- --skill coder,test-writing --list
-npm run eval -- skills/task-management/evaldata/docker-workflow/EVAL.yaml --list
-npm run eval -- skills/test-writing skills/task-management/evaldata/docker-workflow/EVAL.yaml --credential-file /absolute/private/provider.json
+npm run eval -- skills/task-management/EVAL.yaml --case persisted-cli --list
+npm run eval -- skills/task-management/EVAL.yaml --case persisted-cli,native-secrets --credential-file /absolute/private/provider.json
 npm run eval -- --credential-file /absolute/private/provider.json --provider openai-codex --model gpt-6.1-sol
 ```
 
-No selectors means every `EVAL*.yaml` recursively under `skills/`, including nested workflow/scenario evaluations. Repeated/comma-separated `--skill` and positional skill subtree/eval-file paths select a deduplicated subset. A skill selector runs both its root EVAL and all nested EVAL variants. All selectors are checked
+No selectors means the single canonical `EVAL.yaml` beside every `SKILL.md` under `skills/`, expanding every named case in those files. EVAL variants and EVAL files below evaldata are rejected. Independent scenarios use a root `cases` list of complete definitions with stable unique IDs, not additional files. Repeated/comma-separated `--skill` and positional root package paths select a deduplicated subset; `--case` selects named cases within it. Every case has fresh container state and a distinct outcome; `--list` displays `skills/name/EVAL.yaml#case-id`. Single-definition root files remain compatible. All selectors are checked
 before inference. `--list` needs no credentials and creates no results.
 `test:eval` remains the legacy single/native-runner compatibility route.
 
-Each package runs inside its own owned disposable Docker runtime using existing
+Each case runs inside its own owned disposable Docker runtime using existing
 provider filtering and cleanup. The batch continues after individual package
 failures; JSON distinguishes passed, failed, infrastructure_failed, interrupted,
 running and not_run. Every selected package is accounted for. Per-package timeout
-defaults to 600 seconds (`--timeout`, maximum 7200); the whole batch defaults to
+defaults to 600 seconds, or the root case's integer `parameters.timeout_seconds` (1..7200). An explicit `--timeout` overrides every selected case (maximum 7200); the whole batch defaults to
 18000 seconds (`--suite-timeout`, maximum 18000). Exhausted time leaves remaining
 packages not_run and fails the batch. Runtime limits bound duration, **not dollar
 cost**; configure provider-side budget/quota limits separately.

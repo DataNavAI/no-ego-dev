@@ -21,17 +21,23 @@ test('TC-006: defaults retain all code boundaries and focused selections execute
   }
 });
 
-test('TC-006: public eval list discovers both inventories and invalid subsets fail before inference', () => {
+test('TC-006: public eval list discovers canonical root cases and invalid subsets fail before inference', () => {
   const env = { ...process.env };
   delete env.NODE_TEST_CONTEXT;
   const run = args => spawnSync(process.execPath, ['scripts/verify.mjs', 'eval', ...args], { env, encoding: 'utf8', timeout: 15000 });
   const all = run(['--list']);
   assert.equal(all.status, 0, all.stderr);
-  assert.match(all.stdout, /^skills\/coder\/EVAL.yaml$/m);
-  assert.match(all.stdout, /^skills\/task-management\/evaldata\/docker-workflow\/EVAL.yaml$/m);
-  const subset = run(['--list', '--skill', 'coder,test-writing', 'skills/task-management/evaldata/docker-workflow/EVAL.yaml', '--skill', 'coder']);
+  assert.match(all.stdout, /^skills\/coder\/EVAL.yaml#main$/m);
+  assert.match(all.stdout, /^skills\/task-management\/EVAL.yaml#persisted-cli$/m);
+  const subset = run(['--list', '--skill', 'coder,test-writing', 'skills/task-management/EVAL.yaml', '--skill', 'coder']);
   assert.equal(subset.status, 0, subset.stderr);
-  assert.equal(subset.stdout.trim().split('\n').length, 3);
+  const owners = ['skills/coder/', 'skills/test-writing/', 'skills/task-management/'];
+  const expected = all.stdout.trim().split('\n').filter(line => owners.some(owner => line.startsWith(owner)));
+  assert.ok(expected.length > 0);
+  assert.deepEqual(subset.stdout.trim().split('\n'), expected);
+  const oneCase = run(['--list', '--skill', 'task-management', '--case', 'persisted-cli']);
+  assert.equal(oneCase.status, 0, oneCase.stderr);
+  assert.equal(oneCase.stdout.trim(), 'skills/task-management/EVAL.yaml#persisted-cli');
   const rejected = run(['--list', '--skill', 'coder,missing-package']);
   assert.notEqual(rejected.status, 0);
   assert.doesNotMatch(rejected.stdout, /PASS|skills\/coder/);

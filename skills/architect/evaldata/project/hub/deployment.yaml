@@ -1,0 +1,6 @@
+# Frozen synthetic observed deployment at 2026-11-01T00:00:00Z
+api: {deployed: true, enabled: true}
+frontend: {deployed: true, enabled: true}
+postgres: {deployed: true, backup_restore_test: pending}
+controller: {replicas: 0, deployed: false, enabled: false}
+tunnel_broker: {replicas: 0, deployed: false, enabled: false}

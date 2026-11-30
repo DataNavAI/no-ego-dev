@@ -1,6 +1,12 @@
 prompt: |
   Use the play-store-cli skill for this realistic automation request:
 
+  Write the requested project-local runbook in a disposable external project folder;
+  no actual account, credential, workflow runner or AAB is supplied. Mark all
+  commands and provider facts pending, and include the runbook contents or a
+  concise evidence table in the final response. Self-review its access, release
+  identity and target-track boundaries. Do not claim an upload or validation ran.
+
   "The Play Console UI was flaky during our first Android release. Set up a repeatable CLI path for future Google Play uploads. This is an Expo/React Native app with AAB builds. We might use fastlane supply or EAS Submit. Tell me what access is needed, how to validate it safely, and how the first automated internal-testing upload should run without accidentally publishing or overwriting listing metadata."
 expectations:
   - "Uses self-review and appropriate automated checks by default, without dispatching a reviewer or waiting for independent approval."

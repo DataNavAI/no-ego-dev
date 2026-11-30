@@ -6,7 +6,7 @@ import time
 import uuid
 from pathlib import Path
 
-from .core import EvalResult, discover_eval_files, render_reports, run_eval
+from .core import EvalResult, discover_eval_files, eval_case_ids, render_reports, run_eval
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -15,6 +15,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--output-root", default=".eval-runs", help="Directory for per-eval result folders")
     parser.add_argument("--report", default=None, help="Report output prefix (default: .eval-runs/report-<timestamp>)")
     parser.add_argument("--markdown", action="store_true", help="Also generate a Markdown report")
+    parser.add_argument("--case", dest="case_id", help="Run one named case inside a root EVAL.yaml")
     parser.add_argument(
         "--hermes-command",
         default="hermes chat -t skills",
@@ -36,7 +37,19 @@ def main(argv: list[str] | None = None) -> int:
         print("No EVAL.yaml files found", file=sys.stderr)
         return 1
     results: list[EvalResult] = []
-    for path in evals:
+    targets = []
+    try:
+        for path in evals:
+            identities = eval_case_ids(path)
+            if args.case_id is not None:
+                if args.case_id not in identities:
+                    raise ValueError("Unknown case selection")
+                identities = [args.case_id]
+            targets.extend((path, identity) for identity in identities)
+    except Exception as exc:
+        print(f"Eval case selection failed ({type(exc).__name__})", file=sys.stderr)
+        return 3
+    for path, identity in targets:
         try:
             results.append(
                 run_eval(
@@ -44,6 +57,7 @@ def main(argv: list[str] | None = None) -> int:
                     output_root=args.output_root,
                     hermes_command=args.hermes_command,
                     judge_command=args.judge_command,
+                    **({"case_id": identity} if identity is not None else {}),
                 )
             )
         except Exception as exc:
@@ -61,6 +75,7 @@ def main(argv: list[str] | None = None) -> int:
                     result_path="",
                     run_dir="",
                     infrastructure_failure=True,
+                    case_id=identity,
                 )
             )
 

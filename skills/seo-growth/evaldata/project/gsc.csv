@@ -1,0 +1,6 @@
+query,page,country,device,impressions,clicks,position,period
+"automated month end close",/product/close-management/,US,desktop,1000,40,11.2,2026-10-01/2026-10-28
+"financial close checklist",/templates/financial-close-checklist/,UK,mobile,800,32,9.0,2026-10-01/2026-10-28
+"financial close checklist",/blog/month-end-close-checklist/,UK,mobile,650,13,14.0,2026-10-01/2026-10-28
+"competitor a alternative",/compare/competitor-a/,US,desktop,100,12,6.0,2026-10-01/2026-10-28
+"cloudledger",/,US,mobile,200,80,1.0,2026-10-01/2026-10-28

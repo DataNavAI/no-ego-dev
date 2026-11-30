@@ -1,6 +1,6 @@
 # Synthetic Docker workflow
 
-The entry point is `skills/task-management/evaldata/docker-workflow/EVAL.yaml`; run instructions are in
+The entry point is `skills/task-management/EVAL.yaml --case persisted-cli`; run instructions are in
 `skills/task-management/evaldata/docker-workflow/RUNBOOK.md`. This directory contains the skill's
 self-contained scenario, isolated configuration setup and post-agent verifier.
 Setup does not seed goals or tasks. The evaluated agent must create them through

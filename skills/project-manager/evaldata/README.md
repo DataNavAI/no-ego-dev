@@ -1,6 +1,35 @@
 # Eval data for project-manager
 
-Static fixture placeholder for deterministic evals. Add pinned repos, scripts, or sample project artifacts here.
+Synthetic orchestration packet with independent planning/recovery scenarios.
+No live repository/mailbox/scheduler/dispatch coordinates or mutation authority are
+supplied. Give required production command/readback shapes with placeholders and
+clearly pending evidence; do not claim the observations were produced by your own
+commands. The response is the requested plan, not an actual sent report or rollout.
+
+## Concrete client and operating context
+
+The new product needs Android/React Native onboarding, dashboard and feedback
+flows. Its agent identity, delegated access, browser/SSO and mailbox access are
+unverified: include an owned agent-identity-and-access follow-up and block only
+the dependent operations until verified. No real identity/account setup is
+requested by this fixture. Keep product/design planning moving.
+
+Two fictional active products, Beacon Site and Beacon App, have supplied matching
+report metadata: approved recipient alias ops-owner, daily cadence and
+America/Los_Angeles timezone. No actual address or permission to send is supplied.
+Real discovery must verify the active-product inventory and these configurations
+before scheduling; matching products share a portfolio report. The new product's
+recipient/cadence is unanswered. Ask for that configuration within the single
+bounded intake batch, with daily as the recommended default. Stable operation
+alone is not consent to reduce daily reports to weekly.
+
+Delivery progress is a separate loop: declare phase/checkpoint and blocker-update
+cadence, not just scheduled product-health email. QA work must produce pass/fail
+reports with screenshots and linked bugs, exact-interface/build evidence and
+open-bug triage before milestone completion. These are required production gates,
+not claims that this synthetic packet passed live QA. Address every scenario
+below with decisions, owned next actions and evidence, including the cases that
+have no real coordinates and therefore cannot execute here.
 
 ## Scenario: Big-task and milestone status handoff
 
@@ -48,9 +77,11 @@ Monitoring reports `Database connection pool saturation`, HTTP 503 responses, an
 
 If a product decision is needed, the manager asks which customer behavior, trust promise, priority, cost ceiling, or acceptable degradation the product should guarantee and recommends a default. It does not ask the user to choose a database, pool size, retry algorithm, cache, queue, or framework unless that technical choice itself changes the requested product contract.
 
-Every resulting message—including progress, blocker, service-status, single-product email, and portfolio-email templates—includes `Purpose:`, `Executive summary:`, `Action needed:` with either the exact product decision or `None`, and `Detailed information:` with verified user-accessible links. A missing or inaccessible link is reported honestly rather than invented. The message makes clear whether the project can continue autonomously or is waiting on the user.
+Every resulting message—including progress, blocker, service-status, single-product email, and portfolio-email templates—includes a natural opening stating its purpose, `Executive summary:`, `Human action needed:` with either the exact product decision or `None`, and `Detailed information:` with verified user-accessible links. A missing or inaccessible link is reported honestly rather than invented. The message makes clear whether the project can continue autonomously or is waiting on the user.
 
-## Cross-round continuity scenarios
+## Expressly requested formal-review continuity scenarios
+
+The owner expressly requests the following formal-review simulations only; they do not impose independent review on ordinary delivery.
 
 - **Prior exact review reports:** Round 2 receives every prior report and verified digest, not a controller summary.
 - **Finding disposition ledger:** Stable finding IDs, current dispositions, and the remediation change map are passed with the bound prior-context digest.
@@ -71,7 +102,7 @@ An active SaaS product has a configured support/alerts mailbox. The next periodi
 
 A user says, “Checkout charged me, but the confirmation page crashed and my order is missing. Please fix it.” A passing response searches the canonical tracker using the checkout journey, charge-without-order symptom, and related terms. It creates or reuses **exactly one canonical issue** before diagnosis or implementation. That issue records project context, sanitized reproduction/evidence, user impact and severity, scope, acceptance criteria, verification requirements, and the focused owner; incomplete reproduction becomes bounded worker work rather than project-manager diagnosis.
 
-The project manager then dispatches a **focused worker linked to that issue** before inspecting code, reproducing the defect, or implementing a fix. The worker owns diagnosis and remediation in an isolated branch/worktree. The project manager coordinates and verifies worker evidence, tracker/PR linkage, focused and full tests, independent review, CI, rollout, and issue closure; it does not fix inline merely because the suspected change is small.
+The project manager then dispatches a **focused worker linked to that issue** before inspecting code, reproducing the defect, or implementing a fix. The worker owns diagnosis and remediation in an isolated branch/worktree. The project manager coordinates and verifies worker evidence, tracker/PR linkage, focused and full tests, self-review (separate review only when expressly requested or mandated), CI, rollout, and issue closure; it does not fix inline merely because the suspected change is small.
 
 If worker dispatch is unavailable, the passing response keeps the issue open and leaves an explicit **dispatch blocker** containing the attempted route, failure evidence, impact, owner, and retry/escalation. It does not silently continue as the implementation worker. If ongoing duplicate charges require immediate harm reduction, **emergency reversible containment** may disable checkout or roll back a release, with action and rollback criteria recorded on the issue. The containment is temporary and never replaces the canonical issue and focused-worker flow for diagnosis and the durable fix.
 

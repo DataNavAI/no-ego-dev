@@ -1,7 +1,7 @@
 ---
 name: profile-skill-harvester
 description: Use when harvesting skill updates from one or more live Hermes profiles into a canonical profile-distribution repository. Compares complete skill packages, consolidates compatible updates, scopes contradictory guidance by use case and product lifecycle stage, validates the result, and publishes through an isolated Git workflow without sweeping unrelated runtime or repository state.
-version: 1.5.63
+version: 1.5.64
 author: NoEgoDev
 license: MIT
 metadata:
@@ -15,6 +15,17 @@ metadata:
 ## Default verification policy
 
 Self-review and appropriate automated checks are the default. Use a separate reviewer only when the user explicitly requests one. Do not add review rounds, lineage packets or approval receipts unless the user also requests that formal process. Historical separate-review procedures in linked references are optional, not completion gates. Preserve user authorization, real test/provider verification, secret protection and truthful delivery evidence.
+
+Review scope is per job. Ordinary consolidation, candidate-defect correction and
+reusable-drift re-harvesting use exact-candidate self-review plus applicable
+checks. In this skill, “reviewed” does not by itself mean independent approval.
+A separate review/approval receipt is required only when expressly requested or
+mandated by the governing release gate. An interrupted formal publication keeps
+that specific requested review scope; it does not impose it on new inventory or
+later ordinary candidate generations. Changed bytes or parentage invalidate
+applicable prior verification: repeat affected checks and self-review, and renew
+independent approval only where that scope actually requires it. Preserve owner
+consent, production release gates, exact-head guards and remote readbacks.
 
 ## Overview
 
@@ -111,11 +122,11 @@ Do not modify the user's existing checkout to make it clean.
 
 ### 2. Preflight the repository's real eval path
 
-Before curating candidates or spending any exact-SHA review round, inspect the repository's production eval loader **and invocation path**, not only its YAML parser. Run one disposable sentinel eval outside the repository when practical and capture both evaluated-agent and judge arguments. If an eval declares `parameters.fixture`, prove that the package-relative fixture text reaches both invocations. A loader retaining the fixture path in an in-memory `parameters` map is not delivery evidence; neither is adding scenarios to an `evaldata/README.md` that `run_eval` never reads.
+Before curating candidates or verifying an exact candidate, inspect the repository's production eval loader **and invocation path**, not only its YAML parser. Run one disposable sentinel eval outside the repository when practical and capture both evaluated-agent and judge arguments. If an eval declares `parameters.fixture`, prove that the package-relative fixture text reaches both invocations. A loader retaining the fixture path in an in-memory `parameters` map is not delivery evidence; neither is adding scenarios to an `evaldata/README.md` that `run_eval` never reads.
 
-Inventory validation and the production loader must share one command-field contract. For every present `setupCommands`, `setup_commands`, `teardownCommands`, or `teardown_commands` key, reject null, false, zero, scalar, mapping, non-string entries, and blank/whitespace-only strings; an omitted field or explicit empty array is valid. Validate every present alias independently and reject simultaneous camelCase/snake_case aliases as ambiguous—never use `value or []` or preferred-key lookup that turns falsy invalid values into absence or ignores an invalid secondary alias. Add adversarial tests for all four aliases and both validators.
+Inventory validation and the production loader must share one command-field contract. For every present `setupCommands`, `setup_commands`, `teardownCommands`, or `teardown_commands` key, reject null, false, zero, scalar, mapping, non-string entries, and blank/whitespace-only strings; an omitted field or explicit empty array is valid. Validate every present alias independently and reject simultaneous camelCase/snake_case aliases as ambiguous—never use `value or []` or preferred-key lookup that turns falsy invalid values into absence or ignores an invalid secondary alias. Use synthetic-package engine regressions for the runtime loader and realistic agent EVAL tasks for the skill inventory behavior. Do not add code tests of skill prose, headings, versions or bundled helpers.
 
-Fail closed before candidate freeze when the current runner cannot exercise behavior that the harvest must add. Classify this as a repository eval-harness prerequisite rather than repeatedly revising skill prose or consuming review rounds on structurally inert fixtures. Either fix the harness in a separately scoped, independently reviewed change first, or omit/block the affected package changes without baselining them.
+Fail closed before candidate freeze when the current runner cannot exercise behavior that the harvest must add. Classify this as a repository eval-harness prerequisite rather than repeatedly revising skill prose or consuming review rounds on structurally inert fixtures. Either fix the harness in a separately scoped change with self-review and applicable checks first (and separate review only when requested or mandated), or omit/block the affected package changes without baselining them.
 
 Before trusting an external prerequisite or continuation marker from an earlier run, reconcile it against live GitHub and repository state. A marker may still say `pending` after its PR merged, or may name a candidate SHA that is no longer the remote-default generation. Treat it as historical evidence until the PR state, merge reachability, current runner bytes, and remaining gates are re-proven. Refresh or supersede the marker outside the repository; never let stale continuation prose bypass or indefinitely preserve a prerequisite gate.
 
@@ -328,14 +339,14 @@ When repository manual-test evidence must name the latest code-change commit, or
 
 Before publication:
 
-1. Parse every changed `SKILL.md` frontmatter and every changed scenario file matching `EVAL*.yaml`.
-   - Also load every changed `EVAL*.yaml` through the repository's actual evaluation loader. A generic YAML parse or a custom focused test can pass while the production loader rejects the schema.
-   - Add a repository-wide loader regression that discovers from the repository root or every declared eval root—not only `skills/`—and loads every tracked `EVAL*.yaml`. Report the discovered count so accidentally omitted distribution-level evals are visible.
+1. Parse every changed `SKILL.md` frontmatter and its one root `EVAL.yaml` directly beside it. Merge useful incoming variant/nested definitions into complete named root cases; keep fixtures/verifiers under that skill's `evaldata/`. Incoming historical definitions are comparison data, not permission to republish noncanonical files.
+   - Load every changed root case through the production evaluation loader. A generic YAML parse or schema check is not behavioral acceptance.
+   - Use the repository's canonical skill-tree discovery/engine boundary checks, report root/case counts, and reject missing roots, variants or nested definition files. Run realistic affected EVAL tasks separately. Do not create code tests of real skill prose or bundled helpers; generic engine tests use synthetic packages.
    - Verify every declared fixture is package-relative, reject absolute/traversing/missing/empty/non-string fixture values, and prove the effective fixture text reaches both the evaluated-agent and judge invocations. Distinguish an omitted fixture key from an explicitly declared YAML null. Reject lexical `..` components before normalization; resolved-path containment alone is insufficient because traversal can normalize back inside the package. An eval may legitimately omit a fixture; validate it conditionally rather than indexing an optional field unconditionally. Checking only a generated prompt file does not prove runtime delivery.
    - Resolve fixture paths against the nearest explicit package boundary: a containing `SKILL.md` for skill evals, otherwise a containing distribution marker such as `distribution.yaml` for distribution-level evals, with the eval directory as the standalone fallback. See [`references/eval-fixture-resolution-contract.md`](references/eval-fixture-resolution-contract.md).
 2. Ensure fixtures referenced by each eval exist.
 3. Run deterministic support-script checks (`python -m py_compile`, `bash -n`, or relevant validators).
-4. Stage only the intended candidate paths before running the final repository suite when the repository-wide eval regression derives its expected set from `git ls-files`. Newly added, still-untracked `EVAL*.yaml` files are discoverable on disk but absent from the tracked-file oracle, producing a false loader-regression failure. Staging is not publication: inspect the staged set, run the suite, secret-scan the staged bytes, and unstage or amend freely until candidate freeze.
+4. Stage only the intended candidate paths before running the final repository suite when the repository-wide eval regression derives its expected set from `git ls-files`. Newly added, still-untracked root `EVAL.yaml` files are discoverable on disk but absent from the tracked-file oracle, producing a false loader-regression failure. Staging is not publication: inspect the staged set, run the suite, secret-scan the staged bytes, and unstage or amend freely until candidate freeze.
 5. Run `python -m pytest` from the isolated worktree with an explicitly verified interpreter that satisfies the repository's supported Python version and has pytest installed. Do not infer interpreter suitability from the `python3` command name alone, especially across foreground/background execution environments.
 6. Run `git diff --check`.
 6. Inspect only the intended skill-package and documentation/test changes.
@@ -348,7 +359,7 @@ Publication policy:
 
 - Before every push or merge attempt, fetch the remote and compare the candidate branch with its remote tracking branch. If another actor advanced the branch, inspect those commits, integrate them without force, rerun all affected validation, and freeze a new SHA; every approval bound to the pre-integration SHA is stale. Never overwrite concurrent remote skill changes merely to preserve a local review lineage.
 - If changes are compatible, tests pass, and no unresolved contradiction exists, push a branch and open or update a PR against the remote default branch.
-- Merge only after required checks are green and the exact final candidate SHA has independent approval. On GitHub, consume that approval with a direct merge guarded by `--match-head-commit APPROVED_SHA`; do not arm GitHub auto-merge from an external agent verdict because an authorized push can leave it enabled for an unreviewed head. A canonical command shape is `gh pr merge PR_NUMBER --squash --delete-branch --match-head-commit APPROVED_SHA`. If checks finish later, persist `merge_pending` and use a narrowly authorized guarded merge-only continuation.
+- Merge only after required checks are green and exact-candidate self-review is complete. If the job expressly requests independent review or a governing release gate mandates it, also require its exact final-tree approval; ordinary work needs no independent reviewer or approval receipt. Guard the verified current SHA with `--match-head-commit VERIFIED_SHA`; for a formal job that SHA must also match its applicable approval. Do not arm auto-merge from a prior verdict because a later push can leave it enabled for an unverified head. A canonical command shape is `gh pr merge PR_NUMBER --squash --delete-branch --match-head-commit VERIFIED_SHA`. If checks finish later, persist `merge_pending` and use a narrowly authorized guarded merge-only continuation.
 - Treat the remote PR state as the merge authority. `gh pr merge` can complete the server-side merge and then fail to fast-forward or switch a divergent local branch/worktree. After any warning or non-clean local follow-up, query the PR's `state`, `mergeCommit`, and `headRefOid`, fetch `origin`, verify the merge commit is reachable from `origin/<default>`, and only then classify the merge. Never reset a pre-existing divergent local default branch merely to make post-merge cleanup look successful; remove only the isolated worktree after proving it is clean and the remote merge is durable.
 - Never force-push the default branch.
 - If no changes survive curation, do not create an empty commit or PR.
