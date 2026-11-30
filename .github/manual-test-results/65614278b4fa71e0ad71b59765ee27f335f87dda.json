@@ -1,0 +1,12 @@
+{
+  "candidate_sha": "65614278b4fa71e0ad71b59765ee27f335f87dda",
+  "tested_at": "2026-11-30T21:06:12.869252+00:00",
+  "result": "pass",
+  "environment": "Owned disposable Linux NED containers in colima-eval; real openai-codex/gpt-6.1-sol with private provider-only local access copies; image sha256:1be9c3fe988a6c8f933af311ff110593b5ac1240938eae7d08e790bbc9c6f85f",
+  "commands": [
+    "npm run lint",
+    "npm run test:all",
+    "npm run eval -- --skill website-qa --context colima-eval --provider openai-codex --model gpt-6.1-sol --image sha256:1be9c3fe988a6c8f933af311ff110593b5ac1240938eae7d08e790bbc9c6f85f --credential-file <external-private-provider-file> --output-root <external-results> --timeout 900"
+  ],
+  "observations": "The exact code candidate passed the complete commit hook: lint, all automated spec cases, Python215passed/9 inapplicable Windows-only skips, and Hermes integration. All9 affected case checkpoints passed real sequential Docker runs with cleanup and matching current whole-package hashes; default-budget cases finished below600seconds and product-manager used its existing1200second declaration. This additional clean website-qa acceptance explicitly recorded this candidate SHA, dirty=false, passed semantic judging and cleanup_verified=true; elapsed 342.367seconds. It verified actual canonical inventory/captured decisions and original owned planning-task completion. The failed first planning verifier attempt exposed undeclared snapshot artifacts and was corrected before passing; the old result is retained. The previous full62 clean237d5e8 batch remains55pass/7fail at https://github.com/DataNavAI/no-ego-dev/actions/runs/46500876472; individual current-package receipts are not one final-SHA full-suite pass. Planning/provider vignettes do not establish live provider or product-browser acceptance. Chat dispatch recovered with16.141second actual worker delivery; original timeout cause remains unconfirmed. Shared runtime/engine and global120second verifier cap are unchanged. Postmerge focused official report, file-only staging and exact-package provenance audit remain tracked in347. Default local container rollout remains deferred under321."
+}
