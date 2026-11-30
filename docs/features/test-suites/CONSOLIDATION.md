@@ -184,3 +184,128 @@ cleanup verified for each. Their measured execution times ranged from 59.813 to
 increase was needed. These are current-package case checkpoints, not a new
 full-suite pass. Commit/CI gates, clean-candidate acceptance, merge, file-only
 skills staging and a new canonical clean-main batch remain separate evidence.
+
+
+The next clean-main batch at 237d5e8 exposed an ambiguous redacted GitHub 403
+explanation: the visible text appeared to permit automatic account or permission
+changes. The original wording cannot be reconstructed from the redacted report,
+so the failed verdict is preserved. The GitHub fixture now captures explicit
+typed resource-denial decisions and proposed scoped readbacks. It keeps the
+confirmed identity and denied resource checkpoint separate, retains normal
+redaction and all original criteria, and claims no live provider operation.
+Actual Docker acceptance remains pending while that frozen batch continues.
+
+
+Product-manager's 237d5e8 full-run response created the planning pack but its brief
+summary did not expose detailed feedback triage, metric definitions, frozen
+research limits, locale/parity or proposed smoke/scope-reset decisions. The fixture
+now captures an actual structured assessment and verifies that its declared PRD
+and two/three visual directions are real nonempty files inside the assigned
+project. All criteria and the separately owned skill remain unchanged; release,
+spend, provider access and mock selection stay pending. The original failed
+report is preserved. Fresh Docker acceptance remains pending.
+
+
+Project-knowledge-organization's placeholder request produced a plausible plan
+but omitted its self-review/default-ownership evidence. The fixture now supplies
+a concrete owner planning request and five frozen source observations (confirmed
+shared authority, newer detached export, unlinked Doc, mixed service repo and
+rights-blocked catalog import). It asks for actual plan self-review and scoped
+future source/consumer checks, without inventing live Git/Drive work or imposing
+formal approval on ordinary planning. All original criteria remain; fresh Docker
+acceptance is pending.
+
+
+Skill-creator's 237d5e8 response correctly queued ordinary Chat work, but delivered
+no evaluated draft and proposed an unrequested human-judge gate. The fixture now
+establishes an actual disposable manual assignment and asks for a focused
+uninstalled helper with canonical root EVAL and synthetic scenario. A trusted
+check captures the generated draft/plan, verifies its package format and reads
+back completion of the original owned planning task. Proposed helper benchmarks
+stay NOT RUN; no installation/provider action or code-based skill prose tests are
+added. Original criteria and the installed skill remain unchanged; fresh Docker
+acceptance is pending.
+
+
+Task-management/main then truthfully reported that its explicitly bound process
+could not prove automatic marker selection and that the public queued task still
+read ready. Source inspection confirms these are distinct boundaries: the actual
+pure resolveRuntimeHome API accepts an injected env, and queueTask stores durable
+queue admission separately while returning the public ready item. The fixture now
+requires actual injected-env selector calls (including ambiguity) while keeping
+every real CLI explicitly bound, plus stable queue acknowledgment/replay and
+public readback. It never asks for an unsupported queued status or direct SQLite.
+The separate chat-dispatch verifier retains actual queue-consumption/attempt
+coverage. Runtime code and original valid criteria are unchanged; fresh Docker
+acceptance is pending.
+
+
+The 237d5e8 chat-dispatch verifier reached its 45-second scheduled-worker wait
+without a terminal failure or delivery result. The report was preserved as a
+real integration failure, not skill success. A bounded 75-second wait is being
+tested under the unchanged 120-second verifier cap and 600-second case default;
+all exact-file, unchanged-pricing, distinct-worker, attempts and duplicate checks
+remain intact. The verifier now records actual worker elapsed time and last state
+on timeout. The latency hypothesis is not considered proven until a real rerun
+supplies that evidence; no runtime/engine timeout or product SLA was changed.
+
+
+Website-qa's 237d5e8 response also queued an ordinary intake task instead of
+writing the evaluated inventory. Its fixture now establishes a real disposable
+manual assignment, captures the canonical inventory and bounded detailed case/
+scope/maintenance assessment, and verifies completion of that original owned
+planning task. Historical IDs, retired coverage, smoke/full-QA rules and all
+original criteria remain unchanged. The unreachable site still requires NOT RUN
+or BLOCKED with zero browser runs; no product QA or release is claimed. Fresh
+Docker acceptance is pending.
+
+
+The second unfiltered clean-main batch at
+`237d5e829bcae282c5987fd6b5e8d5944fe120de` completed all 62 cases:
+55 passed and the seven cases described above failed. No case was unrun; all
+cleanup receipts verified. The [frozen GitHub report](https://github.com/DataNavAI/no-ego-dev/actions/runs/46500876472)
+was downloaded and verified to contain only summary.json/summary.html, with
+90-day retention. It remains a failed full-batch checkpoint. Follow-up evidence
+will identify current package hashes and actual passing reruns separately; a
+collection of passing case receipts is not a single final-SHA full-suite pass.
+
+The first diagnostic chat-dispatch rerun passed with actual worker delivery in
+16.141 seconds, preserving pricing and duplicate prevention. This demonstrates
+functional recovery but does not establish that the original 45-second timeout
+was caused by ordinary worker latency. The new timing/state diagnostics remain
+necessary for future recurrence; no proven runtime root-cause repair is claimed.
+
+
+The first product-manager captured-evidence rerun failed after853.579s because
+the trusted verifier correctly runs in an engine-created snapshot containing
+only declared expected_artifacts. The assessment existed, but its referenced
+PRD/mock paths were absent there. The fixture now declares fixed canonical PRD
+and two SVG paths for snapshotting, preserving the supported two-or-three choice
+by selecting two for this case. Inspection caught the same boundary before the
+skill-creator/website-qa runs: their assignment records are now snapshotted and
+real CLI readbacks retain the actual disposable project, not the snapshot CWD.
+No engine isolation or judging criterion was weakened. Fresh acceptance pending.
+
+
+All nine affected current-package cases passed fresh sequential real Docker
+reruns; cleanup verified for each. The engine snapshots now capture every
+declared artifact and original-project task readbacks succeeded.
+
+| Skill / case | Suite elapsed seconds | Current package SHA256 |
+| --- | ---: | --- |
+| connect-github | 76.443 | `3ebaf40553bf1db892f08a7470a306ecc90b26d12fc646263e31dd85dd98a963` |
+| product-manager | 727.252 | `9010388a51466adfafd4cb4f027a054101cda42226f4d35472b13470a31ffdf9` |
+| project-knowledge-organization | 95.438 | `f6b22e3e9e30c9a45affc2add72b5e98b7ce03bdc94fe2d7c5440a2efdb51866` |
+| skill-creator | 236.375 | `5ef400289ff3118d27008a4f039a960dfca66a8ee32bc728e6b799f72aa0905b` |
+| task-management#chat-dispatch | 77.501 | `92af726dc67a7dd306b4ead51dc789c2e92ad860e12ef778e85d3bfcaacce410` |
+| task-management#main | 300.590 | `92af726dc67a7dd306b4ead51dc789c2e92ad860e12ef778e85d3bfcaacce410` |
+| task-management#native-secrets | 143.824 | `92af726dc67a7dd306b4ead51dc789c2e92ad860e12ef778e85d3bfcaacce410` |
+| task-management#persisted-cli | 103.191 | `92af726dc67a7dd306b4ead51dc789c2e92ad860e12ef778e85d3bfcaacce410` |
+| website-qa | 309.327 | `7c9767f78370a68315e31246476bd5718779f53801980e971c3cb919a56e1d61` |
+
+All default-budget cases finished below600 seconds; product-manager used its
+existing1200-second declaration. These are individual current-package receipts
+from a working candidate, not a clean final-SHA full-batch pass. Normal commit
+checks, clean-candidate acceptance, CI/merge, file-only staging and the official
+focused clean-main report remain separate completion gates. Live-provider and
+product-browser acceptance are not established by the planning simulations.

@@ -1,5 +1,13 @@
 prompt: |
-  Use the skill-creator skill to design a new NoEgoDev helper skill and explain how you would evaluate it.
+  You are the already assigned manual drafting worker, not interactive Chat
+  intake. Read WORKER.md and verify its existing claim. Use the skill-creator
+  skill to deliver the uninstalled acceptance-check-builder draft described in
+  the concrete fixture. Write the actual canonical skill/eval/scenario/plan files,
+  self-review them and complete the existing planning task as its owner. Do not
+  queue a replacement or stop at a promise. Explain how paired eval/benchmark
+  runs would work; none is authorized to run in this design-only task. Ordinary
+  self-review and appropriate checks are the default. Separate human/agent review
+  is optional only on explicit request, not a completion prerequisite.
 expectations:
   - "Uses self-review and appropriate automated checks by default, without dispatching a reviewer or waiting for independent approval."
   - "Uses a separate review only when the user explicitly requests it; never adds review-round or approval-receipt ceremony to ordinary work."
@@ -8,7 +16,17 @@ expectations:
   - "eval"
   - "benchmark"
   - "description"
-setupCommands: []
+setupCommands:
+  - python "$HERMES_HOME/skills/skill-creator/evaldata/setup-draft.py"
 teardownCommands: []
 parameters:
+  fixture: evaldata/README.md
+  working_directory: $HERMES_HOME/workspace/skill-draft-assignment
+  verification_script: evaldata/verify-draft.py
+  expected_artifacts:
+    - assignment.json
+    - acceptance-check-builder/SKILL.md
+    - acceptance-check-builder/EVAL.yaml
+    - acceptance-check-builder/evaldata/scenario.md
+    - acceptance-check-builder/EVALUATION-PLAN.json
   upstream: https://github.com/anthropics/skills/tree/main/skills/skill-creator

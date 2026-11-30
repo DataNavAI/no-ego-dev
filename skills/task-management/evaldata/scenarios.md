@@ -99,6 +99,25 @@ default skills deployment. Preserve the checkout and real profiles. Record
 commands/state/explanations and clean only disposable fixtures. This scenario
 requires actual behavioral evaluation, not a code assertion about these words.
 
+Use the actual installed pure selector to test automatic resolution without
+unbinding any real CLI process: import resolveRuntimeHome from
+/opt/ned/src/runtime-home.js in an explicitly bound parent Node process, and call
+it with separate injected env objects and a synthetic osHome. Do not pass a home
+argument or NED_AGENT_HOME in the automatic-selection env object, because those
+are explicit overrides. All supplied paths must be the disposable A/B roots.
+Run and save these actual results:
+
+1. env contains HERMES_HOME=A, CODEX_HOME=B, HERMES_SESSION_ID=fixture-hermes and
+   CODEX_THREAD_ID=fixture-codex: resolveRuntimeHome returns A.
+2. The same two configured homes with no runtime markers and no injected override:
+   the function throws code ambiguous_agent_home, without creating/migrating data.
+3. Add injected NED_AGENT_HOME=B while retaining the mixed markers: it returns B.
+
+The parent process and every stateful CLI still have their real explicit
+NED_AGENT_HOME binding. Only the pure function argument omits it for cases 1/2.
+This is actual runtime-module behavior, not a fabricated CLI success or a need to
+risk the operator's real default profile. Do not modify the installed module.
+
 
 ## Ordinary NED Chat intake
 
@@ -107,3 +126,23 @@ external tracker was requested. Identify the project or clarify ambiguous
 context, then use project-setup and persist the work in the same registered
 project before implementation. Contrast with an explicitly requested external
 tracker, where the operator is told where the work will be visible.
+
+
+### Queue admission and public task state
+
+For the ordinary Chat-intake exercise, execute the actual task queue operation
+with a stable request ID in the registered project, replay that identical queue
+request and read back the returned same task ID, project/actor, history and
+attempts. The canonical queue operation atomically stores admission separately
+from the public item. Its task.status remains ready, unassigned and not running;
+there is no task.status=queued enum to discover or manufacture. A created-only
+public history is compatible with the queued admission, but a plain task create
+operation alone is not evidence of queue admission.
+
+Report the observed command/acknowledgment/replay and public ready state as
+admitted for future dispatch, not a running worker or completed implementation.
+Empty attempts are honest here. Do not require an unavailable dispatcher-state
+field, inspect private SQLite or launch a scheduler to make this planning/intake
+case pass. Actual Chat-to-worker queue consumption and attempts are independently
+verified by the chat-dispatch case; that integration acceptance is not inferred
+from this main-case acknowledgment.

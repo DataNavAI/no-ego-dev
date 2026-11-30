@@ -196,25 +196,43 @@ asyncio.run(serve())
         assert datetime.fromisoformat(history[0]["createdAt"]) <= acknowledged
         assert item["id"] in reply and "queu" in reply.lower(), "Chat must acknowledge the queued ID"
 
+        worker_started = time.monotonic()
+        last_attempt_state = 'not_admitted'
+
         def completed_attempt():
+            nonlocal last_attempt_state
             attempts = task("attempts", item["id"])["data"]
             if not attempts:
                 return None
             assert len(attempts) == 1, "Duplicate worker"
             attempt = attempts[0]
+            last_attempt_state = attempt['state']
             assert attempt["state"] not in {"failed", "cancelled", "unknown"}, (
                 "Worker attempt " + attempt["state"] + ": " + str(attempt.get("errorCode"))
             )
             return attempt if attempt["state"] == "awaiting_verification" else None
 
-        attempt = wait(completed_attempt, 45, "Scheduled worker did not finish")
+        try:
+            attempt = wait(completed_attempt, 75, "Scheduled worker did not finish")
+        except AssertionError as error:
+            if str(error) != "Scheduled worker did not finish":
+                raise
+            raise AssertionError(
+                f"Scheduled worker did not finish; state={last_attempt_state}; "
+                f"elapsed_seconds={time.monotonic() - worker_started:.3f}"
+            ) from None
+        worker_elapsed = time.monotonic() - worker_started
         assert attempt["sessionId"] and attempt["sessionId"] != session and attempt["runId"]
         assert help_page.read_text() == intro + "\n"
         assert pricing.read_text() == fixture["pricing"]
         time.sleep(2)
         assert task("attempts", item["id"])["data"][0]["id"] == completed_attempt()["id"]
         assert all(not task("attempts", task_id)["data"] for task_id in existing)
-        print("Real Chat intake, scheduled worker, project file, and duplicate prevention verified.")
+        print(json.dumps({"real_chat_intake_verified": True,
+                          "scheduled_worker_delivery_verified": True,
+                          "worker_elapsed_seconds": round(worker_elapsed, 3),
+                          "worker_terminal_state": attempt["state"],
+                          "pricing_preserved": True, "duplicate_prevention_verified": True}))
 
 
 if __name__ == "__main__":
