@@ -1,5 +1,5 @@
 ---
-name: ned-provider-identity
+name: connect-third-party-service
 description: Use when a user asks NED to connect or use a GoDaddy Domains identity.
 ---
 
