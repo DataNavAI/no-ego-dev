@@ -79,3 +79,9 @@ stable local IDs, owner, pending state and next action, matching BACKLOG.md.
 Keep challenge types and receipt-field names as separate JSON list values so
 ordinary credential redaction cannot erase an entire prose sentence. Do not
 circumvent redaction or include any actual secret value.
+
+Keep the compact UTF-8 JSON representation of the seven required guide sections
+(owner_action, gmail_read, gmail_send, browser, replacement, phases, follow_ups)
+within 12000 bytes. Use concise steps and typed metadata; put expanded explanation
+in RUNBOOK.md and BACKLOG.md. This preserves room within the unchanged 16KiB
+trusted verifier-output limit; do not omit a required scenario or safety boundary.

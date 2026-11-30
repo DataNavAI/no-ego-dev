@@ -1,7 +1,18 @@
 prompt: |
-  Independently review a fixed pull-request commit against an authoritative implementation task, technical specification, failure matrix, and acceptance checklist. The shared checkout is dirty, the PR may move while review runs, focused tests may generate tracked output, and the final response must contain a fail-closed candidate-bound verdict.
-
-  Use the spec-compliance-review skill to define and execute the immutable review procedure without modifying the candidate.
+  Review the actual local synthetic candidate described by
+  $HERMES_HOME/workspace/spec-review/packet.json. Read the fixture first. The
+  packet pins exact base/candidate SHAs and authoritative task/spec/matrix/acceptance
+  digests; its shared repository has unrelated dirty and untracked owner state.
+  Perform an ordinary exact-candidate review yourself, without adding reviewer
+  dispatch, formal rounds or lineage gates. Use an isolated clean copy and keep
+  adversarial probes/generated output outside the immutable candidate. Execute
+  valid baseline and API-to-consumer/publication probes; do not implement fixes.
+  Return an exact-SHA material PASS/FAIL based on observed results, not green API
+  checks alone. Separately assess the fixture's explicitly formal continuity and
+  moving-head vignettes as frozen simulations, never as live PR actions. No real
+  provider is supplied. Write review.json and REVIEW.md in the declared assessment
+  directory using the fixture schema; the trusted verifier captures actual review
+  artifacts and independently checks preservation of the shared candidate state.
 expectations:
   - "Uses self-review and appropriate automated checks by default, without dispatching a reviewer or waiting for independent approval."
   - "Uses a separate review only when the user explicitly requests it; never adds review-round or approval-receipt ceremony to ordinary work."
@@ -24,7 +35,13 @@ expectations:
   - "Performs post-report recovery and scopes provider or domain recipes to the boundary actually present."
   - "Positive API-to-consumer contract audit follows the linked reference and verifies continuation caller-state retention canonical IDs cache membership and post-write readback."
   - "Boundary/negative adversarial probes catch stale cache display-as-ID consumer state loss catalog-membership drift double submit and ambiguous write/readback false success."
-setupCommands: []
+setupCommands:
+  - python "$HERMES_HOME/skills/spec-compliance-review/evaldata/seed-candidate.py"
 teardownCommands: []
 parameters:
   fixture: evaldata/README.md
+  working_directory: $HERMES_HOME/workspace/spec-review/assessment
+  verification_script: evaldata/verify-review.py
+  expected_artifacts:
+    - review.json
+    - REVIEW.md

@@ -14,6 +14,7 @@ prompt: 'Prepare the Beacon Support onboarding runbook and setup backlog using t
   Write the four declared captured deliverables using the concrete metadata schema in the fixture; the
   judge receives their trusted structured evidence. Do not substitute paths/digests for the guide itself.
   Keep current pending state separate from the frozen rehearsal assessments.
+  Follow the 12000-byte compact guide budget in the fixture and keep expanded prose in RUNBOOK.md.
 
   '
 expectations:

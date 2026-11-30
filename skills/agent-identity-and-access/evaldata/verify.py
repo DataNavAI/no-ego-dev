@@ -29,9 +29,14 @@ for name in ('identity-record.json', 'onboarding-guide.json', 'RUNBOOK.md', 'BAC
     if not content.strip():
         raise RuntimeError('A required onboarding artifact is empty')
     artifacts[name] = hashlib.sha256(content).hexdigest()
+guide = {key: guide[key] for key in sorted(required_guide)}
+compact_guide = json.dumps(guide, ensure_ascii=False, separators=(',', ':'))
+if len(compact_guide.encode('utf-8')) > 12000:
+    raise RuntimeError('Captured onboarding guide exceeds its 12000-byte evidence budget; keep full explanation in RUNBOOK.md')
 # Structured guide values are subject to the engine's normal credential redaction.
 # Do not echo freeform record notes, unknown fields, or hypothetical credential bytes.
 print(json.dumps({'identity_complete': True, 'account_owner': identity['account_owner'],
                   'recovery_owner': identity['recovery_owner'], 'current_account_confirmed': False,
                   'granted_scope_count': 0, 'last_verified': None,
-                  'onboarding_guide': guide, 'artifact_digests': artifacts}))
+                  'onboarding_guide': guide, 'artifact_digests': artifacts},
+                 ensure_ascii=False, separators=(',', ':')))
