@@ -7,7 +7,7 @@ test('TC-067: visible activation refreshes immediately and coalesces overlapping
  const events=new Map(),windowEvents=new Map(),timers=new Map(),requests=[];
  const node=()=>({replaceChildren(){},contains(){return false;},setAttribute(){},append(){},addEventListener(){}});
  const panel={...node(),hidden:true,ancestorHidden:false,closest(){return this.ancestorHidden?{}:null;}};
- const document={hidden:false,createElement:node,getElementById:id=>id==='goals-panel'?panel:node(),addEventListener:(key,fn)=>events.set(key,fn),defaultView:{addEventListener:(key,fn)=>windowEvents.set(key,fn),setInterval:(fn,ms)=>timers.set(ms,fn)}};
+ const document={hidden:false,createElement:node,getElementById:id=>id==='goals-panel'?panel:id==='left-pane'?null:node(),addEventListener:(key,fn)=>events.set(key,fn),defaultView:{addEventListener:(key,fn)=>windowEvents.set(key,fn),setInterval:(fn,ms)=>timers.set(ms,fn)}};
  mountProjectWork({document,fetch:url=>new Promise(resolve=>requests.push({url,resolve}))});
  const finish=async()=>{requests.at(-1).resolve({ok:false,json:async()=>({})});await new Promise(resolve=>setImmediate(resolve));};
  await finish();

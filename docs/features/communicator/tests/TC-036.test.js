@@ -30,20 +30,19 @@ function node(){
 }
 test('TC-036: repeated notices remain dismissed, changed updates reappear and stale project events cannot leak',()=>{
   const nodes=new Map(['chat-activity','chat-activity-content','project','chat-activity-dismiss'].map(id=>[id,node()]));
-  const document={getElementById:id=>nodes.get(id),createElement:node};const streams=[];
-  class EventSource{constructor(){streams.push(this);}close(){this.closed=true;}}
+  const document={getElementById:id=>nodes.get(id),createElement:node};
   const project=nodes.get('project'),panel=nodes.get('chat-activity'),content=nodes.get('chat-activity-content');project.value='alpha';
-  const dispose=mountActivity({document,EventSource});
+  const activity=mountActivity({document});
   const update={kind:'task',title:'<script>literal</script>',status:'blocked',time:'2026-10-30T12:00:00Z'};
-  const send=(stream,id,updates)=>stream.onmessage({data:JSON.stringify({projectId:id,updates})});
-  send(streams[0],'alpha',[update]);assert.equal(panel.hidden,false);assert.equal(content.children[0].children[1].textContent,update.title);
+  const send=(id,updates)=>activity.update([{id,activity:updates}]);
+  send('alpha',[update]);assert.equal(panel.hidden,false);assert.equal(content.children[0].children[1].textContent,update.title);
   nodes.get('chat-activity-dismiss').dispatchEvent(new Event('click'));const mutations=content.mutations;
-  send(streams[0],'alpha',[update]);assert.equal(panel.hidden,true);assert.equal(content.mutations,mutations);
-  send(streams[0],'alpha',[{...update,status:'done'}]);assert.equal(panel.hidden,false);
-  project.value='beta';project.dispatchEvent(new Event('change'));assert.equal(panel.hidden,true);assert.equal(content.children.length,0);assert.equal(streams[0].closed,true);
-  send(streams[0],'alpha',[update]);assert.equal(panel.hidden,true);
-  send(streams[1],'beta',[]);assert.equal(panel.hidden,true);
-  streams[1].onerror();assert.equal(panel.hidden,false);assert.equal(content.textContent,'Updates unavailable.');
-  nodes.get('chat-activity-dismiss').dispatchEvent(new Event('click'));streams[1].onerror();assert.equal(panel.hidden,true);
-  dispose();assert.equal(streams[1].closed,true);
+  send('alpha',[update]);assert.equal(panel.hidden,true);assert.equal(content.mutations,mutations);
+  send('alpha',[{...update,status:'done'}]);assert.equal(panel.hidden,false);
+  project.value='beta';project.dispatchEvent(new Event('change'));assert.equal(panel.hidden,true);assert.equal(content.children.length,0);
+  send('alpha',[update]);assert.equal(panel.hidden,true);
+  send('beta',[]);assert.equal(panel.hidden,true);
+  activity.message();assert.equal(panel.hidden,false);assert.equal(content.textContent,'Updates unavailable.');
+  nodes.get('chat-activity-dismiss').dispatchEvent(new Event('click'));activity.message();assert.equal(panel.hidden,true);
+  activity.dispose();
 });
