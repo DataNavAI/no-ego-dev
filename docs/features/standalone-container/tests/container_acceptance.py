@@ -265,7 +265,7 @@ def main():
             exit_code = int(docker("inspect", name, "--format", "{{.State.ExitCode}}"))
             print(json.dumps({"case": "TC-004", "shutdown": {"seconds": round(stop_seconds, 2), "exit_code": exit_code}}), flush=True)
             assert stop_seconds < 30 and exit_code == 0  # noqa: S101
-            docker("rm", name)
+            docker("rm", "-v", name)
             com_origin = "http://127.0.0.1:8790"
             stage = "TC-004 retained project and authenticated HTTP"
             launch()
@@ -285,10 +285,15 @@ def main():
             stage = "TC-004 unrelated profile refusal"
             docker("run", "--name", containers[3], "--entrypoint", "sh", "-v", volumes[3] + ":/check", image,
                    "-c", "printf unchanged > /check/sentinel")
+            seed_mounts = json.loads(docker("inspect", containers[3], "--format", "{{json .Mounts}}"))
+            seed_anonymous = [mount["Name"] for mount in seed_mounts if mount["Type"] == "volume" and mount["Name"] not in volumes]
+            volumes.extend(seed_anonymous)  # Retain exact ownership even if an early removal regresses.
             unrelated = command("run", "--name", containers[2], "--env-file", str(envfile),
                                 "-v", volumes[3] + ":/opt/data", image, check=False, timeout=60)
             assert unrelated.returncode != 0  # noqa: S101
-            docker("rm", containers[3])
+            docker("rm", "-v", containers[3])
+            remaining_volumes = set(docker("volume", "ls", "--format", "{{.Name}}").splitlines())
+            assert seed_anonymous and not remaining_volumes.intersection(seed_anonymous)  # noqa: S101
             content = docker("run", "--name", containers[3], "--entrypoint", "sh", "-v", volumes[3] + ":/check", image,
                              "-c", "test ! -e /check/SOUL.md && cat /check/sentinel")
             assert content == "unchanged"  # noqa: S101
@@ -299,6 +304,7 @@ def main():
                        "image_architecture": image_architecture, "node_architecture": node_architecture,
                        "expected_architecture": args.expected_architecture,
                        "native_execution": host_architecture == daemon_architecture == image_architecture == node_architecture,
+                       "anonymous_volume_cleanup_checked": True,
                        "com_origins": ["http://127.0.0.1:8787", com_origin],
                        "dashboard_root": "authenticated /sessions redirect with query retained",
                        "observations": "Actual authenticated dashboard and COM HTTP/perimeter, complete profile/CLI, service replacement, clean shutdown, retained state and negative startup passed; no model calls."}
