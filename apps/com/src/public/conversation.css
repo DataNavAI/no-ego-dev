@@ -225,7 +225,6 @@
 .agent-session-banner>div{min-width:0}.agent-session-banner span{display:block;overflow-wrap:anywhere;font-size:13px}
 #agent-session-return{min-height:44px;padding:6px 12px;border:1px solid #cbbb87;border-radius:8px;background:var(--surface)}
 #agent-session-status{margin:8px 16px}#agent-session-status:empty{display:none}
-.delivery-filter{display:flex;align-items:center;gap:8px;min-height:44px}
 .delivery-sessions{list-style:none;padding:0;font-size:13px;overflow-wrap:anywhere}
 .delivery-sessions li+li{margin-top:8px}.delivery-sessions a{display:block}
 .delivery-blocked{border-inline-start:2px solid var(--border);padding-inline-start:10px;margin-top:8px}

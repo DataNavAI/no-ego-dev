@@ -102,7 +102,6 @@ test('TC-064: Goals updates from a live session to a claim without a task event'
   const before=reads;
   await expect.poll(()=>reads,{timeout:8000}).toBeGreaterThan(before);
   await expect(goals.getByRole('link',{name:'live-session'})).toHaveCount(0);
-  await expect(goals).toContainText('No task working now.');
-  await goals.getByRole('checkbox',{name:'Show inactive tasks'}).check();
+  await expect(goals).toContainText('0 in progress · 1 unfinished');
   await expect(goals).toContainText('Hermes run ended');
 });
