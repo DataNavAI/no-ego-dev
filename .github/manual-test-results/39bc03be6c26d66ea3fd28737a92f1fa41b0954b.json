@@ -1,0 +1,12 @@
+{
+  "candidate_sha": "39bc03be6c26d66ea3fd28737a92f1fa41b0954b",
+  "tested_at": "2026-12-01T06:13:23.095147+00:00",
+  "result": "pass",
+  "environment": "Clean isolated macOS checkout; repository Node toolchain and external Python environment with PyYAML/pytest/Ruff. No provider calls or container rollout.",
+  "commands": [
+    "npm run lint",
+    "npm run test:all",
+    "Parse candidate and parent workflow YAML; compare full parsed structures after normalizing only workflow name and job identifier."
+  ],
+  "observations": "Self-reviewed the exact clean candidate. The workflow is Store NED eval results and its only job is store-results. Normalizing those two labels produces the identical parent workflow object: unchanged dispatch inputs, stable daily-evals.yml filename, run-title matching, permissions, checkout/setup steps, schema validation, 90-day artifacts and failure propagation. Full commit hook passed lint, all automated feature/spec cases, Python and Hermes integration. No new label-mirroring test or model run was added. Live GitHub workflow-name readback remains a postmerge delivery check under #358."
+}
