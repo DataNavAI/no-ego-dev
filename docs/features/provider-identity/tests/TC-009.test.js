@@ -42,9 +42,14 @@ test('TC-009: cancellation, expiry and missing executable remove owned work with
 });
 
 test('TC-009: served GitHub CLI modal confirms the selected identity without an app client',async t=>{
- const f=await fixture(t);let now=Date.now(),loginClosed;const loginFinished=new Promise(resolve=>{loginClosed=resolve;});const {browserChat,expect}=await import('../../communicator/tests/browser-chat-fixture.js');const {createCommunicatorServer}=await import('../../ned-api/tests/auth-client.js');
- const g=await browserChat(t,{identityOptions:{clock:()=>now,githubCliFactory:options=>createGithubCliAuth({...options,spawn:(command,args,opts)=>{const child=spawn(process.execPath,[resolve('docs/features/provider-identity/tests/fake-gh.mjs'),f.control,...args],opts);if(args[0]==='auth'&&args[1]==='login')child.once('close',loginClosed);return child;}})},startApp:async options=>{const app=createCommunicatorServer({...options,hubAwsIdentity:true});await app.listen();return app;}});await g.ready();
+ const f=await fixture(t);let now=Date.now(),loginFinished;const {browserChat,expect}=await import('../../communicator/tests/browser-chat-fixture.js');const {createCommunicatorServer}=await import('../../../../apps/com/src/server.js');
+ const g=await browserChat(t,{identityOptions:{clock:()=>now,githubCliFactory:options=>createGithubCliAuth({...options,spawn:(command,args,opts)=>{const child=spawn(process.execPath,[resolve('docs/features/provider-identity/tests/fake-gh.mjs'),f.control,...args],opts);if(args[0]==='auth'&&args[1]==='login')loginFinished=new Promise(resolve=>child.once('close',resolve));return child;}})},startApp:async options=>{const app=createCommunicatorServer({...options,home:undefined,env:{PATH:process.env.PATH,HERMES_HOME:options.home},hubAwsIdentity:true});await app.listen();return app;}});await g.ready();
  await g.page.locator('#chat-tools-toggle').click();await g.page.getByRole('button',{name:'Connect GitHub',exact:true}).click();const modal=g.page.getByRole('dialog',{name:'Connect GitHub'});
+ await f.setMode('failed');await modal.getByLabel('GitHub username').fill('fixture-user');await modal.getByRole('button',{name:'Get sign-in code'}).click();
+ await expect(modal).toContainText('GitHub sign-in could not start');await modal.getByRole('button',{name:'Close'}).click();
+ await f.setMode('approve');const connect=g.page.getByRole('button',{name:'Connect GitHub',exact:true});
+ if(!await connect.isVisible())await g.page.locator('#chat-tools-toggle').click();
+ await connect.click();
  await expect(modal.getByLabel('GitHub username')).toBeVisible();await expect(modal.getByLabel('AWS access portal URL')).toHaveCount(0);await modal.getByLabel('GitHub username').fill('fixture-user');await modal.getByRole('button',{name:'Get sign-in code'}).click();
  await expect(modal).toContainText('ABCD-1234');await expect(modal.getByRole('link',{name:'Open GitHub sign-in'})).toHaveAttribute('href','https://github.com/login/device');await f.setMode('approved');await loginFinished;now+=2000;await modal.getByRole('button',{name:'Check approval'}).click();await expect(modal).toContainText('Verified fixture-user');
  await expect(modal).not.toContainText('synthetic-gh-selected-token');await modal.getByRole('button',{name:'Confirm connection'}).click();await expect(modal).toBeHidden();
