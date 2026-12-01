@@ -1,0 +1,11 @@
+{
+  "candidate_sha": "b1a59c1b0cc7256aa510025c679813c4d6d34c5b",
+  "result": "pass",
+  "tested_at": "2026-12-01T06:56:36.010049+00:00",
+  "environment": "Isolated NED app in Chromium with synthetic projects and model streams, desktop and mobile",
+  "commands": [
+    "node --test --test-concurrency=1 docs/features/communicator/tests/{TC-034,TC-041,TC-042,TC-054,TC-062,TC-064,TC-068}.test.js",
+    "git commit with full repository checks"
+  ],
+  "observations": "Verified desktop and mobile priority order, working-first goals and tasks, retained counts while collapsed, currently uncompleted task visibility, completed disclosure, dependency nesting, truthful claimed-to-working state, agent session and return-to-main chat. Inspected synthetic UI capture. This evidence does not cover production or local container rollout."
+}
