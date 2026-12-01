@@ -107,3 +107,22 @@ test('npm pack stamps the current commit; a Git-free package reports that identi
   await writeFile(path.join(root,'build-info.json'),JSON.stringify({revision:'f'.repeat(40),builtAt:'20261127052615'}));
   assert.equal(nedVersion(root),`0.3.0+${sha.slice(0,7)}`);
  });
+
+test('working-source stamps retain their dirty marker without runtime environment overrides',async t=>{
+  const {root,sha}=await fixture(t);
+  await mkdir(path.join(root,'scripts'));
+  await copyFile(path.join(project,'scripts/stamp-version.mjs'),path.join(root,'scripts/stamp-version.mjs'));
+  const run=(extra={})=>execFileSync(process.execPath,['scripts/stamp-version.mjs',sha],{cwd:root,env:{...gitEnvironment,NED_BUILD_TIMESTAMP:'20261130123456',NED_BUILD_DIRTY:'1',...extra},stdio:'pipe',timeout:5000});
+  run();
+  const stamped=JSON.parse(await readFile(path.join(root,'build-info.json'),'utf8'));
+  assert.deepEqual(stamped,{revision:sha,builtAt:'20261130123456',dirty:true});
+  assert.equal(nedVersion(root),`0.3.0+20261130123456.${sha.slice(0,7)}.dirty`);
+  const rendered=execFileSync(process.execPath,['--input-type=module','-e',`import {nedVersion} from ${JSON.stringify(pathToFileURL(path.join(root,'src/version.js')).href)};console.log(nedVersion());`],{env:{...gitEnvironment,NED_BUILD_DIRTY:'0',NED_BUILD_TIMESTAMP:'20000101000000'},encoding:'utf8',timeout:5000});
+  assert.equal(rendered.trim(),`0.3.0+20261130123456.${sha.slice(0,7)}.dirty`,'runtime environment cannot override stamped identity');
+  for(const extra of [{NED_BUILD_TIMESTAMP:'20260230123456'},{NED_BUILD_DIRTY:'yes'}]){
+    assert.throws(()=>run(extra));
+    assert.deepEqual(JSON.parse(await readFile(path.join(root,'build-info.json'),'utf8')),stamped,'invalid stamping preserves existing identity');
+  }
+  run({NED_BUILD_DIRTY:'0'});
+  assert.equal(nedVersion(root),`0.3.0+20261130123456.${sha.slice(0,7)}`);
+});

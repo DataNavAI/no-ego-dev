@@ -55,6 +55,8 @@ COPY src/ src/
 COPY scripts/stamp-version.mjs scripts/stamp-version.mjs
 COPY scripts/deploy-hermes-skills.mjs scripts/deploy-hermes-skills.mjs
 ARG NED_BUILD_REVISION
+ARG NED_BUILD_TIMESTAMP
+ARG NED_BUILD_DIRTY=0
 RUN node scripts/stamp-version.mjs "$NED_BUILD_REVISION"
 # Core/COM applications, agent skills and nested evaluations, Hermes plugin and evaluation runtime.
 COPY apps/ apps/

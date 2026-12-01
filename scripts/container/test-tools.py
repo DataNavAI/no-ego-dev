@@ -155,8 +155,10 @@ def main():
             metadata = json.loads(Path('/opt/ned/build-info.json').read_text())
             revision = metadata['revision']
             built_at = metadata['builtAt']
+            require(isinstance(revision, str) and len(revision) == 40 and all(c in '0123456789abcdef' for c in revision), 'known full source revision')
+            require(type(metadata.get('dirty', False)) is bool, 'source dirty marker')
             require(len(built_at) == 14 and datetime.strptime(built_at, '%Y%m%d%H%M%S').strftime('%Y%m%d%H%M%S') == built_at, 'UTC build timestamp')
-            require(run(['ned', '--version']) == base + '+' + built_at + '.' + (revision[:7] if revision else 'unknown'), 'NED CLI version')
+            require(run(['ned', '--version']) == base + '+' + built_at + '.' + revision[:7] + ('.dirty' if metadata.get('dirty') is True else ''), 'NED CLI version')
             require('usage' in run(['hermes', '--help']).lower(), 'Hermes CLI help')
             run(['browser-harness', '--help'])
             skeleton = json.loads(run(['aws', 'ec2', 'describe-regions', '--generate-cli-skeleton', 'input']))

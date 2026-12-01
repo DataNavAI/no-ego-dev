@@ -26,6 +26,8 @@ Assumptions: Docker supports Linux arm64 or amd64; ports are published on host l
 
 - FR-016: The image exposes its preinstalled Google Chrome for Testing as `google-chrome` on PATH without downloading a duplicate browser. Actual-image CI on native AMD64 and ARM64 runs credential-free functional checks of the essential toolchain as `hermes`, in an isolated network-disabled container with disposable HOME/fixtures. Missing tools, incorrect results and bounded timeouts fail with a named case; no version-only browser pass.
 
+- FR-017: `npm run build:docker` builds a private source snapshot with a known full Git HEAD, UTC build time and source-dirty marker. Use the shared CLI version formatter: `<base>+<YYYYMMDDHHmmss>.<short-SHA>` plus `.dirty` for uncommitted/nonignored source changes. Supply that identity to Docker stamping and OCI labels; tag `ned-standalone:local` by default plus a version tag (replace `+` with `-`). `--tag`, `--context`, `--platform linux/amd64|linux/arm64`, `--no-cache` and `--dry-run` are supported; never change the global context, push or start services. Missing Git/HEAD, unknown source, invalid options and Docker failures exit nonzero. Snapshot only Git-tracked/nonignored source, retain the canonical Docker allowlist, reject symlinks/submodules, exclude Git metadata and ignored state, and remove private snapshots after success/failure/cancellation. Clean builds export the selected immutable commit; dirty builds explicitly identify working source rather than pretending it is that exact commit. No host build-info, credentials, profile, container or volume is changed.
+
 ## Critical user journeys
 ### CUJ-001: First run
 Actor: operator. Critical because assembling both actual services and the entire profile cannot be proven by syntax tests.
@@ -54,6 +56,9 @@ Actor: agent/operator. Critical because an installed binary can still have missi
 Starting state: built NED image; no model/provider credentials or host profile mounts.
 Actions: run `npm run test:container`; the runner executes the offline tool suite as hermes, then existing lifecycle acceptance.
 Success: shell, source control/search, archive/crypto, compilers, Python/Node/native SQLite, local npm/npx, media, CLI and Chrome JS/screenshot roundtrips pass. Failure: named nonzero case, preserve image identity in CI and correct the image; test-owned container/fixtures are removed.
+
+### CUJ-006: Build a traceable local image
+Actor: developer. Critical because Docker context excludes `.git` and a bare Docker build otherwise loses source identity. Starting with an initialized source checkout, Node/npm, Git, tar and Linux Docker available, run `npm run build:docker`, optionally selecting a Docker context/tag/platform. Inspect the printed version/tags, then run the image's `ned --version`. Success: printed identity, image metadata, CLI and labels agree; uncommitted builds visibly end `.dirty`, never `unknown`. Failure: keep the prior image and source intact, correct the reported prerequisite/options/build failure and retry; temporary snapshot cleanup still runs. Each build owns a private snapshot; concurrent builds do not share temporary paths, while a deliberately shared mutable tag follows Docker's normal last-writer behavior. Staging promotion is a separate operation.
 
 ## Detailed test cases
 ### TC-001: Container COM adapter enforces origin and shutdown
@@ -143,14 +148,27 @@ Success: shell, source control/search, archive/crypto, compilers, Python/Node/na
 - When: run `npm run test:container -- --context <context> --expected-architecture arm64` (amd64 on a native x64 runner), or reuse `--image <tag>`.
 - Then: all nine named tool groups return pass; final receipt includes tool results, image/platform identity and cleanup. Any missing/broken tool, nonzero subprocess, wrong payload or deadline failure exits nonzero, never skip.
 - Steps and assertions: shell pipelines operate on synthetic text; Git commits/reads a local fixture and rg matches/misses; tar/gzip preserve binary bytes, OpenSSL matches SHA256 and OpenSSH derives a generated key; Make/GCC/G++ build and run exact-output binaries; Hermes Python SQLite and NED YAML roundtrip; Node native SQLite returns42 and offline npm packs/installs a local package whose npx CLI returns `NED_NPM_42`; FFmpeg generates audio that ffprobe identifies as mono PCM; NED/Hermes/browser-harness CLI load and AWS generates a credential-free JSON skeleton; curl reads a loopback fixture and Chrome executes JS to render `NED_BROWSER_42` plus emits a PNG screenshot.
-- Variants / negative cases: an unavailable-browser fixture returns127 and fails the browser case; a synthetic browser that reports a valid version but leaves DOM pending must fail JavaScript assertion. Both native architectures run the same suite; emulation is not a native pass. Network is disabled at Docker level; package registry/provider availability is inapplicable. External OAuth, cloud authorization, media codec breadth and interactive GUI behavior are outside this smoke contract.
+- Variants / negative cases: an unavailable-browser fixture returns127 and fails the browser case; a synthetic browser that reports a valid version but leaves DOM pending must fail JavaScript assertion. A test-owned derived image with null build-info.revision and the correct OCI revision label must fail the known-source assertion; preserve the original image and remove only the two fixture image tags and verification container. Both native architectures run the same suite; emulation is not a native pass. Network is disabled at Docker level; package registry/provider availability is inapplicable. External OAuth, cloud authorization, media codec breadth and interactive GUI behavior are outside this smoke contract.
 - Cleanup: runner removes only uniquely named test container and its anonymous volumes on success/failure. Python temporary HOME, package/cache, SQLite, keys, Chrome profiles and screenshots live only in test `/tmp` and are removed; no user data or image writes.
 - Pass evidence: actual image-ID/native-architecture receipt, nine named pass rows, negative probe fails for intended browser defect; CI on both native architectures. Merely discovering a file or reading this procedure is not a pass.
+
+### TC-010: Local build command preserves source identity and isolation
+- Journey / requirements: CUJ-006 / FR-001, FR-006, FR-017
+- Level / automation: integration; [tests/TC-010.test.js](tests/TC-010.test.js), shared formatter regressions in [build-version.test.js](../../../tests/cli/build-version.test.js).
+- Preconditions / fixtures: synthetic Git checkout/worktree with package version 0.3.0, Dockerfile and source sentinels, fixed clock 2026-11-30T12:34:56Z, ignored `.env`/auth/cache sentinels, injected Docker boundary; no daemon, network, credentials or persisted app state.
+- Given: committed source or tracked edits/deletion plus a nonignored new file.
+- When: invoke the actual build helper/CLI with native default, explicit tag/context/platform, dry-run, invalid inputs and a failing/cancelled Docker boundary.
+- Then: clean version is `0.3.0+20261130123456.<HEAD7>` and dirty adds `.dirty`; Docker receives the full SHA, identical timestamp/dirty state and OCI identity, mutable/version tags and requested options. Snapshot bytes match admitted source; no `.git`, ignored secrets or external symlink contents reach the snapshot. Source remains unchanged. Dry-run does not invoke Docker. Failure propagates nonzero and snapshot cleanup is verified.
+- Steps and assertions: run `npm run test:spec -- --feature standalone-container --case TC-010`; inspect captured real snapshot contents during the injected Docker call and verify its removal afterward. Existing shared version tests prove valid/invalid timestamp stamping, dirty metadata and native/npm compatibility. Direct `npm run build:docker -- --help` must succeed without Docker/auth.
+- Variants / negative cases: unborn/missing/enclosing Git repository, unsupported platform, unknown/duplicate or missing option value, malformed tag/context, symlink/submodule, Docker failure and abort; separate snapshots for repeated/concurrent runs. No model authorization, deployed persistence or cloud mutation is part of this command.
+- Cleanup: test teardown removes only synthetic repos/temp data; the helper removes its snapshot in finally. Never touch real host profiles or Docker contexts.
+- Pass evidence: automated named assertions. Actual-image supplement: run the npm command in `colima-eval` on working source and again on the clean committed candidate using unique test tags; inspect image build-info and `ned --version`, require matching known SHA/time/dirty label and no `unknown`, then remove only owned verification containers/images. TC-009 also rejects null embedded metadata despite a correct revision label. Native ARM64 local execution is not an AMD64 execution claim; native image CI remains FR-008.
 
 ## Coverage and acceptance
 | Requirement | Journey | Test cases | Automated test / manual procedure |
 | --- | --- | --- | --- |
-| FR-001 | CUJ-001, CUJ-003 | TC-002, TC-003 | initializer integration / build acceptance |
+| FR-001 | CUJ-001, CUJ-003, CUJ-006 | TC-002, TC-003, TC-010 | initializer integration / local build and image identity |
+| FR-017 | CUJ-006 | TC-010 | local build command / shared version / actual-image supplement |
 | FR-002 | CUJ-001, CUJ-003 | TC-001, TC-003 | adapter integration / real HTTP |
 | FR-003 | CUJ-001, CUJ-002 | TC-001, TC-003, TC-004, TC-006 | shutdown / service recovery / health HTTP contract |
 | FR-004 | CUJ-001, CUJ-002 | TC-002, TC-004 | initializer / volume retention |
