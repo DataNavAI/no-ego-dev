@@ -292,7 +292,7 @@ export function mountProviderIdentity({document, fetch: request = apiFetch} = {}
             if(pending?.expiresAt<=Date.now())showExpiredDialog(provider);
             else {
               modalBody.replaceChildren();
-              statusNode.textContent = 'This request has ended. Ask NED to start a new connection.';
+              statusNode.textContent = error.message;
             }
             return;
           }

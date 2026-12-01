@@ -1,0 +1,12 @@
+{
+  "candidate_sha": "1e50831ba085e20f8d51b306fa524a6679f304ce",
+  "tested_at": "2026-12-01T05:35:01.638287+00:00",
+  "result": "pass",
+  "environment": "Chrome regression fixture and isolated live GitHub startup probe in the local NED Linux container",
+  "commands": [
+    "npm run test:all",
+    "node --test docs/features/provider-identity/tests/TC-009.test.js",
+    "Isolated real GitHub device-code startup using the committed adapter"
+  ],
+  "observations": "The environment-only Hub modal reports a safe provider startup error and retries into the GitHub device URL and synthetic code, then verifies and saves the matched synthetic identity. The exact candidate GitHub adapter also obtained a real device code with the image\u2019s installed gh and disposed of the private attempt without authorizing it. Real browser rollout is verified separately."
+}

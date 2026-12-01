@@ -1,5 +1,6 @@
 import {IdentityError} from './identity-errors.js';
 import {createGithubCliAuth} from './github-cli-auth.js';
+import {resolveRuntimeHome} from './runtime-home.js';
 export {IdentityError} from './identity-errors.js';
 const deviceGrant = 'urn:ietf:params:oauth:grant-type:device_code';
 const awsRegion = /^[a-z]{2}(?:-[a-z]+)+-[1-9][0-9]?$/;
@@ -40,7 +41,7 @@ function tokenString(value) {
 
 export function createIdentityProviders({fetch: request = fetch, clock = Date.now, githubClientId = process.env.NED_GITHUB_APP_CLIENT_ID,home,env=process.env,githubCliFactory=createGithubCliAuth} = {}) {
   let githubCli;
-  const cli=()=>githubCli??=githubCliFactory({home,env,clock});
+  const cli=()=>githubCli??=githubCliFactory({home:resolveRuntimeHome({home,env}),env,clock});
   async function json(url, {headers, body, form} = {}) {
     const response = await request(url, {
       method: body || form ? 'POST' : 'GET',
