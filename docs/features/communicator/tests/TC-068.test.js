@@ -25,9 +25,8 @@ test('TC-068: Chat and Goals share verified running and inactive state',{timeout
  await f.draft.fill('Keep my draft');
  const openGoals=()=>page.locator(width<768?'#mobile-goals-nav':'#goals-shortcut').click();
  const openChat=()=>page.locator(width<768?'#mobile-chat-nav':'#context-close').click();
- await openGoals();await expect(goals).toContainText('No task working now.');
- await expect(goals.getByRole('heading',{name:title,exact:true})).toHaveCount(0);
- await goals.getByRole('checkbox',{name:'Show inactive tasks'}).check();
+ await openGoals();await expect(goals).toContainText('0 in progress · 1 unfinished');
+ await expect(goals.getByRole('heading',{name:title,exact:true})).toBeVisible();
  await expect(goals.locator('article')).toContainText('Claimed');
  await openChat();
  status='working';await page.clock.runFor(5000);
@@ -36,7 +35,7 @@ test('TC-068: Chat and Goals share verified running and inactive state',{timeout
  status='claimed';await page.clock.runFor(5000);
  await expect(activity).toContainText('Task · Claimed');await expect(activity).not.toContainText('In progress');
  await openGoals();await expect(goals.locator('article')).toContainText('Claimed');
- await expect(goals.getByRole('checkbox',{name:'Show inactive tasks'})).toBeChecked();
+ await expect(goals).toContainText('0 in progress · 1 unfinished');
  if(process.env.NED_UI_EVIDENCE_DIR)await page.screenshot({path:join(process.env.NED_UI_EVIDENCE_DIR,`consistent-goals-${width}.png`)});
  failure=true;await page.locator('#project').evaluate(node=>node.dispatchEvent(new Event('ned-work-refresh')));
  await expect(activity).toHaveText('Updates unavailable.');await expect(goals).toContainText('Progress could not be loaded.');

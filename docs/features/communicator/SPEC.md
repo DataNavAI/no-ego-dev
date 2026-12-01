@@ -1088,23 +1088,23 @@ Traceability: provisional report-guidance FR-106/CUJ-037/TC-059 were remapped to
 Coverage: FR-109/110 → CUJ-039 → TC-061.
 
 ## Active Goals work and agent sessions
-- FR-111: Goals shows working tasks and all incomplete goal headings by default, including goals with no tasks or only inactive/completed tasks. Show inactive tasks reveals other task states; hiding inactive tasks must not hide incomplete goals. Completed-only goals remain hidden by default. A goal with no visible working tasks reads No task working now rather than claiming it has no tasks. A dependency-blocked task is displayed once below a non-completed prerequisite task in its project when both are visible. Tasks with no known prerequisite remain in their goal.
+- FR-111: Goals shows every unfinished task and incomplete goal. Goals with verified working tasks appear first. Within each goal, sibling tasks are ordered working first, then by ascending numeric priority, creation time and ID. A blocked task appears once under an unfinished prerequisite in the same project if available. Tasks with no available prerequisite remain in their goal. Each goal shows working and unfinished counts even when collapsed. Completed tasks remain in a disclosure and completed goals without unfinished tasks are hidden.
 - FR-112: Working tasks show the running or stopping Core sessions NED has bound to the task. Show each session ID, recorded start and elapsed time. Unknown timestamps are labeled. A working task without an observable binding displays that status.
 - FR-113: A session link opens the bound transcript inside Chat with a banner naming the agent and a return to main control. Refresh the latest session messages while this view is open. The active worker retains execution ownership. The main transcript and draft stay mounted, and returning restores their view. A missing or revoked binding is unavailable.
 
 ### CUJ-040: Follow active work from Goals
-An operator opens Goals, sees the working tasks, and opens a bound session to see its latest messages. They return to main chat without losing their draft. They enable Show inactive tasks to inspect dependency blockers.
+An operator opens Goals, sees the working tasks, and opens a bound session to see its latest messages. They return to main chat without losing their draft. They can immediately inspect the unfinished queue and dependency blockers.
 
-### TC-062: Goals filtering, blocker nesting and session navigation
+### TC-062: Goals priority, blocker nesting and session navigation
 - Journey / requirements: CUJ-040 / FR-111–113.
 - Level / automation: browser integration; [TC-062](tests/TC-062.test.js).
 - Preconditions: isolated browser, working and blocked synthetic tasks, bound agent messages and an unsent main draft.
-- When: open Goals, toggle inactive work, open a session, then return to main.
-- Then: working tasks and incomplete goals are shown by default, blocked work appears under its prerequisite after enabling inactive work, session metadata and transcript display, and the main draft and transcript remain intact. An unavailable session reports an error with a working return control.
-- Filter regression variants (#333): use empty, ready-only, nested, completed-task-only incomplete goals and a completed-only goal. On desktop and 390px mobile, assert all incomplete headings remain visible before/after toggling inactive work; inactive task rows and completed-only goals remain absent by default, and enabling the filter restores them. Preserve existing goal disclosures and session behavior. Automated reference: TC-062.test.js, incomplete-goal filter case.
+- When: open Goals, collapse a goal, open a session, then return to main.
+- Then: unfinished tasks are shown by default in priority order with working tasks first, blocked work appears under its prerequisite, session metadata and transcript display, and the main draft and transcript remain intact. An unavailable session reports an error with a working return control.
+- Variants: use empty, ready-only, nested, completed-task-only incomplete goals and a completed-only goal. Assert all incomplete goals and unfinished tasks are visible on desktop and mobile, working rows lead higher-priority waiting rows, priority and ties determine sibling order, and counts stay visible when collapsed. Verify the completed disclosure and no inactive-task checkbox.
 - Cleanup / evidence: close the test browser and synthetic server. Existing TC-042 verifies the persisted project/attempt/session authorization boundary.
 
-Coverage: FR-111–113 → CUJ-040 → TC-062; TC-054 verifies registered inactive work after enabling Show inactive tasks. TC-041/042 and TC-057 retain their navigation and project coverage.
+Coverage: FR-111–113 → CUJ-040 → TC-062; TC-054 verifies registered inactive work by default. TC-041/042 and TC-057 retain their navigation and project coverage.
 
 ## Project views cleanup (#309)
 - FR-114: Project tabs are Goals, Artifacts, Preview, Dashboard and Debug. Remove Settings view and all Settings/standalone Debug navigation buttons. Debug remains inside Project at every width, with the same health, diagnostic events, activity and reset controls. Hidden Debug stops polling and ignores late replies; selecting it resumes fresh reads. It never reserves a third pane or traps focus in a dialog.
@@ -1127,11 +1127,11 @@ Coverage: FR-111–113 → CUJ-040 → TC-062; TC-054 verifies registered inacti
 Coverage: FR-114–116 → CUJ-041 → TC-063 and linked existing automated cases. Earlier requirements describing Settings navigation, progress Dashboard or separate Debug layout are superseded only for those removed surfaces; their API/security/Goals behavior remains active.
 
 ## Hermes-verified task activity
-- FR-117: The project work APIs return working only for a claimed task whose recorded Hermes run and root session match a live gateway response from the bound profile. A claim without a run, a queued or terminal run, a mismatched session, and an unavailable gateway are distinguished using execution metadata. Task claims and ownership remain durable. An unresolved claim appears as Claimed in Goals when inactive work is shown and does not count as active.
+- FR-117: The project work APIs return working only for a claimed task whose recorded Hermes run and root session match a live gateway response from the bound profile. A claim without a run, a queued or terminal run, a mismatched session, and an unavailable gateway are distinguished using execution metadata. Task claims and ownership remain durable. An unresolved claim appears as Claimed in Goals and does not count as active.
 - FR-118: Working tasks expose the verified root session and observed running children. When verification is unavailable, no session is advertised as running. Goals refreshes live state while visible even when no task record changes.
 
 ### CUJ-042: Tell active agent work from an old claim
-An operator opens Goals to see the agents that are really running. They open an associated session and use the inactive filter to inspect claims awaiting a worker or verification.
+An operator opens Goals to see the agents that are really running. They open an associated session and inspect claims awaiting a worker or verification.
 
 ### TC-064: Live Hermes status projection
 - Journey / requirements: CUJ-042 / FR-117–118.
@@ -1180,7 +1180,7 @@ An operator opens a registered Dashboard or Preview on desktop or mobile and imm
 Coverage: FR-120 → CUJ-044 → TC-066 plus product-dashboards TC-003.
 
 ## Goals freshness (#337)
-- FR-121: Goals refreshes immediately when opened, when its visible page returns to the foreground, and on window focus. Existing workspace events and the visible-page five-second fallback remain active. When both Goals and Chat are hidden, navigation/focus/fallback ticks do not read work; background pages also remain quiet. Concurrent refresh triggers share one active read and queue at most one follow-up. Refresh preserves drafts, inactive filtering and goal disclosure state; failures retain the existing Retry recovery.
+- FR-121: Goals refreshes immediately when opened, when its visible page returns to the foreground, and on window focus. Existing workspace events and the visible-page five-second fallback remain active. When both Goals and Chat are hidden, navigation/focus/fallback ticks do not read work; background pages also remain quiet. Concurrent refresh triggers share one active read and queue at most one follow-up. Refresh preserves drafts and goal disclosure state; failures retain the existing Retry recovery.
 
 ### CUJ-045: Return to current project progress
 An authenticated operator opens Goals or returns to its browser after work changed. The current snapshot appears without reloading or waiting for a poll. This is critical when workspace delivery was interrupted. Failures recover through Retry or the next invalidation.
@@ -1210,8 +1210,8 @@ An authenticated operator sees a recent task in Chat, opens Goals, and returns a
 - Level / automation: browser integration [TC-068](tests/TC-068.test.js), verified API [TC-064](tests/TC-064.test.js), activity component TC-029/036.
 - Preconditions / fixtures: isolated browserChat profile, selected Alpha project, synthetic goal/task and recent event metadata; controllable work response and browser clock; no live credentials or tasks.
 - Given: task event claims Working but the verified task is Claimed with no live session.
-- When: load Chat, open Goals, enable inactive tasks; advance through a verified working snapshot and then an inactive snapshot without adding an event; fail and recover a work read.
-- Then: Chat and Goals agree at every render; only working tasks show by default; Claimed tasks remain accessible through inactive filtering; no independent activity stream is opened. Draft survives. Existing unit cases verify dismissal and project isolation.
+- When: load Chat, open Goals; advance through a verified working snapshot and then an inactive snapshot without adding an event; fail and recover a work read.
+- Then: Chat and Goals agree at every render; both working and Claimed tasks are visible and only working tasks count as active; no independent activity stream is opened. Draft survives. Existing unit cases verify dismissal and project isolation.
 - Steps and assertions: run linked cases; assert exact labels and task visibility at desktop1280/mobile390, clock-driven Chat fallback and unavailable/recovery states. API checks compare activity status to the verified task through running/queued/inactive/unverified variants.
 - Variants / negative cases: unbound claims, ended runs, unavailable or mismatched gateway, malformed activity metadata, cross-project IDs, failed reads. No writes to task state; existing read-only/security assertions remain.
 - Cleanup: close test-owned browser/server/database and remove temporary home. Save optional synthetic screenshots outside Git.

@@ -1,4 +1,5 @@
 import {hydrateOutput,openOutput} from './api-client.js';
+import {compareWorkPriority} from './work-plan.js';
 const inactiveExecution={unbound:'No Hermes session linked',queued:'Waiting for Hermes',inactive:'Hermes run ended',unverified:'Hermes status unavailable'};
 const states={working:'Working',claimed:'Claimed',ready:'Ready',blocked:'Blocked',done:'Done',planned:'Planned'};
 export const duration=seconds=>seconds===null||seconds===undefined?'Not recorded':seconds<60?'<1m':seconds<3600?`${Math.floor(seconds/60)}m`:`${Math.floor(seconds/3600)}h ${Math.floor(seconds%3600/60)}m`;
@@ -17,7 +18,7 @@ export function goalGroups(items){
 
 export function mountGoalTasks({document,fetch}){
   const panel=document.getElementById('goals-panel');if(!panel)return {update(){},message(){}};
-  let projectId='',generation=0,snapshot=null,showInactive=false;const opened=new Set(),collapsed=new Set(),requests=new WeakMap();
+  let projectId='',generation=0,snapshot=null;const opened=new Set(),collapsed=new Set(),requests=new WeakMap();
   const node=(tag,text,className)=>{const element=document.createElement(tag);if(text!==undefined)element.textContent=text;if(className)element.className=className;return element;};
   const button=(text,action)=>{const element=node('button',text);element.type='button';element.addEventListener('click',action);return element;};
   const base=item=>`/api/v1/projects/${encodeURIComponent(item.projectId??projectId)}/tasks/${encodeURIComponent(item.sourceId??item.id)}`;
@@ -123,15 +124,9 @@ export function mountGoalTasks({document,fetch}){
     const heading=node('h2','Goals');heading.id='goals-pane-heading';heading.tabIndex=-1;
     panel.replaceChildren(heading);
     if(!snapshot?.items.length){panel.append(node('p','No goals or tasks yet.','delivery-muted'));return;}
-    const filter=node('input');filter.type='checkbox';filter.checked=showInactive;filter.dataset.deliveryFocus='inactive-filter';
-    const label=node('label',undefined,'delivery-filter');label.append(filter,node('span','Show inactive tasks'));
-    filter.addEventListener('change',()=>{showInactive=filter.checked;draw();});
-    panel.append(label);
-    const visible=snapshot.items.filter(item=>!['task','issue'].includes(item.type)||showInactive||item.status==='working');
-    const groups=goalGroups(visible).filter(group=>showInactive||group.tasks.length||(group.goal&&group.goal.status!=='done')),activeGoals=groups.filter(group=>group.tasks.some(item=>item.status==='working'));
-    if(activeGoals.length)panel.append(node('p',activeGoals.length===1?'Current work':`${activeGoals.length} active workstreams`,'delivery-muted'));
-    if(!activeGoals.length)panel.append(node('p','No task working now.','delivery-muted'));
-    const tasks=new Map(visible.filter(item=>['task','issue'].includes(item.type)).map(item=>[item.id,item]));
+    const groups=goalGroups(snapshot.items).filter(({goal,tasks})=>(goal&&goal.status!=='done')||tasks.some(item=>item.status!=='done'));
+    if(!groups.length){panel.append(node('p','No unfinished goals or tasks.','delivery-muted'));return;}
+    const tasks=new Map(groups.flatMap(group=>group.tasks.map(item=>[item.id,item])));
     const blockers=new Map();
     for(const item of tasks.values()){
       if(item.status!=='blocked')continue;
@@ -146,8 +141,8 @@ export function mountGoalTasks({document,fetch}){
       cards.set(item.id,card);
       if(!blockers.has(item.id)){root.append(card);return;}
       const parent=blockers.get(item.id);
-      if(!nested.has(parent))nested.set(parent,node('div',undefined,'delivery-blocked'));
-      nested.get(parent).append(card);
+      if(!nested.has(parent))nested.set(parent,[]);
+      nested.get(parent).push(item);
     }
     for(const group of groups){
       const section=node('section',undefined,'delivery-goal');
@@ -156,7 +151,7 @@ export function mountGoalTasks({document,fetch}){
       const heading=node('h3');
       const taskList=node('div',undefined,'delivery-goal-tasks');
       taskList.id=`goal-tasks-${encodeURIComponent(key)}`;
-      if(group.tasks.length){
+      if(group.tasks.some(item=>!blockers.has(item.id))){
         const toggle=button(title,()=>{
           if(collapsed.has(key))collapsed.delete(key);
           else collapsed.add(key);
@@ -177,9 +172,12 @@ export function mountGoalTasks({document,fetch}){
       if(group.goal?.projectName) section.append(node('p',group.goal.projectName,'delivery-muted'));
       const finish=group.goal?.delivery?.estimatedFinish;
       section.append(node('p',finish?`Est. finish ${new Date(finish).toLocaleString(undefined,{dateStyle:'medium',timeStyle:'short'})}`:'Finish not estimated','delivery-muted'));
-      const complete=group.tasks.filter(item=>item.status==='done'),remaining=group.tasks.filter(item=>item.status!=='done');
+      const complete=group.tasks.filter(item=>item.status==='done');
+      const remaining=group.tasks.filter(item=>item.status!=='done').sort(compareWorkPriority);
+      const working=remaining.filter(item=>item.status==='working').length;
+      section.append(node('p',`${working} in progress · ${remaining.length} unfinished`,'delivery-muted'));
       const completed=node('details',undefined,'delivery-completed');completed.append(node('summary',`${complete.length} completed`));
-      for(const item of [...remaining.filter(item=>item.status==='working'),...remaining.filter(item=>item.status!=='working'),...complete]){
+      for(const item of [...remaining,...complete]){
         const card=node('article',undefined,'delivery-task');card.dataset.status=item.status;
         const title=node('h4'),reference=button(item.title,()=>document.dispatchEvent(new CustomEvent('ned-reference-work',{detail:{projectId:item.projectId??projectId,itemId:item.sourceId??item.id,title:item.title,projectName:item.projectName}})));reference.className='delivery-task-title';reference.setAttribute('aria-label',`Reference task: ${item.title}`);title.setAttribute('aria-label',item.title);title.append(reference);const status=node('span',states[item.status]||item.status,'delivery-status');
         card.append(title,status);
@@ -202,11 +200,14 @@ export function mountGoalTasks({document,fetch}){
         card.append(detail);place(item,card,item.status==='done'?completed:taskList);
       }
       if(complete.length)taskList.append(completed);
-      if(group.tasks.length)section.append(taskList);
-      else section.append(node('p',showInactive?'No tasks yet.':'No task working now.','delivery-muted'));
-      if(!group.tasks.length||group.tasks.some(item=>!blockers.has(item.id)))panel.append(section);
+      if(taskList.childElementCount)section.append(taskList);
+      panel.append(section);
     }
-    for(const [id,children] of nested)cards.get(id)?.append(children);
+    for(const [id,children] of nested){
+      const branch=node('div',undefined,'delivery-blocked');
+      branch.append(...children.sort(compareWorkPriority).map(item=>cards.get(item.id)));
+      cards.get(id).append(branch);
+    }
     updateElapsed();
     if(focusKey)[...panel.querySelectorAll('[data-delivery-focus]')].find(element=>element.dataset.deliveryFocus===focusKey)?.focus();
   }

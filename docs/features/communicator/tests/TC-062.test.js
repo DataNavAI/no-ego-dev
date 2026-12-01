@@ -30,12 +30,8 @@ test('TC-062: Goals shows active work, blocker dependencies and a bound session 
   await draft.fill('Keep the main draft');
   await page.locator('#goals-pane-tab').click();
   const goals=page.locator('#goals-panel');
-  const filter=goals.getByRole('checkbox',{name:'Show inactive tasks'});
-  await expect(filter).not.toBeChecked();
+  await expect(goals.getByRole('checkbox',{name:'Show inactive tasks'})).toHaveCount(0);
   await expect(goals.getByRole('heading',{name:'Build',exact:true})).toBeVisible();
-  await expect(goals.getByRole('heading',{name:'Review',exact:true})).toHaveCount(0);
-  await expect(goals.getByRole('heading',{name:'Backlog',exact:true})).toHaveCount(0);
-  await filter.check();
   const build=goals.locator('article').filter({has:page.locator('h4').getByText('Build',{exact:true})});
   const review=build.locator('.delivery-blocked article').filter({has:page.locator('h4').getByText('Review',{exact:true})});
   await expect(review.locator('.delivery-blocked').getByRole('heading',{name:'Publish'})).toBeVisible();
@@ -92,33 +88,46 @@ test('TC-062: work projection reports only bound running sessions and their reco
   assert.deepEqual(active(),[]);
 });
 
-test('TC-062: incomplete goals survive the inactive-task filter on desktop and mobile',{timeout:30000},async t=>{
+test('TC-062: unfinished tasks are ordered and goal counts stay visible on desktop and mobile',{timeout:30000},async t=>{
   const goal=(id,title,status='planned',parentId=null)=>({id,title,type:'goal',status,parentId,dependsOn:[]});
-  const task=(id,parentId,status)=>({id,title:id,type:'task',status,parentId,dependsOn:[]});
+  const task=(id,parentId,status,priority=2,createdAt='2026-11-27')=>({id,title:id,type:'task',status,parentId,dependsOn:[],priority,createdAt});
   const titles=['Empty goal','Ready goal','Parent goal','Nested goal','Unfinished goal'];
-  const items=[goal('empty',titles[0]),goal('idle',titles[1]),task('Ready task','idle','ready'),
+  const items=[goal('empty',titles[0]),goal('idle',titles[1]),task('Later priority','idle','ready',3),
+    task('Oldest high priority','idle','ready',0,'2026-11-26'),task('Second high priority','idle','claimed',0),
+    task('First high priority','idle','blocked',0),task('Working task','idle','working',4),
     goal('parent',titles[2]),goal('nested',titles[3],'planned','parent'),task('Blocked task','nested','blocked'),
     goal('unfinished',titles[4]),task('Completed task','unfinished','done'),
     goal('finished','Finished goal','done'),task('Archived task','finished','done')];
   const {page,ready}=await browserChat(t,{preparePage:page=>page.route('**/api/v1/projects/work',route=>
     route.fulfill({json:{projects:[{id:'alpha',name:'Alpha',items}]}}))});
   await ready();await page.locator('#goals-pane-tab').click();
-  const goals=page.locator('#goals-panel'),filter=goals.getByRole('checkbox',{name:'Show inactive tasks'});
+  const goals=page.locator('#goals-panel');
+  const readyGoal=goals.locator('.delivery-goal').filter({has:page.getByRole('heading',{name:'Ready goal',exact:true})});
+  const taskNames=['Working task','Oldest high priority','First high priority','Second high priority','Later priority'];
   for(const width of [1280,390]){
     await page.setViewportSize({width,height:844});
     if(width===390)await page.locator('#mobile-goals-nav').click();
-    await expect(filter).not.toBeChecked();
+    await expect(goals.getByRole('checkbox',{name:'Show inactive tasks'})).toHaveCount(0);
     for(const title of titles)await expect(goals.getByRole('heading',{name:title,exact:true})).toBeVisible();
-    for(const title of ['Ready task','Blocked task','Completed task','Finished goal'])await expect(goals.getByRole('heading',{name:title,exact:true})).toHaveCount(0);
-    await expect(goals.locator('.delivery-goal').filter({has:page.getByRole('heading',{name:'Ready goal',exact:true})})).toContainText('No task working now.');
+    await expect(goals.locator('.delivery-goal > h3').first()).toHaveText('Ready goal');
+    await expect(readyGoal.locator('article h4')).toHaveText(taskNames);
+    await expect(goals.getByRole('heading',{name:'Blocked task',exact:true})).toBeVisible();
+    await expect(goals.getByRole('heading',{name:'Finished goal',exact:true})).toHaveCount(0);
+    const completed=goals.locator('.delivery-completed').filter({hasText:'Completed task'});
+    await expect(completed.locator('article')).toBeHidden();
+    await completed.locator(':scope > summary').click();
+    await expect(completed.getByRole('heading',{name:'Completed task',exact:true})).toBeVisible();
+    await completed.locator(':scope > summary').click();
+    await expect(goals.locator('.delivery-goal').filter({has:page.getByRole('heading',{name:'Empty goal',exact:true})})).toContainText('0 in progress · 0 unfinished');
+    const toggle=readyGoal.getByRole('button',{name:'Ready goal'});
+    await toggle.click();
+    await expect(readyGoal.getByText('1 in progress · 5 unfinished')).toBeVisible();
+    await expect(readyGoal.locator('article').first()).toBeHidden();
+    await toggle.click();
+    await expect(readyGoal.getByRole('heading',{name:'Working task',exact:true})).toBeVisible();
     assert.equal(await page.evaluate(()=>globalThis.document.documentElement.scrollWidth<=globalThis.innerWidth),true);
     const evidence=process.env.NED_UI_EVIDENCE_DIR;
-    if(evidence)await page.screenshot({path:join(evidence,`incomplete-goals-${width}.png`)});
-    await filter.check();
-    await expect(goals.getByRole('heading',{name:'Ready task',exact:true})).toBeVisible();
-    await expect(goals.getByRole('heading',{name:'Blocked task',exact:true})).toBeVisible();
-    await expect(goals.getByRole('heading',{name:'Finished goal',exact:true})).toBeVisible();
-    await filter.uncheck();
-    for(const title of titles)await expect(goals.getByRole('heading',{name:title,exact:true})).toBeVisible();
+    if(evidence)await page.screenshot({path:join(evidence,`goals-priority-${width}.png`)});
+
   }
 });
