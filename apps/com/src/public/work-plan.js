@@ -1,3 +1,5 @@
+export const compareWorkPriority=(a,b)=>(a.status==='working'?0:1)-(b.status==='working'?0:1)||(a.priority??2)-(b.priority??2)||String(a.createdAt||'').localeCompare(String(b.createdAt||''))||a.id.localeCompare(b.id);
+
 export function executionPlan(items,showCompleted=false){
   const byId=new Map(items.map(item=>[item.id,item]));
   if(byId.size!==items.length)throw new Error('Invalid work');
@@ -8,9 +10,8 @@ export function executionPlan(items,showCompleted=false){
       const list=edges.get(id)||[];list.push(item.id);edges.set(id,list);degree.set(item.id,degree.get(item.id)+1);
     }
   }
-  const compare=(a,b)=>(a.status==='working'?0:1)-(b.status==='working'?0:1)||(a.priority??2)-(b.priority??2)||String(a.createdAt||'').localeCompare(String(b.createdAt||''))||a.id.localeCompare(b.id);
-  const ready=items.filter(item=>degree.get(item.id)===0).sort(compare);const ordered=[];
-  while(ready.length){const item=ready.shift();ordered.push(item);for(const id of edges.get(item.id)||[]){degree.set(id,degree.get(id)-1);if(!degree.get(id)){ready.push(byId.get(id));ready.sort(compare);}}}
+  const ready=items.filter(item=>degree.get(item.id)===0).sort(compareWorkPriority);const ordered=[];
+  while(ready.length){const item=ready.shift();ordered.push(item);for(const id of edges.get(item.id)||[]){degree.set(id,degree.get(id)-1);if(!degree.get(id)){ready.push(byId.get(id));ready.sort(compareWorkPriority);}}}
   if(ordered.length!==items.length)throw new Error('Invalid work');
   const visible=new Set();
   for(const item of items)if(showCompleted||item.status!=='done'){let current=item;while(current&&!visible.has(current.id)){visible.add(current.id);current=byId.get(current.parentId);}}
