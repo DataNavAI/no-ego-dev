@@ -40,6 +40,7 @@ def main():
     stage = "Docker prerequisite"
     clean = []
     built = False
+    identity_images = []
     resource_names = {"containers": containers, "volumes": volumes}
     print(json.dumps({"test_resources": resource_names}), flush=True)
 
@@ -114,6 +115,28 @@ def main():
             assert expected_error in failure["error"]  # noqa: S101
             docker("rm", "-v", containers[5])
         tool_receipt["negative_browser_variants"] = ["missing", "version-only"]
+        stage = "TC-009 embedded source identity rejection"
+        # Derive a disposable image with bad embedded metadata and a correct OCI
+        # revision label. Never rewrite the tested image or a live container.
+        base_alias, invalid_image = identity + ":identity-base", identity + ":identity-null"
+        existing_images = docker("image", "ls", "--format", "{{.Repository}}:{{.Tag}}").splitlines()
+        assert base_alias not in existing_images and invalid_image not in existing_images  # noqa: S101
+        identity_images.extend([invalid_image, base_alias])
+        docker("image", "tag", image_id, base_alias)
+        with tempfile.TemporaryDirectory(prefix=identity + "-identity-") as fixture:
+            directory = Path(fixture)
+            (directory / "Dockerfile").write_text("FROM " + base_alias + "\nCOPY build-info.json /opt/ned/build-info.json\n")
+            (directory / "build-info.json").write_text(json.dumps({"revision": None, "builtAt": "20261130123456"}))
+            docker("build", "--label", "org.opencontainers.image.revision=" + revision, "--tag", invalid_image, str(directory), timeout=300)
+        assert docker("image", "inspect", invalid_image, "--format", '{{index .Config.Labels "org.opencontainers.image.revision"}}') == revision  # noqa: S101
+        rejected = command("run", "--name", containers[5], "--network", "none", "--read-only",
+                           "--tmpfs", "/tmp:rw,exec,mode=1777", "--user", "hermes", "--workdir", "/tmp",  # noqa: S108 -- isolated executable test tmpfs
+                           "--entrypoint", "/opt/ned/python/bin/python", invalid_image,
+                           "/opt/ned/scripts/container/test-tools.py", timeout=300, check=False)
+        failure = json.loads(rejected.stdout.splitlines()[-1])
+        assert rejected.returncode == 1 and failure["case"] == "ned/hermes/browser-harness/aws" and failure["error"] == "known full source revision"  # noqa: S101
+        docker("rm", "-v", containers[5])
+        tool_receipt["negative_identity_variant"] = "null embedded revision despite correct OCI revision"
         print(json.dumps({"case": "TC-009", "tools": tool_receipt}), flush=True)
         with tempfile.TemporaryDirectory(prefix=identity + "-") as temp:
             envfile = Path(temp) / "runtime.env"
@@ -202,6 +225,9 @@ def main():
             assert metadata["revision"] == revision  # noqa: S101
             assert len(metadata["builtAt"]) == 14 and metadata["builtAt"].isdigit()  # noqa: S101
             expected_version = json.loads((ROOT / "package.json").read_text())["version"] + "+" + metadata["builtAt"] + "." + revision[:7]
+            assert type(metadata.get("dirty", False)) is bool  # noqa: S101
+            if metadata.get("dirty") is True:
+                expected_version += ".dirty"
             assert docker("exec", "--user", "hermes", name, "ned", "--version") == expected_version  # noqa: S101
             docker("exec", "--user", "hermes", name, "/opt/ned/python/bin/python", "-c",
                    'import yaml,pathlib;h=pathlib.Path("/opt/data");m=yaml.safe_load((h/"distribution.yaml").read_text());'
@@ -239,7 +265,7 @@ def main():
             exit_code = int(docker("inspect", name, "--format", "{{.State.ExitCode}}"))
             print(json.dumps({"case": "TC-004", "shutdown": {"seconds": round(stop_seconds, 2), "exit_code": exit_code}}), flush=True)
             assert stop_seconds < 30 and exit_code == 0  # noqa: S101
-            docker("rm", name)
+            docker("rm", "-v", name)
             com_origin = "http://127.0.0.1:8790"
             stage = "TC-004 retained project and authenticated HTTP"
             launch()
@@ -259,10 +285,15 @@ def main():
             stage = "TC-004 unrelated profile refusal"
             docker("run", "--name", containers[3], "--entrypoint", "sh", "-v", volumes[3] + ":/check", image,
                    "-c", "printf unchanged > /check/sentinel")
+            seed_mounts = json.loads(docker("inspect", containers[3], "--format", "{{json .Mounts}}"))
+            seed_anonymous = [mount["Name"] for mount in seed_mounts if mount["Type"] == "volume" and mount["Name"] not in volumes]
+            volumes.extend(seed_anonymous)  # Retain exact ownership even if an early removal regresses.
             unrelated = command("run", "--name", containers[2], "--env-file", str(envfile),
                                 "-v", volumes[3] + ":/opt/data", image, check=False, timeout=60)
             assert unrelated.returncode != 0  # noqa: S101
-            docker("rm", containers[3])
+            docker("rm", "-v", containers[3])
+            remaining_volumes = set(docker("volume", "ls", "--format", "{{.Name}}").splitlines())
+            assert seed_anonymous and not remaining_volumes.intersection(seed_anonymous)  # noqa: S101
             content = docker("run", "--name", containers[3], "--entrypoint", "sh", "-v", volumes[3] + ":/check", image,
                              "-c", "test ! -e /check/SOUL.md && cat /check/sentinel")
             assert content == "unchanged"  # noqa: S101
@@ -273,6 +304,7 @@ def main():
                        "image_architecture": image_architecture, "node_architecture": node_architecture,
                        "expected_architecture": args.expected_architecture,
                        "native_execution": host_architecture == daemon_architecture == image_architecture == node_architecture,
+                       "anonymous_volume_cleanup_checked": True,
                        "com_origins": ["http://127.0.0.1:8787", com_origin],
                        "dashboard_root": "authenticated /sessions redirect with query retained",
                        "observations": "Actual authenticated dashboard and COM HTTP/perimeter, complete profile/CLI, service replacement, clean shutdown, retained state and negative startup passed; no model calls."}
@@ -294,6 +326,8 @@ def main():
             command("rm", "-f", "-v", container, timeout=30, check=False)
         for volume in volumes:
             command("volume", "rm", volume, timeout=30, check=False)
+        for fixture_image in identity_images:
+            command("image", "rm", fixture_image, timeout=30, check=False)
         # Failed inspect is not proof of absence when Docker itself is unavailable.
         # Require a successful inventory before reporting cleanup as complete.
         for arguments, owned in ((["container", "ls", "-a", "--format", "{{.Names}}"], containers),
@@ -303,6 +337,12 @@ def main():
                 clean.append("Docker inventory unavailable")
             else:
                 clean.extend(sorted(set(inventory.stdout.splitlines()) & set(owned)))
+        if identity_images:
+            inventory = command("image", "ls", "--format", "{{.Repository}}:{{.Tag}}", timeout=30, check=False)
+            if inventory.returncode != 0:
+                clean.append("Docker image inventory unavailable")
+            else:
+                clean.extend(sorted(set(inventory.stdout.splitlines()) & set(identity_images)))
         if built:
             command("image", "rm", image, timeout=30, check=False)
         for signum, original in original_signals.items():

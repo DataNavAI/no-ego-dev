@@ -2,11 +2,29 @@
 
 ## Build and start
 
-Requires Linux Docker (amd64/arm64), Docker Compose with long-form optional env-file support (tested v5.6.0; v2.30+) for the optional Compose file, roughly 4–8 GB memory and enough disk for the upstream image. Run from repository root:
+Requires Node/npm (Node20.19+), Git, tar, Linux Docker (amd64/arm64), Docker Compose with long-form optional env-file support (tested v5.6.0; v2.30+) for the optional Compose file, roughly 4–8 GB memory and enough disk for the upstream image. Run from repository root:
 
 ```sh
-docker build -t ned-standalone:local .
+npm run build:docker
+# Optional context/platform/tag; Docker's current context/native platform is the default:
+npm run build:docker -- --context colima-eval --platform linux/arm64 --tag ned:dev
+# Inspect the plan without running Docker:
+npm run build:docker -- --dry-run
 ```
+
+The command snapshots source from this Git checkout, stamps the full HEAD and UTC
+build time, and prints the version plus mutable and versioned image tags. For
+example, version `0.3.0+20261130123456.abcdef0` corresponds to Docker tag
+`ned-standalone:0.3.0-20261130123456.abcdef0`. Uncommitted/nonignored changes are
+included and clearly marked `.dirty`; ignored credentials/caches and Git metadata
+are excluded. Missing/unknown Git provenance stops before Docker. The existing
+shared version formatter supplies both the printed plan and the CLI/UI identity;
+no version edit is needed per build. Snapshot files are private and removed on
+completion/failure/cancellation. Builds do not start or update any running NED
+instance, switch the global Docker context or push an image. Use a committed
+reviewed candidate and the maintained updater for staging; local dirty images are
+development artifacts. A bare `docker build` or Compose rebuild bypasses this
+helper and requires explicit source build arguments to preserve identity.
 
 Create a private runtime environment file **outside this checkout/build context**, mode 0600. Set `HERMES_DASHBOARD_BASIC_AUTH_USERNAME` and `HERMES_DASHBOARD_BASIC_AUTH_PASSWORD` (or upstream `HERMES_DASHBOARD_BASIC_AUTH_PASSWORD_HASH`). Choose a strong unique password using a password manager. Optionally set provider variables such as `OPENROUTER_API_KEY` or `ANTHROPIC_API_KEY`. No real credentials belong in Dockerfile, Compose, source control, screenshots or reports. Docker administrators can inspect runtime environment values; use an appropriately protected Docker host.
 
@@ -18,7 +36,7 @@ docker run -d --name ned --restart unless-stopped --stop-timeout 30 \
   ned-standalone:local
 # Or:
 export NED_RUNTIME_ENV_FILE=/absolute/private/ned-runtime.env
-docker compose up -d --build
+docker compose up -d --no-build
 ```
 
 Open [Hermes dashboard](http://127.0.0.1:9119) and sign in using the runtime credentials. The root redirects to `/sessions`, preserving query parameters such as `profile`, so the first view shows the complete Sessions page. This is the actual Hermes React web application with its Python backend, including configuration, sessions and chat surfaces; it is not a terminal process relabeled as HTTP. Model chat requires configuring/authenticating a provider; service health does not prove a paid model response. Open [NED COM](http://127.0.0.1:8787) to browse projects/WIP and preview links. Main currently reports tasks/artifacts unavailable; this container does not import unfinished #117 or #118 work.

@@ -7,6 +7,21 @@ model responses. Staging/system acceptance and skill/workflow evals are explicit
 `test:large` and `test:eval` commands. See [TESTING.md](TESTING.md) for setup,
 the four buckets, focused commands and coverage limits.
 
+## Local Docker image
+
+From a Git checkout with Node/npm, Git, tar and a Linux Docker daemon:
+
+```sh
+npm run build:docker
+# Optional host context:
+npm run build:docker -- --context colima-eval --tag ned:dev
+```
+
+The command creates a local alias and versioned tag, stamps the Git SHA and UTC
+build time, and marks uncommitted source `.dirty` instead of reporting `unknown`.
+Use `--dry-run` to inspect the plan. See the [container runbook](docs/features/standalone-container/RUNBOOK.md)
+for platform selection, startup and acceptance.
+
 ## App projects
 
 NED Core, CLI and COM live in separate private project roots under [`apps/`](apps/README.md):

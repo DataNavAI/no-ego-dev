@@ -1,0 +1,16 @@
+{
+  "candidate_sha": "ac9d0da7bbfad11d80ae7ec067dfc57c1546757c",
+  "tested_at": "2026-12-01T07:43:13.722838+00:00",
+  "result": "pass",
+  "environment": "Clean source checkout; native Linux ARM64 Docker daemon in colima-eval; image sha256:41afa8eed9c2a1d55f28571576d9c01c444f902d78f9ae87fb4a8c957e63283c; temporary synthetic auth/profile/database/project state only. No provider calls or default staging restart.",
+  "commands": [
+    "npm run lint",
+    "npm run test:all",
+    "npm run test:spec -- --feature standalone-container --case TC-010",
+    "node --test tests/cli/build-version.test.js",
+    "npm run build:docker -- --context colima-eval --tag ned-local-build-9e3fa3cb1df4:candidate",
+    "docker --context colima-eval run --rm --network none --entrypoint /usr/local/bin/ned ned-local-build-9e3fa3cb1df4:candidate --version",
+    "npm run test:container -- --context colima-eval --image ned-local-build-9e3fa3cb1df4:candidate --expected-architecture arm64"
+  ],
+  "observations": "Both source commits passed the full hook (lint, automated spec cases, Python215passed/9 inapplicable Windows-only skips, real Hermes integration). TC-010 has six passing integration cases for the public npm route, actual Git/worktree snapshots, dirty edits/deletions/untracked files, ignored state, invalid inputs, cleanup and concurrent isolation. A real CLI cancellation regression first reproduced orphaned Docker descendants, then passed after process-group cleanup; a macOS path-alias containment regression was also corrected. Shared version tests first failed because stamp ignored the requested time/dirty marker, then passed; runtime env cannot override persisted identity. Actual dirty image reported0.3.0+20261201065212.d91b057.dirty. This clean exact candidate reported 0.3.0+20261201074133.ac9d0da with full revision ac9d0da7bbfad11d80ae7ec067dfc57c1546757c and matching printed plan, metadata and OCI labels, no unknown/dirty suffix, and unchanged host checkout. Full TC-003/004/009 acceptance passed authenticated services, perimeter, recovery, persistence, ten offline tool groups and browser negatives on this image. A derived image with null embedded revision and correct OCI revision was rejected for known full source revision. The acceptance fixture also proves inherited anonymous volumes disappear and named sentinels persist; the older early-removal defect was reproduced with3 leftovers and fixed with0, and only explicitly recorded probe resources were removed. No unproven historical anonymous-volume pruning was attempted. Native AMD64 is a separate CI gate, not claimed by ARM64 execution. Host build-info and source were unchanged. #361 tracks this developer-command delivery; #265/#292 and the existing #321 running-container deferral remain separate."
+}
