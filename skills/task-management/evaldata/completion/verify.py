@@ -128,7 +128,7 @@ port:Number(new URL(process.env.NED_COM_ORIGIN).port),host:'127.0.0.1',
 databasePath:process.env.NED_DATABASE_URL});
 process.on('SIGTERM',()=>void app.close());
 """
-    run_deadline = time.monotonic() + 95
+    run_deadline = time.monotonic() + 210
     with contextlib.ExitStack() as children:
         gateway_process = children.enter_context(process(
             ["/opt/hermes/.venv/bin/python", "-c", gateway], env, project))

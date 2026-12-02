@@ -1578,6 +1578,48 @@ def _write_verifier_eval(eval_path: Path, verifier_program: str, expected_artifa
     )
 
 
+def test_declared_verifier_budget_allows_bounded_work_beyond_default(tmp_path, monkeypatch):
+    package = tmp_path / "budget-probe"
+    package.mkdir()
+    path = package / "EVAL.yaml"
+    _write_verifier_eval(path, "import time\nfrom pathlib import Path\ntime.sleep(0.2)\n"
+                         "assert Path('seed.txt').read_text() == 'seed'\nprint('checked')\n", ["seed.txt"])
+    definition = yaml.safe_load(path.read_text())
+    definition["setupCommands"].append(_base_command_line([
+        sys.executable, "-c", "import os; from pathlib import Path; "
+        "Path(os.environ['HOME'], 'workspace', 'seed.txt').write_text('seed')",
+    ]))
+    monkeypatch.setattr(eval_core, "_VERIFIER_TIMEOUT_SECONDS", 0.05)
+    command = _fake_hermes_command(tmp_path)
+    path.write_text(yaml.safe_dump(definition))
+    short = run_eval(path, output_root=tmp_path / "short", hermes_command=command)
+    assert short.passed is False
+    assert any("post-agent verifier" in reason for reason in short.failure_reasons)
+    definition["parameters"]["verification_timeout_seconds"] = 5
+    path.write_text(yaml.safe_dump(definition))
+    longer = run_eval(path, output_root=tmp_path / "longer", hermes_command=command)
+    assert longer.passed is True
+    assert "checked" in longer.output
+    assert '"timeout_seconds": 5' in longer.output
+
+
+@pytest.mark.parametrize("budget", [0, 601, "240", True, None])
+def test_verifier_budget_rejects_invalid_configuration(tmp_path, budget):
+    path = tmp_path / "EVAL.yaml"
+    path.write_text(yaml.safe_dump({"prompt": "Do work", "expectations": ["Verified"],
+                                    "parameters": {"verification_timeout_seconds": budget}}))
+    with pytest.raises(ValueError, match="verification_timeout_seconds"):
+        load_eval(path)
+
+
+def test_verifier_budget_requires_a_trusted_verifier(tmp_path):
+    path = tmp_path / "EVAL.yaml"
+    path.write_text(yaml.safe_dump({"prompt": "Do work", "expectations": ["Verified"],
+                                    "parameters": {"verification_timeout_seconds": 5}}))
+    with pytest.raises(ValueError, match="verification_script"):
+        load_eval(path)
+
+
 @pytest.mark.skipif(os.name != "posix", reason="exercises the POSIX descriptor adapter")
 def test_artifact_snapshot_rejects_in_place_change_after_descriptor_validation(tmp_path, monkeypatch):
     workspace = tmp_path / "workspace"

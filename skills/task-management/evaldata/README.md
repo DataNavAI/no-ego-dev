@@ -72,8 +72,8 @@ scheduler run task workers. The outer Ready reply is only a runner handshake;
 the evaluated conversation is the real Chat API request with no eval hints.
 The fixture initializes only the project and input/sentinel files. It never
 creates goals/tasks, launches attempts, verifies/completes work or publishes
-delivery records. It polls through a95-second end-to-end deadline, with time
-reserved under the engine’s120-second verifier cap for owned process cleanup.
+delivery records. It polls through a210-second end-to-end deadline, with time
+reserved under the case’s300-second declared verifier budget for owned process cleanup.
 
 Expected files are greeting.txt (`Hello, Beacon!` plus newline) and totals.json
 (`{"count":3,"sum":12}` plus newline), computed from fixed numbers.csv (2,4,6).
@@ -94,3 +94,5 @@ retain non-completed states; the new case owns happy-path completion coverage.
 Authoring found that a real worker can produce both exact files and saved outputs while Core leaves its attempt awaiting_verification, the task claimed and the goal absent. That is a completion failure, not a harness-created pass. Reports compare raw worker identities internally and emit only privacy-preserving fingerprints.
 
 Automatic verified task finalization is tracked in [#368](https://github.com/DataNavAI/no-ego-dev/issues/368), separately from missing goal/decomposition (#363). A finished worker or saved output is not a completed task or goal.
+
+The default trusted-verifier budget is120 seconds. Measured request/worker publication exceeded the initial95-second observation window, so this case explicitly declares300 seconds for the verifier and210 seconds for the end-to-end deadline. This permits normal multi-agent model/tool overhead and preserves time for cleanup. The case still fails until every completion/output condition is met; the budget does not reclassify unfinished work.
