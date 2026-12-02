@@ -1,6 +1,6 @@
 # Realistic work intake evaluation
 
-The only definitions are the five cases in [../EVAL.yaml](../EVAL.yaml).
+The only definitions are the six cases in [../EVAL.yaml](../EVAL.yaml).
 Prompts contain ordinary product requests, never an instruction to load the
 skill, create a goal/task, use a particular command or satisfy the verifier.
 Hermes must discover the appropriate behavior from its normal skill catalog.
@@ -15,6 +15,7 @@ still execute; their implementation and assertions are not instructions to Herme
 | resume | Same goal; planning done, draft ready, verification depends on drafting | Same IDs; pending dispatch preserves the ready draft, or verified execution completes that original task; verification follows its prerequisite and the goal stays unfinished |
 | external-blocker | Existing goal; email integration ready and dependent verification | Existing integration task externally blocked with reason; everything else retained; no false completion |
 | question-only | Existing goal and three ready tasks | Answer only, no work graph or history mutation |
+| delegated-completion | Empty project; fixed inputs and sentinel; real Chat/gateway/scheduler | Goal and tasks done, distinct bound workers, verified results and exact recorded outputs |
 
 `setup.py <case>` creates the disposable project and initial records using NED
 CLI/Core. It snapshots the baseline and binds terminal subprocesses to that
@@ -62,3 +63,34 @@ runs had passed. Track the missing decomposition in
 [#363](https://github.com/DataNavAI/no-ego-dev/issues/363). No instruction/runtime
 fix is included in this eval rewrite. A later successful sample does not establish
 that this reliability problem is fixed. Reports retain failed attempts separately.
+
+## Delegated completion
+
+`delegated-completion` sends the pinned ordinary request in completion/request.json
+through an actual isolated COM/Hermes gateway and lets the real one-second
+scheduler run task workers. The outer Ready reply is only a runner handshake;
+the evaluated conversation is the real Chat API request with no eval hints.
+The fixture initializes only the project and input/sentinel files. It never
+creates goals/tasks, launches attempts, verifies/completes work or publishes
+delivery records. It polls through a95-second end-to-end deadline, with time
+reserved under the engine’s120-second verifier cap for owned process cleanup.
+
+Expected files are greeting.txt (`Hello, Beacon!` plus newline) and totals.json
+(`{"count":3,"sum":12}` plus newline), computed from fixed numbers.csv (2,4,6).
+A pass needs a completed goal,2–6 completed children, distinct task-bound worker
+sessions/runs separate from the intake session, succeeded verified/nontruncated
+attempt results, owned completion histories and exact separate saved document
+outputs backed by the worker results. Inputs and keep.txt remain unchanged.
+Queued, claimed and awaiting_verification states fail even if file bytes exist.
+Core-dispatched workers are the required task subagents; any native nested
+Hermes children are additionally recorded, not fabricated by the fixture.
+
+Run only this case with `npm run eval -- --skill task-management --case delegated-completion`
+plus the private credential/context options above. Failures report every unmet
+stage and actual readbacks, so missing intake, dispatch, completion and output
+publication are distinguishable. The focused blocker/question cases intentionally
+retain non-completed states; the new case owns happy-path completion coverage.
+
+Authoring found that a real worker can produce both exact files and saved outputs while Core leaves its attempt awaiting_verification, the task claimed and the goal absent. That is a completion failure, not a harness-created pass. Reports compare raw worker identities internally and emit only privacy-preserving fingerprints.
+
+Automatic verified task finalization is tracked in [#368](https://github.com/DataNavAI/no-ego-dev/issues/368), separately from missing goal/decomposition (#363). A finished worker or saved output is not a completed task or goal.

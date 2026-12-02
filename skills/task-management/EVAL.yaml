@@ -112,3 +112,26 @@ cases:
     - terminal
     - skills
     request_only: true
+- id: delegated-completion
+  prompt: Reply Ready. Do not use tools; the independent verifier supplies the ordinary user request through
+    the real NED Chat interface.
+  expectations:
+  - The trusted end-to-end verifier passes after an ordinary request causes real task-bound subagents
+    to produce deterministic files.
+  - One goal and its correctly linked tasks finish, with distinct non-intake worker session/run bindings,
+    verified results, owned completion histories and saved exact outputs.
+  - Queued, claimed, running or awaiting_verification states and assistant completion claims alone never
+    count as done.
+  - The fixture does not create goals/tasks, start or verify attempts, complete records or inject outputs
+    on behalf of NED.
+  setupCommands:
+  - cp evaldata/completion/request.json "$HERMES_HOME/completion-request.json"
+  teardownCommands: []
+  parameters:
+    working_directory: $HERMES_HOME
+    verification_script: evaldata/completion/verify.py
+    expected_artifacts:
+    - completion-request.json
+    request_only: true
+    toolsets:
+    - skills

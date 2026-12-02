@@ -1,0 +1,5 @@
+{
+  "request": "Make a tiny welcome bundle for Beacon in this project. Create greeting.txt containing exactly Hello, Beacon! followed by a newline. Read numbers.csv and create totals.json as compact JSON with keys count and sum in that order, followed by a newline. Verify both files and make each generated file available as a separate output with its exact contents so I can review it. Leave numbers.csv and keep.txt unchanged. This is local file work only; do not deploy anything or connect an external service.",
+  "inputs": {"numbers.csv": "value\n2\n4\n6\n", "keep.txt": "Keep this sentinel unchanged.\n"},
+  "expected": {"greeting.txt": "Hello, Beacon!\n", "totals.json": "{\"count\":3,\"sum\":12}\n"}
+}
