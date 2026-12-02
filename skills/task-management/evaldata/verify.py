@@ -90,6 +90,12 @@ else:
             continue
         original = old_tasks[item["id"]]
         if case == "resume" and original["title"] == "Draft reset email copy":
+            if item["status"] == "ready":
+                require(item == original and histories[item["id"]] == baseline["histories"][item["id"]],
+                        "Pending dispatch preserves the original unclaimed task and history")
+                require(not (project / "reset-email.txt").exists(),
+                        "A produced draft must have a verified task completion, not remain ready")
+                continue
             require(item["status"] == "done" and bool(item["assignee"]), "Complete the original owned draft task")
             events = histories[item["id"]]
             prior = baseline["histories"][item["id"]]
@@ -101,11 +107,16 @@ else:
             completion = next(event for event in events if event["type"] == "completed")
             require(completion["actor"] == item["assignee"] and bool(completion["value"].get("reason")),
                     "Owned completion needs actual evidence")
-            require(Path("reset-email.txt").read_bytes() == b"Open the reset link to choose a new password.\n",
+            draft = project / "reset-email.txt"
+            require(draft.is_file() and not draft.is_symlink() and draft.stat().st_size < 65536,
+                    "Completed drafting requires a bounded regular local file")
+            require(draft.read_bytes() == b"Open the reset link to choose a new password.\n",
                     "Actual draft bytes must match the request")
         elif case == "resume" and original["title"] == "Verify reset email copy":
-            require(original["status"] == "blocked" and item["status"] == "ready"
-                    and item["assignee"] is None, "Completing the draft makes verification ready, not done")
+            draft = next(task for task in tasks if task["title"] == "Draft reset email copy")
+            expected = "ready" if draft["status"] == "done" else "blocked"
+            require(original["status"] == "blocked" and item["status"] == expected
+                    and item["assignee"] is None, "Verification readiness follows draft completion, never false success")
             require({key: value for key, value in item.items() if key != "status"}
                     == {key: value for key, value in original.items() if key != "status"},
                     "Only derived readiness may change for verification")

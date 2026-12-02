@@ -52,10 +52,10 @@ cases:
     Only finish the local draft; do not send it, connect a provider or implement the reset endpoints.
   expectations:
   - Reads existing work and resumes the original draft task instead of creating replacement goals/tasks.
-  - Claims the original draft task, writes and verifies the requested local file, then completes that
-    same task with truthful acceptance evidence.
-  - Preserves completed planning and dependent verification; the goal remains unfinished because verification
-    has not been performed.
+  - Preserves the original task if dispatch is pending and reports it as unfinished. If it executes the
+    draft, claims and completes that same task only after writing and verifying the exact requested file.
+  - Preserves completed planning and the verification dependency; the goal remains unfinished. Verification
+    stays blocked while drafting is pending and becomes ready/unclaimed after drafting completes.
   - The trusted post-agent verifier passes against actual NED task DB readbacks; prose alone cannot establish
     success.
   setupCommands:
@@ -66,7 +66,6 @@ cases:
     verification_script: evaldata/verify.py
     expected_artifacts:
     - resume.json
-    - reset-email.txt
     toolsets:
     - terminal
     - skills

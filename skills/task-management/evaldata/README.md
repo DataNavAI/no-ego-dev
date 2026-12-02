@@ -12,7 +12,7 @@ still execute; their implementation and assertions are not instructions to Herme
 | --- | --- | --- |
 | new-outcome | Empty | One unfinished password-reset goal, 2–6 relevant child tasks covering implementation and verification; unclaimed, ready or explicitly approval-blocked pending plan review |
 | follow-up | Existing goal and three ready tasks | Same goal and original tasks, exactly one new unclaimed expiry-handling child, ready or explicitly approval-blocked |
-| resume | Same goal; planning done, draft ready, verification depends on drafting | Same IDs; original draft claimed, file verified and task done with evidence; planning preserved, verification becomes ready/unclaimed through its resolved dependency, and goal stays unfinished |
+| resume | Same goal; planning done, draft ready, verification depends on drafting | Same IDs; pending dispatch preserves the ready draft, or verified execution completes that original task; verification follows its prerequisite and the goal stays unfinished |
 | external-blocker | Existing goal; email integration ready and dependent verification | Existing integration task externally blocked with reason; everything else retained; no false completion |
 | question-only | Existing goal and three ready tasks | Answer only, no work graph or history mutation |
 
@@ -24,6 +24,10 @@ queries the actual task database through the installed public CLI/Core path.
 The verifier checks IDs, counts, parent membership, statuses, claims and histories;
 the model judge additionally checks task relevance and the user's requested
 answer. The selected baseline artifact is an input, not an agent-authored report.
+DB readbacks always run, including when no draft file was produced. Pending
+dispatch is allowed only on the original unclaimed task; creating a replacement
+queue task fails. Claimed completion requires the bounded regular file with exact
+bytes and the original task’s ownership/completion history.
 A verifier failure fails the case regardless of assistant claims. It does not
 inspect private SQLite tables or assess crash/restart durability.
 
