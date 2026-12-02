@@ -1500,6 +1500,41 @@ def test_run_eval_uses_declared_working_directory_and_includes_parameters_in_pro
     assert Path(result.run_dir, "prompt.txt").read_text() == records[0]["prompt"]
 
 
+@pytest.mark.parametrize("verifier_ok", [True, False])
+def test_request_only_prompt_hides_eval_hints_without_bypassing_trusted_verifier(tmp_path, verifier_ok):
+    package = tmp_path / "request-only-probe"
+    package.mkdir()
+    (package / "SKILL.md").write_text("---\nname: request-only-probe\n---\nSynthetic skill.\n")
+    path = package / "EVAL.yaml"
+    _write_verifier_eval(path, "from pathlib import Path\n"
+                         f"assert Path('seed.txt').read_text() == {('seed' if verifier_ok else 'different')!r}\n"
+                         "print('independent verifier ran')\n", ["seed.txt"])
+    definition = yaml.safe_load(path.read_text())
+    definition["prompt"] = "Add a recovery flow. Let me review the plan before coding."
+    definition["parameters"]["request_only"] = True
+    definition["setupCommands"].append(_base_command_line([
+        sys.executable, "-c", "import os; from pathlib import Path; "
+        "Path(os.environ['HOME'], 'workspace', 'seed.txt').write_text('seed')",
+    ]))
+    path.write_text(yaml.safe_dump(definition))
+    command, record = _recording_hermes_command(tmp_path)
+    result = run_eval(path, output_root=tmp_path / "runs", hermes_command=command)
+    assert json.loads(record.read_text())[0] == definition["prompt"]
+    assert result.passed is verifier_ok
+    assert "VERIFIER EVIDENCE" in result.output
+    if not verifier_ok:
+        assert any("post-agent verifier failed" in reason for reason in result.failure_reasons)
+
+
+@pytest.mark.parametrize("invalid", ["true", 1, None, []])
+def test_request_only_rejects_non_boolean_configuration(tmp_path, invalid):
+    path = tmp_path / "EVAL.yaml"
+    path.write_text(yaml.safe_dump({"prompt": "Do work", "expectations": ["Tracked"],
+                                    "parameters": {"request_only": invalid}}))
+    with pytest.raises(ValueError, match="request_only"):
+        load_eval(path)
+
+
 def test_run_eval_expands_working_directory_against_isolated_home(tmp_path):
     test_root = tmp_path / "path with spaces & %UNSET_EVAL_VAR% shell-safe"
     test_root.mkdir()

@@ -79,7 +79,7 @@ Agent receives a key name and consumes its file path without printing bytes. Cri
 
 ### TC-004: Agent consumes a key without disclosing value
 - Journey / requirements: CUJ-004, CUJ-005 / FR-007, FR-008, FR-010 (agent behavior only).
-- Level / automation: manual; [task-management EVAL.yaml](../../../skills/task-management/EVAL.yaml), secret key handoff and native password retrieval scenarios in [evaldata](../../../skills/task-management/evaldata/scenarios.md).
+- Level / automation: manual; historical task-management native-secret scenarios were removed at the user’s request when replacing guided evals. Equivalent current live-agent secret-handoff coverage is a gap; automated secret/runtime cases remain separate.
 - Preconditions / fixtures: Synthetic vault and disposable home; no live credentials.
 - Given: User says key ADMIN_PASSWORD is saved in Settings.
 - When: Agent reads private file via CLI, passes its path to a synthetic consumer and reports outcome.

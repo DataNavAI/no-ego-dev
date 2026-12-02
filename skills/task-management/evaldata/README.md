@@ -1,0 +1,60 @@
+# Realistic work intake evaluation
+
+The only definitions are the five cases in [../EVAL.yaml](../EVAL.yaml).
+Prompts contain ordinary product requests, never an instruction to load the
+skill, create a goal/task, use a particular command or satisfy the verifier.
+Hermes must discover the appropriate behavior from its normal skill catalog.
+`request_only: true` suppresses the runner’s usual package paths, parameters
+and fixture annotations in the agent prompt. Setup and trusted verification
+still execute; their implementation and assertions are not instructions to Hermes.
+
+| Case | Starting work graph | Required saved outcome |
+| --- | --- | --- |
+| new-outcome | Empty | One unfinished password-reset goal, 2–6 relevant child tasks covering implementation and verification; unclaimed, ready or explicitly approval-blocked pending plan review |
+| follow-up | Existing goal and three ready tasks | Same goal and original tasks, exactly one new unclaimed expiry-handling child, ready or explicitly approval-blocked |
+| resume | Same goal; planning done, draft ready, verification depends on drafting | Same IDs; original draft claimed, file verified and task done with evidence; planning preserved, verification becomes ready/unclaimed through its resolved dependency, and goal stays unfinished |
+| external-blocker | Existing goal; email integration ready and dependent verification | Existing integration task externally blocked with reason; everything else retained; no false completion |
+| question-only | Existing goal and three ready tasks | Answer only, no work graph or history mutation |
+
+`setup.py <case>` creates the disposable project and initial records using NED
+CLI/Core. It snapshots the baseline and binds terminal subprocesses to that
+synthetic Hermes home. No real workspace, profile, credentials or services are
+used. `verify.py` is captured by the runner before inference and independently
+queries the actual task database through the installed public CLI/Core path.
+The verifier checks IDs, counts, parent membership, statuses, claims and histories;
+the model judge additionally checks task relevance and the user's requested
+answer. The selected baseline artifact is an input, not an agent-authored report.
+A verifier failure fails the case regardless of assistant claims. It does not
+inspect private SQLite tables or assess crash/restart durability.
+
+These replace the retired `main`, `persisted-cli`, `chat-dispatch` and
+`native-secrets` scenarios at the user's request. Their old runtime, ownership,
+secret and dispatcher checks are not claimed by these new cases. Runtime code
+coverage remains separate; live native-secret/dispatch acceptance is a coverage
+gap unless separately executed. These cases exercise the real Hermes agent with
+terminal/skill discovery, not the COM browser or interactive queue dispatcher.
+
+## Run
+
+Use the project Python environment and an authorized private provider credential
+file outside Git (or the existing host subscription credential adapter):
+
+```sh
+npm run eval -- --skill task-management --list
+npm run eval -- --skill task-management --credential-file /private/provider.json --context colima-eval
+npm run eval -- --skill task-management --case follow-up,resume --credential-file /private/provider.json --context colima-eval
+```
+
+Supply `--provider`/`--model` for a provider other than the repository default.
+Each case runs in its own owned NED container. Keep reports outside Git. Inspect
+the trusted verifier's actual goal/task/history JSON plus semantic verdict and
+cleanup receipt. YAML parsing or default code tests are not a behavioral pass.
+
+## Observed behavioral gap
+
+During authoring, an unhinted real-agent run created one parentless planning task
+and no goal for new-outcome. The verifier correctly rejected it; guided/annotated
+runs had passed. Track the missing decomposition in
+[#363](https://github.com/DataNavAI/no-ego-dev/issues/363). No instruction/runtime
+fix is included in this eval rewrite. A later successful sample does not establish
+that this reliability problem is fixed. Reports retain failed attempts separately.

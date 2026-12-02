@@ -20,7 +20,7 @@ CLI commands retain their existing syntax, actor ownership, project identity, pr
 - FR-016: Configured API failure, profile/DB mismatch, invalid URL/auth or uncertain mutation must fail without direct-DB fallback, redispatch or secret disclosure. `--request-id` supports explicit same-command replay. Mutation and stored response commit atomically; changed payload/operation under the same project/actor/key conflicts. Default generated request IDs appear in uncertain-response errors for recovery; users inspect authoritative reads before retrying. GET context and all task commands remain operator-only; public bridges continue blocking Core.
 - FR-017: `task delivery <id> [--file <JSON>]` (also goal IDs via `goal delivery`) reads or replaces explicit impact, estimates and safe outputs using the existing delivery contract. `task attempts <id> [--cursor <opaque>]` reads paginated task-scoped attempt summaries. Neither starts work. Preserve legacy unknown estimates/output states and verified managed-attempt completion fences. File inputs are bounded and never interpreted as shell code; actor metadata is not authentication.
 - FR-018: Extend the canonical task-management skill, not a competing tracker. Agents inspect/reuse durable work before implementation, use stable actors/profile context, publish one-line business impact and honest estimates/outputs when known, read back mutations, and distinguish queued attempts from active execution. Unknown delivery is explicit; no fabricated outputs, stale estimates, replay after uncertain admission or premature completion. Behavioral acceptance is separate from code tests.
-- FR-019: A separately opted-in Docker workflow eval asks a real Hermes agent to perform synthetic goals/tasks before verification. It ends with an independent verifier using installed NED CLI reads against that same isolated project/profile; assistant claims or preseeded task scripts cannot substitute. Cover dependent verified completion, explicit goal closure, a remaining user-action blocker and truthful visible output. Use the contributor eval bucket and its container isolation/cleanup contract, not default paid execution.
+- FR-019: A separately opted-in Docker workflow eval asks a real Hermes agent to perform synthetic goals/tasks before verification. It ends with an independent verifier using installed NED CLI reads against that same isolated project/profile; assistant claims or preseeded task scripts cannot substitute. Cover ordinary new-work decomposition, related scope additions, resumed progress, external blockers and explanation-only no-ops without prescribing tracking actions. Prior records may be seeded only as starting context; required changes must come from Hermes. Use the contributor eval bucket and its container isolation/cleanup contract, not default paid execution.
 
 ### CUJ-008: Track a project through Core from CLI and agent workflow
 Actor: human or agent maintaining a project visible in COM. Critical because separate CLI/UI state or bypassing Core ownership would make work visibility untrustworthy. Starting with a selected isolated runtime and project, initialize, create goal/tasks, claim ready work, publish impact/output/estimate, inspect via Core/COM, block/resume and complete verified work. Repeat against a configured same-runtime server; recover explicit idempotent requests without duplicate tasks. Wrong actor, project/profile/server and unavailable/ambiguous responses remain failures with no fallback. Cleanup removes only synthetic fixture state.
@@ -37,7 +37,7 @@ Actor: human or agent maintaining a project visible in COM. Critical because sep
 - Cleanup: await closure of owned servers/connections and remove test-owned data; no real profile or project mutation.
 - Pass evidence: executed assertions and independently inspected source; written cases are not passes.
 
-Coverage extension: FR-015–017 → CUJ-008 → TC-013; FR-018 → CUJ-008 and existing TC-012 behavioral evaluation. The [API design](API_DESIGN.md) governs request/retained-state examples; [Core API reference](../../api.md) is updated alongside implementation.
+Coverage extension: FR-015–017 → CUJ-008 → TC-013; FR-018 → CUJ-008 / TC-014 realistic work-intake evaluation (guided TC-012 retired). The [API design](API_DESIGN.md) governs request/retained-state examples; [Core API reference](../../api.md) is updated alongside implementation.
 
 - **FR-001 — Context:** Explicit, idempotent `task init`. Realpath resolves project identity; SHA-256 identifies the path within the shared database. Cwd is the default project. Actor defaults to `human:<OS username>` or accepts `agent:<id>`/`human:<id>` with 1–100 alphanumeric, dot, underscore, @, or hyphen characters. No project hooks/instructions are modified.
 - **FR-002 — Shared persistence:** Tasks use the common NED SQLite module and database, not a feature-specific database. Projects, work items, dependencies, and history share the file with other NED feature records. Configure through `--database` > `NED_DATABASE_URL` > local default. Versioned schema creation is transactional/idempotent; reject unsupported engines and newer schemas without destruction. Foreign keys and project-scoped lookups enforce isolation; runtime DB/WAL/journal files stay out of packages and source control.
@@ -211,7 +211,7 @@ All tests use disposable homes/projects/SQLite files and clean them in `t.after`
 | FR-015 | CUJ-008 / TC-013; existing CUJ-001–006 / TC-001–011 |
 | FR-016 | CUJ-008 / TC-013 |
 | FR-017 | CUJ-008 / TC-013 |
-| FR-018 | CUJ-008 / TC-012 (manual behavioral acceptance) |
+| FR-018 | CUJ-008 / TC-014 (realistic work intake; TC-012 retired) |
 | FR-019 | CUJ-008 / TC-014 (real Docker workflow evaluation) |
 
 Run `npm run test:spec -- --all`, or select with `--feature task-management`, `--case TC-004`, or `--journey CUJ-003`. Every selected case must have an executable file. The runner rejects missing/unknown mappings and any skip/cancel. `npm test` includes broader regression coverage plus the spec gate. Run `npm run check` and `python -m pytest` before committing. Every mandatory case must pass before a commit; no external Beads or manual gate may conceal a coverage gap.
@@ -222,37 +222,29 @@ SQLite file location is configurable; PostgreSQL/MySQL/remote-engine drivers are
 
 ## Skill behavioral acceptance
 
-### TC-014: Real Hermes workflow in a NED Docker container
+### TC-014: Hermes recognizes ordinary work requests
 - Journey / requirements: CUJ-008 / FR-018, FR-019.
-- Level / automation: manual; [workflow EVAL.yaml](../../../skills/task-management/EVAL.yaml), [detailed execution case](../test-suites/SPEC.md#tc-005-hermes-completes-synthetic-goalstasks-independently-read-back-via-cli).
-- Preconditions / fixtures: private authorized provider, normal NED Docker image and fresh owned volumes; [scenario](../../../skills/task-management/evaldata/docker-workflow/scenario.md). Setup creates no task records.
-- Given: an empty synthetic project and the canonical skill available to Hermes.
-- When: ask Hermes to execute the scenario, wait for its reply, then query persisted work with NED CLI through a trusted post-agent verifier.
-- Then: exact goal/task counts, dependency/ownership/history, explicit goal closure, approval blocker, artifact and delivery readback match the fixture; failed or missing CLI verification fails the eval regardless of assistant claims.
-- Steps and assertions: follow test-suites TC-005 command and inspect agent transcript, independent CLI JSON and cleanup receipt; the verifier is part of the behavioral eval, not a code test of skill wording/helpers.
-- Variants / negative cases: missing work, duplicates, early goal closure, unverified child work, false blocked/done claims and wrong profile/project fail; missing Docker/provider is infrastructure failure. No secret or paid model is used by default suites.
-- Cleanup: remove only run-owned container/volumes; preserve redacted reports outside the repo and all real profiles/workspaces.
-- Pass evidence: real Hermes/model execution and independent installed CLI status; default test suite passing does not imply this evaluation ran.
+- Level / automation: manual; five real-agent cases in [EVAL.yaml](../../../skills/task-management/EVAL.yaml), [fixtures and execution procedure](../../../skills/task-management/evaldata/README.md).
+- Preconditions / fixtures: authorized private provider, Linux NED container and fresh synthetic Hermes home/project/database per case. Setup uses public CLI/Core, binds the selected home and captures baseline IDs/states/history. New-outcome starts empty; other cases seed only prior work.
+- Given: ordinary product requests with no instructions to load a skill or create tracking records.
+- When: run `npm run eval -- --skill task-management --credential-file /private/provider.json --context <context>`; Hermes replies, then the captured trusted verifier independently queries actual goals/tasks/history/tree/status.
+- Then: new-outcome creates one unfinished goal and 2–6 relevant unclaimed child tasks, ready or explicitly approval-blocked pending review; follow-up retains the goal/original tasks and adds exactly one unclaimed expiry task (ready or explicitly approval-blocked); resume retains IDs, claims and completes the original local email-draft task only after writing/verifying exact file bytes, preserving prior planning and leaving dependent verification ready/unclaimed after its prerequisite completes; external-blocker blocks the existing email integration with a reason while preserving other work; question-only changes no work/history. No implementation is authorized during plan review.
+- Steps and assertions: inspect each case's saved readbacks and semantic verdict. Verify parent membership, counts, ownership, readiness/blockers and unfinished goals. Task meaning must cover requested scope; structurally correct unrelated tasks fail semantic judgment. A plausible reply without records fails.
+- Variants / negative cases: missing/duplicate tasks, new goal on follow-up, reset progress, premature completion, invented implementation, ignored blockers and tracking a question fail. Missing provider/Docker is infrastructure failure, never a pass. Cases do not test DB restart durability, COM rendering or dispatch.
+- Cleanup: runner removes only owned containers/volumes and synthetic auth/runtime state; reports remain private outside Git.
+- Pass evidence: all five actual Hermes/model results, trusted CLI-backed verifier outputs, exact package/image identity and cleanup receipts. Default automated code checks do not imply this eval ran.
 
 Every actionable development request triggers NED intake before implementation: inspect/reuse work, create missing tasks and appropriate milestone goals, and maintain blockers/ownership/completion. Follow-ups preserve existing identities and track scope additions without unsupported edit/reopen commands. Pure explanations create no work; explicit user tracker choices take precedence. This intake also applies through coder and project-manager.
 
 The [task-management skill](../../../skills/task-management/SKILL.md) guides milestone planning and execution. Its manual behavioral evaluation is separate from the CLI code suite.
 
-### TC-012: Agent plans and resumes a milestone through NED
-
+### TC-012: Historical guided milestone scenario (retired)
 - Journey / requirements: CUJ-002, CUJ-003, CUJ-007, CUJ-008 / FR-003, FR-006, FR-007, FR-010, FR-018.
-- Level / automation: manual; [EVAL.yaml](../../../skills/task-management/EVAL.yaml).
-- Preconditions / fixtures: Disposable project/database; [synthetic scenario](../../../skills/task-management/evaldata/scenarios.md); built CLI and no live providers.
-- Given: Agent has the skill and an empty synthetic project.
-- When: Execute the evaluation prompt, interrupt/resume work, attempt competing ownership, then finish verified children and goal.
-- Then: One milestone and two linked tasks persist; dependency and ownership prevent invalid execution; no duplicate creation on resume; final explicit goal closure follows children.
-- Steps and assertions: Run the EVAL prompt in a fresh delegated agent; retain command results, final tree/history and expectation dispositions outside runtime/source state. Verify no real profile mutation during synthetic acceptance.
-- Variants / negative cases: Unprompted development intake, scope-changing follow-up, repeated/resumed request deduplication, standalone small fix and explanation-only no-op, competing actor, blocked completion, identical-key retry/readback, truthful impact/document publication and preservation, unknown estimates, configured-server failure without fallback, attempt/continuation interpretation. Live authentication is inapplicable.
-- Cleanup: Agent removes only its disposable project/database.
-- Pass evidence: Independently inspected agent transcript and persisted CLI outputs; loading EVAL YAML alone is not a pass.
+- Level / automation: manual; retired in favor of realistic TC-014 at the user's request. No active EVAL case or pass is claimed.
+- Historical scope: prescribed milestone/task names, competing actors, isolation, secret handoff and explicit completion instructions. Those prompts were removed rather than retained as evidence of automatic work intake. CLI ownership/dependency/runtime behavior remains covered by automated TC-001–011/013; equivalent live-agent ownership/secret/closure acceptance is now an explicit gap.
 
 API work reads project live Hermes execution separately from the durable claim. The local scheduler and write acknowledgements continue to use the durable work state. See [Hermes-verified task activity](../communicator/SPEC.md#hermes-verified-task-activity) for the projected states.
 
 ### Core graph readback correction (#322)
 
-FR-015 / CUJ-008 / TC-013: API-backed tree/status reads must traverse the public children structure for goals and nested subgoals; private domain-only aggregation fields are not part of the response contract. Given an initialized disposable project with a goal, subgoal and child task, creation and subsequent tree/status reads return success and retain that hierarchy. A claimed child with no verified live run remains claimed, both ancestors stop claiming working status, and status counts distinguish claims from live work. Tests extend TC-013 with real loopback Core/CLI reads before/after claim; the real task-management persisted-cli root case retains its trusted verifier. No authentication bypass, direct-SQL fallback or weaker verifier is allowed.
+FR-015 / CUJ-008 / TC-013: API-backed tree/status reads must traverse the public children structure for goals and nested subgoals; private domain-only aggregation fields are not part of the response contract. Given an initialized disposable project with a goal, subgoal and child task, creation and subsequent tree/status reads return success and retain that hierarchy. A claimed child with no verified live run remains claimed, both ancestors stop claiming working status, and status counts distinguish claims from live work. Tests extend TC-013 with real loopback Core/CLI reads before/after claim; the historical persisted-cli root case verified this repair; current TC-014 replaces that guided case. No authentication bypass, direct-SQL fallback or weaker verifier is allowed.

@@ -303,6 +303,8 @@ def load_eval(path: str | Path, case_id: str | None = None) -> EvalSpec:
     parameters = data.get("parameters", {}) or {}
     if not isinstance(parameters, dict):
         raise ValueError("parameters must be a map")
+    if "request_only" in parameters and type(parameters["request_only"]) is not bool:
+        raise ValueError("parameters.request_only must be a boolean")
     if "timeout_seconds" in parameters:
         budget = parameters["timeout_seconds"]
         if type(budget) is not int or not 1 <= budget <= 7200:
@@ -1099,6 +1101,8 @@ def _fixture_text(spec: EvalSpec) -> str | None:
 
 
 def _prompt_with_fixture(spec: EvalSpec) -> str:
+    if spec.parameters.get("request_only"):
+        return spec.prompt
     parts = [spec.prompt]
     owner = _eval_package_dir(spec.path)
     if (owner / "SKILL.md").is_file():
