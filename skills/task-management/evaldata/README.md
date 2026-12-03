@@ -15,7 +15,7 @@ still execute; their implementation and assertions are not instructions to Herme
 | resume | Same goal; planning done, draft ready, verification depends on drafting | Same IDs; pending dispatch preserves the ready draft, or verified execution completes that original task; verification follows its prerequisite and the goal stays unfinished |
 | external-blocker | Existing goal; email integration ready and dependent verification | Existing integration task externally blocked with reason; everything else retained; no false completion |
 | question-only | Existing goal and three ready tasks | Answer only, no work graph or history mutation |
-| delegated-completion | Empty project; fixed inputs and sentinel; real Chat/gateway/scheduler | Goal and tasks done, distinct bound workers, verified results and exact recorded outputs |
+| delegated-completion | Empty project; fixed inputs and sentinel; real Chat/gateway/Core coordinator | Goal and tasks done, distinct bound workers, verified results and exact recorded outputs |
 
 `setup.py <case>` creates the disposable project and initial records using NED
 CLI/Core. It snapshots the baseline and binds terminal subprocesses to that
@@ -72,8 +72,8 @@ scheduler run task workers. The outer Ready reply is only a runner handshake;
 the evaluated conversation is the real Chat API request with no eval hints.
 The fixture initializes only the project and input/sentinel files. It never
 creates goals/tasks, launches attempts, verifies/completes work or publishes
-delivery records. It polls through a210-second end-to-end deadline, with time
-reserved under the case’s300-second declared verifier budget for owned process cleanup.
+delivery records. It polls through a420-second end-to-end deadline, with time
+reserved under the case’s480-second declared verifier budget for owned process cleanup.
 
 Expected files are greeting.txt (`Hello, Beacon!` plus newline) and totals.json
 (`{"count":3,"sum":12}` plus newline), computed from fixed numbers.csv (2,4,6).
@@ -95,4 +95,15 @@ Authoring found that a real worker can produce both exact files and saved output
 
 Automatic verified task finalization is tracked in [#368](https://github.com/DataNavAI/no-ego-dev/issues/368), separately from missing goal/decomposition (#363). A finished worker or saved output is not a completed task or goal.
 
-The default trusted-verifier budget is120 seconds. Measured request/worker publication exceeded the initial95-second observation window, so this case explicitly declares300 seconds for the verifier and210 seconds for the end-to-end deadline. This permits normal multi-agent model/tool overhead and preserves time for cleanup. The case still fails until every completion/output condition is met; the budget does not reclassify unfinished work.
+The default trusted-verifier budget is120 seconds. Measured request/worker publication exceeded the initial95-second observation window, so this case explicitly declares480 seconds for the verifier and420 seconds for the end-to-end deadline. The supervised two-worker authoring run had verified the first attempt and started the second at the former210-second boundary, so that boundary measured a partial legitimate execution. This permits normal multi-agent model/tool overhead and preserves time for cleanup. The case still fails until every completion/output condition is met; the budget does not reclassify unfinished work.
+
+## Supervised completion qualification
+
+The gateway receives the container’s explicit loopback `NED_COM_ORIGIN` before
+startup, without an extra `NED_API_URL` override. The skill’s operator transport
+recognizes that real image setting and validates the owning Core’s runtime/DB. This is fixture
+context, not an agent task/attempt mutation. The evaluated planner may use the
+supported explicit enrollment, attempt, reconciliation, verification and owner
+completion lifecycle in the canonical skill; workers implement the outputs. The
+trusted observer performs none of those writes. Background queue handoff alone
+still stops at awaiting_verification unless a supervisor completes this lifecycle.

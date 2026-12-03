@@ -135,4 +135,4 @@ cases:
     request_only: true
     toolsets:
     - skills
-    verification_timeout_seconds: 300
+    verification_timeout_seconds: 480

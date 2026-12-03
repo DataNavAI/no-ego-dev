@@ -128,7 +128,9 @@ port:Number(new URL(process.env.NED_COM_ORIGIN).port),host:'127.0.0.1',
 databasePath:process.env.NED_DATABASE_URL});
 process.on('SIGTERM',()=>void app.close());
 """
-    run_deadline = time.monotonic() + 210
+    com_origin = f"http://127.0.0.1:{free_port()}"
+    env.update(NED_COM_ORIGIN=com_origin)
+    run_deadline = time.monotonic() + 420
     with contextlib.ExitStack() as children:
         gateway_process = children.enter_context(process(
             ["/opt/hermes/.venv/bin/python", "-c", gateway], env, project))
@@ -139,8 +141,7 @@ process.on('SIGTERM',()=>void app.close());
             return int(gateway_ready.read_text()) if gateway_ready.exists() else None
 
         gateway_origin = f"http://127.0.0.1:{wait(gateway_port, 20, 'Infrastructure: gateway unavailable')}"
-        com_origin = f"http://127.0.0.1:{free_port()}"
-        env.update(NED_API_URL=com_origin, NED_COM_ORIGIN=com_origin, NED_HERMES_URL=gateway_origin)
+        env.update(NED_API_URL=com_origin, NED_HERMES_URL=gateway_origin)
         request(gateway_origin, "/v1/capabilities", gateway_token)
         children.enter_context(process(["node", "--input-type=module", "-e", node], env, project))
         wait(lambda: listen(com_origin, "/api/v1/health", token), 15, "Infrastructure: COM unavailable")
