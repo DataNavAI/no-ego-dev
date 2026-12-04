@@ -1,0 +1,13 @@
+{
+  "candidate_sha": "b37349a1888c959355acee70ec552a86af513017",
+  "tested_at": "2026-12-04T23:41:44.167604+00:00",
+  "environment": "macOS, task-owned external temporary/cache directories; Chromium and isolated Hermes integration; pinned Linux image for real-agent skill cases",
+  "result": "pass",
+  "commands": [
+    "npm run lint",
+    "npm run test:all (normal commit hook, all automated feature cases plus Python and real Hermes integration)",
+    "npm run eval -- --skill product-manager --skill write-prd --provider openai-codex --model gpt-6.1-sol --image sha256:bbcf733700739e06e32c148286e5e7eb103034752a785c2eb9e5d26054bb99cc --context colima-eval (private selected-provider access file; external result root)",
+    "candidate-profile copy, exact retirement, publisher-lock rejection, unrelated sentinel and fresh-load rehearsal"
+  ],
+  "observations": "Five real-agent scenarios passed with verified cleanup; actual bounded PRDs were captured for semantic judging. Original authoring prompt/expectations retained in write-prd launchpad-core; new service, existing admin and offline boundaries passed alongside product-manager handoff. Evaluated package bytes match this exact committed candidate after current-main integration. Installation rehearsal verified source/target equality, retired-name absence, private backups, lock contention and unrelated installed-skill preservation. Full hook passed all automated cases, Python228 passed/9 environment skips and real Hermes10 passed; manual/unrelated live-provider/release cases are not claimed passed. Initial disconnected/interrupted and obsolete runs are excluded from scores and documented separately. Source self-review completed; existing dashboard API/CLI, apps and user data are preserved. Actual default/Docker profile rollout follows merge and remains unclaimed until fresh-load readback."
+}
