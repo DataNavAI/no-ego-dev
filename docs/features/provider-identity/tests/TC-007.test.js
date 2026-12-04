@@ -53,7 +53,7 @@ test('TC-007: the registered Hermes tool produces a structured card and a reques
   await send('Connect AWS',2);
   await expect(card).toHaveCount(1);
   await expect(card).not.toContainText(receipt.request_id);
-  const trigger=card.getByRole('button',{name:'Review connection'});
+  const trigger=card.getByRole('button',{name:'Connect',exact:true});
   await trigger.click();
   const modal=page.getByRole('dialog',{name:'Connect AWS'});
   await expect(modal.getByLabel('AWS access portal URL')).toBeVisible();
@@ -84,7 +84,7 @@ test('TC-007: mobile cards use current request status and keep idle connection e
     await page.route('**/api/v1/identity/aws/*',route=>{posts++;return route.fulfill({status:409,json:{error:{message:'No duplicate request'}}});});
   }});await f.ready();const {page}=f;
   const card=page.locator('.provider-auth-card');await expect(card).toHaveCount(1);
-  await card.getByRole('button',{name:'Review connection'}).click();const modal=page.getByRole('dialog',{name:'Connect AWS'});await expect(modal.getByLabel('AWS access portal URL')).toBeVisible();
+  await card.getByRole('button',{name:'Connect',exact:true}).click();const modal=page.getByRole('dialog',{name:'Connect AWS'});await expect(modal.getByLabel('AWS access portal URL')).toBeVisible();
   unavailable=true;await page.evaluate(()=>globalThis.dispatchEvent(new Event('ned-chat-settled')));await expect(modal).toContainText('Authorization status is unavailable');await expect(modal.locator('input')).toHaveCount(0);await modal.getByRole('button',{name:'Close',exact:true}).click();await expect(card.getByRole('button',{name:'Check again'})).toBeFocused();
   unavailable=false;connection=signIn;await card.getByRole('button',{name:'Check again'}).click();
   await expect(card.getByRole('link',{name:'Open AWS sign-in'})).toHaveAttribute('href',url);
@@ -126,13 +126,10 @@ for(const provider of ['aws','github','godaddy']){
     await f.ready();
     await f.draft.fill('An unsent draft');
     const card=f.page.locator('.provider-auth-card');
-    await card.getByRole('button',{name:'Review connection'}).click();
+    await card.getByRole('button',{name:'Connect',exact:true}).click();
     const modal=f.page.getByRole('dialog');
-    await expect(modal.locator('input').first()).toBeVisible();
-    if(provider==='github'){
-      await modal.getByLabel('GitHub username').fill('demo-user');
-      await modal.locator('button[type=submit]').click();
-    }else{
+    if(provider!=='github'){
+      await expect(modal.locator('input').first()).toBeVisible();
       pending=null;
       await f.page.evaluate(()=>{
         const now=Date.now;

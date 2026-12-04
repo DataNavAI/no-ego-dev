@@ -105,7 +105,7 @@ async function setup(t) {
     changeLogin: value => {login = value;}, holdDomain: gate => {releaseDomain = gate;}};
 }
 
-test('TC-001: CLI requests, COM verifies three providers, and isolated use requires explicit confirmation', async t => {
+test('TC-001: CLI requests, COM verifies three providers, and isolated use requires provider approval', async t => {
   const f = await setup(t);
   for (const [provider, payload, expectation] of [
     ['github', {login: 'test-owner'}, {login: 'test-owner', id: 12}],
@@ -124,6 +124,12 @@ test('TC-001: CLI requests, COM verifies three providers, and isolated use requi
       assert.equal(early.body.request.state, 'sign_in');
       f.advance(5000);
       const poll = await f.api(`/${provider}/poll`);
+      if (provider === 'github') {
+        assert.equal(poll.body.request, null);
+        assert.deepEqual(poll.body.identity, expectation);
+        assert.equal(JSON.parse((await f.cli(['status', provider])).raw).connections[0].status, 'connected');
+        continue;
+      }
       assert.deepEqual(poll.body.request.identity, expectation);
     }
     assert.equal(JSON.parse((await f.cli(['status', provider])).raw).connections[0].status, 'disconnected');

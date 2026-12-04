@@ -5,7 +5,7 @@ import {SecretError} from '../../../src/secrets.js';
 
 const tenMinutes = 600_000;
 
-async function body(req, keys) {
+async function body(req, required, optional = []) {
   if (!/^application\/json(?:;|$)/i.test(req.headers['content-type'] || ''))
     throw new IdentityError('invalid_body', 'Use a JSON request.', 415);
   let size = 0;
@@ -17,8 +17,10 @@ async function body(req, keys) {
   }
   try {
     const data = JSON.parse(new TextDecoder('utf-8', {fatal: true}).decode(Buffer.concat(chunks)));
-    if (!data || Array.isArray(data) || keys.length !== Object.keys(data).length
-      || !keys.every(key => Object.hasOwn(data, key) && typeof data[key] === 'string')) throw new Error();
+    if (!data || typeof data !== 'object' || Array.isArray(data)
+      || !required.every(key => Object.hasOwn(data, key))
+      || !Object.entries(data).every(([key, value]) =>
+        (required.includes(key) || optional.includes(key)) && typeof value === 'string')) throw new Error();
     return data;
   } catch {
     throw new IdentityError('invalid_body', 'The identity request was invalid.');
@@ -26,7 +28,7 @@ async function body(req, keys) {
 }
 
 const fields = {
-  github: ['login'],
+  github: [],
   aws: ['startUrl', 'region', 'account', 'role'],
   godaddy: ['domain', 'token'],
 };
@@ -66,6 +68,12 @@ export function createIdentityHandler({home, env, enabled, allowedProviders = pr
     if (pending.get(provider) !== attempt || attempt.expiresAt <= clock()) {
       throw new IdentityError('restart_required', 'The request ended. Start a new connection.', 409);
     }
+  }
+
+  function saveConnection(provider, store, attempt) {
+    checkActive(provider, attempt);
+    try {store.save(provider, {...attempt.candidate, id: randomUUID()}, attempt.previous);}
+    finally {end(provider);}
   }
 
   async function progress(provider, attempt, operation) {
@@ -121,7 +129,7 @@ export function createIdentityHandler({home, env, enabled, allowedProviders = pr
         end(provider);
       } else if (action !== 'request') {
         if (action === 'start') {
-          const input = await body(req, fields[provider]);
+          const input = await body(req, fields[provider], provider === 'github' ? ['login'] : []);
           checkActive(provider, current);
           if (!current.device && !current.candidate) {
             await progress(provider, current, async () => {
@@ -139,14 +147,17 @@ export function createIdentityHandler({home, env, enabled, allowedProviders = pr
             const result = await adapters.poll[provider](current.device);
             if (result === 'slow') current.device.interval += 5000;
             current.nextPoll = clock() + current.device.interval;
-            if (typeof result === 'object') current.candidate = result;
+            if (typeof result === 'object') {
+              if (identityStatus(result, clock).status !== 'connected')
+                throw new IdentityError('expired', 'The verified connection expired. Start again.', 410);
+              current.candidate = result;
+            }
           });
+          if (provider === 'github' && current.candidate) saveConnection(provider, store, current);
         } else if (action === 'confirm') {
           if (!current.candidate || current.busy || identityStatus(current.candidate, clock).status !== 'connected')
             throw new IdentityError('not_verified', 'Verify the selected identity before confirming it.', 409);
-          checkActive(provider, current);
-          try {store.save(provider, {...current.candidate, id: randomUUID()}, current.previous);}
-          finally {end(provider);}
+          saveConnection(provider, store, current);
         }
       }
       return send(200, details(provider, store));

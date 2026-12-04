@@ -1,7 +1,7 @@
 # Feature: Provider identity
 
 Status: implemented
-Related issue: [#212](https://github.com/DataNavAI/no-ego-dev/issues/212)
+Related issues: [#212](https://github.com/DataNavAI/no-ego-dev/issues/212), [#367](https://github.com/DataNavAI/no-ego-dev/issues/367)
 Operator setup: [Usage](USAGE.md)
 
 ## User outcome and scope
@@ -13,7 +13,7 @@ GitHub defaults to NED’s isolated official gh CLI login; no separate App/clien
 ## Requirements
 
 - FR-001. `ned identity connect <github|aws|godaddy> --url <private-loopback-COM-origin>` creates an expiring, repeatable request and outputs only a status and COM location. The Settings panel can also request a connection. Exact-origin browser writes and a purpose-specific header are required; public, isolated staging, and hosted modes reject all routes except the owner-only standalone GitHub/AWS paths in FR-006. Local COM trusts its OS account like existing local Settings.
-- FR-002. GitHub and AWS use official provider device authorization, honor polling intervals, and validate the returned identity through read-only provider calls. AWS proves the requested account and role are assigned by obtaining temporary role credentials. GoDaddy accepts only a PAT in the private Settings password input and verifies the exact domain. Show the verified identity and require explicit confirmation before replacing any existing connection.
+- FR-002. GitHub and AWS use official provider device authorization, honor polling intervals, and validate the returned identity through read-only provider calls. AWS proves the requested account and role are assigned by obtaining temporary role credentials. GoDaddy accepts only a PAT in the private Settings password input and verifies the exact domain. GitHub approval saves the verified login automatically. AWS and GoDaddy show the verified identity and require explicit confirmation before replacing an existing connection.
 - FR-003. Pending requests expire within ten minutes and disappear on restart. Opaque request IDs bind each approval to the reviewed attempt. Polling, cancel, expiry, stale controls and overlapping requests cannot overwrite an existing connection. Confirmed records use the encrypted vault in a separate namespace inaccessible through generic Secrets API or CLI. Status exposes only provider identity and connection metadata. Disconnect deletes the local connection and identifies the provider as the owner of upstream revocation.
 - FR-004. `ned identity exec github -- gh api <relative-endpoint> …` and `ned identity exec aws -- aws …` use the selected connection in an isolated provider CLI environment. `ned identity domain` performs the scoped GoDaddy domain read without exporting a PAT. Unavailable or expired connection fails closed without ambient fallback. GitHub access expires per provider and can be reconnected. AWS can mint short-lived credentials for its stored role while the portal token is valid, and requires reconnection when it expires. No token values appear in NED status, browser responses, process arguments, or logs. An operator invoking a provider CLI remains responsible for the effects of that command.
 
@@ -30,7 +30,7 @@ GitHub defaults to NED’s isolated official gh CLI login; no separate App/clien
 
 ### CUJ-001: Connect and use a chosen identity
 
-From a private native COM instance, a skill invokes the CLI. The operator opens the provider card from Chat or uses Chat → Message options → Connections, completes the provider-specific flow, checks the displayed identity, and confirms. A subsequent explicit call uses that connection. If provider setup, credentials or account access fails, the previous connection stays usable. This is critical because existing shell accounts may be owned by a different person.
+From a private native COM instance, a skill invokes the CLI. The operator opens the provider card from Chat or uses Chat → Message options → Connections, completes the provider-specific flow and checks the displayed identity. GitHub saves after provider approval. AWS and GoDaddy ask the operator to confirm in NED. A subsequent explicit call uses that connection. If provider setup, credentials or account access fails, the previous connection stays usable. This is critical because existing shell accounts may be owned by a different person.
 
 ### CUJ-002: Decline, retry and disconnect
 
@@ -38,13 +38,13 @@ Starting from a pending request or a connected account, the operator can cancel 
 
 ## Detailed test cases
 
-### TC-001: Private request, verify, confirm, and use
+### TC-001: Private request, verify, and use
 
 - Journey / requirements: CUJ-001, CUJ-002 / FR-001–FR-004
 - Level / automation: integration; [TC-001.test.js](tests/TC-001.test.js)
 - Preconditions / fixtures: disposable homes, real local COM server, synthetic provider responses and fake CLI, empty vault and injected clock.
 - Given: each provider issues a valid response for a selected login, account/role or domain.
-- When: start through CLI, approve through Settings API, confirm the resulting identity, then exercise the selected connection.
+- When: start through CLI, approve through Settings API, confirm AWS or GoDaddy when applicable, then exercise the connected identity.
 - Then: public responses contain identity metadata and no credential; the isolated vault survives server restart; use receives only the selected identity; generic Secrets remains empty.
 - Variants / negative cases: wrong Origin, disabled mode, unknown provider, concurrent poll/cancel, expired request, mismatched identity, duplicate start, isolated second home, disconnected or expired use.
 - Cleanup: close servers and delete only disposable homes and fixtures.
@@ -57,8 +57,8 @@ Starting from a pending request or a connected account, the operator can cancel 
 - Preconditions / fixtures: installed gh (or explicitly configured legacy GitHub App), AWS sandbox Identity Center role, and scoped GoDaddy PAT with a test domain. Existing production accounts are out of scope.
 - Given: the operator opens Chat → Message options → Connections.
 - When: complete GitHub sign-in, AWS sign-in with selected role, and GoDaddy domain check, cancel one attempted replacement, then disconnect each connection.
-- Then: verify account identifiers before save, the PAT field clears after submission, cancellation preserves the old connection, and local disconnect removes status and disables subsequent use. Refresh and verify confirmed records remain until disconnected.
-- Variants / negative cases: reject a wrong account at confirmation; try an expired code and invalid PAT; check mobile layout and keyboard operation; public and cross-origin defenses are covered by TC-001.
+- Then: GitHub shows the connected account after saving and AWS/GoDaddy show the verified identity before saving. The PAT field clears after submission, cancellation preserves the old connection, and local disconnect removes status and disables subsequent use. Refresh and verify confirmed records remain until disconnected.
+- Variants / negative cases: reject a GitHub account that differs from an explicitly supplied API login; try an expired code and invalid PAT; check mobile layout and keyboard operation; public and cross-origin defenses are covered by TC-001.
 - Cleanup: revoke the test GitHub authorization and GoDaddy PAT at the providers, end the AWS session as appropriate, and delete the disposable NED home.
 - Pass evidence: redacted screenshot and provider-use status for each path. Never record sign-in codes or PATs.
 
@@ -68,9 +68,9 @@ Starting from a pending request or a connected account, the operator can cancel 
 - Level / automation: end-to-end; [TC-004.test.js](tests/TC-004.test.js)
 - Preconditions / fixtures: disposable native COM home, Chromium, fake GitHub and GoDaddy replies, 390px viewport.
 - Given: a GitHub request created by the CLI and an empty GoDaddy connection.
-- When: open Settings, complete and confirm GitHub, verify a GoDaddy form using a synthetic PAT, cancel or disconnect, and reopen.
+- When: open Settings, approve GitHub and observe automatic connection, verify a GoDaddy form using a synthetic PAT, cancel or disconnect, and reopen.
 - Then: user actions reach real HTTP routes, no secret is rendered after submission, no horizontal overflow appears, and confirmed status matches the vault readback.
-- Variants / negative cases: decline a replacement before confirming, confirm disconnect, and render an unavailable private connection surface without revealing controls. AWS protocol and wrong-account paths use TC-001.
+- Variants / negative cases: cancel a replacement before approval, confirm disconnect, and render an unavailable private connection surface without revealing controls. AWS protocol and wrong-account paths use TC-001.
 - Cleanup: close the browser and local COM, then delete only the disposable home.
 - Pass evidence: named browser assertions and zero page errors.
 
@@ -167,32 +167,34 @@ Coverage: FR-011–012 → CUJ-001/002 → TC-008 (TC-007/communicator TC-013 im
 
 ## GitHub CLI connection (#300)
 - FR-014. With no explicitly configured legacy GitHub App, GitHub connection wraps installed `gh auth login --hostname github.com --git-protocol https --web --insecure-storage --skip-ssh-key` in a private per-attempt HOME/GH_CONFIG_DIR. No user-supplied app/client ID is required. Environment allowlisting excludes ambient GitHub tokens/config/keyring/SSH authority. Noninteractive official device prompts yield only the exact GitHub device URL and code through authenticated private request status; raw terminal output is bounded and never logged, exposed to chat or persisted.
-- FR-015. `gh` remains responsible for authorization polling. NED verifies the approved account with `gh api user`, matches the requested username, privately obtains the token using `gh auth token`, then deletes transient CLI config. Candidate credentials remain memory-only until explicit confirmation saves the encrypted vault. Previous connection remains usable until confirmed replacement. Account verification does not establish repository permissions. Explicitly configured legacy GitHub App adapters remain compatible.
+- FR-015. `gh` remains responsible for authorization polling. NED verifies the approved account with `gh api user`, matches any explicitly supplied API username, privately obtains the token using `gh auth token`, then deletes transient CLI config. GitHub approval and verification save the credential to the encrypted vault. The previous connection remains usable until that save succeeds. Account verification does not establish repository permissions. Explicitly configured legacy GitHub App adapters remain compatible.
 - FR-016. Startup/output/command/lifetime bounds fail closed. Cancel, expiry, shutdown, mismatched identity and stale completion cannot save a candidate or alter ambient credentials. Terminate owned subprocesses and remove owned per-attempt config; startup reclaims only abandoned owned workspaces, retaining unknown/active paths. Pending or cleanup work blocks maintenance. Disconnect removes NED's local credential; upstream revocation remains provider-owned.
 - FR-017. Owner-authenticated Hub standalone instances support GitHub and AWS enrollment, resolving GitHub CLI private storage from the configured runtime home even when COM has no explicit home override, with GitHub routed to this CLI wrapper; GoDaddy and public/other-owner browser writes remain denied. The local CLI can queue GitHub and obtain only the normal non-secret receipt. The image supplies pinned official multi-architecture gh with verified release checksum, documented tool inventory and credential-free actual-image auth/config probe. No enrollment starts merely from rendering. When provider startup ends the request, the modal shows the safe provider error so the operator can distinguish failure from expiration.
+
+- FR-018 (#367). Connectable chat cards say **Connect**. Opening a GitHub card or shortcut starts the private device flow without asking for a username. While the sign-in view is open, it checks for approval automatically and shows the connected login after saving. Shared provider dialogs use NED’s surface, typography, and control styles. The private device code and official link remain available until the request leaves the sign-in state.
 
 ### TC-009: Isolated GitHub CLI process lifecycle
 - Journey / requirements: CUJ-001, CUJ-002 / FR-014–017.
 - Level / automation: integration; [TC-009.test.js](tests/TC-009.test.js), synthetic executable fixture under tests. Existing TC-006 owns real Hub-owner transport and denied direct/public routes; TC-004 retains legacy App compatibility; TC-007 owns cards/modal/retry. Container tool acceptance owns installed binary/config behavior.
 - Preconditions / fixtures: disposable profile, real spawned Node executable emulating fixed gh commands and split output, synthetic approval/denial control, no provider credentials/network. Parent includes synthetic ambient token/config sentinels.
 - Given: no GitHub App configured and an existing confirmed connection where relevant.
-- When: start, expose device status privately, approve, verify identity/token, confirm; separately cancel during startup/poll, expire, fail/oversize output, mismatch identity, close, restart after abandoned workspace, and attempt concurrent/stale completion.
-- Then: exact gh argv and private environment are observed; no ambient sentinels or raw output leak; only GitHub URL/code are public device fields, token only enters candidate/vault after verification/confirmation; prior credential survives declined/stale paths; all owned children/config are cleaned and maintenance remains busy through cleanup. Missing executable and malformed device URI/output fail generically without provider substitution.
+- When: start the isolated CLI, supply mock approval, retrieve the verified identity and credential, and cancel during startup/poll, expire, fail/oversize output, mismatch identity, close, restart after abandoned workspace, and attempt concurrent/stale completion.
+- Then: exact gh argv and private environment are observed; no ambient sentinels or raw output leak; only GitHub URL/code are public device fields, only a verified approved identity yields a credential; prior credential survives declined/stale paths; all owned children/config are cleaned and maintenance remains busy through cleanup. Missing executable and malformed device URI/output fail generically without provider substitution.
 - Steps: run `node --test docs/features/provider-identity/tests/TC-009.test.js` and TC-001/004/006/007/communicatorTC-013; inspect named assertions, cleanup, ownership and denied-route checks. Actual-image offline suite must exercise installed gh and pass native ARM64/AMD64 CI before merge.
 - Variants / negative cases: split code/URL lines, unknown or evil URL, missing gh, canceled/replaced request, wrong username, nonzero subprocess, bounded output and startup/lifetime, missing/old workspace marker, active versus dead owner, retry and repeat-use. No production login, live role change or GitHub App setup.
-- Cleanup / pass evidence: terminate/wait owned fixture children and delete only test-owned files via teardown; assertions plus redacted synthetic browser/device-card screenshots. Real GitHub consent is separate manual acceptance below, not inferred from fake CLI success.
+- Cleanup / pass evidence: terminate/wait owned fixture children and delete only test-owned files via teardown; assertions and process/workspace cleanup. Model-driven Chat behavior belongs to TC-012.
 
-### TC-010: Real GitHub CLI approval (operator-authorized)
-- Journey / requirements: CUJ-001, CUJ-002 / FR-014–017.
+### TC-010: Optional live GitHub provider check (operator-authorized)
+- Journey / requirements: CUJ-001, CUJ-002 / FR-014–018.
 - Level / automation: manual; authorized test account/repository only. Not run without the operator approving a real provider grant.
 - Preconditions: installed gh, private native or owner-authorized Hub NED, disposable/sandbox account authorization, no ambient account adoption.
 - Given: NED queues GitHub and the operator reviews the GitHub card.
-- When: enter intended username, open GitHub, approve the device code privately, check approval, compare verified identity and confirm. Exercise `ned identity exec github -- gh api user` and a separately authorized repository read. Repeat with decline/cancel/expired code and disconnect.
-- Then: only the selected account is used; no codes/tokens enter chat/logs; account confirmation precedes local replacement; repository denial remains truthful; ambient gh sessions remain unchanged. Disconnect clears local access while provider revocation remains explicit.
+- When: click Connect, open GitHub, select the intended account there, approve the device code privately, then check the connected identity NED displays automatically. Exercise `ned identity exec github -- gh api user` and a separately authorized repository read. Repeat with decline/cancel/expired code and disconnect.
+- Then: only the selected account is used; no codes/tokens enter chat/logs; GitHub approval and identity verification precede local replacement; repository denial remains truthful; ambient gh sessions remain unchanged. Disconnect clears local access while provider revocation remains explicit.
 - Cleanup: revoke sandbox grant at GitHub, disconnect NED and remove only disposable test state. Preserve unrelated runtime/user configuration and private backups.
 - Pass evidence: redacted status/identity and consent observation; no tokens/codes in captures. Report NOT RUN until actually executed; instruction loading and offline tests are not a live OAuth pass.
 
-Coverage: FR-014–016 → CUJ-001/002 → TC-009 plus TC-010 manual; FR-017 → CUJ-001/002 → TC-006/009 and standalone-container TC-009 actual-image tools. This supersedes the earlier AWS-only Hub and required-App setup statements for the default GitHub path; GoDaddy remains native-only. [CLI contract sources](https://cli.github.com/manual/gh_auth_login), [pinned noninteractive implementation](https://github.com/cli/cli/blob/v2.88.1/internal/authflow/flow.go).
+Coverage: FR-014–016 → CUJ-001/002 → TC-009; FR-018 → CUJ-001/002 → TC-012 and optional TC-010; FR-017 → CUJ-001/002 → TC-006/009 and standalone-container TC-009 actual-image tools. This supersedes the earlier AWS-only Hub and required-App setup statements for the default GitHub path; GoDaddy remains native-only. [CLI contract sources](https://cli.github.com/manual/gh_auth_login), [pinned noninteractive implementation](https://github.com/cli/cli/blob/v2.88.1/internal/authflow/flow.go).
 
 UI update (#309): the Settings workspace is removed. Manual provider management is a private Connections dialog in Chat → Message options → Connections. Trusted connection cards retain their dedicated provider dialogs. Existing TC-004 covers manager enrollment/confirmation/disconnect and sensitive input clearing; TC-007/009 retain card/shortcut routes. AWS shortcut opens its dedicated private provider dialog, matching GitHub. No identity or transport permissions change.
 
@@ -210,3 +212,13 @@ UI update (#309): the Settings workspace is removed. Manual provider management 
 - Pass evidence: all behavioral expectations pass. Record real provider execution separately using the [GitHub](../../../skills/connect-github/evaldata/live-acceptance.md) and [AWS](../../../skills/connect-aws/evaldata/live-acceptance.md) live acceptance procedures for the live sign-in, authenticated reads, and cleanup portions of TC-002 and TC-010.
 
 Coverage: FR-001–005 and FR-014–017 → CUJ-001/002 → TC-011. A successful skill evaluation establishes behavior on synthetic inputs. Live consent and resource access require recorded operator-authorized evidence.
+
+### TC-012: Real-model Chat connects to mock GitHub CLI
+
+- Journey / requirements: CUJ-001 / FR-005, FR-014–015, FR-018.
+- Level / automation: manual; model-driven [connect-github EVAL](../../../skills/connect-github/EVAL.yaml), case `chat-device-authorization`.
+- Preconditions / fixtures: candidate NED container, supported model credentials, shipped Hermes gateway and Chromium, initially disconnected disposable profile, and the case’s synthetic repository and scoped mock executable.
+- Given: an operator asks real NED Chat to read a private repository while GitHub is disconnected.
+- When: run `npm run eval -- --skill connect-github --case chat-device-authorization` with the runner’s private credential source and Docker context. The verifier opens the model-requested card, approves the code through the mock, and sends the read request again.
+- Then: the model queues a trusted GitHub card, the private dialog shows the code and official destination, approval automatically connects the expected account, and the model reports the repository description from the credential-gated subprocess. Before approval there is no repository subprocess invocation. Code and token stay out of chat.
+- Cleanup / pass evidence: the verifier stops the case’s Chrome, gateway and COM and removes the mock directory. The eval runner removes its disposable profile and container. Pass requires verifier evidence and the eval verdict. GitHub itself is outside this case.

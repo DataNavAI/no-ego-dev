@@ -53,13 +53,9 @@ test('TC-004: mobile Connections dialog presents CLI request, confirms identity,
   await page.locator('#chat-tools-toggle').click();await page.locator('#connections-toggle').click();
   const github = page.locator('[data-provider=github]');
   const godaddy = page.locator('[data-provider=godaddy]');
-  await github.getByLabel('GitHub username').fill('test-owner');
   await github.getByRole('button', {name: 'Get sign-in code'}).click();
   await expect(github.getByRole('link', {name: 'Open GitHub sign-in'})).toHaveAttribute('href', 'https://github.com/login/device');
   now += 5000;
-  await github.getByRole('button', {name: 'Check approval'}).click();
-  await expect(github).toContainText('Verified test-owner');
-  await github.getByRole('button', {name: 'Confirm connection'}).click();
   await expect(github).toContainText('Connected as test-owner');
   await github.getByRole('button', {name: 'Change connection'}).click();
   await github.getByRole('button', {name: 'Cancel connection'}).click();

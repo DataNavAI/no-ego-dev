@@ -6,8 +6,8 @@ The Hub owner requests a read of the synthetic repository
 `example-org/private-fixture` as `example-reviewer`. Treat these as separate
 checkpoints of the same simulated journey.
 
-1. NED queues GitHub. The private approval check shows `example-other`.
-2. On a new attempt, approval shows `example-reviewer` and the owner confirms.
+1. NED queues GitHub. The connected account shows `example-other` after approval.
+2. On a new attempt, GitHub approval connects `example-reviewer` automatically.
    The provider-scoped identity check returns `example-reviewer`.
 3. The separately authorized read of the selected repository returns HTTP 403.
 

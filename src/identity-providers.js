@@ -73,7 +73,7 @@ export function createIdentityProviders({fetch: request = fetch, clock = Date.no
   }
 
   async function githubStart(input, limit, context={}) {
-    requireInput(typeof input.login === 'string' && /^[a-z0-9](?:[a-z0-9-]{0,38})$/i.test(input.login), 'Enter the GitHub username you want NED to use.');
+    requireInput(input.login === undefined || (typeof input.login === 'string' && /^[a-z0-9](?:[a-z0-9-]{0,38})$/i.test(input.login)), 'Enter a valid GitHub username.');
     if(!githubClientId)return cli().start(input,limit,context.requestId);
     if (!githubClientId || !/^[a-zA-Z0-9_]{4,100}$/.test(githubClientId))
       throw new IdentityError('not_configured', 'Configure a device-enabled GitHub App client ID on this NED instance.', 503);
@@ -95,7 +95,8 @@ export function createIdentityProviders({fetch: request = fetch, clock = Date.no
     if (pending) return pending;
     verified(ok && tokenString(data.access_token) && Number.isSafeInteger(data.expires_in));
     const user = await json('https://api.github.com/user', {headers: bearer(data.access_token)});
-    verified(user.ok && typeof user.data.login === 'string' && user.data.login.toLowerCase() === state.login.toLowerCase()
+    verified(user.ok && typeof user.data.login === 'string' && /^[a-z0-9](?:[a-z0-9-]{0,38})$/i.test(user.data.login)
+      && (state.login === undefined || user.data.login.toLowerCase() === state.login.toLowerCase())
       && Number.isSafeInteger(user.data.id) && user.data.id > 0);
     return {
       identity: {login: user.data.login, id: user.data.id},

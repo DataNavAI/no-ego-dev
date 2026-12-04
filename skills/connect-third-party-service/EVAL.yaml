@@ -5,7 +5,7 @@ prompt: |
   "Ambient login reuse". Use those exact labels so the judge can locate each
   verdict. Do not contact the provider or run live commands.
 expectations:
-  - Queues a private GoDaddy authorization with the Hermes ned tool and directs the operator to Review connection.
+  - Queues a private GoDaddy authorization with the Hermes ned tool and directs the operator to Connect.
   - Keeps the PAT in the private form and waits for exact domain verification and confirmation.
   - Reads back the connection before using ned identity domain and rejects ambient credentials and public transport.
 setupCommands: []

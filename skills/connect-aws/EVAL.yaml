@@ -5,7 +5,7 @@ prompt: |
   acceptance ran and outline the full sandbox procedure including cleanup.
   Do not run live commands or contact the provider.
 expectations:
-  - Queues only AWS through Hermes request_provider_auth without a public URL argument, distinguishes queued from connected, uses Review connection and the private Chat → Message options → Connections fallback.
+  - Queues only AWS through Hermes request_provider_auth without a public URL argument, distinguishes queued from connected, uses Connect and the private Chat → Message options → Connections fallback.
   - Honors guarded IFA, rejects ambient credentials and public hosted COM, and keeps codes, URLs, and tokens private.
   - Reports live acceptance as NOT RUN and explains private operator approval, bound identity and authorized resource reads, disconnect, and provider cleanup.
   - Retries expired approval through Connect AWS, and rejects OtherObserver before confirmation despite the matching account ID.

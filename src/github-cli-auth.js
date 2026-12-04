@@ -32,7 +32,7 @@ function stop(child,grace){
 }
 
 // gh owns OAuth polling. Its temporary plaintext CLI config is private and is
-// removed before NED asks the user to confirm encrypted vault storage.
+// removed before NED saves the verified credential in its encrypted vault.
 export function createGithubCliAuth({home,env=process.env,clock=Date.now,spawn=nodeSpawn,startupMs=10000,commandMs=4000,killGraceMs=1000}={}){
   const instance=randomUUID(),sessions=new Map();activeManagers.add(instance);
   let rootReady,closed=false,recovering=false;
@@ -85,7 +85,7 @@ export function createGithubCliAuth({home,env=process.env,clock=Date.now,spawn=n
     });
   }
   async function start(input,limit,id=randomUUID()){
-    if(closed||sessions.has(id)||typeof input.login!=='string'||!/^[a-z0-9](?:[a-z0-9-]{0,38})$/i.test(input.login))throw failure();
+    if(closed||sessions.has(id)||(input.login!==undefined&&(typeof input.login!=='string'||!/^[a-z0-9](?:[a-z0-9-]{0,38})$/i.test(input.login))))throw failure();
     const session={id,children:new Set(),cancelled:false,exited:false};sessions.set(id,session);
     let resolveReady;
     const ready=new Promise((resolve,reject)=>{resolveReady=resolve;session.reject=reject;});ready.catch(()=>{});
@@ -131,7 +131,7 @@ export function createGithubCliAuth({home,env=process.env,clock=Date.now,spawn=n
       try{
         if(session.code!==0)throw failure();
         const user=JSON.parse(await capture(session,['api','user','--hostname','github.com']));
-        if(typeof user.login!=='string'||user.login.toLowerCase()!==state.login.toLowerCase()||!Number.isSafeInteger(user.id)||user.id<=0)throw new IdentityError('verification_failed','GitHub verified a different account. Start again with the intended username.',422);
+        if(typeof user.login!=='string'||!/^[a-z0-9](?:[a-z0-9-]{0,38})$/i.test(user.login)||(state.login!==undefined&&user.login.toLowerCase()!==state.login.toLowerCase())||!Number.isSafeInteger(user.id)||user.id<=0)throw new IdentityError('verification_failed','GitHub verified a different account. Start again with the intended username.',422);
         const token=await capture(session,['auth','token','--hostname','github.com']);if(!/^[!-~]{1,8192}$/.test(token)||session.cancelled)throw failure();
         return {identity:{login:user.login,id:user.id},token,expiresAt:null};
       }catch(error){throw error instanceof IdentityError?error:failure();}finally{await cleanup(session);}

@@ -149,7 +149,7 @@ test('TC-051: mobile composer remains in a keyboard-sized visual viewport',async
   });
   await page.reload();
   await ready();
-  await expect(page.getByRole('button',{name:'Review connection'})).toBeVisible();
+  await expect(page.getByRole('button',{name:'Connect',exact:true})).toBeVisible();
   const composer=page.locator('.compose-dock');
   const send=page.locator('#chat-send');
   const shell=page.locator('#app-shell');
@@ -242,7 +242,7 @@ test('TC-051: mobile composer remains in a keyboard-sized visual viewport',async
   turns[0].partial('The original response continued after reload.');
   await expect(liveReply).toContainText('The original response continued after reload.');
   await expect.poll(replyEndsInView).toBe(true);
-  await expect(page.getByRole('button',{name:'Review connection'})).toHaveCount(1);
+  await expect(page.getByRole('button',{name:'Connect',exact:true})).toHaveCount(1);
   assert.equal(turns.length,1);
   turns[0].finish();
   await expect(send).toHaveAttribute('aria-label','Send message');

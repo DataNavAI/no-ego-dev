@@ -2,7 +2,6 @@ import {apiFetch} from './api-client.js';
 
 const names = {github: 'GitHub', aws: 'AWS', godaddy: 'GoDaddy'};
 const fields = {
-  github: [['login', 'GitHub username']],
   aws: [['startUrl', 'AWS access portal URL'], ['region', 'Identity Center region'],
     ['account', 'AWS account ID'], ['role', 'Assigned role name']],
   godaddy: [['domain', 'Managed domain'], ['token', 'GoDaddy personal access token', 'password']],
@@ -73,7 +72,10 @@ export function mountProviderIdentity({document, fetch: request = apiFetch} = {}
   modalStatus.setAttribute('role','status');
   const modalBody = document.createElement('div');
   const close = button('Close',()=>modal.close());
-  modal.append(title,modalStatus,modalBody,close);
+  const footer = node('div');
+  footer.className = 'provider-modal-footer';
+  footer.append(close);
+  modal.append(title,modalStatus,modalBody,footer);
   document.body.append(modal);
   modal.addEventListener('close',()=>{
     modalGeneration++;
@@ -148,7 +150,7 @@ export function mountProviderIdentity({document, fetch: request = apiFetch} = {}
         void refreshChatRequests();
       },Math.min(2147483647,Math.max(1,deadline-Date.now()+250)));
     }
-    if(connections&&modal.open&&modalProvider&&modalState!=='expired'){
+    if(connections&&modal.open&&modalProvider&&!['expired','connected'].includes(modalState)){
       const current=connections.find(item=>item.provider===modalProvider);
       const trigger=modalReturnCard;
       if(current&&current.request?.id!==modalRequestId
@@ -169,7 +171,7 @@ export function mountProviderIdentity({document, fetch: request = apiFetch} = {}
       if(cardStates.get(card)===key)continue;
       cardStates.set(card,key);
       const feedback=node('p');feedback.className='provider-feedback';feedback.setAttribute('role','status');feedback.setAttribute('aria-live','polite');
-      const review=button('Review connection',()=>void openModal({provider,request_id:requestId},review));
+      const review=button('Connect',()=>void openModal({provider,request_id:requestId},review));
       if(!connection){
         card.replaceChildren(node('strong','Connect '+names[provider]),node('p','Could not check this connection. Try again.'),button('Check again',()=>{cardStates.delete(card);void refreshChatRequests();}));
       }else if(connection.request?.id===requestId){
@@ -214,8 +216,8 @@ export function mountProviderIdentity({document, fetch: request = apiFetch} = {}
   function showRequestDialog(connection) {
     modalState='active';
     modalStatus.textContent='';
-    modalBody.replaceChildren(render(connection,{current:()=>modalGeneration,statusNode:modalStatus,prefix:'modal-provider',done:()=>modal.close()}));
-    modalBody.querySelector('input, button')?.focus();
+    modalBody.replaceChildren(render(connection,{current:()=>modalGeneration,statusNode:modalStatus,prefix:'modal-provider',done:()=>modal.close(),startGitHub:true}));
+    modalBody.querySelector('input, button, a')?.focus();
   }
 
   async function openModal(receipt, trigger) {
@@ -249,34 +251,58 @@ export function mountProviderIdentity({document, fetch: request = apiFetch} = {}
     if(!compact)section.dataset.provider = provider;
     const heading = node('h4', names[provider]);
     heading.tabIndex = -1;
+    if(done)heading.className='sr-only';
     section.append(heading, node('p', pending ? pending.state==='sign_in'?'Waiting for approval':pending.state==='confirm'?'Approval received. Confirm this connection.':'Connection details required' : identity ? `${status === 'expired' ? 'Expired' : 'Connected'} as ${summary(identity)}` : 'Disconnected'));
     const localGeneration = current();
     let busy = false,pollButton;
-    async function action(name, body) {
+    let pollTimer;
+    const isCurrent = () => section.isConnected && localGeneration === current();
+    function scheduleGitHubPoll() {
+      clearTimeout(pollTimer);
+      pollTimer = setTimeout(async () => {
+        if (!isCurrent()) return;
+        await action('poll', undefined, {automatic:true});
+        if (isCurrent()) scheduleGitHubPoll();
+      }, 2000);
+    }
+    async function action(name, body, {automatic=false} = {}) {
       if (busy) return;
-      busy = true;
-      section.setAttribute('aria-busy', 'true');
-      const controls = [...section.querySelectorAll('input, button')];
+      if (!automatic) busy = true;
+      if (!automatic) section.setAttribute('aria-busy', 'true');
+      const controls = automatic ? [] : [...section.querySelectorAll('input, button')];
       controls.forEach(control => {control.disabled = true;});
-      statusNode.textContent = '';
+      if (!automatic) statusNode.textContent = '';
+      let refreshCards = true;
       try {
         const result = await api(`/${provider}/${name}`, 'POST', body, name === 'disconnect' ? connection.connectionId : pending?.id);
-        if (localGeneration !== current()) return;
+        if (!isCurrent() || automatic && busy) return;
         if (JSON.stringify(result) === JSON.stringify(connection)) {
-          statusNode.textContent = 'Still waiting for provider approval.';
+          if (automatic) refreshCards = false;
+          else statusNode.textContent = 'Still waiting for provider approval.';
           return;
         }
         if (done && !result.request) {
+          if (automatic && result.status === 'connected') {
+            modalGeneration++;
+            modalState = 'connected';
+            title.textContent = 'GitHub connected';
+            modalStatus.textContent = 'Connected as ' + summary(result.identity) + '.';
+            modalBody.replaceChildren();
+            close.focus();
+            return;
+          }
           done();
           return;
         }
-        const replacement = render(result,context);
+        const focusWasInside = section.contains(document.activeElement);
+        const replacement = render(result,{...context,startGitHub:provider==='github'&&name==='request'});
         section.replaceWith(replacement);
-        replacement.querySelector('h4').focus();
+        if (!automatic || document.hasFocus() && focusWasInside) replacement.querySelector('h4').focus();
+        statusNode.textContent = '';
         if (name === 'confirm') statusNode.textContent = 'Connection saved.';
         if (name === 'disconnect') statusNode.textContent = 'Disconnected from NED. To revoke the grant, use the provider’s security settings.';
       } catch (error) {
-        if (localGeneration !== current()) return;
+        if (!isCurrent() || automatic && busy) return;
         if(error.code==='expired'&&pending){
           providerExpired.add(pending.id);
           if(done)showExpiredDialog(provider);
@@ -286,9 +312,9 @@ export function mountProviderIdentity({document, fetch: request = apiFetch} = {}
         }
         try {
           const {connections} = await api('');
-          if (localGeneration !== current()) return;
-          const connection = connections.find(item => item.provider === provider);
-          if (done && connection?.request?.id !== pending?.id) {
+          if (!isCurrent() || automatic && busy) return;
+          const latest = connections.find(item => item.provider === provider);
+          if (done && latest?.request?.id !== pending?.id) {
             if(pending?.expiresAt<=Date.now())showExpiredDialog(provider);
             else {
               modalBody.replaceChildren();
@@ -296,16 +322,23 @@ export function mountProviderIdentity({document, fetch: request = apiFetch} = {}
             }
             return;
           }
-          const replacement = render(connection,context);
+          if (automatic && JSON.stringify(latest) === JSON.stringify(connection)) {
+            statusNode.textContent = 'Could not check GitHub approval. Retrying…';
+            refreshCards = false;
+            return;
+          }
+          const replacement = render(latest,{...context,startGitHub:false});
           section.replaceWith(replacement);
           replacement.querySelector('h4').focus();
         } catch { /* Keep the current controls available when readback fails. */ }
         if (localGeneration === current()) statusNode.textContent = error.message;
       } finally {
-        busy = false;
-        section.removeAttribute('aria-busy');
+        if (!automatic) {
+          busy = false;
+          section.removeAttribute('aria-busy');
+        }
         controls.forEach(control => {control.disabled = false;});
-        void refreshChatRequests();
+        if (refreshCards && !(automatic && busy)) void refreshChatRequests();
       }
     }
     if (!pending) {
@@ -319,8 +352,13 @@ export function mountProviderIdentity({document, fetch: request = apiFetch} = {}
           button('Keep connection', () => {confirmation.hidden = true; remove.focus();}));
         section.append(remove, confirmation);
       }
-    } else if (compact&&!['sign_in','confirm'].includes(pending.state)) {
-      const review=button('Review connection',()=>void openModal({provider,request_id:pending.id},review));section.append(review);
+    } else if (compact&&(provider==='github'||!['sign_in','confirm'].includes(pending.state))) {
+      const review=button('Connect',()=>void openModal({provider,request_id:pending.id},review));section.append(review);
+    } else if (provider === 'github' && pending.state === 'requested') {
+      section.append(button('Get sign-in code', () => action('start', {})));
+      if (context.startGitHub) queueMicrotask(() => {
+        if (isCurrent()) void action('start', {});
+      });
     } else if (pending.state === 'requested') {
       const form = node('form');
       form.autocomplete = 'off';
@@ -340,6 +378,7 @@ export function mountProviderIdentity({document, fetch: request = apiFetch} = {}
         section.append(link('https://developer.godaddy.com/en/docs/api-users/auth', 'Create a scoped GoDaddy token'));
       }
       const submit = node('button', provider === 'godaddy' ? 'Verify domain access' : 'Get sign-in code');
+      submit.className = 'provider-primary';
       submit.type = 'submit';
       form.append(submit);
       form.addEventListener('submit', event => {
@@ -351,19 +390,25 @@ export function mountProviderIdentity({document, fetch: request = apiFetch} = {}
       });
       section.append(form);
     } else if (pending.state === 'sign_in') {
-      section.append(node('p', 'Sign in and approve this request on the provider’s website.'));
+      section.append(node('p', provider === 'github' ? 'Copy the code, open GitHub, and approve the connection there.' : 'Sign in and approve this request on the provider’s website.'));
       if(typeof pending.code==='string'&&pending.code){
         const code=node('div');code.className='provider-code';
         const copy=button('Copy code',async()=>{try{await globalThis.navigator.clipboard.writeText(pending.code);statusNode.textContent='Code copied.';}catch{statusNode.textContent='Could not copy. Select the code and copy it manually.';}});
         code.append(node('code',pending.code),copy);section.append(code);
       }
       const approval=link(pending.url, `Open ${names[provider]}`);approval.setAttribute('aria-label',`Open ${names[provider]} sign-in`);approval.className='provider-sign-in';
-      pollButton=button('Check approval',()=>action('poll'));section.append(approval,pollButton);
+      section.append(approval);
+      if (provider === 'github') {
+        scheduleGitHubPoll();
+      } else {
+        pollButton=button('Check approval',()=>action('poll'));section.append(pollButton);
+      }
     } else {
-      section.append(node('p', `Verified ${summary(pending.identity)}. Use this identity for NED?`),
-        button('Confirm connection', () => action('confirm')));
+      const confirm = button('Confirm connection', () => action('confirm'));
+      confirm.className = 'provider-primary';
+      section.append(node('p', `Verified ${summary(pending.identity)}. Use this identity for NED?`), confirm);
     }
-    if(pending){const cancel=button('Cancel connection',()=>action('cancel'));if(compact&&pollButton){const actions=node('div');actions.className='provider-secondary-actions';actions.append(pollButton,cancel);section.append(actions);}else section.append(cancel);}
+    if(pending){const cancel=button('Cancel connection',()=>action('cancel'));if((compact||done)&&pollButton){const actions=node('div');actions.className='provider-secondary-actions';actions.append(pollButton,cancel);section.append(actions);}else section.append(cancel);}
     return section;
   }
 
