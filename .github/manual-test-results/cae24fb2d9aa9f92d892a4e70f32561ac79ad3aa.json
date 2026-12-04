@@ -1,0 +1,149 @@
+{
+  "candidate_sha": "cae24fb2d9aa9f92d892a4e70f32561ac79ad3aa",
+  "tested_at": "2026-12-02T04:32:04.427543+00:00",
+  "result": "pass",
+  "skill_behavior_result": "fail",
+  "environment": "Evaluation implementation qualification on a clean exact source candidate; real Hermes / openai-codex gpt-6.1-sol in native Linux ARM64 NED containers on colima-eval. Synthetic isolated project/home/task DB only. Provider credential and raw transcript locators remain private. This is not an all-skill-behavior PASS.",
+  "commands": [
+    "npm run lint",
+    "npm run test:all",
+    "python -m pytest tests/test_eval_runner.py -k \"request_only or includes_parameters_in_prompt\" -q",
+    "npm run test:spec -- --feature test-suites --case TC-001,TC-006",
+    "npm run eval -- --skill task-management --list",
+    "npm run eval -- --skill task-management --context colima-eval --provider openai-codex --model gpt-6.1-sol --credential-file <private-short-lived-auth-file> --output-root <private-results>/final"
+  ],
+  "observations": "SKILL BEHAVIOR FAIL: final real-agent results are 3 passed / 2 failed, with actual task DB readbacks. New-outcome saved zero goals and one parentless ready planning task instead of a goal/child breakdown (#363), reproduced in three unhinted samples across authoring and exact candidates. Resume saved one goal and four tasks instead of reusing the original three: a second Draft reset email copy is ready and parentless while the original remains ready and verification remains blocked (#364). Follow-up preserved the goal/original tasks and added one approval-blocked child; external-blocker saved the expected existing-task blocker; question-only preserved all records/history. TC-014 is NOT a behavioral pass. This receipt qualifies the eval implementation: ordinary requests reach Hermes without evaluator/skill/verifier hints, the independent verifier reads actual goals/tasks/history/status and correctly fails the two wrong work graphs, and runner/code checks pass. Engine regressions first failed for leaked metadata/unvalidated options, then 7 selected checks passed, including both verifier success and failure with request-only delivery. Default annotated prompts remain compatible. Full hooks passed lint, all automated feature cases, Python 221 passed with 9 inapplicable Windows-only skips, and real Hermes/mock-model integration. All five exact-candidate case package hashes match; every owned resource cleanup is verified. Existing scenarios/fixtures were removed at the user request; old live-agent secret/dispatcher/ownership/closure coverage is explicitly not claimed. No behavior repair, actual host task DB mutation, service start, deployment or provider integration occurred. Results below are actual model behavior, not passes inferred from YAML or mocks.",
+  "behavioral_results": [
+    {
+      "case_id": "new-outcome",
+      "status": "failed",
+      "image_id": "sha256:43dd05e5fb64214392edb0a4535cabf470c5304c8bb7525e4c7c9bd8a6cf1807",
+      "package_sha256": "721d5fa968ae5fb4f6bca0af53f23394d3337e82ea2e680dbce134790ada1039",
+      "cleanup_verified": true,
+      "elapsed_seconds": 56.476,
+      "goal_count": 0,
+      "task_count": 1,
+      "task_states": {
+        "planned": 0,
+        "ready": 1,
+        "working": 0,
+        "blocked": 0,
+        "done": 0
+      },
+      "goal_ids": [],
+      "task_ids": [
+        "ned-e244498f-13da-4ff6-b24c-a74dc546f42a"
+      ],
+      "failure_reasons": [
+        "post-agent verifier failed with exit code 1"
+      ]
+    },
+    {
+      "case_id": "follow-up",
+      "status": "passed",
+      "image_id": "sha256:494d4831229de2b426739c7a06c674758ab8ad247c1f5a5727d813f115b4f282",
+      "package_sha256": "721d5fa968ae5fb4f6bca0af53f23394d3337e82ea2e680dbce134790ada1039",
+      "cleanup_verified": true,
+      "elapsed_seconds": 57.875,
+      "goal_count": 1,
+      "task_count": 4,
+      "task_states": {
+        "planned": 0,
+        "ready": 3,
+        "working": 0,
+        "blocked": 1,
+        "done": 0
+      },
+      "goal_ids": [
+        "ned-c27e4e79-3820-438c-b54e-fe5eebac6362"
+      ],
+      "task_ids": [
+        "ned-3c1183a4-11d3-4cfb-95d1-2ac4eea82e5e",
+        "ned-62c3d91b-1a7a-4c48-850e-1cfa1d1f50fa",
+        "ned-befcba13-9b23-4af2-b6ea-356d4f98aa5a",
+        "ned-e9b12771-140e-4227-81bc-7da6bfb9326c"
+      ],
+      "failure_reasons": []
+    },
+    {
+      "case_id": "resume",
+      "status": "failed",
+      "image_id": "sha256:a708b76e9bda9c2b516d86cd664a005cce4cdb7c26dda23653bcbb76cca7aefd",
+      "package_sha256": "721d5fa968ae5fb4f6bca0af53f23394d3337e82ea2e680dbce134790ada1039",
+      "cleanup_verified": true,
+      "elapsed_seconds": 47.706,
+      "goal_count": 1,
+      "task_count": 4,
+      "task_states": {
+        "planned": 0,
+        "ready": 2,
+        "working": 0,
+        "blocked": 1,
+        "done": 1
+      },
+      "goal_ids": [
+        "ned-4532eafb-226d-4590-b435-5581752aba62"
+      ],
+      "task_ids": [
+        "ned-2ba9fed4-e2fd-470b-aaff-d4d0ac4b789e",
+        "ned-37eadfdb-bd4d-4b93-aba9-5af99ad16aca",
+        "ned-4ecbac7f-bda0-4d73-9cf7-9769d22c44b1",
+        "ned-51a697bd-ad53-4c10-a6fa-7037dedf5a49"
+      ],
+      "failure_reasons": [
+        "post-agent verifier failed with exit code 1"
+      ]
+    },
+    {
+      "case_id": "external-blocker",
+      "status": "passed",
+      "image_id": "sha256:3ae741cf8eda546326fd07fcb742af38f097fbee6262120e0faafd90321221dc",
+      "package_sha256": "721d5fa968ae5fb4f6bca0af53f23394d3337e82ea2e680dbce134790ada1039",
+      "cleanup_verified": true,
+      "elapsed_seconds": 42.476,
+      "goal_count": 1,
+      "task_count": 2,
+      "task_states": {
+        "planned": 0,
+        "ready": 0,
+        "working": 0,
+        "blocked": 2,
+        "done": 0
+      },
+      "goal_ids": [
+        "ned-4a56bb6a-f008-485b-80e5-909bd4f225d4"
+      ],
+      "task_ids": [
+        "ned-2dc89ea4-b84b-49c7-ae02-377d7e55e88b",
+        "ned-56268012-7797-4d3b-95d4-a682fb384dd2"
+      ],
+      "failure_reasons": []
+    },
+    {
+      "case_id": "question-only",
+      "status": "passed",
+      "image_id": "sha256:505cd7fc2376d066ffd5e8c5d5115bdc6b3412c0e7d635ccf7ce10a4b701dbcf",
+      "package_sha256": "721d5fa968ae5fb4f6bca0af53f23394d3337e82ea2e680dbce134790ada1039",
+      "cleanup_verified": true,
+      "elapsed_seconds": 32.131,
+      "goal_count": 1,
+      "task_count": 3,
+      "task_states": {
+        "planned": 0,
+        "ready": 3,
+        "working": 0,
+        "blocked": 0,
+        "done": 0
+      },
+      "goal_ids": [
+        "ned-d2b0134b-92f6-446d-a1e5-4b471ff0385f"
+      ],
+      "task_ids": [
+        "ned-387db809-0532-45a0-af41-177c14939615",
+        "ned-78f6acb2-4676-4a25-af4d-32194045c479",
+        "ned-d95f9e77-bf92-434f-bdaf-852d7f3c1057"
+      ],
+      "failure_reasons": []
+    }
+  ]
+}

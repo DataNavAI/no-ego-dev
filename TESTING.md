@@ -82,15 +82,15 @@ fake commands remain medium code coverage, not eval passes.
 `python -m eval_runner.cli --help` is the executable provider/judge option reference.
 
 For a real Hermes goals/tasks workflow in a disposable NED Docker container, see
-[the workflow runbook](skills/task-management/evaldata/docker-workflow/RUNBOOK.md). Run
-`npm run test:eval -- skills/task-management/EVAL.yaml --case persisted-cli --container`
+[the workflow runbook](skills/task-management/evaldata/README.md). Run
+`npm run test:eval -- skills/task-management/EVAL.yaml --case new-outcome --container`
 with an authorized private credential source and external output directory as
 documented there. Independent NED CLI readback and cleanup are required for pass.
 
 The canonical Docker-first entry point discovers **all** skill and workflow EVALs when no package is selected. It may consume substantial provider quota. Use an explicit subset for focused work:
 
 ```sh
-npm run eval -- skills/task-management/EVAL.yaml --case persisted-cli --credential-home /absolute/private/hermes-home
+npm run eval -- skills/task-management/EVAL.yaml --case new-outcome --credential-home /absolute/private/hermes-home
 npm run eval -- skills/test-writing --env-file /absolute/private/provider.env
 ```
 
@@ -182,8 +182,8 @@ or pending run supersedes an older success. Recovery does not require green CI.
 ```sh
 npm run eval -- --list
 npm run eval -- --skill coder,test-writing --list
-npm run eval -- skills/task-management/EVAL.yaml --case persisted-cli --list
-npm run eval -- skills/task-management/EVAL.yaml --case persisted-cli,native-secrets --credential-file /absolute/private/provider.json
+npm run eval -- skills/task-management/EVAL.yaml --case new-outcome --list
+npm run eval -- skills/task-management/EVAL.yaml --case follow-up,resume --credential-file /absolute/private/provider.json
 npm run eval -- --credential-file /absolute/private/provider.json --provider openai-codex --model gpt-6.1-sol
 ```
 

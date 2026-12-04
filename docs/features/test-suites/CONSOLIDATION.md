@@ -309,3 +309,7 @@ from a working candidate, not a clean final-SHA full-batch pass. Normal commit
 checks, clean-candidate acceptance, CI/merge, file-only staging and the official
 focused clean-main report remain separate completion gates. Live-provider and
 product-browser acceptance are not established by the planning simulations.
+
+## Guided task-management cases retired
+
+The user subsequently requested removing the existing task-management scenarios. `main`, `persisted-cli`, `chat-dispatch` and `native-secrets`, and their fixtures, were replaced by the five ordinary-request cases in the root EVAL.yaml. Earlier case names/results above are historical evidence, not current coverage. See task-management TC-014 and evaldata/README.md for the active matrix; live-agent secret/dispatcher/ownership coverage from the old cases is not claimed by their replacements.

@@ -5,7 +5,7 @@ Related issues: none; requested in the project conversation.
 
 ## User outcome and scope
 
-Contributors install a shared Git pre-commit hook that rejects commits when lint or tests fail. It verifies the full staged candidate using existing JavaScript/spec and Python suites. Supported local hosts are macOS/Linux with Git, Node 20.19+ or 22.13+ (ESLint development requirements), npm, and a Python environment containing pytest/PyYAML. Runtime-only installations do not install hooks automatically. Non-goals: preventing deliberate Git hook bypass, replacing CI or independent review, running live-provider QA, or automatically verifying manual skill acceptance. Manual cases still require separate evidence under AGENTS.md.
+Contributors install a shared Git pre-commit hook that rejects commits when lint or tests fail. It verifies the full staged candidate using existing JavaScript/spec and Python suites. Supported local hosts are macOS/Linux with Git, Node22.13+, npm, and a Python environment containing pytest/PyYAML. Runtime-only installations do not install hooks automatically. Non-goals: preventing deliberate Git hook bypass, replacing CI or independent review, running live-provider QA, or automatically verifying manual skill acceptance. Manual cases still require separate evidence under AGENTS.md.
 
 ## Requirements
 

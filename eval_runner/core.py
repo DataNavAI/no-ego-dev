@@ -303,6 +303,14 @@ def load_eval(path: str | Path, case_id: str | None = None) -> EvalSpec:
     parameters = data.get("parameters", {}) or {}
     if not isinstance(parameters, dict):
         raise ValueError("parameters must be a map")
+    if "request_only" in parameters and type(parameters["request_only"]) is not bool:
+        raise ValueError("parameters.request_only must be a boolean")
+    if "verification_timeout_seconds" in parameters:
+        budget = parameters["verification_timeout_seconds"]
+        if type(budget) is not int or not 1 <= budget <= 600:
+            raise ValueError("parameters.verification_timeout_seconds must be an integer from 1 to 600")
+        if "verification_script" not in parameters:
+            raise ValueError("verification_timeout_seconds requires verification_script")
     if "timeout_seconds" in parameters:
         budget = parameters["timeout_seconds"]
         if type(budget) is not int or not 1 <= budget <= 7200:
@@ -1099,6 +1107,8 @@ def _fixture_text(spec: EvalSpec) -> str | None:
 
 
 def _prompt_with_fixture(spec: EvalSpec) -> str:
+    if spec.parameters.get("request_only"):
+        return spec.prompt
     parts = [spec.prompt]
     owner = _eval_package_dir(spec.path)
     if (owner / "SKILL.md").is_file():
@@ -1897,11 +1907,13 @@ def _run_post_agent_verifier(spec: EvalSpec, workspace: Any, env: dict[str, str]
     if spec.verification_program is None:
         raise ValueError("post-agent verifier is not configured")
     command_argv = [sys.executable, ".trusted-verifier.py"]
+    budget = spec.parameters.get("verification_timeout_seconds", _VERIFIER_TIMEOUT_SECONDS)
     evidence: dict[str, Any] = {
         "status": "failed",
         "command_argv": command_argv,
         "expected_artifacts": list(spec.expected_artifacts),
         "exit_code": None,
+        "timeout_seconds": budget,
         "stdout": "",
         "stderr": "",
     }
@@ -1921,7 +1933,7 @@ def _run_post_agent_verifier(spec: EvalSpec, workspace: Any, env: dict[str, str]
                 command_argv,
                 cwd=snapshot_directory,
                 env=env,
-                timeout=_VERIFIER_TIMEOUT_SECONDS,
+                timeout=budget,
                 output_limit=_VERIFIER_OUTPUT_LIMIT,
             )
         evidence.update(
