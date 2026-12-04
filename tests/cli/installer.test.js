@@ -11,7 +11,7 @@ const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../
 const productionInstaller = path.join(repoRoot, 'scripts/install.sh');
 const installDoc = path.join(repoRoot, 'docs/cli/INSTALL.md');
 const syntheticSecret = 'synthetic-unused-legacy-key';
-const releaseRevision = '104aa7386bfc247becc6b29ab9f478b61c3cc7ee';
+const releaseRevision = '28d48bcb96aaf9c36eb43f9a7594932341b5da2d';
 const pathBlock = '# >>> NED user commands >>>\nexport PATH="$HOME/.local/bin:$PATH"\n# <<< NED user commands <<<';
 
 async function sha256(file) {
