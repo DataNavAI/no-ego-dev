@@ -11,7 +11,7 @@ Replace the example port with the actual port. A queued request also shows a pro
 
 | Provider | What to prepare | What NED verifies |
 | --- | --- | --- |
-| GitHub | Install gh (the NED container includes it). NED wraps gh auth login with isolated per-request configuration; no separate GitHub App setup is needed. An explicitly configured legacy `NED_GITHUB_APP_CLIENT_ID` remains supported. | The login returned by gh api user matches the username entered in the private connection form before confirmation. Repository permissions and organization SSO approval remain separate. |
+| GitHub | Install gh (the NED container includes it). NED wraps gh auth login with isolated per-request configuration; no separate GitHub App setup is needed. An explicitly configured legacy `NED_GITHUB_APP_CLIENT_ID` remains supported. | NED checks the login returned by gh api user and then saves that connection. Repository permissions and organization SSO approval remain separate. |
 | AWS | An official IAM Identity Center access portal, its commercial AWS region, and an account ID and role assigned to the sign-in identity. | The selected account/role actually issues temporary role credentials. Configure the target service region on the AWS command if it differs from the Identity Center region. |
 | GoDaddy | A scoped Domains v3 PAT and the exact managed domain. The domain read requires `domains.domain:read`. | The provider returns the requested registered domain to the supplied PAT. NED does not infer broader domain permissions from this check. |
 
@@ -42,7 +42,7 @@ If an upgrade retains a previously seeded container profile, synchronize the pro
 ## Request authorization from Hermes
 
 Call the `ned` tool with `{"action":"request_provider_auth","provider":"aws"}`.
-The user opens **Review connection** on the resulting NED Chat card. The modal
+The user opens **Connect** on the resulting NED Chat card. The modal
 uses the same provider validation and confirmation as the Connections dialog. The card expires
 with its request and cannot substitute a newer request after expiry or cancellation.
 
@@ -53,8 +53,8 @@ to the runtime operator. The tool does not accept a URL argument.
 
 ## GitHub CLI in native and owner-authorized Hub NED
 
-Ask NED to connect GitHub, or open Message options → Connect GitHub on your Hub instance. The GitHub card/modal asks for the intended username and starts official `gh auth login --web` privately. Open GitHub and enter the code shown only in the private form, approve, select Check approval, verify the returned identity and confirm. No separate GitHub App is needed.
+Ask NED to connect GitHub, or open Message options → Connect GitHub on your Hub instance. The GitHub card/modal starts official `gh auth login --web` privately. Open GitHub and enter the code shown only in the private form, approve, wait for NED to detect approval, then check which account NED connected. No separate GitHub App is needed.
 
-NED does not adopt ambient gh logins or copy another profile’s tokens. Each attempt uses private temporary CLI configuration; the verified token is imported into NED’s encrypted provider vault only on confirmation, and temporary CLI files are removed. Existing connected identity remains until confirmation. Cancel/expiry/shutdown terminates the owned login. Default CLI credentials may remain valid until revoked at GitHub; failures require reconnecting, not ambient fallback. Disconnect clears NED’s local identity; revoke the upstream grant in GitHub when needed.
+NED does not adopt ambient gh logins or copy another profile’s tokens. Each attempt uses private temporary CLI configuration; the verified token is imported into NED’s encrypted provider vault after approval and identity verification, and temporary CLI files are removed. Existing connected identity remains until a verified replacement is saved. Cancel/expiry/shutdown terminates the owned login. Default CLI credentials may remain valid until revoked at GitHub; failures require reconnecting, not ambient fallback. Disconnect clears NED’s local identity; revoke the upstream grant in GitHub when needed.
 
 Use `ned identity exec github -- gh api user` and an authorized relative repository API endpoint to check access. Identity verification alone does not prove private-repository or organization SSO access. Native gh must be installed; the image pins official gh2.88.1 with AMD64/ARM64 release archive checksums. Keep provider prompts and tokens out of chat/logs. [Official CLI login](https://cli.github.com/manual/gh_auth_login).

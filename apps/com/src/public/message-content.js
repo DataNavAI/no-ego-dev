@@ -79,7 +79,7 @@ export function renderMessageContent(row,document,libraries){
       card.setAttribute('data-auth-provider',receipt.provider);card.setAttribute('data-request-id',receipt.request_id);card.setAttribute('data-expires-at',receipt.expires_at);
       const heading=document.createElement('strong');heading.textContent='Connect '+name;
       const text=document.createElement('p');text.textContent='Authorize NED to use your '+name+' account.';
-      const open=document.createElement('button');open.type='button';open.textContent='Review connection';
+      const open=document.createElement('button');open.type='button';open.textContent='Connect';
       open.addEventListener('click',()=>document.dispatchEvent(new CustomEvent('ned-provider-auth-card',{detail:{receipt,trigger:open}})));
       card.append(heading,text,open);root.append(card);
       if(document.defaultView)queueMicrotask(()=>document.dispatchEvent(new Event('ned-provider-card-mounted')));continue;

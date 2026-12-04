@@ -1,0 +1,13 @@
+{
+  "candidate_sha": "073eda575563f1204b582a589750680961e3e240",
+  "result": "pass",
+  "tested_at": "2026-12-04T06:57:27.761866+00:00",
+  "environment": "Isolated native ARM64 NED candidate container, Chromium, Hermes API gateway, gpt-6.1-sol, and process-scoped mock gh",
+  "commands": [
+    "npm run eval -- --skill connect-github --provider openai-codex --model gpt-6.1-sol",
+    "npm run test:spec -- --all",
+    "python -m pytest",
+    "npm run lint"
+  ],
+  "observations": "Both authorization-guidance and chat-device-authorization passed. The real model requested a trusted GitHub card, Chromium displayed the private code, mock approval connected the expected account without confirmation, and the model read a synthetic private repository through the saved identity. The mock subprocess only served the repository for the saved synthetic credential. Live GitHub interoperability was not exercised."
+}

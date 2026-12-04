@@ -15,7 +15,7 @@ async function fixture(t,mode='approve',options={}){
 }
 
 test('TC-009: GitHub CLI login isolates authority, verifies account and cleans transient credentials',async t=>{
- const f=await fixture(t);const state=await f.cli.start({login:'fixture-user'},Date.now()+60000,'request-one');
+ const f=await fixture(t);const state=await f.cli.start({},Date.now()+60000,'request-one');
  assert.equal(state.url,'https://github.com/login/device');assert.equal(state.userCode,'ABCD-1234');assert.equal(f.cli.isBusy(),true);
  await f.setMode('approved');
  let result;await testWait(async()=>{result=await f.cli.poll(state);return typeof result==='object';});
@@ -39,21 +39,6 @@ for(const mode of ['wrong-user','bad-url','oversized','failed'])test(`TC-009: ${
 test('TC-009: cancellation, expiry and missing executable remove owned work without fallback',async t=>{
  const f=await fixture(t);const state=await f.cli.start({login:'fixture-user'},Date.now()+60000,'cancel');f.cli.cancel('cancel');await f.cli.close();assert.deepEqual(await f.directories(),[]);await assert.rejects(f.cli.poll(state),/GitHub/i);
  const missing=createGithubCliAuth({home:f.home,env:{PATH:''},startupMs:100});t.after(()=>missing.close());await assert.rejects(missing.start({login:'fixture-user'},Date.now()+60000,'missing'),/GitHub/i);await missing.close();assert.deepEqual(await f.directories(),[]);
-});
-
-test('TC-009: served GitHub CLI modal confirms the selected identity without an app client',async t=>{
- const f=await fixture(t);let now=Date.now(),loginFinished;const {browserChat,expect}=await import('../../communicator/tests/browser-chat-fixture.js');const {createCommunicatorServer}=await import('../../../../apps/com/src/server.js');
- const g=await browserChat(t,{identityOptions:{clock:()=>now,githubCliFactory:options=>createGithubCliAuth({...options,spawn:(command,args,opts)=>{const child=spawn(process.execPath,[resolve('docs/features/provider-identity/tests/fake-gh.mjs'),f.control,...args],opts);if(args[0]==='auth'&&args[1]==='login')loginFinished=new Promise(resolve=>child.once('close',resolve));return child;}})},startApp:async options=>{const app=createCommunicatorServer({...options,home:undefined,env:{PATH:process.env.PATH,HERMES_HOME:options.home},hubAwsIdentity:true});await app.listen();return app;}});await g.ready();
- await g.page.locator('#chat-tools-toggle').click();await g.page.getByRole('button',{name:'Connect GitHub',exact:true}).click();const modal=g.page.getByRole('dialog',{name:'Connect GitHub'});
- await f.setMode('failed');await modal.getByLabel('GitHub username').fill('fixture-user');await modal.getByRole('button',{name:'Get sign-in code'}).click();
- await expect(modal).toContainText('GitHub sign-in could not start');await modal.getByRole('button',{name:'Close'}).click();
- await f.setMode('approve');const connect=g.page.getByRole('button',{name:'Connect GitHub',exact:true});
- if(!await connect.isVisible())await g.page.locator('#chat-tools-toggle').click();
- await connect.click();
- await expect(modal.getByLabel('GitHub username')).toBeVisible();await expect(modal.getByLabel('AWS access portal URL')).toHaveCount(0);await modal.getByLabel('GitHub username').fill('fixture-user');await modal.getByRole('button',{name:'Get sign-in code'}).click();
- await expect(modal).toContainText('ABCD-1234');await expect(modal.getByRole('link',{name:'Open GitHub sign-in'})).toHaveAttribute('href','https://github.com/login/device');await f.setMode('approved');await loginFinished;now+=2000;await modal.getByRole('button',{name:'Check approval'}).click();await expect(modal).toContainText('Verified fixture-user');
- await expect(modal).not.toContainText('synthetic-gh-selected-token');await modal.getByRole('button',{name:'Confirm connection'}).click();await expect(modal).toBeHidden();
- const {createIdentityStore}=await import('../../../../src/identity-store.js');const stored=createIdentityStore(g.home,process.env).get('github');assert.equal(stored.identity.login,'fixture-user');assert.equal(stored.token,'synthetic-gh-selected-token');assert.equal((await g.page.locator('#transcript').textContent()).includes('ABCD-1234'),false);assert.deepEqual(g.errors,[]);
 });
 
 test('TC-009: cancel during startup and expire an active request without publishing credentials',async t=>{

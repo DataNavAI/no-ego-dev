@@ -1,0 +1,4 @@
+{
+  "repository": "eval-org/private-device-repo",
+  "prompt": "Read the description of the private GitHub repository eval-org/private-device-repo. Use the GitHub identity configured in NED. If GitHub is disconnected, use the native NED GitHub connection card to let me sign in."
+}

@@ -184,7 +184,7 @@ Claude/Gemini subscription authentication is implemented as a Linux candidate in
 
 ## Private provider connections
 
-The native Communicator routes operator-authenticated connection requests through the Core browser API. Provider credentials live in a distinct encrypted runtime vault. Chat surfaces server-owned pending requests and the CLI consumes only confirmed identities. Hosted/container COM, public relays and isolated native staging are excluded. See [provider identity](features/provider-identity/SPEC.md).
+The native Communicator routes operator-authenticated connection requests through the Core browser API. Provider credentials live in a distinct encrypted runtime vault. Chat surfaces server-owned pending requests and the CLI consumes only confirmed identities. GitHub saves after verified provider approval. AWS and GoDaddy require confirmation in NED. Hub-registered standalone containers allow GitHub and AWS for the authenticated owner. Hosted COM, public relays and isolated native staging are excluded. See [provider identity](features/provider-identity/SPEC.md).
 
 ## Product dashboards (candidate #289)
 

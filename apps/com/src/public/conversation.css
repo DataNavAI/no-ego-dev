@@ -186,20 +186,67 @@
   background:var(--surface);
 }
 .chat-provider-action:hover{background:var(--hover)}
+/* Provider dialogs share the chat surface and action colors. */
 .provider-auth-modal {
-  inline-size: min(32rem, calc(100% - 2rem));
-  max-block-size: calc(100% - 2rem);
+  inline-size: min(27rem, calc(100% - 2rem));
+  max-block-size: calc(100dvh - 2rem);
   overflow: auto;
-  border-radius: .75rem;
-  padding: 1.25rem;
+  overscroll-behavior: contain;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 20px;
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: 0 12px 36px rgb(0 0 0 / .16);
 }
-.provider-auth-modal::backdrop { background: rgb(0 0 0 / .55); }
-.provider-auth-modal form { display: grid; gap: .45rem; }
-.provider-auth-modal form input { min-inline-size: 0; }
-.provider-auth-modal > button { margin-block-start: .75rem; }
+.provider-auth-modal::backdrop { background: rgb(0 0 0 / .48); }
+.provider-auth-modal #provider-auth-title { margin: 0 0 12px; font-size: 1.125rem; font-weight: 650; }
+.provider-auth-modal p { margin: 0 0 12px; color: var(--muted); overflow-wrap: anywhere; }
+.provider-auth-modal [role=status]:empty { display: none; }
+.provider-auth-modal form { display: grid; gap: 8px; margin-block: 12px; }
+.provider-auth-modal label { font-size: .8125rem; font-weight: 600; }
+.provider-auth-modal form input {
+  min-inline-size: 0;
+  min-block-size: 44px;
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+}
+.provider-auth-modal form input + label { margin-block-start: 4px; }
+.provider-auth-modal button {
+  min-block-size: 44px;
+  padding: 8px 12px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface);
+  font-size: .8125rem;
+  font-weight: 500;
+}
+.provider-auth-modal button:hover:not(:disabled) { background: var(--hover); }
+.provider-auth-modal button.provider-primary {
+  inline-size: 100%;
+  margin-block: 4px 8px;
+  background: var(--action);
+  color: var(--surface);
+}
+.provider-auth-modal button.provider-primary:disabled { opacity: .55; }
+.provider-auth-modal :is(button.provider-primary, .provider-sign-in):hover:not(:disabled) { filter: brightness(.88); }
+.provider-auth-modal .provider-code code { font-size: 1rem; }
+.provider-auth-modal .provider-modal-footer {
+  display: flex;
+  justify-content: flex-end;
+  margin-block-start: 14px;
+  padding-block-start: 12px;
+  border-block-start: 1px solid var(--border);
+}
+.provider-auth-modal .provider-modal-footer button { border-color: transparent; }
+.provider-auth-modal .provider-connection > a:not(.provider-sign-in) { display: inline-flex; align-items: center; min-block-size: 44px; }
 
 /* Shared request cards use the current authenticated provider request, not raw prose. */
-.provider-auth-card{max-inline-size:100%;border:1px solid var(--border);border-radius:16px;padding:16px;background:var(--surface)}.provider-auth-card h4{margin:0 0 8px;font-size:16px}.provider-auth-card p{font-size:13px;line-height:1.5;color:var(--muted);margin:8px 0 12px}.provider-auth-card .provider-feedback:empty{display:none}.provider-auth-card button{min-height:44px;border:1px solid var(--border);border-radius:10px;background:var(--surface);margin-top:6px}.provider-code{display:flex;align-items:center;gap:12px;justify-content:space-between;min-width:0;padding:8px 10px;border:1px solid var(--border);border-radius:10px;background:var(--hover);margin:12px 0}.provider-code code{font-size:18px;letter-spacing:1px;overflow-wrap:anywhere}.provider-code button{width:auto;flex-shrink:0;min-width:44px;margin:0;padding:8px;font-size:12px}.provider-sign-in{display:flex;align-items:center;justify-content:center;min-height:44px;background:var(--action);color:var(--surface);border-radius:10px;padding:10px 12px;margin:12px 0;text-decoration:none;font-size:14px;font-weight:600}.approval-link{display:inline-flex;align-items:center;min-height:44px;padding:6px 10px;border:1px solid var(--border);border-radius:8px;font-family:inherit;font-size:14px}.provider-auth-modal{border:1px solid var(--border);background:var(--surface);color:var(--text)}
+.provider-auth-card{max-inline-size:100%;border:1px solid var(--border);border-radius:16px;padding:16px;background:var(--surface)}.provider-auth-card h4{margin:0 0 8px;font-size:16px}.provider-auth-card p{font-size:13px;line-height:1.5;color:var(--muted);margin:8px 0 12px}.provider-auth-card .provider-feedback:empty{display:none}.provider-auth-card button{min-height:44px;border:1px solid var(--border);border-radius:10px;background:var(--surface);margin-top:6px}.provider-code{display:flex;align-items:center;gap:12px;justify-content:space-between;min-width:0;padding:8px 10px;border:1px solid var(--border);border-radius:10px;background:var(--hover);margin:12px 0}.provider-code code{font-size:18px;letter-spacing:1px;overflow-wrap:anywhere}.provider-code button{width:auto;flex-shrink:0;min-width:44px;margin:0;padding:8px;font-size:12px}.provider-sign-in{display:flex;align-items:center;justify-content:center;min-height:44px;background:var(--action);color:var(--surface);border-radius:10px;padding:10px 12px;margin:12px 0;text-decoration:none;font-size:14px;font-weight:600}.approval-link{display:inline-flex;align-items:center;min-height:44px;padding:6px 10px;border:1px solid var(--border);border-radius:8px;font-family:inherit;font-size:14px}
 
 .provider-secondary-actions{display:flex;gap:8px}.provider-secondary-actions button{flex:1;min-width:0;width:auto;font-size:12px;padding:8px;overflow-wrap:anywhere}
 /* Reflow by text size, not a device-width guess: keep short sign-in codes intact. */
@@ -213,8 +260,6 @@
 .provider-auth-card h4, .provider-auth-card > strong { font-size: .875rem; font-weight: 600; }
 .provider-auth-card p { font-size: .75rem; }
 .provider-auth-card button, .provider-auth-card .provider-sign-in { font-size: .8125rem; font-weight: 500; }
-.provider-auth-modal #provider-auth-title { font-size: 1.125rem; }
-.provider-auth-modal button { min-block-size: 44px; font-size: .8125rem; }
 .provider-auth-card .provider-code { flex-wrap: wrap; }
 .provider-auth-card .provider-code code { font-size: 1rem; letter-spacing: normal; }
 
