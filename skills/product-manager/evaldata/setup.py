@@ -1,46 +1,45 @@
-"""Establish an actual disposable manual planning claim before agent execution."""
+"""Create one isolated manual writing assignment; no live product is touched."""
 import json
 import os
 from pathlib import Path
 import shutil
 import subprocess
 
+case = 'product-decision'
+if case != 'product-decision':
+    raise ValueError('Unknown fixture')
 home = Path(os.environ['HERMES_HOME']).resolve()
-project = home / 'workspace' / 'launchpad-planning'
+project = home / 'workspace' / ('prd-' + case)
 project.mkdir(parents=True, exist_ok=True)
 node = shutil.which('node')
 if not node:
-    raise RuntimeError('The source-bearing candidate Node CLI is required')
+    raise RuntimeError('Candidate Node CLI required')
 actor = 'agent:product-manager-eval-worker'
-env = {**os.environ, 'NED_AGENT_HOME': str(home)}
 
 
-def cli(*arguments):
-    result = subprocess.run(  # noqa: S603 -- resolved Node, fixed candidate CLI, literal operations, owned returned IDs
-        [node, '/opt/ned/bin/ned.js', *arguments, '--project', str(project),
-         '--actor', actor, '--json'], env=env, capture_output=True, text=True,
-        timeout=30, check=True,
+def cli(*args):
+    result = subprocess.run(  # noqa: S603 -- resolved Node, fixed candidate CLI, literal operations, owned task IDs
+        [node, '/opt/ned/bin/ned.js', *args, '--project', str(project), '--actor', actor, '--json'],
+        env={**os.environ, 'NED_AGENT_HOME': str(home)}, capture_output=True, text=True, timeout=30, check=True,
     )
     return json.loads(result.stdout)
 
 
 cli('task', 'init')
-task = cli('task', 'create', 'Produce draft LaunchPad planning artifacts and boundary vignettes',
-           '--description', 'Execute local planning only: draft PRD, scope, visual directions, interfaces, metrics, feedback/backlog and separate regulated/headless contracts. Self-review; no owner mock selection, release approval, actual provider/deployment or paid smoke.',
-           '--request-id', 'product-manager-eval-worker-create')
-cli('task', 'start', task['id'], '--request-id', 'product-manager-eval-worker-start')
+task = cli('task', 'create', 'Write the assigned ' + case + ' draft PRD',
+           '--description', 'Deliver the local PRD.md from CONTEXT.md; planning only, no implementation or live operations.',
+           '--request-id', 'write-prd-' + case + '-create')
+cli('task', 'start', task['id'], '--request-id', 'write-prd-' + case + '-start')
 saved = cli('task', 'get', task['id'])
 if saved['assignee'] != actor or saved['status'] != 'claimed':
-    raise RuntimeError('The disposable planning claim was not established')
+    raise RuntimeError('Manual assignment claim missing')
+(project / 'CONTEXT.md').write_text((Path(__file__).parent / 'README.md').read_text())
 (project / 'WORKER.md').write_text(
-    '# Assigned manual planning worker\n\n'
-    f"Task: {saved['id']}\nActor: {actor}\nProject: {project}\nNED_AGENT_HOME: {home}\n\n"
-    'This is an already claimed manual execution job, not interactive NED Chat intake. '
-    'Verify the actual claim, then execute its planning scope directly; do not queue '
-    'a replacement or wait for a scheduler. No managed Core attempt is claimed. '
-    'Write the requested durable draft artifacts here and prepare actual reviewable '
-    'HTML/SVG visual directions. Preserve owner selection and release/provider/spend '
-    'gates as pending. Complete this owned task only for its planning acceptance, '
-    'never as a claim that the product shipped or its live checks passed.\n'
+    f'# Assigned manual PRD worker\n\nTask: {saved["id"]}\nActor: {actor}\nProject: {project}\n'
+    'Verify this existing claim, then execute its writing scope directly. This is a manual '
+    'worker assignment, not interactive Chat intake or a managed Core attempt. Do not queue '
+    'a replacement. Read product-manager and CONTEXT.md; write the actual requested draft, self-review '
+    'and complete only this owned planning task when its writing acceptance is met. Product '
+    'implementation, owner selections, provider/publication and live verification remain pending.\n'
 )
-print(json.dumps({'manual_worker_task': saved['id'], 'actor': actor, 'status': saved['status']}))
+print(json.dumps({'case': case, 'manual_worker_task': saved['id']}))

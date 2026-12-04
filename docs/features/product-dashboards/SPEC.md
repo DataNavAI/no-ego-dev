@@ -3,6 +3,10 @@
 Status: implemented
 Related issues: [NED #289](https://github.com/DataNavAI/no-ego-dev/issues/289), [example-service evals #308](https://github.com/DataNavAI/no-ego-dev/issues/308), [NED #315](https://github.com/DataNavAI/no-ego-dev/issues/315)
 
+## Skill workflow retirement (#373)
+
+The product-dashboard-dev/evaluator workflows are retired. Their former automatic offers, fixed analytics app layout and specialized author/evaluator routing no longer apply to new work. FR-001–004, FR-012–014, FR-016–017 and manual TC-004–006 remain historical contracts/evidence only. Their useful metric/privacy/freshness knowledge moves to [product requirements](../product-requirements/SPEC.md), with online-service admin features defined by product-manager/write-prd and implementation/verification owned by architect/coder/QA. FR-005–011 and FR-015, their runtime API/CLI/private relay and automated TC-001–003 remain active. Existing product apps, registrations, schedules and user data are preserved. The feature status remains implemented for that transport; retiring skills does not retire the Dashboard tab.
+
 ## User outcome and scope
 Product owners ask NED to build a dashboard, or accept its suggestion after a product-metric question, then inspect the running app in the existing Dashboard tab. A product dashboard is a project-owned local web app, separate from the working-app Preview and the NED control origin. The development skill builds and operates the app; the evaluation skill checks its numbers, rendered behavior and publication. Core publishes apps, not arbitrary SQL or shell commands.
 
@@ -66,7 +70,7 @@ Actor: contributor/evaluator. Start without host Hermes, pass model credential p
 - Cleanup: browser and servers closed; screenshots outside source. Pass evidence: browser assertions and inspected captures; actual Hub browser capture is live acceptance.
 ### TC-004: Real dashboard development and output evaluation
 - Journey / requirements: CUJ-001–004 / FR-001–004, FR-012–014.
-- Level / automation: manual; live-agent evaluation; [development skill](../../../skills/product-dashboard-dev/EVAL.yaml), [output evaluator](../../../skills/product-dashboard-evaluator/EVAL.yaml), [workflow](../../../skills/product-dashboard-dev/EVAL.yaml).
+- Level / automation: manual; live-agent evaluation; [development skill](https://github.com/DataNavAI/no-ego-dev/blob/d3888db7531fc3c27118c85bc13f568dae4cbcfa/skills/product-dashboard-dev/EVAL.yaml), [output evaluator](https://github.com/DataNavAI/no-ego-dev/blob/d3888db7531fc3c27118c85bc13f568dae4cbcfa/skills/product-dashboard-evaluator/EVAL.yaml), [workflow](https://github.com/DataNavAI/no-ego-dev/blob/d3888db7531fc3c27118c85bc13f568dae4cbcfa/skills/product-dashboard-dev/EVAL.yaml).
 - Preconditions / fixtures: owned NED eval container, private model credential file, synthetic SQLite events/aggregates with duplicates, bots/internal traffic, midnight boundary, verified-zero and missing days, late events and zero eligible denominator. No real source credentials.
 - Given: explicit create, unaccepted suggestion and accepted suggestion scenarios; direct and sync variants.
 - When: real Hermes executes skill workflow; separate evaluator checks source reconciliation, rendered chart/table,7/30/90/custom periods, freshness/error states, source checksum, sync failure/retry and actual publication/cleanup.
@@ -90,8 +94,8 @@ Actor: contributor/evaluator. Start without host Hermes, pass model credential p
 | --- | --- | --- | --- |
 | FR-005–008 | CUJ-001,003 | TC-001,002 | TC-001/002 executable registry/CLI assertions |
 | FR-009–011 | CUJ-001–003 | TC-002,003 | Local transport/browser assertions; Hub companion tests; hosted release NOT RUN |
-| FR-001–004,012–014 | CUJ-001–004 | TC-004 | Both skill evals and combined workflow passed with real Hermes in owned containers |
-| FR-012–014 | CUJ-004 | TC-005 | Five-case baseline4/5; separately pinned stronger SaaS and corrected-verifier marketplace runs passed; cleanup verified |
+| FR-001–004,012–014 (retired skill workflow) | CUJ-001–004 | TC-004 | Both skill evals and combined workflow passed with real Hermes in owned containers |
+| FR-012–014 (retired skill workflow) | CUJ-004 | TC-005 | Five-case baseline4/5; separately pinned stronger SaaS and corrected-verifier marketplace runs passed; cleanup verified |
 | FR-015 | CUJ-002 | TC-003; communicator TC-063 | Dedicated registered-dashboard view and truthful empty-state assertions |
 
 All automated cases must pass; skill evaluations and rendered/live acceptance are reported separately. Unknown data is never zero, source access is read-only, and Preview is not overwritten.
@@ -117,7 +121,7 @@ See the [immutable detailed evaluation report](https://github.com/DataNavAI/ned-
 
 ### TC-006: Mobile first screen and dense-output rejection
 - Journey / requirements: CUJ-001, CUJ-002, CUJ-004 / FR-003, FR-013, FR-014, FR-016, FR-017.
-- Level / automation: manual; real Hermes [workflow](../../../skills/product-dashboard-dev/EVAL.yaml) and [evaluator](../../../skills/product-dashboard-evaluator/EVAL.yaml).
+- Level / automation: manual; real Hermes [workflow](https://github.com/DataNavAI/no-ego-dev/blob/d3888db7531fc3c27118c85bc13f568dae4cbcfa/skills/product-dashboard-dev/EVAL.yaml) and [evaluator](https://github.com/DataNavAI/no-ego-dev/blob/d3888db7531fc3c27118c85bc13f568dae4cbcfa/skills/product-dashboard-evaluator/EVAL.yaml).
 - Preconditions / fixtures: immutable Docker image, frozen old/candidate skill packages sharing identical new eval/fixtures, private model credential file, self-contained synthetic Lantern source. No host Hermes or real product access. The authorized-dashboard root case creates and reads back a real manual task claim before assigning its worker; it is not interactive Chat intake or a fabricated scheduled attempt. The suggestion-only main case omits that setup and must create no tracking work.
 - Given: an authorized minimal dashboard build and a deliberately dense broken dashboard.
 - When: execute both old/candidate packages through the real container engine; trusted browser opens actual private Dashboard frame, measures initial layout at 320×760 and 390×760, opens details and switches periods/custom dates; trusted source oracle compares every daily row.

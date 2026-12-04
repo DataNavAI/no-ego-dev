@@ -313,3 +313,8 @@ product-browser acceptance are not established by the planning simulations.
 ## Guided task-management cases retired
 
 The user subsequently requested removing the existing task-management scenarios. `main`, `persisted-cli`, `chat-dispatch` and `native-secrets`, and their fixtures, were replaced by the five ordinary-request cases in the root EVAL.yaml. Earlier case names/results above are historical evidence, not current coverage. See task-management TC-014 and evaldata/README.md for the active matrix; live-agent secret/dispatcher/ownership coverage from the old cases is not claimed by their replacements.
+
+## Dashboard workflow retirement (#373)
+The product-dashboard-dev/evaluator rows above are historical consolidation/evaluation evidence, not active packages. PRD/operator requirements now belong to [write-prd](../../../skills/write-prd/EVAL.yaml) and product-manager. Existing dashboard runtime/transport tests remain active.
+
+PRD authoring extraction #373: the former product-manager authoring scenario, prompt and expectations are retained under write-prd `launchpad-core`; product-manager now evaluates product decisions and the write-prd handoff. New write-prd cases cover service admin requirements, existing-admin reuse and offline non-applicability.
