@@ -1,0 +1,13 @@
+{
+  "candidate_sha": "3368755397790a9d536f5bcb49207689cfa5b8cf",
+  "result": "pass",
+  "tested_at": "2026-12-04T08:50:20.607166+00:00",
+  "environment": "Native ARM64 candidate container with Chromium, Hermes and gpt-6.1-sol; local Node 22 regression suites",
+  "commands": [
+    "npm run eval -- --skill connect-github --provider openai-codex --model gpt-6.1-sol",
+    "npm run test:spec -- --all",
+    "npm run test:all",
+    "npm audit --omit=dev"
+  ],
+  "observations": "Revalidated against main after the dependency audit fix. Both GitHub evals passed. The real model requested the private Connection card, NED saved the verified identity after fake gh approval, and the model read the protected fixture through that credential. No live GitHub authentication was performed. Production dependency audit returned zero vulnerabilities."
+}
