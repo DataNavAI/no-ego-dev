@@ -4,8 +4,6 @@ description: Use for every user development request to track durable NED goals, 
 ---
 
 Read and follow the [canonical skill instructions](../../../skills/task-management/SKILL.md). All workflow instructions and supporting resources remain in the canonical folder.
-Runtime-isolation scenarios are included in that skill's self-contained evaluation fixtures.
+Its evaluation uses ordinary new-work, follow-up, resume, blocker and explanation requests, with independent NED goal/task state readbacks and a real Chat-to-task-subagent completion case.
 
-Secret entry and retrieval scenarios are included in the canonical evaluation.
-
-Interactive NED Chat intake and scheduled worker handoff are described in the canonical skill.
+The canonical skill distinguishes approval-only planning, existing-task recovery and delegated execution; SOUL.md defers to it for the lifecycle.

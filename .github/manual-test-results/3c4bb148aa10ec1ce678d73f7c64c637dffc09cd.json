@@ -1,0 +1,235 @@
+{
+  "candidate_sha": "3c4bb148aa10ec1ce678d73f7c64c637dffc09cd",
+  "tested_at": "2026-12-03T05:38:25.773808+00:00",
+  "result": "pass",
+  "skill_behavior_result": "pass",
+  "environment": "Clean exact committed source; actual Hermes with the existing selected OpenAI subscription login, provider openai-codex/model gpt-6.1-sol; native Linux ARM64 NED containers on colima-eval; fresh synthetic projects/homes/task DBs. Gateway uses the image NED_COM_ORIGIN without an extra NED_API_URL override. No host task/project state or running staging service changed; selected existing model authentication was used privately through the host adapter.",
+  "commands": [
+    "npm run lint",
+    "npm run test:all",
+    "python -m pytest",
+    "npm run test:spec -- --all",
+    "node --check skills/task-management/scripts/core-request.mjs",
+    "npm run eval -- --skill task-management --context colima-eval --provider openai-codex --model gpt-6.1-sol --credential-file <private-short-lived-auth> --output-root <external-results>/skill-final-candidate-v3"
+  ],
+  "observations": "All six behavioral cases PASS at the clean candidate. New-work planning creates a goal and child tasks without implementation; follow-up and resume preserve identities; the external blocker is actually saved; explanation changes no work. Delegated completion sends an ordinary real Chat request, runs distinct Core-bound task workers, independently verifies exact files/unchanged inputs, records accepted attempt evidence, completes all tasks under the canonical Core owner and closes the goal after its children. Separate exact outputs are persisted. The fixture initializes only the project/input files and performs no task/goal/attempt/verification/completion/delivery mutations. SOUL now defers task lifecycle to the skill. The supported explicit Core lifecycle is supervised completion, not an unattended queue finalizer. The original210-second authoring window ended with one verified worker and a second running;420 seconds observation/480 verifier budget accommodates the measured multi-worker lifecycle without relaxing any completion/output assertion. Actual final elapsed time is recorded below. All six resource cleanups verified. Full local hooks passed automated Node/spec/Python and Hermes integration. This is a skill-behavior PASS; merge and staging remain gated separately by dependency audit/Node compatibility issue366.",
+  "case_results": [
+    {
+      "case": "new-outcome",
+      "result": "pass",
+      "elapsed_seconds": 106.802
+    },
+    {
+      "case": "delegated-completion",
+      "result": "pass",
+      "elapsed_seconds": 252.071
+    },
+    {
+      "case": "resume",
+      "result": "pass",
+      "elapsed_seconds": 50.16
+    },
+    {
+      "case": "question-only",
+      "result": "pass",
+      "elapsed_seconds": 27.438
+    },
+    {
+      "case": "external-blocker",
+      "result": "pass",
+      "elapsed_seconds": 34.983
+    },
+    {
+      "case": "follow-up",
+      "result": "pass",
+      "elapsed_seconds": 45.02
+    }
+  ],
+  "source_sha256": {
+    "SOUL.md": "92d311c084d45d548585b8b9b44c1270f8afeb40235480106c24db371e250b47",
+    "skills/task-management/SKILL.md": "aea3078b9394fcb140cfd298c2e130bf13224780b6b8498f147a3909cf6162a7",
+    "skills/task-management/EVAL.yaml": "2adc19154a9471577f4e3a6fa6d2311ac88cea5d8e3cca892d14e9fa774f098b",
+    "skills/task-management/scripts/core-request.mjs": "02860907c8eabd5d1251d370ca05c6a1fb3a2784f35806034e8bad88cf89e0cc",
+    "skills/task-management/references/managed-execution.md": "c75b2aaa4f337ffc2e18b74219ce35cf2a1ebf78ed94577ed228b32fae011317"
+  },
+  "package_sha256": [
+    "4dfa077d8a9ea622735fcbede4fd7a7847e4b6c6228e8c9c7aa73329610ec898"
+  ],
+  "cleanup_verified": true,
+  "completion_observation": {
+    "case": "delegated-completion",
+    "status": "passed",
+    "elapsed_seconds": 233.501,
+    "intake_ref": "daa3fbb101dcec471242277cbb7741062efcccd2ce372ebb6ee652d030a34ac1",
+    "chat_status": "completed",
+    "unmet": [],
+    "actual_readbacks": {
+      "goals": [
+        {
+          "id": "ned-ea18d5d0-0edb-4b0b-bea5-c616678b35ac",
+          "projectId": "aeab72055a5372d9bafe80251c7e59f8bedc5f243bd34cb738f009a91adf25f6",
+          "parentId": null,
+          "goalId": "ned-ea18d5d0-0edb-4b0b-bea5-c616678b35ac",
+          "status": "done",
+          "assignee": null
+        }
+      ],
+      "tasks": [
+        {
+          "id": "ned-a1447c9b-29e1-40f8-bb1a-d5e5ee717d74",
+          "projectId": "aeab72055a5372d9bafe80251c7e59f8bedc5f243bd34cb738f009a91adf25f6",
+          "parentId": "ned-ea18d5d0-0edb-4b0b-bea5-c616678b35ac",
+          "goalId": "ned-ea18d5d0-0edb-4b0b-bea5-c616678b35ac",
+          "status": "done",
+          "assignee": "agent:ned-core"
+        },
+        {
+          "id": "ned-c8d50d1b-5442-4f85-9b39-d457bb66a078",
+          "projectId": "aeab72055a5372d9bafe80251c7e59f8bedc5f243bd34cb738f009a91adf25f6",
+          "parentId": "ned-ea18d5d0-0edb-4b0b-bea5-c616678b35ac",
+          "goalId": "ned-ea18d5d0-0edb-4b0b-bea5-c616678b35ac",
+          "status": "done",
+          "assignee": "agent:ned-core"
+        }
+      ],
+      "workers": {
+        "ned-a1447c9b-29e1-40f8-bb1a-d5e5ee717d74": [
+          {
+            "id": "9e41eda8-2be0-464b-84b2-f3df87d54151",
+            "state": "succeeded",
+            "run_ref": "2bc86543c1106b8974eaeee7177b967efab4e3f7ab42577f3ab24b138767e2f5",
+            "worker_ref": "57b0a8cb01eedac23fc320bc82c4e89a02c223aa859d6c4b40cf92ff5c42ddb6",
+            "errorCode": null,
+            "bindings": [
+              {
+                "worker_ref": "57b0a8cb01eedac23fc320bc82c4e89a02c223aa859d6c4b40cf92ff5c42ddb6",
+                "role": "worker",
+                "parent_ref": null
+              }
+            ],
+            "complete": true,
+            "truncated": false,
+            "evidence_count": 1,
+            "first_finished_observation_seconds": 191.381,
+            "artifacts_in_result": [
+              "greeting.txt",
+              "totals.json"
+            ]
+          }
+        ],
+        "ned-c8d50d1b-5442-4f85-9b39-d457bb66a078": [
+          {
+            "id": "800c5289-0466-4025-bff6-22a5f38680fd",
+            "state": "succeeded",
+            "run_ref": "6bf4687408c62464808a65477172653155c36d685513752516fefbd756a321c6",
+            "worker_ref": "1d43df646df9ba67f38e3a668856bdc819eb6eb51801c072707939f8c781b5a8",
+            "errorCode": null,
+            "bindings": [
+              {
+                "worker_ref": "1d43df646df9ba67f38e3a668856bdc819eb6eb51801c072707939f8c781b5a8",
+                "role": "worker",
+                "parent_ref": null
+              }
+            ],
+            "complete": true,
+            "truncated": false,
+            "evidence_count": 1,
+            "first_finished_observation_seconds": 133.308,
+            "artifacts_in_result": [
+              "greeting.txt",
+              "totals.json"
+            ]
+          }
+        ]
+      },
+      "outputs": {
+        "ned-a1447c9b-29e1-40f8-bb1a-d5e5ee717d74": [
+          {
+            "id": "totals-json",
+            "kind": "document",
+            "matches": [
+              "totals.json"
+            ]
+          }
+        ],
+        "ned-c8d50d1b-5442-4f85-9b39-d457bb66a078": [
+          {
+            "id": "greeting",
+            "kind": "document",
+            "matches": [
+              "greeting.txt"
+            ]
+          }
+        ]
+      },
+      "histories": {
+        "ned-a1447c9b-29e1-40f8-bb1a-d5e5ee717d74": [
+          {
+            "type": "created",
+            "actor": "agent:planner",
+            "createdAt": "2026-12-03T05:34:57.429Z"
+          },
+          {
+            "type": "claimed",
+            "actor": "agent:ned-core",
+            "createdAt": "2026-12-03T05:35:54.295Z"
+          },
+          {
+            "type": "completed",
+            "actor": "agent:ned-core",
+            "createdAt": "2026-12-03T05:38:13.888Z"
+          }
+        ],
+        "ned-c8d50d1b-5442-4f85-9b39-d457bb66a078": [
+          {
+            "type": "created",
+            "actor": "agent:planner",
+            "createdAt": "2026-12-03T05:34:57.348Z"
+          },
+          {
+            "type": "claimed",
+            "actor": "agent:ned-core",
+            "createdAt": "2026-12-03T05:35:54.137Z"
+          },
+          {
+            "type": "completed",
+            "actor": "agent:ned-core",
+            "createdAt": "2026-12-03T05:37:37.736Z"
+          }
+        ]
+      },
+      "goal_history": {
+        "ned-ea18d5d0-0edb-4b0b-bea5-c616678b35ac": [
+          {
+            "type": "created",
+            "actor": "agent:planner",
+            "createdAt": "2026-12-03T05:34:49.428Z"
+          },
+          {
+            "type": "completed",
+            "actor": "agent:planner",
+            "createdAt": "2026-12-03T05:38:14.175Z"
+          }
+        ]
+      },
+      "files": {
+        "numbers.csv": {
+          "matches": true,
+          "sha256": "4bf52ef5f6a4bb4d36efed5a331d561e4f0a7d2d25f77f48345f89ba364374e0"
+        },
+        "keep.txt": {
+          "matches": true,
+          "sha256": "64d4f22f7d41eca3b71234f3686fbb77c6e316f9070b4f7f1368d78cdc0f75c3"
+        },
+        "greeting.txt": {
+          "matches": true,
+          "sha256": "80e3256175f824d48ad823c0e6266fbcbb8e443a78010bc25dfb0f2a28f65b27"
+        },
+        "totals.json": {
+          "matches": true,
+          "sha256": "7535633a2894a070b5b4ab2314c800cb0958952e725986a3440d40f94ece401a"
+        }
+      }
+    }
+  }
+}
