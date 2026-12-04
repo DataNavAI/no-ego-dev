@@ -2,7 +2,7 @@
 
 ## Build and start
 
-Requires Node/npm (Node20.19+), Git, tar, Linux Docker (amd64/arm64), Docker Compose with long-form optional env-file support (tested v5.6.0; v2.30+) for the optional Compose file, roughly 4–8 GB memory and enough disk for the upstream image. Run from repository root:
+Requires Node/npm (Node22.13+), Git, tar, Linux Docker (amd64/arm64), Docker Compose with long-form optional env-file support (tested v5.6.0; v2.30+) for the optional Compose file, roughly 4–8 GB memory and enough disk for the upstream image. Run from repository root:
 
 ```sh
 npm run build:docker

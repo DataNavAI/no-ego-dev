@@ -62,6 +62,18 @@ test('TC-011: package/profile manifests exclude runtime SQLite data and spec tes
   assert.ok(listed.stdout.includes('docs/features/task-management/SPEC.md'));
   assert.ok(!listed.stdout.includes('task-management/tests/'));
   assert.ok(!listed.stdout.includes('.sqlite'));
+  const extracted = path.join(f.directory, 'extracted-profile');
+  await mkdir(extracted);
+  const unpacked = spawnSync('tar', ['-xzf', filename, '-C', extracted], { encoding: 'utf8' });
+  assert.equal(unpacked.status, 0, unpacked.stderr);
+  for (const entry of listed.stdout.trim().split('\n')) {
+    const source = path.join(root, entry);
+    const info = await lstat(source);
+    if (!info.isFile()) continue;
+    const restored = path.join(extracted, entry);
+    assert.deepEqual(await readFile(restored), await readFile(source), `archive bytes: ${entry}`);
+    assert.equal((await lstat(restored)).mode & 0o100, info.mode & 0o100, `archive executability: ${entry}`);
+  }
   // One distribution contract shared by npm and profile packaging.
   const entries = listed.stdout.split('\n');
   for (const manifest of [files, entries]) {

@@ -50,7 +50,7 @@ async function makeHarness({ spaces = false, system = 'Linux', machine = process
   const platform = `${system === 'Darwin' ? 'darwin' : 'linux'}-${machine === 'arm64' || machine === 'aarch64' ? 'arm64' : 'x64'}`;
   const nodeRoot = path.join(root, `node-v-test-${platform}`);
   await mkdir(path.join(nodeRoot, 'bin'), { recursive: true });
-  await writeFile(path.join(nodeRoot, 'bin', 'node'), `#!/usr/bin/env bash\nset -eu\nif [[ \${1-} == --version ]]; then echo v22.14.0; exit 0; fi\n[[ \${NED_TEST_RUNTIME_FAIL-} != 1 || \${1-} == */scripts/stamp-version.mjs ]] || { echo synthetic-runtime-failure >&2; exit 43; }\nexec ${JSON.stringify(process.execPath)} "$@"\n`);
+  await writeFile(path.join(nodeRoot, 'bin', 'node'), `#!/usr/bin/env bash\nset -eu\nif [[ \${1-} == --version ]]; then echo v22.23.5; exit 0; fi\n[[ \${NED_TEST_RUNTIME_FAIL-} != 1 || \${1-} == */scripts/stamp-version.mjs ]] || { echo synthetic-runtime-failure >&2; exit 43; }\nexec ${JSON.stringify(process.execPath)} "$@"\n`);
   await chmod(path.join(nodeRoot, 'bin', 'node'), 0o755);
   await writeFile(path.join(nodeRoot, 'bin', 'npm'), '#!/usr/bin/env bash\nset -eu\n[[ ${1-} == ci ]]\n[[ "$*" != *--ignore-scripts* ]] || { echo native-install-script-disabled >&2; exit 44; }\n[[ $(command -v node) == "${BASH_SOURCE[0]%/*}/node" ]] || { echo system-node-used >&2; exit 42; }\ntouch .dependencies-installed\n');
   await chmod(path.join(nodeRoot, 'bin', 'npm'), 0o755);
@@ -395,7 +395,7 @@ test('installed launcher preserves credential-free help', async () => {
 
 test('production installer pins runtime and source versions with per-platform SHA-256 values', async () => {
   const text = await readFile(productionInstaller, 'utf8');
-  assert.match(text, /NODE_VERSION=22\.14\.0/);
+  assert.match(text, /NODE_VERSION=22\.23\.5/);
   assert.match(text, new RegExp(`RELEASE_NED_REVISION=${releaseRevision}`));
   for (const platform of ['darwin-arm64', 'darwin-x64', 'linux-arm64', 'linux-x64']) {
     assert.match(text, new RegExp(`${platform.replace('-', '\\-')}:[a-f0-9]{64}`));

@@ -14,3 +14,7 @@ The installer runs the locked production dependency installation, including the 
 See [quickstart](QUICKSTART.md) and [task commands](../tasks.md).
 
 Runtime storage is selected separately through [NED_AGENT_HOME and active agent context](RUNTIME_HOME.md). It does not relocate the installed CLI/private Node/cache or the default skills deployment target. Keep production HOME unchanged. Existing shared DB/auth/secrets are not migrated automatically; initialize/re-authenticate in the selected agent store, or deliberately select `NED_AGENT_HOME="$HOME"` to reuse legacy `~/.ned`.
+
+## Node compatibility
+
+Source/npm installs require Node22.13.0 or newer; Node20 support is retired as part of the security dependency update in #366. CI covers Node22 and24. The canonical installer supplies its own checksum-pinned Node22.23.5, so an existing system Node20 does not need to be replaced globally to use that installer. Existing profiles, project data and credentials are not migrated. See the [installation contract](../features/cli-installation/SPEC.md).

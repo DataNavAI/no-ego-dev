@@ -32,7 +32,7 @@ This baseline inventories capabilities found in the current source, tests, profi
 | Default Hermes skills staging | implemented | [SPEC.md](hermes-skills-staging/SPEC.md) | Local canonical skills deployment; recovery gaps documented |
 | Provider identity | implemented | [SPEC.md](provider-identity/SPEC.md) | Private connections and chat authorization for GitHub, AWS, and GoDaddy. |
 | Task management | implemented | [SPEC.md](task-management/SPEC.md) | [CLI guide](../tasks.md); Core-backed CLI transport/delivery/attempts TC-013; agent workflow TC-012 |
-| CLI installation and direct local launcher | implemented | Missing — coverage gap | `scripts/install.sh`, `src/launcher.js`; [install guide](../cli/INSTALL.md) |
+| CLI installation and direct local launcher | implemented | [SPEC.md](cli-installation/SPEC.md) | `scripts/install.sh`, `src/launcher.js`; [install guide](../cli/INSTALL.md) |
 | Hermes profile installation/distribution | implemented | Missing — coverage gap | `distribution.yaml`, `config.yaml`, `src/profile-archive.js`; root README |
 | Hosted workspace access, chat/recovery and owner pairing | retired | [SPEC.md](daytona-workspace-access/SPEC.md) | [#127](https://github.com/DataNavAI/no-ego-dev/issues/127); transport/auth/state removed; removal covered by task-management TC-009 |
 | Opt-in telemetry and deletion | implemented | Missing — coverage gap | `src/telemetry.js`; [privacy contract](../cli/TELEMETRY_PRIVACY.md) |

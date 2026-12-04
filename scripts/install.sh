@@ -3,7 +3,7 @@ set -euo pipefail
 set +x
 umask 077
 
-NODE_VERSION=22.14.0
+NODE_VERSION=22.23.5
 RELEASE_NED_REVISION=104aa7386bfc247becc6b29ab9f478b61c3cc7ee
 NED_SOURCE_SHA256=090038c8e8209b6936d12df99b9eedc3778bbb3c860103f02c9ea221f6093bb1
 
@@ -142,17 +142,17 @@ case "$(uname -s):$(uname -m)" in
 esac
 
 case "$platform" in
-  darwin-arm64) node_sha=e9404633bc02a5162c5c573b1e2490f5fb44648345d64a958b17e325729a5e42 ;;
-  darwin-x64) node_sha=6698587713ab565a94a360e091df9f6d91c8fadda6d00f0cf6526e9b40bed250 ;;
-  linux-arm64) node_sha=8cf30ff7250f9463b53c18f89c6c606dfda70378215b2c905d0a9a8b08bd45e0 ;;
-  linux-x64) node_sha=9d942932535988091034dc94cc5f42b6dc8784d6366df3a36c4c9ccb3996f0c2 ;;
+  darwin-arm64) node_sha=e7131995759b61a0170b646010d2ad35a5d37b4cb0d471f3e8317eac6f742f3d ;;
+  darwin-x64) node_sha=c53383238206b9ae4db23c5d8a63645e2e753bec8ab51a49cc81939aa64e9422 ;;
+  linux-arm64) node_sha=8bd3dc69eee8f3f226315a80d7d1d4faccf217a4c8fae500168ac2e38f3bdba3 ;;
+  linux-x64) node_sha=c54118104acc524633b5abe106bbf44a53126ec8b4e5fa105cb92b5d7de8a1a1 ;;
   *) fail "unsupported platform: $platform" ;;
 esac
 # Integrity manifest (kept explicit for review):
-# darwin-arm64:e9404633bc02a5162c5c573b1e2490f5fb44648345d64a958b17e325729a5e42
-# darwin-x64:6698587713ab565a94a360e091df9f6d91c8fadda6d00f0cf6526e9b40bed250
-# linux-arm64:8cf30ff7250f9463b53c18f89c6c606dfda70378215b2c905d0a9a8b08bd45e0
-# linux-x64:9d942932535988091034dc94cc5f42b6dc8784d6366df3a36c4c9ccb3996f0c2
+# darwin-arm64:e7131995759b61a0170b646010d2ad35a5d37b4cb0d471f3e8317eac6f742f3d
+# darwin-x64:c53383238206b9ae4db23c5d8a63645e2e753bec8ab51a49cc81939aa64e9422
+# linux-arm64:8bd3dc69eee8f3f226315a80d7d1d4faccf217a4c8fae500168ac2e38f3bdba3
+# linux-x64:c54118104acc524633b5abe106bbf44a53126ec8b4e5fa105cb92b5d7de8a1a1
 
 node_url="https://nodejs.org/dist/v$NODE_VERSION/node-v$NODE_VERSION-$platform.tar.gz"
 source_url="https://codeload.github.com/DataNavAI/no-ego-dev/tar.gz/$NED_REVISION"

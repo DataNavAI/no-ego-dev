@@ -9,7 +9,7 @@ the four buckets, focused commands and coverage limits.
 
 ## Local Docker image
 
-From a Git checkout with Node/npm, Git, tar and a Linux Docker daemon:
+From a Git checkout with Node22.13+/npm, Git, tar and a Linux Docker daemon:
 
 ```sh
 npm run build:docker
