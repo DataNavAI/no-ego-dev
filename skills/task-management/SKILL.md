@@ -52,13 +52,75 @@ For every actionable user development request—including a feature, bug fix, re
 
 1. Initialize the correct project idempotently, then inspect `ned tree`, typed `list`, and relevant `get`/`history` records. Match the request to existing work before creating anything. A follow-up, retry, or resumed conversation normally continues its existing task.
 2. Reuse the milestone goal when the requested outcome belongs to it. For a new multi-task outcome, create one goal with small child tasks using `--goal`. A focused standalone request may be one task without a goal; do not invent a milestone for every message. Do not attach unrelated work to an existing milestone.
-3. Persist the user's requested outcome, scope, acceptance checks and dependencies when creating work, then claim the task before executing it. Keep the returned project/goal/task IDs in the handoff. Do not rely on chat memory as the work record.
+3. Persist the user's requested outcome, scope, acceptance checks and dependencies when creating work, then select the execution path below. A manual worker claims before executing; an interactive planner leaves managed claims to Core. Keep the returned project/goal/task IDs in the handoff. Do not rely on chat memory as the work record.
 4. On scope changes, inspect the current task and record newly required work as a separate linked task under the existing unfinished goal when appropriate. The CLI has no generic title/description edit, reparent, reopen, or arbitrary status command: never invent those commands or edit SQLite directly. Preserve original records; create explicit follow-up work for completed tasks or goals. For an active task, finish only its original verified scope and separately track additions.
 5. Keep blockers, ownership, dependencies and completion evidence current through the supported commands below. Read back persisted state after each mutation. Do not claim another actor's task or close a milestone merely because a response was sent. If tracking is unavailable, report the failure and keep completion unverified while repairing the CLI/setup; never claim a record was saved.
 
-## Interactive NED Chat handoff
+## Plan first, then choose execution
 
-In interactive NED Chat, use `ned task queue` for a new execution task and report the persisted ID to the user. This command creates the task and makes it eligible for scheduled dispatch. The interactive session leaves claiming and implementation to the dispatcher and its worker. A scheduled worker executes its own assigned scope and reports evidence. Ordinary task creation outside this path remains available for manual tracking.
+Read this skill before changing the work graph. Inspect the registered project,
+`tree`, task descriptions, history and dependencies before creating work. The
+user asks for an outcome, not a new task per message: resume the original matching
+unfinished task and preserve its IDs, completed planning and dependencies.
+
+A request with multiple independently verifiable deliverables needs one outcome
+goal and a small set of executable child tasks. Separate requested output files
+are separate deliverables even when generating them is quick; a single bundled
+implementation task must not hide their individual acceptance and delivery. Decompose before delegation;
+queuing a single “plan and implement everything” task hides the requested outcome
+and leaves no accountable child work. Use `--goal <returned-id>` on each child.
+A genuinely standalone action can remain one task without an artificial goal.
+Record scope and acceptance in every child description.
+
+If the user says “before coding”, “review the plan”, or “do not implement yet”,
+create the plan and child tasks with `task create`, not `task queue`. Keep all
+newly created children unclaimed and persist an explicit approval blocker on each
+new implementation and verification child, including a new child already blocked
+by dependencies.
+Dependencies express execution order; clearing a prerequisite must not silently
+release unapproved scope. Read each new child back after saving its approval hold.
+A follow-up that says review is still ongoing does not change the approval or
+blocker state of existing work: preserve its state and history, and hold only
+the newly added scope. Change an existing blocker only when the user actually
+changes that task’s condition or authorization; do not retrofit a new planning
+policy onto earlier records.
+Do not launch workers,
+write application files or treat a planning reply as implementation approval.
+An added requirement during plan review adds only its missing child under the
+existing goal. A resumed task is not a reason to queue a replacement.
+
+For approved executable work in NED Chat, use real task-bound subagents, including
+small local work. “Local only” limits side effects; it does not authorize the
+interactive planner to implement instead of a worker. The planner inspects,
+decomposes, supervises and verifies; workers produce the requested deliverables.
+Use the [managed execution lifecycle](references/managed-execution.md)
+to supervise real Core task workers through independent verification, saved
+outputs and owner-completion, then close the goal. Read that reference before
+starting. Do not finish the interactive turn at a queue acknowledgment. The
+supported explicit reconciliation path admits workers while Chat is open;
+ordinary background scheduling waits for Chat to return.
+
+For a user-authorized background handoff rather than supervised completion:
+queue **new approved execution tasks** with `ned task
+queue` (including `--goal` for a multi-task outcome). Core claims and starts the
+separate task worker. Report only confirmed IDs and state. For an existing task,
+inspect the supported execution lifecycle before dispatch; `queue` creates a new
+record and is not a resume or enrollment command. Do not duplicate work to make
+it dispatchable. Outside interactive NED Chat, a manually assigned worker may claim and finish
+that original task when no managed attempt owns it and the task is ready.
+Inside Chat, use the managed path for that same existing ID.
+
+A scheduled worker implements only its assigned scope, checks acceptance,
+publishes actual delivery outputs and returns concise verification evidence.
+It does not recursively queue the assignment, close another actor's task or
+call its own response a successful managed attempt. Completion requires the
+managed result verification and separate owner-completion steps below.
+
+When the user reports an external hold, update the existing affected task with
+`task block <id> --reason <actual-condition> --service <service>` and read it back
+before saying it is blocked. A verbal promise to wait does not stop durable work.
+Preserve dependent tasks, completed work and the goal; do not substitute services
+or ask for credentials when the user explicitly asks to wait.
 
 ## Context and planning
 
@@ -117,7 +179,9 @@ A task can instead use `--parent <goal-or-subgoal-id>` for existing nested plans
 4. Verify the task's acceptance checks before `ned task done <id> --reason <evidence summary>`. The claiming actor completes it. Keep blocked or unverified work open.
 5. Inspect milestone children and progress. Complete the goal explicitly with `ned goal done <id>` only after all children and its outcome are verified. Derived 100% progress does not close the stored goal.
 
-For this no-ego-dev distribution, after each completed task run `node scripts/deploy-hermes-skills.mjs` from its checkout. The default local Hermes instance is staging. Check the deployment result before reporting staging updated; failures require remediation and truthful status. Do not deploy to named profiles or AWS through this command. Fresh Hermes sessions load the new skill files; existing sessions may retain earlier instructions.
+For this no-ego-dev distribution, follow the merge/local deployment gate above;
+run skills synchronization from the verified merged checkout. Fresh Hermes
+sessions load new skill files; existing sessions may retain earlier instructions.
 
 ## NED API connection and recovery
 

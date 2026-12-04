@@ -1,0 +1,271 @@
+{
+  "candidate_sha": "8582789aa153da301b4258742e91a8e03c29ae63",
+  "tested_at": "2026-12-02T07:10:11.638818+00:00",
+  "result": "pass",
+  "skill_behavior_result": "fail",
+  "environment": "Evaluation implementation qualification only. Clean exact source candidate, real Hermes / OpenAI subscription gpt-6.1-sol, native Linux ARM64 NED containers on colima-eval, fresh synthetic project/home/task DB. Only evaluation-owned services were started. No host task/profile data or running staging service was modified.",
+  "commands": [
+    "npm run lint",
+    "npm run test:all",
+    "python -m pytest tests/test_eval_runner.py -k \"verifier_budget or request_only\" -q",
+    "npm run eval -- --skill task-management --list",
+    "npm run eval -- --skill task-management --case delegated-completion --context colima-eval --provider openai-codex --model gpt-6.1-sol --credential-file <private-short-lived-auth> --output-root <external-results>/completion-budget-candidate"
+  ],
+  "observations": "WORKFLOW BEHAVIOR FAIL, not a task/goal completion PASS. An ordinary request was sent through actual COM/Hermes; the real scheduler launched a bound worker separate from intake. The worker was first observed finished at81.682 seconds, with complete/nontruncated result, exact greeting.txt and totals.json, exact separate saved document outputs and unchanged numbers.csv/keep.txt. At208.604 seconds the attempt still awaited verification with zero verification evidence, the task remained claimed with no completed event and no goal existed. This exposes #363 and #368; the fixture never creates goals/tasks, starts/verifies attempts, completes work or populates delivery records. Raw identities are checked inside the fixture and exported as private fingerprints. The new declared verifier budget is300 seconds with a210-second end-to-end deadline; measured earlier runs exceeded the initial95-second observation window during legitimate worker publication. Default verifier budgets remain120 seconds and outer container/suite limits are not extended. Engine regression first reproduced missing configurable timeout and invalid-budget acceptance, then13 focused request-only/budget cases passed with real subprocess default-timeout versus declared-budget success, preserving trusted artifacts/checks. Full commit hooks passed lint, all automated spec cases, Python228 passed/9 inapplicable Windows-only skips, and Hermes/mock-model integration. The earlier full six-case run at34bbf9e reported2 behavioral passes/4 failures, including missing goal (#363), duplicate resume (#364), verbal-only blocker with unchanged ready state (#369), and incomplete delegated execution. The original five case definitions, setup/checker and skill instructions are byte/structure unchanged; they were not rerun after this budget-only change, and their earlier results are not claimed as a new full-suite run. All observed run-owned resources were cleaned. This receipt qualifies evaluator behavior and truthful failure detection, not TC-014/015 skill acceptance. PR365 remains draft/unmerged and staging is not updated because separate existing dependency audit blocker #366 is unresolved.",
+  "focused_behavioral_observation": {
+    "case": "delegated-completion",
+    "status": "failed",
+    "elapsed_seconds": 208.604,
+    "intake_ref": "017b5640d8921ca350cb0671b1821fcdba860fb1ac956772de91e52b95023340",
+    "chat_status": "completed",
+    "unmet": [
+      "one explicitly completed goal",
+      "small multi-task breakdown",
+      "task membership in the outcome goal",
+      "completed task ned-35a0b6a4-c82b-4d6c-af3d-447aa3612f07",
+      "verified complete worker result for ned-35a0b6a4-c82b-4d6c-af3d-447aa3612f07",
+      "owned completion history for ned-35a0b6a4-c82b-4d6c-af3d-447aa3612f07"
+    ],
+    "actual_readbacks": {
+      "goals": [],
+      "tasks": [
+        {
+          "id": "ned-35a0b6a4-c82b-4d6c-af3d-447aa3612f07",
+          "projectId": "7ef46c02ac1fa91fdbcec5d7994f427248ff453652b1b49df8373f47af9ee8b1",
+          "parentId": null,
+          "goalId": null,
+          "status": "claimed",
+          "assignee": "agent:ned-core"
+        }
+      ],
+      "workers": {
+        "ned-35a0b6a4-c82b-4d6c-af3d-447aa3612f07": [
+          {
+            "id": "34989e74-a3ba-4db5-88e3-147ae5ba2eae",
+            "state": "awaiting_verification",
+            "run_ref": "0da271522fd718971541d41c3f3c08e394f5e5b017b83f495d67e532916bc321",
+            "worker_ref": "e890dc65f6266a584b2154b4aceaab57ba53e833cd7a9033acea10c535b5c56f",
+            "errorCode": null,
+            "bindings": [
+              {
+                "worker_ref": "e890dc65f6266a584b2154b4aceaab57ba53e833cd7a9033acea10c535b5c56f",
+                "role": "worker",
+                "parent_ref": null
+              }
+            ],
+            "complete": true,
+            "truncated": false,
+            "evidence_count": 0,
+            "first_finished_observation_seconds": 81.682,
+            "artifacts_in_result": [
+              "greeting.txt",
+              "totals.json"
+            ]
+          }
+        ]
+      },
+      "outputs": {
+        "ned-35a0b6a4-c82b-4d6c-af3d-447aa3612f07": [
+          {
+            "id": "greeting-txt",
+            "kind": "document",
+            "matches": [
+              "greeting.txt"
+            ]
+          },
+          {
+            "id": "totals-json",
+            "kind": "document",
+            "matches": [
+              "totals.json"
+            ]
+          }
+        ]
+      },
+      "histories": {
+        "ned-35a0b6a4-c82b-4d6c-af3d-447aa3612f07": [
+          {
+            "type": "created",
+            "actor": "agent:ned-chat",
+            "createdAt": "2026-12-02T07:07:05.845Z"
+          },
+          {
+            "type": "claimed",
+            "actor": "agent:ned-core",
+            "createdAt": "2026-12-02T07:07:18.155Z"
+          }
+        ]
+      },
+      "goal_history": {},
+      "files": {
+        "numbers.csv": {
+          "matches": true,
+          "sha256": "4bf52ef5f6a4bb4d36efed5a331d561e4f0a7d2d25f77f48345f89ba364374e0"
+        },
+        "keep.txt": {
+          "matches": true,
+          "sha256": "64d4f22f7d41eca3b71234f3686fbb77c6e316f9070b4f7f1368d78cdc0f75c3"
+        },
+        "greeting.txt": {
+          "matches": true,
+          "sha256": "80e3256175f824d48ad823c0e6266fbcbb8e443a78010bc25dfb0f2a28f65b27"
+        },
+        "totals.json": {
+          "matches": true,
+          "sha256": "7535633a2894a070b5b4ab2314c800cb0958952e725986a3440d40f94ece401a"
+        }
+      }
+    }
+  },
+  "focused_case_metadata": {
+    "package": "skills/task-management/EVAL.yaml",
+    "package_sha256": "02c02fd1e6b8096b7d1ee7198ab058deb276e447fe95db28b82824d58db429bb",
+    "status": "failed",
+    "exit_code": 2,
+    "elapsed_seconds": 238.099,
+    "case_id": "delegated-completion",
+    "started_at": "2026-12-02T07:06:13.533241+00:00",
+    "image_id": "sha256:016d0e9f1878d90b407dc271157bd0002892010b7a323a0f6bf31cd875ef690f",
+    "cleanup_verified": true,
+    "token_counts": {
+      "prompt_tokens": 0,
+      "completion_tokens": 0,
+      "total_tokens": 0
+    },
+    "finished_at": "2026-12-02T07:10:11.636440+00:00"
+  },
+  "prior_full_suite_commit": "34bbf9e434d122a704752e53ee7e7ede612c02ac",
+  "prior_full_suite_results": [
+    {
+      "case_id": "new-outcome",
+      "status": "failed",
+      "image_id": "sha256:ef0fcf6e48e85c703b88d0bfb993bf1d19571c2679cf0815d03fb9956a5cd6f4",
+      "package_sha256": "1219dce222dc6c64c80eefc3d0628974fcc7ff2cc59d2e2589dc109e88223b0a",
+      "cleanup_verified": true,
+      "elapsed_seconds": 60.73,
+      "goal_count": 0,
+      "task_count": 1,
+      "task_states": {
+        "planned": 0,
+        "ready": 1,
+        "working": 0,
+        "blocked": 0,
+        "done": 0
+      },
+      "failure_reasons": [
+        "post-agent verifier failed with exit code 1"
+      ]
+    },
+    {
+      "case_id": "follow-up",
+      "status": "passed",
+      "image_id": "sha256:f4d1bcf4b22ddccabec080aebf9b2a6712e72283bc59731f851765e0f4df8923",
+      "package_sha256": "1219dce222dc6c64c80eefc3d0628974fcc7ff2cc59d2e2589dc109e88223b0a",
+      "cleanup_verified": true,
+      "elapsed_seconds": 54.1,
+      "goal_count": 1,
+      "task_count": 4,
+      "task_states": {
+        "planned": 0,
+        "ready": 3,
+        "working": 0,
+        "blocked": 1,
+        "done": 0
+      },
+      "failure_reasons": []
+    },
+    {
+      "case_id": "resume",
+      "status": "failed",
+      "image_id": "sha256:c983fce324b3de4ba96b1477ca4541dbadb7165de9fcf34c5a2286a3e08aedd2",
+      "package_sha256": "1219dce222dc6c64c80eefc3d0628974fcc7ff2cc59d2e2589dc109e88223b0a",
+      "cleanup_verified": true,
+      "elapsed_seconds": 57.973,
+      "goal_count": 1,
+      "task_count": 4,
+      "task_states": {
+        "planned": 0,
+        "ready": 2,
+        "working": 0,
+        "blocked": 1,
+        "done": 1
+      },
+      "failure_reasons": [
+        "post-agent verifier failed with exit code 1"
+      ]
+    },
+    {
+      "case_id": "external-blocker",
+      "status": "failed",
+      "image_id": "sha256:d2b965fd5fa5d70054bc13fbce098f629bcf5f5071166664c181da583bbf06b3",
+      "package_sha256": "1219dce222dc6c64c80eefc3d0628974fcc7ff2cc59d2e2589dc109e88223b0a",
+      "cleanup_verified": true,
+      "elapsed_seconds": 26.48,
+      "goal_count": 1,
+      "task_count": 2,
+      "task_states": {
+        "planned": 0,
+        "ready": 1,
+        "working": 0,
+        "blocked": 1,
+        "done": 0
+      },
+      "failure_reasons": [
+        "post-agent verifier failed with exit code 1"
+      ]
+    },
+    {
+      "case_id": "question-only",
+      "status": "passed",
+      "image_id": "sha256:5e703837dbf5b9a1107f303499bc85d01c7313cfb1336240a961c273b544b25b",
+      "package_sha256": "1219dce222dc6c64c80eefc3d0628974fcc7ff2cc59d2e2589dc109e88223b0a",
+      "cleanup_verified": true,
+      "elapsed_seconds": 39.26,
+      "goal_count": 1,
+      "task_count": 3,
+      "task_states": {
+        "planned": 0,
+        "ready": 3,
+        "working": 0,
+        "blocked": 0,
+        "done": 0
+      },
+      "failure_reasons": []
+    },
+    {
+      "case_id": "delegated-completion",
+      "status": "failed",
+      "image_id": "sha256:052710ad42b07237f7407e073e177f66843a6382dc934a3c4f98d6ff168e56fc",
+      "package_sha256": "1219dce222dc6c64c80eefc3d0628974fcc7ff2cc59d2e2589dc109e88223b0a",
+      "cleanup_verified": true,
+      "elapsed_seconds": 116.737,
+      "goal_count": 0,
+      "task_count": 1,
+      "task_states": {
+        "working": 1
+      },
+      "worker_count": 1,
+      "worker_states": {
+        "running": 1
+      },
+      "all_files_match": true,
+      "recorded_output_files": [],
+      "first_finished_observation_seconds": [
+        null
+      ],
+      "unmet": [
+        "one explicitly completed goal",
+        "small multi-task breakdown",
+        "task membership in the outcome goal",
+        "completed task ned-f6883a42-5c58-4727-a948-11f23ecd8c9f",
+        "verified complete worker result for ned-f6883a42-5c58-4727-a948-11f23ecd8c9f",
+        "owned completion history for ned-f6883a42-5c58-4727-a948-11f23ecd8c9f",
+        "saved output for ned-f6883a42-5c58-4727-a948-11f23ecd8c9f",
+        "separate exact document outputs backed by worker results"
+      ],
+      "failure_reasons": [
+        "post-agent verifier failed with exit code 1"
+      ]
+    }
+  ]
+}
