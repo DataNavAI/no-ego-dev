@@ -1,0 +1,10 @@
+{
+  "candidate_sha": "8a0f5b39e28d9b479b3ff421248a8eb9140824ac",
+  "result": "pass",
+  "tested_at": "2026-12-05T19:30:56.424879+00:00",
+  "environment": "Isolated NED Communicator in Chromium on desktop and mobile with simulated Hermes and network interruption",
+  "commands": [
+    "node --test --test-concurrency=1 docs/features/communicator/tests/{TC-010,TC-017,TC-019,TC-034,TC-038,TC-039,TC-047,TC-049,TC-050,TC-069}.test.js"
+  ],
+  "observations": "Reloaded an active reply with history unavailable and two failed stream handshakes. Visible progress, Stop and streamed prose recovered automatically, the acknowledged prompt stayed out of the composer, and Hermes received one request. Held history preserves active prose and late completion reconciles to one final reply. Full project hook and related history/Stop/queue/reconnect tests ran."
+}
