@@ -1,5 +1,6 @@
+import {createHash} from 'node:crypto';
 import {createHermesGateway} from './hermes.js';
-import {readProjectWork} from './work.js';
+import {readProjectWork,readWorkspaceRunBindings} from './work.js';
 import {readActivity} from './activity.js';
 
 const active=new Set(['running','stopping','waiting_for_approval']);
@@ -8,19 +9,19 @@ const validRun=value=>typeof value==='string'&&/^[A-Za-z0-9_-]{1,200}$/.test(val
 
 export function createVerifiedWorkReader({databasePath,home,env,gateway}={}){
   const adapter=createHermesGateway({home,env,...gateway});
-  const pending=new Map();
-  async function verify(binding){
+  const pending=new Map(),streamPending=new Map();
+  async function verify(binding,probes=pending){
     if(!binding)return 'unbound';
     if(!binding.identity||!validRun(binding.runId)||!validRun(binding.sessionId))return 'unverified';
     const key=JSON.stringify([binding.identity,binding.runId,binding.sessionId]);
-    if(pending.has(key))return pending.get(key);
-    if(pending.size>=maxConcurrent)return 'unverified';
+    if(probes.has(key))return probes.get(key);
+    if(probes.size>=maxConcurrent)return 'unverified';
     const result=adapter.getRun(binding.runId,binding.identity).then(run=>{
       if(run.session_id!==binding.sessionId)return 'unverified';
       if(active.has(run.status))return run.status;
       return run.status==='queued'?'queued':'inactive';
-    },()=> 'unverified').finally(()=>pending.delete(key));
-    pending.set(key,result);
+    },()=> 'unverified').finally(()=>probes.delete(key));
+    probes.set(key,result);
     return result;
   }
   async function read(projects,{includeActivity=false}={}){
@@ -46,5 +47,17 @@ export function createVerifiedWorkReader({databasePath,home,env,gateway}={}){
     }
     return snapshots;
   }
-  return {read,close:()=>adapter.close()};
+  async function executionRevision(projects){
+    const bindings=readWorkspaceRunBindings(databasePath,projects);
+    if(!bindings.length)return;
+    const states=[];
+    for(let index=0;index<bindings.length;index+=maxConcurrent){
+      const batch=bindings.slice(index,index+maxConcurrent);
+      states.push(...await Promise.all(batch.map(async binding=>[
+        binding.projectId,binding.taskId,binding.attemptId,await verify(binding,streamPending),
+      ])));
+    }
+    return createHash('sha256').update(JSON.stringify(states)).digest('hex');
+  }
+  return {read,executionRevision,close:()=>adapter.close()};
 }

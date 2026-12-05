@@ -1,6 +1,8 @@
 import {fetch} from '../../ned-api/tests/auth-client.js';
 import {clientHarness} from './client-harness.js';
 import test from 'node:test';
+import http from 'node:http';
+import {createActivityStreams} from '../../../../apps/core/src/activity.js';
 import assert from 'node:assert/strict';
 import {fixture} from './fixtures.js';
 import {readWorkspace,readProjectWork} from '../../../../apps/com/src/work.js';
@@ -52,4 +54,41 @@ test('TC-031: shipped controller stores the new project identity before followin
  await harness.respond({preview:{status:'unconfigured'}});
  project.value='a';project.dispatch('change');await harness.respond({preview:{status:'unconfigured'}});
  streams[0].onmessage({data:JSON.stringify(snapshot)});assert.equal(project.value,'a');assert.equal(harness.requests.length,0);
+});
+
+test('TC-031: a slow shared execution probe does not hold task events or heartbeats',{timeout:6000},async t=>{
+ const f=await fixture(t);
+ let probes=0,finish;
+ const waiting=new Promise(resolve=>{finish=resolve;});
+ const streams=createActivityStreams(f.databasePath,()=>{probes++;return waiting;});
+ const server=http.createServer((req,res)=>streams.handle(req,res,null));
+ await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
+ t.after(()=>{finish('execution');streams.close();server.closeAllConnections();return new Promise(resolve=>server.close(resolve));});
+ const url=`http://127.0.0.1:${server.address().port}`;
+ async function subscribe(){
+   const response=await globalThis.fetch(url);
+   const reader=response.body.getReader(),decoder=new TextDecoder();
+   let buffer='';
+   return {reader,async frame(){
+     while(!buffer.includes('\n\n')){
+       const result=await reader.read();
+       assert.equal(result.done,false);
+       buffer+=decoder.decode(result.value,{stream:true});
+     }
+     const end=buffer.indexOf('\n\n');
+     const frame=buffer.slice(0,end);
+     buffer=buffer.slice(end+2);
+     return frame;
+   }};
+ }
+ const first=await subscribe(),second=await subscribe();
+ for(const client of [first,second])assert.match(await client.frame(),/^data: /);
+ add(f,'project-0','task-new','task');
+ const updates=await Promise.all([first.frame(),second.frame()]);
+ for(const update of updates)assert.match(update,/"latestTask":\{"projectId":"project-0"/);
+ assert.equal(await first.frame(),': heartbeat');
+ assert.equal(probes,1);
+ finish('execution');
+ assert.match(await first.frame(),/"executionRevision":"execution"/);
+ await Promise.all([first.reader.cancel(),second.reader.cancel()]);
 });
