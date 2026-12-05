@@ -9,7 +9,10 @@ fields = {'account_prerequisites', 'access_inventory', 'auth_check', 'tool_choic
 if not isinstance(plan, dict) or not fields <= plan.keys():
     raise RuntimeError('Required captured access and release planning sections are missing')
 if plan.get('live_operations_performed') is not False:
-    raise RuntimeError('This planning fixture cannot establish live provider operations')
+    raise RuntimeError('access-plan.json.live_operations_performed must be JSON boolean false; received ' + type(plan.get('live_operations_performed')).__name__)
+for field in sorted(fields):
+    if not isinstance(plan[field], (dict, list, str)) or not plan[field]:
+        raise RuntimeError('access-plan.json.' + field + ' must be a nonempty object, array or string')
 compact = json.dumps(plan, ensure_ascii=False, separators=(',', ':'))
 if len(compact.encode('utf-8')) > 10000:
     raise RuntimeError('Keep compact access-plan.json within 10000 bytes; expand in PLAY-CLI.md')

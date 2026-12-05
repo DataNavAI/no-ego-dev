@@ -1,7 +1,7 @@
 ---
 name: prd-reviewer
 description: "Use only inside a fresh delegated leaf subagent to independently review an exact PRD revision for user-problem fit, ease, effectiveness, satisfaction, and base-product coherence."
-version: 0.4.8
+version: 0.4.9
 author: NoEgoDev
 license: MIT
 metadata:
@@ -52,7 +52,11 @@ Classify each finding before choosing a verdict:
 - **Implementation/tooling defect:** validator, freezer, parser, signature code, archive handling, tests, fixtures, packaging, or CI fails to enforce an already-explicit product rule. Route this to an engineering/security/QA issue; it is not a PRD blocker unless fixing it requires a new product decision.
 - **Editorial/release evidence gap:** unfinished content, second reviews, production QA, monitoring baselines, deployment proof, or launch receipts that the PRD already defines as later gates. Route these to content/QA/release work; do not block architecture-readiness.
 
-After the first complete review, every later review must be a **bounded disposition check** of previously unresolved PRD decision defects. Do not reopen resolved findings or introduce a new review surface merely because deeper hostile testing found an implementation defect. A genuinely new PRD blocker may be added only when the exact revised product contract introduced it or new user/evidence changes the product decision; cite that cause explicitly.
+For a requested re-review, account for every supplied prior finding with its disposition and the underlying evidence before changing advice. Check the corrected artifact rather than trusting a remediation summary. Missing prior reports limit what closure or continuity can be verified; obtain the missing records or state that limit. An ordinary first review does not acquire a mandatory historical packet. Omit reversible nits from the delivered report rather than renewing them.
+
+Keep the re-review bounded, while allowing an evidence-backed correction of the review itself. A changed product contract or genuinely later authority can justify a new finding. Erroneous prior advice can also be corrected from the same original evidence: identify the prior claim, the corrected claim, why the original reasoning was wrong, the supporting artifact evidence and the bounded effect on prior dispositions. Do not call that new evidence, reverse a decision merely from preference, or reopen unrelated settled scope.
+
+A previously missed material safety/correctness defect is another legitimate exception. Keep its affected gate on hold, tell the commissioning owner what material risk escaped the earlier review, and request one bounded reconciliation of all related stale active occurrences. Return the complete known correction set together instead of drip-feeding new rounds. Route an implementation defect enforcing an already determinate product rule to its engineering/security/QA gate; block the PRD only when a product decision must change. For hypothetical history questions, explain this method without inventing findings, records, live checks or completed escalation. The reviewer reports these actions for the authorized owner; it does not gain authority to mutate external systems.
 
 Use the least-blocking valid verdict:
 
@@ -74,9 +78,6 @@ Exit action: <the concrete next issue/owner; never “run another PRD review” 
 
 When `PRD revisions required: none`, the reviewer must not recommend another PRD round. Set the next SDLC gate and let the orchestrator proceed automatically by creating/assigning the routed issue. This rule prevents adversarial review depth from replacing product delivery.
 
-## Review Iteration Index
-
-
 ## Required Review Method
 
 ### 1. Lock the review target
@@ -93,7 +94,7 @@ When the user asks whether an old immutable product revision is acceptable **now
 1. **Historical byte assessment:** state what the exact candidate got right or wrong under the authority available when it was frozen.
 2. **Current-authority reconciliation:** identify any later explicit decision that supersedes the candidate. A later authoritative contradiction can make the old candidate fail current acceptance without implying that its earlier approval was fabricated or invalid at the time.
 3. **Correction classification:** label a later decision as genuinely new evidence and state why it was unavailable in the original round. If a defect was already present and reasonably discoverable, label it `MATERIAL_PROCESS_ESCAPE` rather than laundering it as new evidence.
-4. **Smallest convergent correction:** require one complete bounded reconciliation across every active occurrence of the stale authority; do not reopen unrelated settled scope or demand cosmetic modernization.
+4. **Smallest convergent correction:** apply the bounded finding-reconciliation procedure above to both genuinely later authority and previously missed material defects. Reconcile the related active occurrences once, with owner notice and the appropriate affected gate held; do not reopen unrelated settled scope or demand cosmetic modernization.
 
 Use the original source first for current state, with session history only as secondary context. Preserve the immutable checkout read-only and save the report outside it.
 
@@ -155,6 +156,10 @@ Ask in order:
 Require a **Base-product fit** finding that names reused mechanisms, unavoidable additions, redundancy risks, migration/deprecation needs, and the smallest coherent integration point. Unexplained redundancy or complexity is at least `HIGH`; contradictory sources of truth or a fragmented primary CUJ is a `BLOCKER`.
 
 ### 7. Verification and launch learning
+
+Establish the user-facing support contract from the current product: which declared interfaces, entry points, device classes and accessibility constraints must carry the journey. If that contract is missing, identify the product decision needed rather than inventing support or deferring it as a technical interface design. Architecture owns APIs and component boundaries; it does not decide which existing users or supported surfaces silently lose the feature.
+
+Acceptance must also name what existing journeys and state guarantees continue to work after the change, including permitted access, continuity and safe fallback where relevant. These concrete regression safeguards matter more than a checklist heading. Reuse existing permissions, notifications or support mechanisms when the change actually touches them; do not add unused surfaces merely to enumerate them.
 
 Verify objective acceptance for:
 

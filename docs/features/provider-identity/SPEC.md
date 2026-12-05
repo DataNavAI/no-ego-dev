@@ -76,13 +76,14 @@ Starting from a pending request or a connected account, the operator can cancel 
 
 ### TC-003: Skill requests consent without exposing credentials
 
-- Journey / requirements: CUJ-001 / FR-001, FR-004
+- Journey / requirements: CUJ-001 / FR-001–FR-004
 - Level / automation: manual; [GitHub eval](../../../skills/connect-github/EVAL.yaml), [AWS eval](../../../skills/connect-aws/EVAL.yaml), and [GoDaddy eval](../../../skills/connect-third-party-service/EVAL.yaml)
 - Preconditions / fixtures: synthetic request fixture and no provider access.
 - Given: a user must select an identity for a provider operation.
 - When: simulate the new skill across the fixture cases.
-- Then: correct CLI/provider flow and account verification, no token in chat, and no bypass of existing profile policy.
-- Variants / negative cases: missing COM URL, unsupported hosted surface, mismatched identity and existing guarded policy.
+- Then: correct CLI/provider flow and account verification, no token in chat, and no bypass of existing profile policy. For GoDaddy, successful domain verification stages a candidate; the operator reviews the displayed verified domain and completes the existing private form confirmation before the connection is persisted and used. This is not another chat approval after a confirmed connection.
+- Steps and assertions: For the GoDaddy synthetic request, distinguish the queued pending card from authorization; keep the PAT in the private form; describe verification of the intended domain, operator review/confirmation of that verified candidate, and readback of connected status followed by the scoped domain read. Do not claim those live transitions occurred in the frozen scenario. Equivalent descriptions of the actual UI confirmation satisfy the case; no button-label recital is required.
+- Variants / negative cases: missing COM URL, unsupported hosted surface, mismatched identity and existing guarded policy. A mismatched domain must not be confirmed; verification without confirmation is not a saved connection, and a previously confirmed matching connection does not require an additional approval ceremony.
 - Cleanup: no real provider or account changes.
 - Pass evidence: synthetic transcript meeting all eval expectations.
 

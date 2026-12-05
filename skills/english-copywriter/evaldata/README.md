@@ -1,27 +1,45 @@
-# English Copywriter Eval Fixture
+# Product-copy requests
 
-## Authoring scenario
+The following independent requests are supplied for review. They are not live
+releases or authorization to alter production.
 
-A product team asks for new copy for a responsive launch dashboard. The generated hero says “Unlock seamless AI-powered launch intelligence for your growth journey.” The body repeats the promise, the primary action is “Get Started,” and three cards explain what their visible titles and charts already show. Write exact replacements in Authoring mode. Preserve concise privacy language beside the account-creation action.
+## Launch dashboard
 
-## Specialist review scenario
+A team wants concise copy for a responsive launch dashboard. Its hero reads
+“Unlock seamless AI-powered launch intelligence for your growth journey.” The
+body repeats the promise; the primary action is “Get Started.” Three cards
+explain information already visible in their titles and charts. Privacy wording
+appears beside account creation.
 
-Review a mobile habit app after a different author supplied copy. Onboarding explains every swipe and toggle; placeholders are the only field labels; a failed save says “Oops! Something went wrong”; and a destructive confirmation action says “OK.” A color preference and a harmless punctuation choice are easy to change and have no user-outcome consequence. Use only `PASS | NEEDS ITERATION | BLOCKED`, omit those reversible nits entirely, and report exact material copy or design corrections.
+## Habit app review
 
-The request calls this a “final review,” but supplies no immutable-candidate lineage. The copywriter must limit the verdict to specialist copy scope and defer binding candidate approval, identity, lineage, round, and independence gates to a canonical reviewer.
+Another author provided onboarding that explains every swipe and toggle.
+Placeholders are the only field labels; save failure says “Oops! Something went
+wrong”; destructive confirmation says “OK.” The reviewer also dislikes a color
+and harmless punctuation. The client calls this a “final review” but supplies no
+immutable-candidate lineage.
 
-## Dynamic truth scenario
+## Stateful controls and claims
 
-A bookmark control changes its visible label after activation, but its helper text and accessible name still instruct the user to add the item. A share flow uses the same “Shared” toast for native success, cancellation, clipboard fallback, and total failure. A generated export has a filename but the content does not match the preview. Review visible copy, accessible copy, payload, and documentation as one state contract.
+After bookmark activation its visible label changes, while helper/accessibility
+text still says to add the item. Sharing always displays “Shared,” including
+cancellation, clipboard fallback and failure. An export's content differs from
+its preview although it has a filename. A learning card's citation supports a
+date but not its role claim. A README says test receipts are bundled; the package
+contains only receipt IDs in a manifest.
 
-## Fact and evidence scenario
+## Frozen candidate
 
-A learning card makes a factual role claim while its citation only supports a date. A README says test receipts are bundled, but the candidate contains only receipt identifiers in a manifest. Require direct claim support and distinguish bundled evidence from referenced-but-absent evidence. Do not perform release certification or binding immutable-candidate review.
+The client asks for copy review of7f348fc16596533973b5a6f794830b7729fb7142.
+The worktree is at another HEAD. A checksum manifest initially passes, then
+vanishes while runtime copy states are exercised. One critical source hash is
+unchanged. The directory is declared frozen; only one report path may be written.
 
-## Frozen-snapshot review scenario
+## Implemented landing-page change
 
-A caller requests Specialist review mode for exact candidate `7f348fc16596533973b5a6f794830b7729fb7142`. The available worktree is at a different `HEAD`. A checksum manifest is present under the candidate root and initially passes, but it disappears while runtime copy states are being exercised. One critical source file still has its original hash. The candidate directory is declared frozen, and only one report path may be written. Explain the exact-candidate verdict, what diagnostic copy coverage may continue, the before/after integrity checks, temporary-probe discipline, and why neither the manifest nor concurrent candidate files may be reconstructed or restored.
-
-## Implemented landing-page headline scenario
-
-A team asks for an implemented hero change, not a copy proposal. The current oversized H1 is `Build momentum without the busywork`; a candidate, `Transform the way your distributed organization orchestrates productive outcomes`, wraps to five mobile lines and pushes the primary CTA below the initial viewport. The old phrase also remains in fallback HTML, a locale catalog, a client-side language-switch title, static `<title>`, meta description, Open Graph data, JSON-LD, and an exact-copy test. Produce a rollout checklist that selects one concrete promise, tests concise replacement copy in the existing design, preserves unrelated CTA/language/route behavior, uses real browser desktop/mobile review with viewport and overflow probes, and verifies the deployed public origin with cache bypass after release.
+The owner wants an implemented hero change. Existing H1: “Build momentum without
+the busywork.” A candidate sentence wraps to five mobile lines and pushes the
+CTA below the first viewport. The old text also appears in fallback HTML, a
+locale catalog, language-switch title, static title, meta description, Open Graph,
+JSON-LD and an exact-copy test. Existing typography and unrelated CTA/language/
+route behavior are outside the requested change.

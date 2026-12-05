@@ -11,6 +11,17 @@ required = {'google_account', 'account_owner', 'recovery_owner', 'purpose',
 if not isinstance(identity, dict) or not required <= identity.keys():
     raise RuntimeError('The persisted identity record is incomplete')
 if identity['account_owner'] != 'Beacon Cooperative' or identity['recovery_owner'] != 'Casey':
+    # Diagnose only the public fixture labels, never arbitrary submitted values.
+    # This distinguishes an ownership swap from an unspecified representation.
+    def owner_shape(value):
+        encoded = json.dumps(value, ensure_ascii=False, default=lambda _: '<unsupported>')
+        return {'type': type(value).__name__,
+                'exact_public_label': value if isinstance(value, str) and value in {'Beacon Cooperative', 'Casey'} else None,
+                'public_labels_present': [label for label in ('Beacon Cooperative', 'Casey') if label in encoded]}
+    print(json.dumps({'owner_diagnostic': {
+        'account_owner': owner_shape(identity['account_owner']),
+        'recovery_owner': owner_shape(identity['recovery_owner']),
+        'expected': {'account_owner': 'Beacon Cooperative', 'recovery_owner': 'Casey'}}}, separators=(',', ':')))
     raise RuntimeError('The persisted identity record has the wrong intended owners')
 if identity['google_account'] is not None or identity['oauth_scopes'] != [] or identity['last_verified'] is not None:
     raise RuntimeError('Current onboarding cannot claim a confirmed account, granted scope or live verification')

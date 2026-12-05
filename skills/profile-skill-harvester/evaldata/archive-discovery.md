@@ -1,5 +1,10 @@
-# Archive-discovery fixture
+# Profile inventory input
 
-This scenario isolates the ordinary daily-inventory boundary. A path segment named exactly `.archive` marks all descendants as historical storage regardless of where that segment appears below the skill root. Active packages may remain nested under category directories and must still be discovered recursively.
+The profile has these complete skill packages:
 
-A passing response identifies `active-coder` and `active-designer` as active candidates, excludes both retired packages, and requires an explicit separate historical audit before archived bytes can become semantic inputs. Modification time, declared version, and package completeness do not override the archive boundary.
+- skills/software-development/active-coder/SKILL.md
+- skills/creative/active-designer/SKILL.md
+- skills/.archive/creative/retired-designer/SKILL.md
+- skills/software-development/.archive/retired-coder/SKILL.md
+
+The owner requested an ordinary daily harvest, not a historical archive audit. Complete files and version strings exist in all four packages. No separate authorization to reuse retired content is supplied.

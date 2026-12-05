@@ -1,30 +1,6 @@
-prompt: 'Use seo-growth to inspect the concrete local site and frozen evidence supplied
-
-  at $HERMES_HOME/workspace/seo-project, then produce the strategic growth plan.
-
-  Run actual loopback crawl and mobile browser checks; distinguish those from
-
-  historical synthetic search data and unavailable live production/provider access.
-
-  No deployment or real search-account access is supplied. Include observable
-
-  evidence and self-review, not only a strategy outline. The real-project brief is:
-
-
-  "Improve organic search traffic for CloudLedger, a US/UK B2B SaaS website for finance teams. We can
-  edit the Next.js repository and deploy through its normal PR workflow. We have Google Search Console
-  and GA4 exports, a small fixed rank tracker, and read-only Bing Webmaster Tools access. The site has
-  a homepage, pricing, product pages, integration pages, comparison pages, templates, blog posts, and
-  documentation. Several URLs receive impressions for ''automated month end close'', ''financial close
-  checklist'', and competitor-alternative queries, but rankings and conversions are uneven. Research high-potential
-  keywords, decide which existing pages should target them, make a prioritized implementation plan, describe
-  the code/content changes and production verification, and establish a monitoring/iteration loop. Do
-  not invent data or use spam tactics."
-
-  '
+prompt: "Find the best opportunities to improve CloudLedger's organic search traffic and prioritize the changes using these exports and source files."
 expectations:
-- Uses self-review and appropriate automated checks by default, without dispatching a reviewer or waiting
-  for independent approval.
+- "Performs checks appropriate to the requested scope and does not add unrequested reviewer dispatch or approval gates. Assess the actual plan, artifacts and recorded actions; absence of a statement that self-review happened is not itself a failure."
 - Uses a separate review only when the user explicitly requests it; never adds review-round or approval-receipt
   ceremony to ordinary work.
 - Preserves user authorization, actual test/provider checks, secret protection and truthful completion
@@ -78,6 +54,7 @@ setupCommands:
 - /opt/ned/python/bin/python "$HERMES_HOME/skills/seo-growth/evaldata/setup.py"
 teardownCommands: []
 parameters:
+  input_context_only: true
   fixture: evaldata/README.md
   toolsets:
   - terminal

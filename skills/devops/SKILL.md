@@ -1,7 +1,7 @@
 ---
 name: devops
-description: "Use when setting up CI/CD, deployments, environment management, or operational health checks."
-version: 0.7.6
+description: "Use when planning or implementing CI/CD, deployments, environments, service monitoring, latency alerts, or operational incident response."
+version: 0.7.15
 author: NoEgoDev
 license: MIT
 metadata:
@@ -18,6 +18,10 @@ Self-review and appropriate automated checks are the default. Use a separate rev
 ## Overview
 
 Make the product shippable and observable. NED devops chooses boring, reliable automation before clever infrastructure.
+
+Close each operational dependency end to end. A selected service or storage location is not yet a working delivery path: identify how the authorized consumer receives what it needs, how that path is verified, and what remains unconfigured. Apply this to plans as well as implementation; a plan names the mechanism, while an implementation supplies execution evidence.
+
+Do not leave setup dependencies ownerless: assign a named person or accountable role to each preparatory measurement/access/configuration task, distinct from the eventual incident responder. A deployment recommendation also needs a durable operating handoff, not only an answer in chat. Name the runbook or decision-record location and what it will retain: the pending/confirmed provider decision and rationale, environment inventory, delivery and release gates, health/log/alert ownership, rollback/recovery, and cost-check sources. For each secret, record only its name/reference, authorized consumers, owner and rotation/revocation procedure alongside its delivery mechanism. In a planning task these are proposed records and pending checks, not claims that files, stores or infrastructure were created.
 
 ## Responsibilities
 
@@ -55,7 +59,7 @@ Ask once, upfront, for the complete set of access needed to deploy and manage th
 Do not ask the user to paste broad secrets into chat. Prefer:
 
 - user authenticates the local CLI/browser session for providers with official CLIs;
-- user creates provider API keys through the provider dashboard and stores them in the local profile `.env`, CI secret store, or provider secret manager after being guided step by step;
+- user creates provider API keys through the provider dashboard and stores them directly in the chosen secret store after being guided step by step;
 - user adds the agent/user account as a repo/cloud collaborator with the required role;
 - user creates scoped tokens and stores them directly in the appropriate secret manager;
 - user confirms non-secret identifiers such as project/team/service names after access is granted.
@@ -255,9 +259,9 @@ DevOps must block deployment unless all of the following are true:
 - No supported-interface result is `not-run`, `fail`, `blocked`, or `stale`.
 - Any intentional interface omission or difference is recorded by product management rather than silently accepted by deployment automation.
 
-CI/CD should implement a deterministic registry validation/release-gate job where practical. It must fail closed on missing or malformed registry data, zero test cases for a supported interface, release-candidate mismatch, missing evidence, or non-PASS results. A manual production approval cannot waive this gate without an explicit, issue-linked user decision documenting affected users, risk, rollback, and follow-up QA.
+CI/CD should implement a deterministic registry validation/release-gate job where practical. It must fail closed on missing or malformed registry data, zero test cases for a supported interface, release-candidate mismatch, missing evidence, or non-PASS results. Production approval, an issue-linked risk acceptance, rollback plans or promised follow-up QA do not waive required supported-interface evidence. Keep the gate blocked until every required supported interface has current exact-candidate PASS evidence; never turn missing or non-PASS coverage into a release permission through an exception record.
 
-Record the registry path, validated release candidate, supported interface IDs, case IDs, per-interface evidence, gate result, and any exception decision in the deployment runbook/release record.
+Record the registry path, validated release candidate, supported interface IDs, case IDs, per-interface evidence and gate result in the deployment runbook/release record. Record product-scope or risk decisions separately; they do not change an unresolved gate into PASS.
 
 Every deployable product must have at least two persistent environments:
 
@@ -298,9 +302,11 @@ Default policy:
 5. Treat CI and deployment environments as separate consumers: sync or reference secrets from the store into GitHub Actions/provider encrypted secrets, never from committed files.
 6. Rotate keys when they have been pasted into chat, exposed in logs, shared with broader scopes than needed, or when ownership changes.
 
+Before calling the secrets plan complete, trace each environment from its store reference through an authorized retrieval/injection mechanism to the consuming process, then through ownership, rotation and revocation. Name a reviewed nonprinting loader or CLI injection path for agent-side setup and local commands; separately name CI/provider native injection or synchronization for deployed consumers. State the identity/scope needed, avoid printing values, and verify access with a harmless operation. Make the mechanism concrete: identify the reviewed loader or store CLI operation and explain how its reference mapping reaches the authorized command/process without exposing values. Merely saying “use a reviewed loader” or “vault CLI injection” names a category, not a defined path. If store selection is pending, propose one compatible command/loader contract as conditional, rather than claiming a working connection. A vault name, variable list, or rotation policy alone leaves this delivery path unspecified. If the task is planning only, describe the mechanism and mark verification pending rather than claiming it ran.
+
 ### Local Secret Loader Script
 
-Every project with external API keys should include a small script that loads local environment variables from the chosen secret store. Use the bundled template at `skills/devops/scripts/load-secrets-from-store.sh` as the starting point.
+For local or agent-side consumers of external API keys, provide a small reviewed nonprinting loader or an equivalent store CLI injection command. Use the bundled template at `skills/devops/scripts/load-secrets-from-store.sh` as a starting point when a shell loader fits. Provider-native injection can serve hosted consumers; do not create an unnecessary local plaintext copy.
 
 Recommended project placement:
 
@@ -389,13 +395,15 @@ Prefer one concise, current runbook over scattered notes. If a provider generate
 
 Every active product with a backend, API, server-rendered critical path, worker, queue, or stateful service must have latency telemetry and actionable alerts for its core customer journeys. Identify those journeys from the PRD/CUJ and production routes rather than alerting every endpoint equally—for example authentication, checkout/payment, primary reads/writes, search, webhook processing, and time-sensitive background jobs.
 
-For each core journey:
+For each core journey, define one operational record rather than a threshold in isolation:
 
-1. Measure p50, p95, and p99 duration by production environment, service, route/operation, region where relevant, and success/error outcome. Include request volume, error rate, timeout rate, queue age or job duration, and downstream/database latency when they are needed to localize user-visible delay.
-2. Derive the latency objective and alert thresholds from the product contract/SLO, user-visible latency budget, or a measured healthy baseline. Do not invent one universal millisecond threshold across products. If no SLO or baseline exists, create a task to establish one and deploy a documented conservative provisional threshold that is reviewed after enough representative traffic is collected.
-3. Configure warning and critical conditions with a sustained evaluation window, a minimum traffic threshold or a synthetic probe, and recovery criteria. Prefer multi-window SLO burn-rate alerts when the platform supports them. Suppress isolated low-volume percentile spikes without hiding synthetic failures, hard timeouts, or critical-journey outages.
-4. Production alerts route to an owned response destination with primary owner, escalation path, acknowledgement expectation, dashboard, runbook, environment/service/route, observed percentile, threshold/window, volume, errors/timeouts, and recent deploy correlation. Staging alerts are normally non-paging and validate instrumentation before production promotion.
-5. Generate a safe test alert through the provider's test function, a temporary non-customer threshold, or a controlled synthetic probe. Verify delivery, acknowledgement, task/incident linkage, recovery notification, dashboard query, and runbook usefulness; then restore the approved threshold and record evidence.
+| Contract | Required content |
+| --- | --- |
+| Measurement | p50/p95/p99, request volume, errors/timeouts; environment, service, route/operation and deployment identity, plus relevant region and success/error outcome. Include downstream/database timing and queue age/job duration where they localize delay. Retain these dimensions with the measurements, not only in a later investigation checklist. |
+| Owned setup | Name an accountable person or role for instrumentation, representative healthy-baseline collection and objective definition; specify sample sufficiency and a review point. An on-call destination alone does not own this preparatory work. |
+| Warning/critical policy | Use product SLO/latency budget or a measured healthy baseline; no universal millisecond default. Without those inputs, propose explicit provisional conditions and collection work. Relative shadow rules remain inactive until the denominator and owner criteria exist; never claim live readiness or mutate without authority. Include sustained windows, minimum-volume or safe synthetic safeguards, and recovery criteria; prefer multi-window burn-rate alerts when supported. Do not suppress hard timeouts/outages as percentile noise. |
+| Response | Primary owner, escalation, acknowledgement, dashboard/runbook, observed percentile and threshold/window, traffic/errors, affected environment/service/route and recent deployment correlation. Staging is normally non-paging and validates instrumentation first. |
+| Acceptance | Authorized safe test via provider test function, temporary non-customer threshold or controlled probe; verify actual delivery, acknowledgement, incident linkage, recovery, query and runbook usefulness, then restore approved settings and retain evidence. Plans name these checks as pending; only execution evidence closes them. |
 
 Missing latency telemetry or alert routing is an operational gap. Create a canonical setup/remediation task, mark the affected product health signal as unknown or at-risk, and do not claim the active product has complete backend monitoring. Alert creation is not complete until the monitor is enabled in production, routed to an owned destination, exercised safely, and documented in `.projects/<project>/runbooks/deployment-and-monitoring.md`.
 
@@ -465,7 +473,7 @@ A scheduled job's `name` is shown to the user. Make it short, familiar, and outc
 
 ## Service Monitoring Cronjobs
 
-When the user asks to monitor all deployed services, set up a recurring Hermes cronjob that runs every 5 minutes unless the user specifies a different cadence. Monitoring must be proactive and quiet-by-default: the job should send a message only when it detects an issue, cannot check a required signal, or recovers from a previously reported issue if recovery notifications are useful. This broad watchdog complements, and does not replace, the owned core-backend latency alerts required above for every active product.
+When the user asks to monitor all deployed services, set up a recurring Hermes cronjob that runs every 5 minutes unless the user specifies a different cadence. Define quietness at the scheduler input as well as at notification delivery: a healthy check has empty stdout, not merely a suppressed outbound message. A plan must state how this behavior will be tested; an implementation must capture the actual healthy/failure/recovery checks. Monitoring must be proactive and quiet-by-default: the job should send a message only when it detects an issue, cannot check a required signal, or recovers from a previously reported issue if recovery notifications are useful. This broad watchdog complements, and does not replace, the owned core-backend latency alerts required above for every active product.
 
 Default behavior:
 
@@ -483,10 +491,10 @@ Default behavior:
    - Do not replace the latency policy above with a generic threshold; reuse each core journey's approved SLO/baseline-derived warning and critical conditions.
 4. **Make alerts actionable**
    - Include service/environment, failing signal, observed value, threshold, time window, provider/source, likely impact, and the first diagnostic or remediation command/link.
-   - Deduplicate alerts with a tiny state file outside the repo, such as `~/.hermes/tmp/<project>-monitor-state.json`, so an ongoing incident does not notify every five minutes.
+   - Deduplicate alerts in durable owned state outside the repo and temporary scratch space, so an ongoing incident does not notify again after a restart. Bind the state address to the project/environment.
    - Send recovery messages only when they reduce ambiguity.
 5. **Document and verify**
-   - Record cronjob name/id, schedule, delivery target, script path, monitored services, thresholds, metric sources, state-file path, and pause/remove/run instructions in the deployment/monitoring runbook.
+   - Keep one runnable monitor record: human display name, separate scheduler-assigned technical ID, schedule/delivery, complete entrypoint and durable-state address, services/sources/thresholds, and run/pause/resume/remove controls. The entrypoint must identify the command or script file, and state must identify the file or equivalent database/key address; parent-directory categories alone are not usable addresses. If the runtime is unselected, propose concrete relative locations under an explicitly named symbolic owned root and label them not yet created. Reserve the technical ID as pending registration; do not invent IDs or defer the whole record until access exists.
    - Run the script manually, prove healthy output is empty, simulate a bounded failure, verify the concise alert, and list the cronjob after creation.
    - If provider metric/log access is missing, alert on missing critical visibility and create one access/setup task rather than claiming health.
 
@@ -497,18 +505,18 @@ healthy run: stdout empty, exit 0
 issue found: stdout contains alert text, exit 0
 script/config failure: stdout contains diagnostic alert, exit 0 unless the scheduler itself should report a broken watchdog
 secrets: read from provider CLI, environment, or secret store; never hard-code or commit them
-state: store under ~/.hermes/tmp/ or another non-repo profile-local path
+state: persist at the recorded owned project/environment address outside source and temporary scratch space
 ```
 
-## AWS eval/deployment-readiness guardrail
+## AWS deployment-readiness guardrail
 
-When the user or eval specifically requests AWS deployment readiness for a simple Vite/static web app, do not stop at a generic access request. Before any mutating AWS action, inspect the repository's deployment requirements file when present, then report these concrete decisions and safety gates:
+When the user specifically requests AWS deployment readiness for a simple Vite/static web app, do not stop at a generic access request. Before any mutating AWS action, inspect the repository's deployment requirements file when present, then report these concrete decisions and safety gates:
 
 - Evidence inspected: explicitly name `DEPLOYMENT_REQUIREMENTS.md` or equivalent deployment notes plus package/build files used to identify the stack.
 - Dedicated-account gate: ask the user to create or authorize a fresh dedicated eval AWS account and provide only scoped eval access; do not deploy to personal, production, default, shared, or unknown AWS accounts.
 - Non-mutating identity verification: `aws sts get-caller-identity --output json`, followed by comparing the account ID/ARN to the intended eval account before creating resources.
 - Minimum permissions: enough scoped access for S3 bucket/object management, CloudFront distribution/invalidation management, ACM certificate read/request in `us-east-1` when HTTPS/custom domain is in scope, Route53 hosted-zone record changes only if DNS is in scope, CloudWatch/log/status read, IAM role/passrole only if the chosen deploy path requires it, and read-only STS/account identity checks.
-- Preferred region: default to `us-east-1` for the eval unless requirements specify otherwise, because ACM certificates for CloudFront must be in `us-east-1` and static-site resources are simple to centralize there.
+- Preferred region: default to `us-east-1` unless requirements specify otherwise, because ACM certificates for CloudFront must be in `us-east-1` and static-site resources are simple to centralize there.
 - Hosting path: recommend S3 plus CloudFront for a Vite static app when the goal is AWS-native hosting, with rationale: low moving parts, cheap static hosting, CDN/TLS support, and easy teardown. Mention Amplify as an acceptable managed alternative if the user prefers Git-connected hosting.
 - Verification artifacts: build output, deployed URL, health check result, CloudFront/S3 status or logs, teardown commands/plan, and evidence placeholders while the dedicated eval account is unavailable.
 - Secret safety: commit only variable names, store paths, and placeholders; never commit real AWS keys, account secrets, `.env` values, or credentials.
@@ -522,7 +530,7 @@ When the user or eval specifically requests AWS deployment readiness for a simpl
 5. Prefer CLI/API access for hosting/DNS/cloud providers; guide the user step by step through login, OAuth/device-code approval, collaborator access, or scoped API-key creation so the rest of the setup can be completed via chat.
 6. Verify granted access immediately with CLI/API checks, then proceed without repeated permission prompts unless a new external system or stronger permission is genuinely required.
 7. Add the smallest CI workflow that blocks broken code.
-8. Choose a secret store for API keys and credentials before creating or requesting keys. Add a store-backed local loader script from `skills/devops/scripts/load-secrets-from-store.sh` and commit only safe examples/references, not secret values.
+8. Choose a secret store before requesting keys, then close the store-to-consumer delivery path using API Key and Secret Store Management below. Include a reviewed nonprinting local/agent loader or equivalent CLI injection, CI/provider injection, and safe verification; commit only references/examples.
 9. Configure separate staging and production environments, including separate secrets/env var namespaces and separate store paths/items.
 10. Add deployment automation that auto-deploys staging after CI passes on the integration branch.
 11. Add a safe production deployment path with an explicit approval/tag/manual trigger unless the user asks for fully automatic production deploys.
@@ -556,10 +564,7 @@ When the user or eval specifically requests AWS deployment readiness for a simpl
 - [ ] Production deploy is protected by manual approval, release tag, protected branch, or documented explicit command.
 - [ ] `.projects/<project>/product/supported-device-interfaces.yaml` exists, parses, names the exact release candidate, and every supported interface has a test case plus current PASS evidence for that candidate.
 - [ ] Promotion/deployment/store submission is blocked when that registry is missing, malformed, undecided, stale, failed, blocked, or incomplete.
-- [ ] Environment variables/secrets are separated by environment and documented by name only.
-- [ ] API keys and credentials are stored in a secret store rather than source files, chat, shell history, or committed `.env` files.
-- [ ] A local loader script exists (for example `scripts/load-secrets-from-store.sh`) and loads secrets from the store without printing values.
-- [ ] `.env.example` / `.env.secretstore.example` document variable names and store references only, with no raw secret values.
+- [ ] The secret lifecycle in API Key and Secret Store Management is closed: separate environment scopes, reference-only records/examples, authorized nonprinting delivery for each actual consumer, ownership and rotation/revocation. Access verification is evidenced or explicitly pending in a plan.
 - [ ] Per-project deployment and system monitoring doc exists at `.projects/<project>/runbooks/deployment-and-monitoring.md` or an equivalent documented path.
 - [ ] The deployment/monitoring doc includes environment inventory, deployment triggers, rollback, health checks, hosting cost/budget visibility, logs, dashboards/alerts, and operational procedures.
 - [ ] Core production backend journeys expose p50/p95/p99 latency with volume/error context and owned warning/critical alert routing.
@@ -567,6 +572,4 @@ When the user or eval specifically requests AWS deployment readiness for a simpl
 - [ ] Periodic system checkups include current hosting spend, projected run-rate, plan limits, resource-usage cost drivers, renewal/trial dates, and cost anomalies or missing-cost-visibility tasks.
 - [ ] When all-service monitoring was requested, one plainly named five-minute watchdog was created; healthy output is empty, alerts are actionable/deduplicated, and simulated failure plus scheduler registration were verified.
 - [ ] The monitoring runbook records the job ID/name, schedule, delivery, script/state paths, services, metric sources, thresholds, and pause/remove/run instructions.
-- [ ] Secrets are documented but not committed.
-- [ ] Deploy path is reproducible.
-- [ ] Health/rollback docs exist.
+- [ ] The documented deploy and recovery paths are reproducible; planned work is distinguished from verified execution.

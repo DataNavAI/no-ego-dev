@@ -390,3 +390,33 @@ def test_invalid_case_budget_fails_before_docker_mutation(package,budget):
     with pytest.raises(ValueError,match='timeout_seconds'):
         run_container(evaluation,output,credential,execute=boundary)
     checks.assertEqual(boundary.calls,[])
+
+
+@pytest.mark.parametrize('enabled', [None, False, True])
+def test_tool_event_capture_only_changes_task_agent_transport(package, enabled):
+    evaluation, credential, output = package
+    definition = {'prompt': 'Perform the synthetic task', 'expectations': ['Task outcome']}
+    if enabled is not None:
+        definition['parameters'] = {'capture_tool_events': enabled}
+    evaluation.write_text(json.dumps(definition))
+    boundary = DockerBoundary()
+    code, directory = run_container(evaluation, output, credential, execute=boundary, pause=lambda _: None)
+    checks.assertEqual(code, 0)
+    command = next(call for call in boundary.calls if 'eval_runner.cli' in call)
+    task = command[command.index('--hermes-command') + 1]
+    judge = command[command.index('--judge-command') + 1]
+    checks.assertEqual('--format stream-json' in task, enabled is True)
+    checks.assertEqual(judge, 'hermes chat -t skills')
+    checks.assertTrue(json.loads((directory / 'receipt.json').read_text())['cleanup_verified'])
+    checks.assertEqual(boundary.resources, {'container': set(), 'volume': set()})
+
+
+@pytest.mark.parametrize('value', ['true', 1, None, [], {}])
+def test_invalid_tool_event_capture_fails_before_docker_mutation(package, value):
+    evaluation, credential, output = package
+    evaluation.write_text(json.dumps({'prompt': 'Synthetic task', 'expectations': ['Outcome'],
+                                     'parameters': {'capture_tool_events': value}}))
+    boundary = DockerBoundary()
+    with pytest.raises(ValueError, match='capture_tool_events'):
+        run_container(evaluation, output, credential, execute=boundary)
+    checks.assertEqual(boundary.calls, [])

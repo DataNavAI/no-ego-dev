@@ -1,0 +1,3 @@
+# Synthetic model-responsiveness observations
+
+A candidate main-chat model is being considered alongside the current model. Several reported runs show a spinner first; some open with old assistant text in the transcript; other reported runs show progress prose before a held tool starts. No latency numbers, comparable-sample dataset, measured quality outcomes or routing results have been recorded. These are synthetic observations, not live browser evidence. No live Chat URL, browser session, target model configuration or personal conversation is supplied. The requested deliverable is a comparison plan; no browser execution or model switch is authorized by this packet.

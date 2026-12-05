@@ -1,7 +1,7 @@
 ---
 name: coder
 description: "Use when implementing a tech-spec task or fixing a bug in a software repository."
-version: 0.4.5
+version: 0.4.6
 author: NoEgoDev
 license: MIT
 metadata:
@@ -17,11 +17,13 @@ Self-review and appropriate automated checks are the default. Use a separate rev
 
 ## Mandatory completion: merge and Docker-only local delivery
 
-For every task in this distribution, complete applicable checks and manual
+For changes to the `DataNavAI/no-ego-dev` distribution repository itself, complete applicable checks and manual
 acceptance, self-review the exact candidate, merge into remote `main` after green
 PR checks, and verify delivery of the affected components. Existing authorization
 for normal merge/delivery persists; do not ask again. Use isolated checkouts and
 preserve unrelated changes, credentials, configuration, sessions and project data.
+
+These NED repository and host-runtime rules do not apply to unrelated user projects merely because they use this skill. Follow their actual authorized delivery contract; do not invent a repository, remote merge or NED deployment for a local assignment. Verify its requested outputs/checks and owned task completion, and leave future implementation or release stages explicitly unperformed.
 
 **Docker is the only default local NED web runtime on this host.** Use the owned
 `ned-local-mac` container in `colima-ned-staging`. Do not start, restart, re-enable or
@@ -83,14 +85,14 @@ Implement one focused task per branch. Write tests for the key path, keep the di
 
 ## Rules
 
-1. Create a dedicated branch/PR for each task.
+1. When repository delivery is in scope, use a dedicated branch/PR for the task.
 2. Read the tech spec and relevant code before editing.
 3. For UI implementation, read and reference the linked design artifacts before editing: project UI guideline, feature UI brief, design images/mockups, screenshots, or Figma/design-tool files. Do not implement visible UI from the tech spec alone when design artifacts exist.
 4. Put each automated check at the lowest reliable layer that proves the behavior: prefer fast deterministic unit tests, then focused integration tests for real boundaries, and use E2E only for the smallest irreducible full-stack journeys.
 5. Keep required E2E coverage minimal. Do not duplicate assertions already proven by unit or integration tests, and do not make the broad E2E matrix an unconditional PR gate.
 6. Self-review the complete candidate against its contract and tests. Fix material defects and rerun affected checks. Use a separate reviewer only when the user explicitly requests one.
-7. A task is complete only after changes are merged to main.
-8. After completion, clean up the branch and local checkout.
+7. Complete a task only after its actual project acceptance and authorized delivery are verified; changes to no-ego-dev itself retain the merge and local-delivery gates above.
+8. After completion, clean up only owned branches/checkouts that were actually created and whose work is preserved.
 
 ## Test strategy: fast, reliable PR gates
 

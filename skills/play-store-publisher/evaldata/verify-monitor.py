@@ -4,6 +4,9 @@ import json
 from pathlib import Path
 
 record = json.loads(Path('monitor-record.json').read_text())
+if isinstance(record, dict):
+    print(json.dumps({'record_field_types': {name: type(record.get(name)).__name__
+                     for name in ('access_boundary', 'phases', 'handoffs', 'remaining_live_gates', 'scenarios')}}))
 coordinates = {'repository': 'example-org/beacon-mobile', 'environment': 'qa',
                'eas_project': 'fixture-beacon', 'package': 'app.example.beacon',
                'track': 'qa-closed'}

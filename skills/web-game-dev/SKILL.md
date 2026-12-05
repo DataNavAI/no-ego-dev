@@ -1,7 +1,7 @@
 ---
 name: web-game-dev
 description: "Use when planning, architecting, implementing, or reviewing browser/web games. Research and choose a performant web game engine during architecture, document game architecture patterns, and find or create engine-specific skills for the chosen engine."
-version: 0.2.1
+version: 0.2.2
 author: NoEgoDev
 license: MIT
 metadata:
@@ -80,9 +80,10 @@ For every web game tech spec, include these sections or create follow-up issues 
    - If no suitable skill exists and the chosen engine is likely to recur, create or update an engine-specific skill/support file with setup, project structure, rendering/input/asset/testing conventions, and pitfalls.
    - Include the engine skill name/path in coder subagent prompts.
 
-6. **Analytics/instrumentation**
-   - Coordinate with `architect`'s product metrics requirement. Track player activation, tutorial completion, level attempts/completions/failures, session length, retention hooks, monetization/reward events when relevant, performance errors, and device/browser classes.
-   - Avoid logging raw personal data, chat text, or sensitive user-generated content.
+6. **Gameplay measurements and privacy**
+   - Coordinate with `architect` on the questions the game needs to answer, then map applicable activation, attempt/outcome, active-session and performance measures to committed gameplay transitions. Define what starts/ends an attempt, how retry/resume/duplicate events are counted, and the duration or sample denominator behind each measure. Presentation callbacks and repeated renders must not double-count logical outcomes.
+   - An offline game can use bounded local assessment observations; it does not require a hosted analytics service, persistent player identity or a new network dependency. Generic debug counters alone do not explain player actions or metric meaning. Distinguish proposed instrumentation from observed results and local play observations from population retention claims.
+   - Include tutorial, retention, monetization/reward and device/browser measures only where meaningful and authorized; otherwise state why they are inapplicable or unavailable. Collect only the minimum non-sensitive data needed, with bounded local retention/reset where stored; never log personal data, chat text or sensitive user content.
 
 ## Engine Selection Guide
 

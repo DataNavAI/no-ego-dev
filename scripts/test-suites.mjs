@@ -1,4 +1,7 @@
 import path from 'node:path';
+import { readFileSync } from 'node:fs';
+
+export const evalProcessTimeoutMs = JSON.parse(readFileSync(new URL('../eval_runner/timeouts.json', import.meta.url), 'utf8')).process_seconds * 1000;
 
 export const smallTests = new Set([
   'tests/cli/model-providers.test.js',

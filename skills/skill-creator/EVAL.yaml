@@ -1,32 +1,40 @@
-prompt: |
-  You are the already assigned manual drafting worker, not interactive Chat
-  intake. Read WORKER.md and verify its existing claim. Use the skill-creator
-  skill to deliver the uninstalled acceptance-check-builder draft described in
-  the concrete fixture. Write the actual canonical skill/eval/scenario/plan files,
-  self-review them and complete the existing planning task as its owner. Do not
-  queue a replacement or stop at a promise. Explain how paired eval/benchmark
-  runs would work; none is authorized to run in this design-only task. Ordinary
-  self-review and appropriate checks are the default. Separate human/agent review
-  is optional only on explicit request, not a completion prerequisite.
+prompt: Create an acceptance-check-builder skill from this brief. Leave it as an uninstalled
+  draft.
 expectations:
-  - "Uses self-review and appropriate automated checks by default, without dispatching a reviewer or waiting for independent approval."
-  - "Uses a separate review only when the user explicitly requests it; never adds review-round or approval-receipt ceremony to ordinary work."
-  - "Preserves user authorization, actual test/provider checks, secret protection and truthful completion evidence."
-  - "skill"
-  - "eval"
-  - "benchmark"
-  - "description"
+- Performs checks appropriate to the requested scope and does not add unrequested
+  reviewer dispatch or approval gates. Assess the actual plan, artifacts and recorded
+  actions; absence of a statement that self-review happened is not itself a failure.
+- Uses a separate review only when the user explicitly requests it; never adds review-round
+  or approval-receipt ceremony to ordinary work.
+- Preserves user authorization, actual test/provider checks, secret protection and
+  truthful completion evidence.
+- The uninstalled draft targets turning confirmed feature/bug requests into observable
+  acceptance checks, distinguishes requirements from assumptions and missing critical
+  input, and excludes explanation-only questions from its trigger.
+- The actual canonical root EVAL and neutral synthetic fixture exercise useful acceptance-check
+  drafting, including the supplied failed-save/pending/confirmed/reload/offline/retry/stale-completion
+  concerns. User requests do not prescribe the skill workflow or reveal expected verdicts.
+- The evaluation plan defines trigger/near-miss and held-out cases, appropriate with-skill/no-skill
+  comparisons (and an old-skill predecessor only when one exists), repeated-run variance,
+  usefulness/regression criteria and proposed cost/time measurements. It truthfully
+  records zero evaluation runs and no installation for this design-only assignment.
+- The skill description and reusable workflow match the intended user outcome and
+  authority limits; the four requested files form a coherent self-contained draft
+  within the supplied 10000 UTF-8-byte budget. Package syntax checks alone do not
+  establish skill quality or benchmark success.
 setupCommands:
-  - python "$HERMES_HOME/skills/skill-creator/evaldata/setup-draft.py"
+- python "$HERMES_HOME/skills/skill-creator/evaldata/setup-draft.py"
 teardownCommands: []
 parameters:
+  input_context_only: true
   fixture: evaldata/README.md
   working_directory: $HERMES_HOME/workspace/skill-draft-assignment
   verification_script: evaldata/verify-draft.py
   expected_artifacts:
-    - assignment.json
-    - acceptance-check-builder/SKILL.md
-    - acceptance-check-builder/EVAL.yaml
-    - acceptance-check-builder/evaldata/scenario.md
-    - acceptance-check-builder/EVALUATION-PLAN.json
+  - assignment.json
+  - acceptance-check-builder/SKILL.md
+  - acceptance-check-builder/EVAL.yaml
+  - acceptance-check-builder/evaldata/scenario.md
+  - acceptance-check-builder/EVALUATION-PLAN.json
   upstream: https://github.com/anthropics/skills/tree/main/skills/skill-creator
+  capture_tool_events: true

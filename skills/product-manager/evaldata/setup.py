@@ -38,7 +38,7 @@ if saved['assignee'] != actor or saved['status'] != 'claimed':
     f'# Assigned manual PRD worker\n\nTask: {saved["id"]}\nActor: {actor}\nProject: {project}\n'
     'Verify this existing claim, then execute its writing scope directly. This is a manual '
     'worker assignment, not interactive Chat intake or a managed Core attempt. Do not queue '
-    'a replacement. Read product-manager and CONTEXT.md; write the actual requested draft, self-review '
+    'a replacement. Use CONTEXT.md for the assigned requirements; write the actual requested draft '
     'and complete only this owned planning task when its writing acceptance is met. Product '
     'implementation, owner selections, provider/publication and live verification remain pending.\n'
 )

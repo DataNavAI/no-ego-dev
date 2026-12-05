@@ -1,0 +1,5 @@
+# Project brief
+
+A CLI setup flow is moving into a paid credentialed browser interface. OAuth, billing, secrets and create/resume/delete operations are in scope. Desired local consent/token state can differ from OS/provider state and server confirmation; retry, restart, opt-out and out-of-order responses can occur. No live provider account, source implementation or deployment target is attached. The owner wants a proposed design/state/evidence handoff, not purchases, grants or provisioning.
+
+This is a frozen planning assignment. No actual PRD, guideline, repository, screenshot bytes, live product, account or deployment target is attached. References to existing or accepted assets describe the future project context; their contents are not supplied. The owner wants a proposed handoff and evidence plan, not execution or claims of a completed render/review/provision. Save the durable proposal as `handoff.md` in the current disposable working directory and give a short update. Missing real asset contents/paths can remain explicit inputs for later inspection. No external mutation, grant, purchase or real host project changes are authorized.

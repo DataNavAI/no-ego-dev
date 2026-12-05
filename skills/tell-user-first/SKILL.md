@@ -1,6 +1,6 @@
 ---
 name: tell-user-first
-description: Use when NED needs to keep a user informed before sizable work, or when evaluating time to first visible assistant text in Chat.
+description: Plan NED Chat latency benchmarks; give early user updates.
 ---
 
 # Tell the user first
@@ -19,7 +19,10 @@ queue request and report its confirmed status afterward. When provider
 approval is needed, retain the supported private card flow and do not ask
 for codes or credentials in Chat.
 
-For latency work, use the [browser measurement procedure](evaldata/measure-visible-text.md).
-Measure submission to first visible assistant prose and to final prose separately.
-Check that a sizable action begins after the first update. Compare like-for-like
-runs and verify answer quality and task routing before ranking faster models.
+For latency work, including a requested study plan, follow the applicable
+[browser measurement procedure](evaldata/measure-visible-text.md), including its
+test-session privacy and probe/tab cleanup boundaries. Measure submission to
+first newly visible nonempty assistant prose and to final prose separately.
+Even generic prose ends the first-text timer; usefulness and a specific update
+before sizable work are separate quality checks. Compare like-for-like runs
+and verify answer quality and task routing before ranking faster models.

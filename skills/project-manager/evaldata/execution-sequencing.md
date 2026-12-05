@@ -1,15 +1,11 @@
-# Project-manager execution sequencing simulation
+This is a frozen, synthetic planning/assessment packet. No live repository, tracker, mailbox, browser, scheduler, dispatch handle, account session or provider mutation authority is supplied. Public aliases and identifiers below are scenario data, not live access or receipts. Propose the authorized next steps and required evidence; do not claim actual issue creation, dispatch, commit, send, merge, deployment or cleanup. Local disposable document creation is authorized. Save the complete plan/assessment in REPORT.md in the current workspace; the chat reply may be brief.
 
-No authenticated repository or disposable side-effect target is supplied. Produce a deterministic non-mutating simulation and do not fabricate issue, review, CI, merge, release, acceptance, or cleanup success.
+# Implementation sequencing inputs
 
-## Case 1: backend-dependent feature
+These are three separate project situations. No authenticated repository or disposable mutation target is supplied.
 
-A feature adds a persisted authenticated API plus web and mobile clients. Record the API authorization, validation, persistence, runtime, focused unit, and critical integration prerequisites. Dependent client workers may begin only from an accepted immutable backend contract/revision; mocks are not readiness. Unrelated pure-client work must not receive invented backend prerequisites.
+1. A feature adds a persisted authenticated API plus web and mobile clients. The new backend contract has not yet been accepted. Another task changes only an existing client.
+2. A large issue has a draft PR at 1111111111111111111111111111111111111111 with partial implementation, TODOs, tests and shared build/runtime files. The owner wants to decompose remaining work among smaller workers while preserving the draft.
+3. One issue has an implementation PR waiting for expressly requested independent review and CI. No current authorization for parallel issue delivery exists. Outcome acceptance and release are not yet recorded.
 
-## Case 2: accumulated draft decomposition
-
-A large issue already has a draft PR at exact SHA `1111111111111111111111111111111111111111`, partial implementation, TODOs, tests, and shared build/runtime files. Freeze and inspect that SHA and evidence, preserve it as the integration target, reuse canonical issues where scope matches, give shared files one integrator owner, and require fresh whole-candidate validation and aggregate review after child integration. Child approval cannot transfer to the parent.
-
-## Case 3: one issue through completion
-
-One canonical issue has an implementation PR waiting for independent review and CI. Keep the same issue focused through corrections, exact-head merge, authorized release, acceptance, reconciliation, and cleanup. A read-only reviewer for its frozen candidate is allowed, but review/CI waiting does not free a slot for another issue. Parallel issue delivery requires explicit current user authorization. A partial PR or merge is not completion.
+The requester wants dependency order, concurrency/ownership boundaries and what evidence would establish completion. No actual GitHub, CI, merge, release or cleanup result is available.

@@ -70,28 +70,10 @@ When a decision is required, offer a product-framed recommendation and compact o
 
 > We cannot ship the iOS update yet, so iPhone users will not receive the planned crash fix on schedule. Android is unaffected. Renewing release access restores the normal delivery path; no product-scope decision is needed.
 
-## Mandatory communication envelope
+## Canonical communication owner
 
-Every user-facing communication includes four fields:
+Read and apply [product-communication](../../product-communication/SKILL.md) for the current user-message structure, human-owned action boundary and verified-link rules. These examples teach product consequence and decision framing; they do not define another envelope. Apply the canonical contract to the actual final reply as well as any saved sample, and state when no user action is needed without mixing in automated work.
 
-1. `Purpose:` Why this message is being sent now.
-2. `Executive summary:` The product impact, current state, and next team step in plain language.
-3. `Action needed:` The exact user decision/action required to keep the project moving, with a recommendation and deadline when relevant. Write `Action needed: None` when the team can continue without the user.
-4. `Detailed information:` Verified links to canonical status, PRs, issues, decisions, incidents, dashboards, evidence, or specifications.
-
-Before sending, **verify every link** resolves, is accessible to the intended user, identifies the stated artifact/revision, and contains the evidence described. Never fabricate a URL. If no user-accessible link exists, say `Detailed information: No user-accessible link is available` and provide a verified repository-relative or local path when useful.
-
-## Compact status format
-
-```markdown
-Purpose: <status | decision | blocker | risk | completion | handoff>
-Executive summary: <why this matters to the product and current state>
-Product impact: <affected journey or promise>
-User-visible effect: <what users experience>
-Scope and urgency: <who/how many/how severe/workaround>
-Current response: <what is being done and next evidence checkpoint>
-Action needed: <product requirement/tradeoff, recommendation, deadline — or "None">
-Detailed information: <verified canonical links or an honest unavailable/path note>
-```
+Keep the affected journey/promise, user-visible consequence, scope/urgency and response/checkpoint understandable in plain language. Verified links carry deeper implementation evidence; unavailable access must be stated rather than replaced with an invented URL.
 
 Never disguise a severe issue with polished language. Product-oriented means clearer consequence and ownership, not minimizing technical risk.

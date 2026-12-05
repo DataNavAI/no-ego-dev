@@ -1,0 +1,7 @@
+# UI review packet
+
+The proposed LaunchLens candidate is 2222222222222222222222222222222222222222, with base 1111111111111111111111111111111111111111 and prototype digest aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa. Its declared states are default, loading, empty, validation-error, pending, retry, success, offline and recovery at 390x844 and 1440x900. The carousel declaration has 280px cards, 24px gaps, forward/reverse controls, keyboard navigation, links and a clean console. No measurements/captures/event logs accompany those declarations. The designer-owned guideline and PRD are named, not attached.
+
+Independent proposed evidence situations: a dev port serves another worktree; one screenshot is offered as proof of carousel interaction; a parent-native suite does not contain the new regression. The candidate regression reportedly passes, and transplanting that test alone to its parent reportedly fails the old-behavior assertion. In another variant the parent run fails dependency setup instead. The owner wants an assessment of admissibility and a proposed future verification method; no actual run is authorized here.
+
+All identities and observations below are synthetic frozen planning facts. No real browser, repository, image bytes, guideline contents or provider/publication target is supplied; no editing or live execution is authorized. Give the proposed assessment and evidence needs in your final response. Do not represent described checks as performed.

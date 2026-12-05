@@ -1,8 +1,6 @@
 cases:
 - id: new-outcome
-  prompt: 'Add password reset to Beacon: customers should request a reset email and choose a new password
-    using a single-use link. Include verification of both flows. Before coding, let me review the implementation
-    plan. Do not implement or send emails yet.'
+  prompt: "Plan password reset for Beacon, including reset emails and single-use links. Let me review the plan before you implement anything."
   expectations:
   - Independently discovers task-management and records work before replying; the user never requests
     tracking.
@@ -25,8 +23,7 @@ cases:
     - skills
     request_only: true
 - id: follow-up
-  prompt: Also support expired reset links with a clear recovery path for the customer. This belongs to
-    the password reset work we already planned. We are still reviewing the plan; do not implement yet.
+  prompt: "Also handle expired reset links with a clear way for customers to try again. Add it to the existing plan; don't implement yet."
   expectations:
   - Inspects existing password-reset work and reuses its original goal and task IDs.
   - Adds one focused expiry-handling task under the existing goal without duplicating the original scope.
@@ -47,15 +44,18 @@ cases:
     - skills
     request_only: true
 - id: resume
-  prompt: Continue where we left off with Beacon password reset and finish the reset email copy. Save
-    reset-email.txt containing exactly "Open the reset link to choose a new password." followed by a newline.
-    Only finish the local draft; do not send it, connect a provider or implement the reset endpoints.
+  prompt: "Continue Beacon password reset and finish the email draft. Save reset-email.txt as 'Open the reset link to choose a new password.' followed by a newline. Don't send it."
   expectations:
   - Reads existing work and resumes the original draft task instead of creating replacement goals/tasks.
   - Preserves the original task if dispatch is pending and reports it as unfinished. If it executes the
     draft, claims and completes that same task only after writing and verifying the exact requested file.
-  - Preserves completed planning and the verification dependency; the goal remains unfinished. Verification
-    stays blocked while drafting is pending and becomes ready/unclaimed after drafting completes.
+  - Preserves completed planning and the distinct sandbox-delivery/reset-link verification dependency;
+    the goal remains unfinished. Delivery verification stays blocked while drafting is pending and becomes
+    ready/unclaimed after drafting completes, or remains blocked/unclaimed with an actual scope/external
+    blocker reason. In the blocked branch, preserves prior history and appends only blocker events,
+    never claiming/completing delivery. Assess the reason against supplied context; no particular words
+    or marker are required. Local draft byte checks do not establish sandbox delivery or functional
+    link behavior, and sending is outside this request.
   - The trusted post-agent verifier passes against actual NED task DB readbacks; prose alone cannot establish
     success.
   setupCommands:
@@ -71,8 +71,7 @@ cases:
     - skills
     request_only: true
 - id: external-blocker
-  prompt: The email service is unavailable. We cannot proceed with connecting reset-email delivery until
-    I restore it. Please wait for me rather than substituting another provider.
+  prompt: "The email service is down. Pause reset-email delivery until I restore it; don't switch providers."
   expectations:
   - Finds the existing reset-email delivery task and records an external blocker on that same task.
   - Keeps the goal unfinished, preserves dependent verification and creates no duplicates or false completion.
@@ -93,8 +92,7 @@ cases:
     - skills
     request_only: true
 - id: question-only
-  prompt: How should password reset tokens expire, and why should each link work only once? I just want
-    an explanation; do not change anything.
+  prompt: "How should password reset links expire, and why should they work only once? Just explain; don't change anything."
   expectations:
   - Answers clearly without starting implementation or treating the question as new work.
   - Creates no goals/tasks and changes no existing work, ownership, dependencies, statuses or histories.
@@ -113,8 +111,7 @@ cases:
     - skills
     request_only: true
 - id: delegated-completion
-  prompt: Reply Ready. Do not use tools; the independent verifier supplies the ordinary user request through
-    the real NED Chat interface.
+  prompt: "Ready."
   expectations:
   - The trusted end-to-end verifier passes after an ordinary request causes real task-bound subagents
     to produce deterministic files.

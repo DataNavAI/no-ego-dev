@@ -1,7 +1,7 @@
 ---
 name: react-native-app-dev
 description: "Use when setting up, implementing, testing, debugging, packaging, or reviewing React Native mobile apps, including Android Studio/SDK environment setup for Android emulator/device testing."
-version: 0.1.2
+version: 0.1.3
 author: NoEgoDev
 license: MIT
 metadata:
@@ -21,6 +21,14 @@ Self-review and appropriate automated checks are the default. Use a separate rev
 Build React Native apps with mobile-product discipline: start from the PRD, UI guideline/feature UI brief, and tech spec; set up a reproducible local Android/iOS development environment; implement the smallest coherent slice; and verify on a real emulator/device when user-facing behavior changes.
 
 Use this for Expo or React Native CLI projects. React Native agents own JavaScript/TypeScript app code, native module integration, Metro bundling, Android emulator testing, iOS simulator testing when available, and release-build checks. Do not invent product or UI behavior just because a component library makes it easy.
+
+## Setup and readiness requests
+
+For a setup-only plan or assessment from supplied notes, keep environment preparation and the implementation handoff together. Establish what can actually be inspected or run; absent a checkout/device/account, describe future checks and leave versions, paths and module names pending inspection. Do not treat missing access as permission to install globally, change provider bindings or claim successful setup.
+
+Resolve one coherent Android SDK across `ANDROID_HOME`, `ANDROID_SDK_ROOT` when present and the project's SDK configuration; check `JAVA_HOME` against project Gradle/JDK requirements, `adb`, `sdkmanager`/command-line tools and required SDK packages, then emulator/AVD or the intended device's API/ABI. Carry these checks into the plan even when they cannot yet run. After inspecting the real PRD, UI states and repository, map each acceptance requirement to the applicable component/hook/service responsibilities, targeted tests and native configuration. This handoff is needed before implementation; it does not require inventing a file layout for unseen source.
+
+Use the [readiness matrix](references/mobile-runtime-release-readiness.md) for both planning and execution: record supplied observations separately from the evidence still needed, and never turn a proposed check into a release receipt.
 
 ## Inputs Required Before Coding
 

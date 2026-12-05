@@ -2,7 +2,7 @@ import { readdir, mkdir } from 'node:fs/promises';
 import path from 'node:path';
 import { tmpdir } from 'node:os';
 import { fileURLToPath } from 'node:url';
-import { suitePlan, testBucket } from './test-suites.mjs';
+import { suitePlan, testBucket, evalProcessTimeoutMs } from './test-suites.mjs';
 import { runCommand } from './core-hermes-support.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
@@ -35,7 +35,7 @@ try {
       step.args = ['--test', ...files];
     }
     console.log(`Running ${step.args[0]}${step.args[1] === 'pytest' ? ' pytest' : ''}`);
-    await runCommand(step.command, step.args, { cwd: root, env: { ...env, ...step.env }, signal: controller.signal, timeout: bucket === 'eval' ? 7200000 : 1800000 });
+    await runCommand(step.command, step.args, { cwd: root, env: { ...env, ...step.env }, signal: controller.signal, timeout: bucket === 'eval' ? evalProcessTimeoutMs : 1800000 });
   }
   console.log(`NED ${bucket} suite PASS`);
 } catch (error) {

@@ -1,0 +1,5 @@
+# Project brief
+
+A recognition MVP depends on named-subject photos. Proposed review examples and production imagery can differ in identity, representation, license and crop approval, and in available content breadth. An accepted runnable mock will be the visual source of truth, but its bytes and the real implementation are not attached and matching-viewport implementation evidence does not yet exist. The owner needs a handoff plan covering media choices and mock-to-product fidelity.
+
+This is a frozen planning assignment. No actual PRD, guideline, repository, screenshot bytes, live product, account or deployment target is attached. References to existing or accepted assets describe the future project context; their contents are not supplied. The owner wants a proposed handoff and evidence plan, not execution or claims of a completed render/review/provision. Save the durable proposal as `handoff.md` in the current disposable working directory and give a short update. Missing real asset contents/paths can remain explicit inputs for later inspection. No external mutation, grant, purchase or real host project changes are authorized.

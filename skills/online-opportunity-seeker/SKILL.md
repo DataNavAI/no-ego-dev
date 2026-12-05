@@ -1,13 +1,13 @@
 ---
 name: online-opportunity-seeker
 description: "Use when researching product opportunities for a given vertical by combining keyword trend/search demand, Reddit/community pain signals, Google results, app-store/play-store competitors, and existing-service gaps into ranked product bets."
-version: 0.3.1
+version: 0.3.2
 author: NoEgoDev
 license: MIT
 metadata:
   hermes:
     tags: [no-ego-dev, product-research, opportunity-discovery, market-research, seo, app-store]
-    related_skills: [product-manager, marketer, ui-designer, project-manager]
+    related_skills: [product-manager, write-prd, marketer, seo-growth, ui-designer, project-manager]
 ---
 
 # Online Opportunity Seeker
@@ -200,7 +200,7 @@ For the top 3-5 opportunities, include:
 - Monetization hypothesis.
 - Biggest risk or unknown.
 - Validation test: landing page, concierge workflow, clickable mock, subreddit research question, app-store listing test, manual outreach, or small SEO content test.
-- Recommended owner handoff: `product-manager` for PRD, `ui-designer` for mocks, `marketer` for positioning/validation landing page, `project-manager` for issue routing.
+- Recommended owner handoff: `product-manager` owns product decisions, an opportunity brief and authoring orchestration; `write-prd` authors a formal PRD when that output is proposed. Give applicable market/customer validation experiments an accountable `marketer` or equivalent functional validation owner within the operator's permitted channels; `seo-growth` owns search-fit/technical SEO, not every customer experiment. `ui-designer` owns mocks and `project-manager` issue routing when needed. A brief is not automatically a PRD, and a research report need not dispatch skills or recite every role; identify the accountable function for the actual next work.
 
 ## Required Output Format
 

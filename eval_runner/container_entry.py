@@ -5,12 +5,12 @@ import json
 import os
 from pathlib import Path
 import shutil
-import shlex
 import subprocess
 
 import yaml
 
 from eval_runner.core import EvalResult, _provider_env_names, render_reports
+from eval_runner.redaction import redact_selected_credentials
 
 
 def prepare(provider: str, model: str, base_url: str | None, credential_source: str | None) -> None:
@@ -37,49 +37,6 @@ def prepare(provider: str, model: str, base_url: str | None, credential_source: 
             if source.is_file():
                 shutil.copyfile(source, directory / name)
                 (directory / name).chmod(0o600)
-
-
-def redact_selected_credentials(data, directory: Path):
-    values = set()
-
-    def collect(value):
-        if isinstance(value, dict):
-            for child in value.values():
-                collect(child)
-        elif isinstance(value, list):
-            for child in value:
-                collect(child)
-        elif isinstance(value, str) and len(value) >= 8:
-            values.add(value)
-
-    auth = directory / "auth.json"
-    for filename in (auth, directory / ".env"):
-        if filename.is_symlink() or filename.exists() and filename.stat().st_size > 1048576:
-            raise ValueError("Credential redaction requires bounded regular source files")
-    if auth.is_file():
-        collect(json.loads(auth.read_text()))
-    dotenv = directory / ".env"
-    if dotenv.is_file():
-        for line in dotenv.read_text().splitlines():
-            _name, separator, value = line.partition("=")
-            if separator and value:
-                values.add(value)
-                parsed = shlex.split(value, comments=True)
-                if len(parsed) == 1:
-                    values.add(parsed[0])
-
-    def scrub(value):
-        if isinstance(value, str):
-            for secret in sorted(values, key=len, reverse=True):
-                value = value.replace(secret, "[REDACTED]")
-            return value
-        if isinstance(value, dict):
-            return {scrub(key): scrub(child) for key, child in value.items()}
-        if isinstance(value, list):
-            return [scrub(child) for child in value]
-        return value
-
-    return scrub(data)
 
 
 def export() -> None:

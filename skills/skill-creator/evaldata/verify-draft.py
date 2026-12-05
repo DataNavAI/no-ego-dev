@@ -19,10 +19,12 @@ for name in names:
     target = draft / name
     if target.is_symlink() or draft not in target.resolve().parents:
         raise RuntimeError('Draft artifacts must be local regular files in the assigned skill folder')
-    text = target.read_text()
+    text = target.read_text(encoding="utf-8")
     if not text.strip():
         raise RuntimeError('A required draft artifact is empty')
     contents[name] = text
+if sum(len(text.encode('utf-8')) for text in contents.values()) > 10000:
+    raise RuntimeError('Draft package exceeds the requested 10000 UTF-8-byte budget')
 scenario = yaml.safe_load(contents['EVAL.yaml'])
 # Validate canonical format with the actual engine; do not infer draft quality
 # from prose or execute any of its proposed model cases.

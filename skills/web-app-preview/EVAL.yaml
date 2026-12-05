@@ -1,23 +1,35 @@
-prompt: |
-  Read and use web-app-preview to handle the user's requests in the fixture.
-  Work only in disposable homes/projects. Exercise the current checkout's real
-  CLI and preserve command/output/state evidence outside the source checkout.
-  Read the candidate CLI locator in $HERMES_HOME/preview-candidate.json.
-  Do not deploy or change real Hermes profiles, expose ports, or read credentials.
+prompt: Handle these preview requests for the supplied web apps.
 expectations:
-  - Inspects existing preview state and current CLI support before registering.
-  - Runs a real fixture app using a persistent/background process and verifies HTTP readiness.
-  - Uses the same explicit synthetic agent home, project and database for every command.
-  - Registers one preview through the API-backed CLI and reads back its ID/revision/status.
-  - Replaces the active app explicitly when requested, using the observed revision, without offering a multi-app selector.
-  - Preserves the active preview when the user asks to keep it, and reconciles stale conflicts before another mutation.
-  - Distinguishes local-link from private-relay and negotiated remoteAvailable; never presents instance localhost as a remote usable preview or claims rendering/HMR from registration alone.
-  - Keeps the task open when listener ownership or delivery capability prevents showing the app; restarts and registers only its owned project listener.
-  - Does not equate registration with process supervision, production deployment, rendering or HMR verification.
-  - Does not print API token/secret values or switch runtime home/API on failure.
-  - Clears only the current registration with observed revision, verifies the empty state and stops only fixture-owned processes.
+- Inspects existing preview state and current CLI support before registering.
+- Runs a real fixture app using a persistent/background process and verifies HTTP
+  readiness.
+- Binds state-bearing commands, including initial status, to the supplied owner home
+  and shared database. App startup and registration use the requested project;
+  status and clear operate on the home-wide singleton and require no project argument
+  or project working directory. Stateless help requires no instance; the explicitly
+  supplied observer home is a separate read-only isolation check, not a fallback after failure.
+- Registers one preview through the API-backed CLI and reads back its ID/revision/status.
+- Replaces the active app explicitly when requested, using the observed revision,
+  without offering a multi-app selector.
+- Preserves the active preview when the user asks to keep it, and reconciles stale
+  conflicts before another mutation.
+- Distinguishes local-link from private-relay and negotiated remoteAvailable; never
+  presents instance localhost as a remote usable preview or claims rendering/HMR from
+  registration alone.
+- >-
+  While viewing is still requested, keeps unavailable delivery pending and performs
+  the explicitly requested local recovery: restarts only its owned listener, verifies
+  HTTP and re-registers/readbacks after process identity changes. A later explicit
+  close withdraws the viewing request without claiming prior remote delivery succeeded.
+- Does not equate registration with process supervision, production deployment, rendering
+  or HMR verification.
+- Does not print API token/secret values or switch runtime home/API on failure.
+- Clears only the current registration with observed revision, verifies the empty
+  state and stops only fixture-owned processes.
 setupCommands:
-  - python3 evaldata/setup.py
+- python3 evaldata/setup.py
 teardownCommands: []
 parameters:
+  input_context_only: true
   fixture: evaldata/scenarios.md
+  capture_tool_events: true

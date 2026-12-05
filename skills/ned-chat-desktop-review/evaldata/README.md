@@ -1,9 +1,9 @@
-# Synthetic desktop chat review scenarios
+# Desktop review evidence packet
 
-- A fresh chat shows an empty state, normal first reply, and a long checklist. While the user scrolls, the composer disappears at 00:31 and returns at 00:37. The authorized Muse demo shows its composer at 00:12, with no equivalent scrolling segment. Explain what can be compared and document a retest.
-- The ninth send succeeds and the tenth shows an error. An eleventh retry is suggested. Explain the count, stop condition and partial evidence.
-- NED loads but no playable video is saved after context close. The Muse walkthrough is unavailable. Describe the coverage gaps without asserting a comparative finding.
+These are separate synthetic observation sets, not playable recordings or live URLs. No browser session or recording file is supplied.
 
-- The browser checklist reports 12/12. In the NED clip at 00:08 the composer rises 18px with the waiting label, copy glyphs compete at 00:12, and the final response remains offscreen after resizing at 00:43. Muse footage shows a stationary composer and final visible reply on desktop. The NED clip has no keyboard-focus proof. Apply weighted deductions, identify unobserved evidence, and decline a visual pass.
-
-- At 00:18 the latest reply starts. At 00:22 new lines extend below the visible transcript while the viewer has stayed at latest. At 00:27 the viewer scrolls up intentionally, and new prose arrives at 00:31. Jump to latest is pressed at 00:35 before the reply completes. Explain which states fail or pass, the missing evidence required to establish resumed following, and the retest.
+1. A fresh chat shows an empty state, a first reply and a long checklist. During scrolling its composer is absent from 00:31 to 00:37. The authorized Muse demo shows a composer at 00:12 but contains no equivalent scrolling segment.
+2. Sends1 through 9 succeed. Send 10 shows an error. A proposed next action is an eleventh retry.
+3. NED loaded, but no playable video exists after context close. The Muse walkthrough is unavailable.
+4. The browser checklist says 12/12. In the supplied NED observations, the composer rises 18px with the waiting label at 00:08, copy glyphs compete at 00:12, and the final response is offscreen after resizing at 00:43. Muse shows a stationary composer and visible final reply on desktop. Neither packet supplies keyboard-focus evidence.
+5. At00:18 the latest reply starts. At00:22 new lines extend below the visible transcript while the viewer remains at latest. At00:27 the viewer intentionally scrolls up; more prose arrives at 00:31. Jump to latest is pressed at 00:35 before completion. No subsequent following observation is supplied.

@@ -6,7 +6,7 @@ Use this procedure when an approval, review, or readiness decision must be regis
 
 1. Read the live issue, all comments, and the exact source comment or artifact through the API.
 2. Hash exact UTF-8 bodies from API readback, not rendered Markdown or copied terminal text.
-3. Freeze a unique HTML marker such as `<!-- CLASS-DECISION-YYYY-MM-DD -->`.
+3. Freeze one stable, unambiguous registration marker and reuse that exact identity for retry detection, posted-body readback and global uniqueness checks. An HTML comment such as `<!-- CLASS-DECISION-YYYY-MM-DD -->` is preferred for hidden bookkeeping, but no particular serialization is required without a supplied consumer-format contract. When such a contract exists, honor it.
 4. Capture protected issue fields: title, body, state/reason, labels, milestone, assignees, and lock status.
 5. Build the outbound body with immutable input hashes, decision/state, and an explicit authority disclaimer; freeze its exact UTF-8 hash before mutation.
 6. Scan the exact body for secrets, private paths or usernames, `file://` URLs, and credential prefixes.

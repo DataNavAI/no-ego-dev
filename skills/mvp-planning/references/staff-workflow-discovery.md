@@ -33,7 +33,7 @@ Keep one policy authority for contact consent, one for lifecycle/measurement, on
 
 ## When only 30 minutes are available
 
-Do not squeeze the full question bank into the meeting. Run a **20-minute decision core** and reserve ten minutes for introductions, concrete examples, and unresolved-owner assignment. Decide only:
+Do not squeeze the full question bank into the meeting. Fit **all required activity within twenty minutes**, including introductions, example setup, decisions, readback/owner assignment and closing. Leave ten minutes genuinely uncommitted for overruns or clarification; mandatory opening and closing are not contingency. Decide only:
 
 1. The highest-volume inbound paths and their after-hours owner/fallback.
 2. Routing by applicable location/service/team, alert channel, and the operating-hours map.

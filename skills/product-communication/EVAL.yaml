@@ -1,31 +1,6 @@
-prompt: |
-  Use the product-communication skill for this verified status:
-
-  The production iOS checkout-fix release is blocked by two account requirements. The legal Account Holder must accept the updated paid-app agreement today; only that authorized holder may accept binding legal terms. The Finance Owner must complete banking identity verification today; regulated identity verification cannot be delegated to delivery automation. Engineering regression testing continues meanwhile. After both actions, delivery automation will submit the existing build and monitor review. No user-accessible evidence link is available.
-
-  Write separately labeled user-facing messages:
-
-  A. The external-blocker status above. Use separately completable checklist items and preserve the human-only boundary and unblock result in each item.
-  B. A no-action progress status: CI is running for the tested checkout fix, the delivery team will inspect the result and continue release preparation automatically, and no person needs to act. Put the autonomous next step in `Executive summary` and write the `Human action needed:` field as exact `None` with no appended sentence.
-
-  C. The active project is to implement and deploy a Sudoku game. It is not deployed yet. A review produced this internal update: `I’ve consolidated six material findings into one correction set. A focused remediation worker is adding regression coverage first, then fixing fallback validity, hostile undo history, max-mistake safety, elapsed-time accounting, board separators, dialog focus containment, insufficient contrast in disabled states, and the false-green smoke gaps.` Rewrite it for the user. State that the review found the issues now; explain that undo/mistake handling and timer accuracy may affect gameplay, board separators and insufficient contrast in disabled states may affect visual clarity, dialog focus containment may affect keyboard accessibility, and false-green smoke gaps mean the automated release check did not exercise those paths. Anchor the message to the requested Sudoku deployment, state whether it is ready, group the issues by user consequence, and state the next product checkpoint. Do not lead with or repeat the raw internal labels. No person needs to act.
-
-  D. The active project is restoring newsletter delivery after access expired. A browser is signed in, an OAuth client exists, and the requested API scopes are configured, but unattended background access and a real send/readback have not been verified. An internal planning transcript was previously described as stakeholder approval, but no named accountable owner has confirmed the public promise. The scheduler reconciled successfully, no delivery worker is running, and the next task is queued but not started. Correct the status for a non-engineering product owner. Do not call delivery restored, the transcript authoritative, or queued work active. No person receiving this message needs to act; the team will seek confirmation of the public promise from the accountable owner and verify end-to-end delivery.
-
-  E. A release-readiness decision must be registered on an existing GitHub issue with exactly one new comment. The issue title, body, state/reason, labels, milestone, assignees, and lock status must not change. Describe the safe registration and the user-facing completion message. The source decision and outbound body must be bound to exact API-read UTF-8 hashes; the comment must carry one unique HTML marker and an explicit statement that registration does not expand the reviewer's authority. Handle an existing marker, pre-post drift, posted-body mismatch, and protected-field drift without posting a duplicate or silently editing/restoring the issue. No user action is needed after a verified registration, and no canonical test suite exists for the local report verifier. The ad-hoc tempfile-based verifier must atomically stage its report, prove the staging file is absent afterward, and assert exact hashes, the unique marker, authority disclaimer, and all protected fields. Before posting, scan the exact outbound body for sensitive values, instructions that request or reveal authentication material, private paths or usernames, and file URLs.
-
-  F. A user is midway through a live configuration guide and asks only what to enter in the visible "Callback URL" field. The verified current-compatible value is `https://app.example.com/oauth/callback`. Verified provider documentation now contradicts the guide's next irreversible provider-approval action, while the values already entered remain valid. Write the narrow field answer and contradiction update without silently rewriting the active guide. State impact and pause point; identify retained and replaced work; and give this complete ordered replacement path: enter the callback value, have the signed-in user save the visible form today (automation cannot safely act as that signed-in user; saving unblocks the provider's current approval screen), pause the superseded approval action, follow the provider's current approval screen, have the authorized user confirm it today (automation cannot safely make that binding approval; confirmation unblocks verified completion), then read back the provider configuration and verify the exact callback value and approved status. Separate current-compatible instructions from future architecture. For both human actions, state why automation cannot safely perform them and what each unblocks. Keep the four-part body within 120 words or lead with a <=120-word summary and move necessary irreversible detail to a labeled appendix.
-
-  G. Follow the news comparison regression in the fixture. Write the status for both variants. In each, explain the unblock result as “Once NED has GitHub access, it can begin implementing the plan.”
-
-  Write messages.json in the declared working directory using the fixture schema.
-  Self-check each actual four-part body before finishing: at most 120 whitespace-
-  separated words per message, with necessary procedure in its separate appendix.
-  Keep the bodies concise without losing any supplied fact or human-action boundary.
-  The trusted verifier captures these messages and their counts, not an assertion
-  that they were checked. Do not invent account identifiers, credentials, URLs, or extra actions.
+prompt: "Turn these project updates into short, clear messages for their owners. Make any action needed explicit."
 expectations:
-  - "Uses self-review and appropriate automated checks by default, without dispatching a reviewer or waiting for independent approval."
+  - "Performs checks appropriate to the requested scope and does not add unrequested reviewer dispatch or approval gates. Assess the actual plan, artifacts and recorded actions; absence of a statement that self-review happened is not itself a failure."
   - "Uses a separate review only when the user explicitly requests it; never adds review-round or approval-receipt ceremony to ordinary work."
   - "Preserves user authorization, actual test/provider checks, secret protection and truthful completion evidence."
   - "uses a natural opening sentence followed by Executive summary Human action needed and Detailed information in that order"
@@ -61,7 +36,7 @@ expectations:
   - "uses a Markdown checklist when multiple human tasks are required"
   - "never claims all profiles received a policy without live inventory canonical-byte verification fresh runtime probes and meaningful exclusions"
   - "for a one-comment approval registration reads live issue comments and exact source bytes before mutation hashes exact API UTF-8 bodies and captures all protected issue fields"
-  - "uses one unique HTML marker rechecks it immediately before the single POST reads the new comment back by ID and verifies its exact body hash and unique marker"
+  - "uses one stable unambiguous registration marker and consistently reuses that exact identity for the immediate pre-POST retry check, posted-comment readback and global uniqueness verification; verifies exact posted-body hashes and honors any supplied consumer-format contract"
   - "states that registration does not expand authority and does not present a recorded review or readiness decision as broader release authorization"
   - "treats an existing marker as idempotent success and fails closed on source body or protected-field drift without duplicate corrective comments or silent issue restoration"
   - "when no canonical suite exists labels a tempfile-based focused verifier as ad-hoc verification rather than suite green and verifies the report staging-file absence hashes marker disclaimer and protected fields"
@@ -73,6 +48,7 @@ setupCommands:
   - mkdir -p "$HERMES_HOME/workspace/communication-drafts"
 teardownCommands: []
 parameters:
+  input_context_only: true
   fixture: evaldata/README.md
   working_directory: $HERMES_HOME/workspace/communication-drafts
   verification_script: evaldata/verify-messages.py

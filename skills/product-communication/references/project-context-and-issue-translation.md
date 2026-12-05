@@ -16,32 +16,22 @@ Before mentioning a new issue:
 
 1. Recover the active project and requested outcome from the current conversation or verified project state.
 2. Determine whether the issue’s relationship to that outcome is verified.
-3. If verified, translate it into user-visible behavior or delivery risk.
+3. If verified, describe the observable behavior or delivery risk in words the recipient already uses. Restating the technical label, even with “problem” or “unsafe,” does not explain its effect.
 4. If unverified, state that the relationship is under investigation; never infer a plausible product impact from an internal label alone.
-5. Group related findings by consequence instead of preserving internal taxonomy.
+5. Group related findings by consequence instead of preserving internal taxonomy. First map every material source finding to an impact or explicit uncertainty; after grouping, check that none disappeared. Similar labels can affect different behaviors or different ways of accessing the product. Do not replace these distinct consequences with a vague umbrella category.
 6. End with the current response, next product checkpoint, and exact human-action boundary.
 
-## Reusable rewrite
+## Group without losing coverage
 
-```markdown
-**The requested Sudoku game is not ready to deploy yet.**
+For example, a billing review may identify both incorrect totals and invoices that a screen reader cannot read. “Billing quality issues” loses both consequences; “customers may receive wrong totals, and screen-reader users cannot read the invoice” keeps the two distinct impacts in one compact sentence. A source label such as “cache invalidation” may instead mean that people keep seeing old information; use that observable consequence when evidence supports it. The same audit applies to any source findings: grouping is organization, not permission to drop an affected behavior or audience.
 
-**Executive summary:** Release review found gameplay, accessibility, and test gaps: undo or mistake handling may behave incorrectly, the timer may be inaccurate, parts of the board may be hard to distinguish, and keyboard focus may escape dialogs. The automated release check also missed these paths. The team is correcting them and will next replay the complete game-and-deploy journey.
-
-**Human action needed:** None
-
-**Detailed information:** No user-accessible link is available.
-```
-
-Use only impacts supported by verified context. If the source provides labels but no mapping, replace the impact list with:
-
-> Review found several internal concerns during work on the requested Sudoku deployment. Their effect on gameplay and deployment readiness is still being verified; the next update will report that relationship in plain language.
+When the source provides an internal label without enough evidence to establish its effect, say that its product impact is still being investigated. Do not fill the gap with an invented symptom. Raw technical detail may move to an appendix; material product impact or uncertainty belongs in the status itself.
 
 ## Pre-send checks
 
 - Does the first sentence name the project and requested outcome?
 - Can the user tell whether the requested result is ready?
 - Does every new matter have discovery, relationship, consequence, response, and action context?
-- Were internal labels translated or omitted rather than dumped?
+- Were internal labels translated or omitted without dropping any material user consequence?
 - Is uncertainty explicit where the relationship is not verified?
 - Is the next checkpoint a product checkpoint rather than a worker/process event?

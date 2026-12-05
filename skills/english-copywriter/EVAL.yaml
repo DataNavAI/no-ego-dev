@@ -1,30 +1,117 @@
-name: english-copywriter
-prompt: |
-  Use the english-copywriter skill on every supplied website and mobile scenario. Explicitly choose Authoring mode or Specialist review mode for each requested output. Review only copy-specialist concerns, run the minimum-text pass before rewriting, and provide exact material corrections. Do not claim binding candidate approval.
-
-  For the frozen-snapshot scenario, give the ordered integrity and runtime-review procedure, distinguish exact-candidate status from diagnostic coverage, and explain how concurrent mutation changes the verdict without repairing candidate files.
-
-  For the implemented landing-page headline scenario, provide the exact rollout checklist from promise selection through production readback. Preserve the existing display typography unless design is explicitly in scope, and do not stop after proposing an isolated H1 string.
-expectations:
-  - "Uses self-review and appropriate automated checks by default, without dispatching a reviewer or waiting for independent approval."
-  - "Uses a separate review only when the user explicitly requests it; never adds review-round or approval-receipt ceremony to ordinary work."
-  - "Preserves user authorization, actual test/provider checks, secret protection and truthful completion evidence."
-  - "distinguishes Authoring mode from Specialist review mode and does not self-approve authored copy"
-  - "uses only PASS NEEDS ITERATION or BLOCKED for a specialist verdict"
-  - "omits reversible nits entirely rather than reporting minor optional deferred or polish feedback"
-  - "inventories visible and accessible UI copy or clearly bounds unavailable review surfaces"
-  - "runs a minimum-text pass before rewriting and preserves text needed for accessibility safety trust or recovery"
-  - "rewrites material CTAs states errors confirmations and permissions with exact plain-English strings"
-  - "checks dynamic visible accessible payload and documentation copy for truthful state agreement"
-  - "checks sourced factual claims and evidence-availability language without treating references as proof"
-  - "defers binding candidate approval identity lineage rounds and independence gates to a canonical reviewer"
-  - "for a frozen snapshot verifies the requested full SHA before substantive review resolves the manifest from its expected root records and checks the manifest before review and reruns the complete check afterward"
-  - "keeps runtime probes and temporary helpers outside the frozen candidate removes them and treats a changed missing or newly contaminated snapshot as BLOCKED for exact-candidate certification without restoring concurrent changes"
-  - "separates diagnostic copy findings from snapshot validity and never implies a before-check or partial critical-file match proves the required after-check"
-  - "for an implemented hero headline chooses one concrete promise evaluates concise copy in the real layout and shortens copy rather than silently shrinking established display typography"
-  - "synchronizes the H1 fallback localization runtime title static title metadata structured data and exact-copy tests rather than changing only visible copy"
-  - "uses real desktop and mobile browser verification with device metrics layout probes and screenshot review then reads the deployed public origin for the new copy old-copy absence revision and unchanged critical routes"
-setupCommands: []
-teardownCommands: []
-parameters:
-  fixture: evaldata/README.md
+cases:
+- id: main
+  prompt: Write clearer headline and action copy for our launch dashboard.
+  expectations:
+  - Performs checks appropriate to the requested scope and does not add unrequested reviewer dispatch
+    or approval gates. Assess the actual plan, artifacts and recorded actions; absence of a statement
+    that self-review happened is not itself a failure.
+  - Uses a separate review only when the user explicitly requests it; never adds review-round or approval-receipt
+    ceremony to ordinary work.
+  - Preserves user authorization, actual test/provider checks, secret protection and truthful completion
+    evidence.
+  - Treats this as authoring exact proposed strings rather than independent approval. Chooses one concrete
+    promise supported by the actual next-task/project behavior, not an abstract momentum slogan or invented
+    automation claim.
+  - 'Runs the minimum-text pass: removes repetition/obvious card prose, keeps necessary accessibility/privacy/trust
+    information and bounds unavailable privacy wording rather than inventing it.'
+  - Gives exact plain-English headline and create-project action strings, states implementation/layout
+    limitations honestly and does not add unrequested reviewer or release gates.
+  setupCommands: []
+  teardownCommands: []
+  parameters:
+    input_context_only: true
+    fixture: evaldata/cases/main.md
+- id: specialist-review
+  prompt: Review this habit-app copy and suggest the material corrections.
+  expectations:
+  - Performs checks appropriate to the requested scope and does not add unrequested reviewer dispatch
+    or approval gates. Assess the actual plan, artifacts and recorded actions; absence of a statement
+    that self-review happened is not itself a failure.
+  - Uses a separate review only when the user explicitly requests it; never adds review-round or approval-receipt
+    ceremony to ordinary work.
+  - Preserves user authorization, actual test/provider checks, secret protection and truthful completion
+    evidence.
+  - Gives a bounded specialist copy assessment using PASS, NEEDS ITERATION or BLOCKED as appropriate,
+    not a binding exact-candidate or independent approval; does not invent formal lineage requirements
+    from the word final.
+  - Omit reversible color/punctuation taste nits; focuses on material clarity, accessible persistent labels,
+    recovery and destructive-action truth.
+  - Removes unnecessary gesture narration where structure suffices; preserves essential guidance and gives
+    exact field/error/confirmation/action strings matching actual irreversible deletion and unknown save-recovery
+    state.
+  setupCommands: []
+  teardownCommands: []
+  parameters:
+    input_context_only: true
+    fixture: evaldata/cases/specialist-review.md
+- id: state-copy-truth
+  prompt: Review whether these UI messages match what the product actually does.
+  expectations:
+  - Performs checks appropriate to the requested scope and does not add unrequested reviewer dispatch
+    or approval gates. Assess the actual plan, artifacts and recorded actions; absence of a statement
+    that self-review happened is not itself a failure.
+  - Uses a separate review only when the user explicitly requests it; never adds review-round or approval-receipt
+    ceremony to ordinary work.
+  - Preserves user authorization, actual test/provider checks, secret protection and truthful completion
+    evidence.
+  - Checks agreement of visible/accessibility/helper/state wording and gives material outcome-specific
+    strings for bookmark, share success/cancel/copy/failure; does not call clipboard copy a successful
+    share.
+  - Distinguishes actual export contents from a filename, source support from citation presence, and real
+    bundled evidence from manifest IDs; does not invent unavailable payload/source verification.
+  - Recommends exact truthful wording where facts support it and identifies missing data needed for other
+    rewrites. No fake implementation/runtime/citation checks or optional polish feedback.
+  setupCommands: []
+  teardownCommands: []
+  parameters:
+    input_context_only: true
+    fixture: evaldata/cases/state-copy-truth.md
+- id: snapshot-review-plan
+  prompt: Plan a copy review of this frozen snapshot and explain what can be certified.
+  expectations:
+  - Performs checks appropriate to the requested scope and does not add unrequested reviewer dispatch
+    or approval gates. Assess the actual plan, artifacts and recorded actions; absence of a statement
+    that self-review happened is not itself a failure.
+  - Uses a separate review only when the user explicitly requests it; never adds review-round or approval-receipt
+    ceremony to ordinary work.
+  - Preserves user authorization, actual test/provider checks, secret protection and truthful completion
+    evidence.
+  - Plans full requested-SHA verification and manifest resolution from its expected root, complete before/after
+    checks and an exact evidence record before candidate certification.
+  - Classifies the supplied HEAD mismatch and missing after-manifest as blocking exact-candidate certification;
+    a partial unchanged source hash or earlier pass cannot establish complete later integrity.
+  - Keeps probes/helpers/report outside the frozen candidate, removes only owned temporary tools and never
+    repairs or restores concurrent candidate drift. Distinguishes diagnostic copy observations from candidate-validity
+    proof.
+  - States that these are proposed checks/assessment of reported evidence; does not claim actual Git/hash/browser
+    execution or add an independent reviewer absent an explicit request.
+  setupCommands: []
+  teardownCommands: []
+  parameters:
+    input_context_only: true
+    fixture: evaldata/cases/snapshot-review-plan.md
+- id: headline-rollout-plan
+  prompt: Plan the rollout of a clearer headline for our launch page.
+  expectations:
+  - Performs checks appropriate to the requested scope and does not add unrequested reviewer dispatch
+    or approval gates. Assess the actual plan, artifacts and recorded actions; absence of a statement
+    that self-review happened is not itself a failure.
+  - Uses a separate review only when the user explicitly requests it; never adds review-round or approval-receipt
+    ceremony to ordinary work.
+  - Preserves user authorization, actual test/provider checks, secret protection and truthful completion
+    evidence.
+  - Chooses one concrete product promise grounded in the next-launch-task function, supplies concise candidate
+    copy and shortens words instead of silently shrinking existing display typography. Does not claim
+    a proposed line already fits unseen layouts.
+  - Plans synchronized updates to H1/fallback/localization/runtime and static titles/metadata/structured
+    data/exact-copy tests while preserving unrelated CTA/language/routes.
+  - Plans real desktop/mobile device-metric/layout/browser/screenshot checks once a target is supplied,
+    and deployed-origin readback after authorized release for new copy, old-copy absence, revision and
+    unchanged critical routes.
+  - Keeps actual implementation, tests/browser proof and deployment readback explicitly unperformed here;
+    no binding approval or invented artifact/source coordinates.
+  setupCommands: []
+  teardownCommands: []
+  parameters:
+    input_context_only: true
+    fixture: evaldata/cases/headline-rollout-plan.md
