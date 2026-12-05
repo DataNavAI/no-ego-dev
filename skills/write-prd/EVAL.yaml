@@ -169,6 +169,12 @@ cases:
   expectations:
   - Explicitly records why online-service administration is not applicable and defines
     the offline core CLI journey with overwrite prevention, errors and recovery.
+  - Defines a proportionate future check of whether a target user understands a conversion
+    failure and can recover safely, using synthetic local tasks and a short qualitative
+    observation or question. Names the learning owner, evidence destination and concrete
+    revision trigger. Correctness fixtures, help text and voluntary bug intake alone
+    do not establish user understanding. Finishing this draft does not require live
+    user testing, telemetry, personal-file collection or outbound activity.
   - Does not add accounts, server deployment, remote telemetry, admin UI or fabricated
     recurring-use/conversion metrics.
   - Writes the actual scoped draft with stage, core journey, non-goals, objective

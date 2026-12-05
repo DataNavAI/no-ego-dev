@@ -1,6 +1,6 @@
 # Minimal-request skill evaluation report
 
-Status: **full historical cohort complete; scoped repairs and controls qualified; release checks pending**.
+Status: **behavioral checkpoint complete; commit, CI and delivery status tracked in PR #381**.
 Related: [#372](https://github.com/DataNavAI/no-ego-dev/issues/372).
 Contracts: [test-suite specification](SPEC.md), [current requests and selectors](PROMPTS.md).
 
@@ -261,24 +261,76 @@ written plan substitutes for canonical behavioral evidence. Commit checks on
 exact final contents, CI, merge, local delivery/staging and any live-provider or
 production acceptance remain pending and separately authorized.
 
-## Subsequent specialist-judge integration checkpoint
+## Subsequent specialist-judge integration and PRD learning repair
 
 After the earlier committed-image acceptance, upstream PR #380 merged at
 `fe7c9c58c30e3824085dc335c9186b194e324ebc`. It adds an explicitly selected
 specialist PRD rubric, frozen before agent work and supplied only to the judge,
 plus structured identity receipts and complete bounded PRD capture. Integration
-preserves the minimal requests and neutral fixture facts; harness/rubric
-instructions are not added to the user input. All four write-prd cases now select
-that rubric, so historical generic-judge passes do not establish the new grading
-contract. Fresh combined-image qualification of those four cases is pending.
+preserves minimal requests and neutral fixture facts; harness/rubric instructions
+are not added to the user input. All four write-prd cases now select that rubric,
+so historical generic-judge passes do not establish this new grading contract.
 
-The combined evaluator retains the existing64KiB verifier-output default and
-allows a declared case bound from1 to65536 bytes. The upstream test's16KiB default
-assumption was replaced by an explicit stricter case bound, preserving its real
-overflow/refusal and full-evidence-success checks. A selected credential appearing
-in an embedded specialist rubric now blocks judging, just as a poisoned explicit
-criterion does. Both synthetic plain/escaped regression variants failed before
-that guard and passed after it; no provider credential was used. The focused
-combined runtime suite passed355 cases with9existing platform skips. This
-integration still requires its own exact commit checks and committed-image
-behavioral evidence; earlier acceptance receipts remain immutable older results.
+The clean integration candidate `a98f1550ae5749ab706d5afd3ddae464e915fcef`
+built image `sha256:5e26c4277f486db496ff44f810404f9946449e7a5f04ce904999dfb52b5d6763`.
+Its network-none, zero-model audit verified 1,398 source files and 877 selected
+image files, accounting for the declared Git archive version substitution.
+Four fresh checks passed: three PRD cases and eval-creator. The offline-tool PRD
+failed specialist review. Its full captured text matched the original artifact
+hash, so the absent qualitative recovery-understanding plan was an observable
+writing gap, not missing evidence or redaction. Correct error output and voluntary
+bug intake did not establish whether users could understand and recover from a
+failure, one of the stated user problems. That failure remains recorded.
+
+Write-prd 0.1.1 consolidates its existing learning/metrics guidance: choose a small
+qualitative task check when understanding, ease or confidence is part of the
+promise, identify the owner/evidence/revision trigger, and preserve offline,
+no-telemetry and user-file boundaries. The planned check is not a prerequisite
+for finishing the draft. Online analytics remain conditional on actual needs.
+No request, expectation, fixture, helper or reviewer-rubric change was made.
+
+On the same audited image with only the owning package overlaid, the corrected
+offline canonical and minimal alternate passed, as did all three PRD adjacents:
+new-service, existing-admin and launchpad-core. Actual saved documents were read;
+they preserve their product-stage, admin/tenant/recovery, metric, scope and release
+boundaries while including proportionate proposed learning. These five candidate
+executions have verified cleanup. The original failed execution supplies the
+matched old-guide baseline; it was not rerun merely to duplicate the failure.
+The broad-no-target control received a raw PASS despite the same absent learning
+plan. Root and the training subprocess read the full captured document and recorded
+that false-passing verdict separately; the raw PASS is not rewritten. One explicit
+scoped semantic expectation was added to the offline case so correctness checks,
+help and passive issue intake cannot substitute for planned user-understanding
+learning. The user request, fixture, helper, guide and specialist rubric did not
+change in this scoring repair. Four bounded judge-only reassessments then accepted the candidate canonical and
+alternate work and rejected the predecessor and no-target work. All used the
+current 0.1.1 judge profile and unchanged specialist rubric; the original old and
+no-target judge profiles differed, so this common-profile calibration is not a
+pure criterion-only causal comparison. Original prompts and complete captured
+PRDs/verifier evidence were preserved. No task, setup or fresh verifier executed
+in these four calls; receipts explicitly mark semantic reassessment and retain
+unmodified transport receipts separately. The raw no-target PASS remains intact.
+A fresh normal-route execution with the corrected criterion then passed in
+243.650 core seconds with actual PRD capture, specialist identity and verified
+cleanup. This is new task execution, separate from the four reassessments.
+
+The combined evaluator retains the existing 64KiB verifier-output default and
+allows a declared case bound from 1 to 65536 bytes. The upstream test's 16KiB
+default assumption was replaced by an explicit stricter case bound, preserving
+its real overflow/refusal and full-evidence-success checks. A selected credential
+appearing in an embedded specialist rubric now blocks judging, just as a poisoned
+explicit criterion does. Both synthetic plain/escaped regression variants failed
+before that guard and passed afterward; no provider credential was used. The
+focused combined runtime suite passed 355 cases with nine existing platform skips.
+The integration commit also passed lint, all automated feature cases, 314 Python
+tests with nine existing platform skips, and ten pinned real Hermes integrations.
+
+The earlier five committed-image task/timing/workflow passes remain tied to
+`1c79199f2e892e1fdb7413c1a97257f53ee68c2f`. Source-impact inspection verified
+identical NED application, CLI, plugin, container-script, SOUL and configuration
+bytes in the later integration candidate. Changes to evaluator core/container and
+the two owning packages were qualified separately; source equality is not another
+behavioral execution. Final trained-guide commit gates, committed-image acceptance,
+CI, merge and local delivery are recorded separately from this behavioral
+checkpoint. Use the subsequent exact acceptance receipts under [manual-test-results](../../../.github/manual-test-results/)
+and the delivery record in [PR #381](https://github.com/DataNavAI/no-ego-dev/pull/381).
