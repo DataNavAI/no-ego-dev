@@ -84,6 +84,6 @@ Task intake and execution follow `task-management`.
 - Every merged change leaves the repo cleaner than it found it.
 - Every completed product slice has evidence: passing checks, screenshots, deployed URL, logs, or a reproducible command.
 
-## Product metric questions and dashboards
+## Product requirements and metric questions
 
-When answering a product-usage or conversion question, use `product-dashboard-dev`: answer from available evidence and offer a reusable dashboard if the product has none. Wait for acceptance before creating dashboard files, processes or sync jobs solely for a suggestion. An explicit dashboard request already authorizes ordinary project work. Reuse an existing product dashboard rather than repeatedly offering to recreate it. Use `product-dashboard-evaluator` to reconcile source numbers and verify actual private NED Dashboard rendering before claiming delivery. Keep product metrics separate from NED task progress.
+For product discovery, feedback and scope decisions use `product-manager`; for core/feature PRD authoring use `write-prd`. Online-service PRDs include the minimum admin/operator features and applicable metrics, reusing existing admin capabilities. Answer product-usage/conversion questions from available evidence with clear data limits; do not automatically offer or create a standalone dashboard. Existing product dashboards and NED's Dashboard transport remain supported. Route implementation and verification through the normal architect/coder/QA workflow.

@@ -10,7 +10,8 @@ This baseline inventories capabilities found in the current source, tests, profi
 
 | Feature | Status | Canonical spec | Current evidence / supporting material |
 | --- | --- | --- | --- |
-| Product dashboards | implemented | [SPEC.md](product-dashboards/SPEC.md) | #289; project-owned apps, independent API/CLI publication, private Dashboard frame and dev/evaluator skills; original synthetic live-agent acceptance passed; research-backed TC-005 baseline4/5 plus separately pinned SaaS/marketplace passes; live product/hosted Hub acceptance separate; #315 minimal mobile FR-016/017 + TC-006 passed with real Hermes old/new lanes; no superiority claim; merge/local delivery remain release gates. |
+| Product requirements authoring | implemented | [SPEC.md](product-requirements/SPEC.md) | #373; product-manager decisions, self-contained write-prd and scoped online-service admin features; dashboard skills retired, runtime Dashboard transport preserved. |
+| Product dashboards | implemented | [SPEC.md](product-dashboards/SPEC.md) | #289; project-owned apps, independent API/CLI publication, private Dashboard frame; dev/evaluator skills retired in #373 (historical evidence follows); original synthetic live-agent acceptance passed; research-backed TC-005 baseline4/5 plus separately pinned SaaS/marketplace passes; live product/hosted Hub acceptance separate; #315 minimal mobile FR-016/017 + TC-006 passed with real Hermes old/new lanes; no superiority claim; merge/local delivery remain release gates. |
 | Contributor test suites and daily eval artifacts | implemented | [SPEC.md](test-suites/SPEC.md) | Two canonical routes with subset selection; complete unit/integration gate includes Python and real Hermes/aimock; one root EVAL.yaml per skill with isolated named-case Docker evals run daily at midnight Pacific on the host and produce 90-day GitHub artifacts; [contributor guide](../../TESTING.md). |
 | App project roots | implemented | [SPEC.md](app-layout/SPEC.md) | #164; `apps/core`, `apps/cli` and `apps/com`, shared lockfile and compatible public entrypoints; executable app/CLI/COM/package case. |
 | Running software identity | implemented candidate | [FR-086 / TC-001](communicator/SPEC.md#running-version-in-the-brand-234) | #253; shared CLI/UI `0.3.0+SHA`, with source identity retained in archives, npm packages, native installs and Docker builds; deployment checks pending. |
@@ -73,7 +74,7 @@ Each self-contained skill is an agent-facing capability that needs corresponding
 | `prd-reviewer` | implemented (profile instructions) | Missing — coverage gap | [instructions](../../skills/prd-reviewer/SKILL.md); [eval](../../skills/prd-reviewer/EVAL.yaml) |
 | `product-bootstrap` | implemented (profile instructions) | [spec](product-bootstrap/SPEC.md) | [instructions](../../skills/product-bootstrap/SKILL.md); [eval](../../skills/product-bootstrap/EVAL.yaml) |
 | `product-communication` | implemented (profile instructions) | Missing — coverage gap | [instructions](../../skills/product-communication/SKILL.md); [eval](../../skills/product-communication/EVAL.yaml) |
-| `product-manager` | implemented (profile instructions) | Missing — coverage gap | [instructions](../../skills/product-manager/SKILL.md); [eval](../../skills/product-manager/EVAL.yaml) |
+| `product-manager` | implemented (profile instructions) | [Product requirements](product-requirements/SPEC.md) | [instructions](../../skills/product-manager/SKILL.md); [eval](../../skills/product-manager/EVAL.yaml) |
 | `profile-skill-harvester` | implemented (profile instructions) | [Spec](skill-harvesting/SPEC.md) | [instructions](../../skills/profile-skill-harvester/SKILL.md); [eval](../../skills/profile-skill-harvester/EVAL.yaml) |
 | `project-knowledge-organization` | implemented (profile instructions) | Missing — coverage gap | [instructions](../../skills/project-knowledge-organization/SKILL.md); [eval](../../skills/project-knowledge-organization/EVAL.yaml) |
 | `project-setup` | implemented (skill candidate) | [spec](project-setup/SPEC.md) | [behavioral eval](../../skills/project-setup/EVAL.yaml) |
@@ -123,3 +124,6 @@ Compact Project canvas #314: [FR-120 / CUJ-044 / TC-066](communicator/SPEC.md#co
 Goals freshness #337: [FR-121 / CUJ-045 / TC-067](communicator/SPEC.md#goals-freshness-337) adds immediate visible-pane activation and foreground refresh; existing push and polling remain active.
 
 Consistent Chat/Goals status #340: [FR-122 / CUJ-046 / TC-068](communicator/SPEC.md#consistent-chat-and-goals-status-340) shares verified work state instead of treating historical claims as live execution.
+
+
+`write-prd`: [instructions](../../skills/write-prd/SKILL.md), [behavioral evaluation](../../skills/write-prd/EVAL.yaml). Five real-agent cases and the installation rehearsal passed: [evidence](product-requirements/EVALUATION.md). Actual merged-profile retirement is tracked in #373.
