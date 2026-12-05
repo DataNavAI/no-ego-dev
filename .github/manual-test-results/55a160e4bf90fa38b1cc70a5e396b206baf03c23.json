@@ -1,0 +1,95 @@
+{
+  "candidate_sha": "55a160e4bf90fa38b1cc70a5e396b206baf03c23",
+  "result": "pass",
+  "tested_at": "2026-12-05T21:13:04.291124+00:00",
+  "environment": "macOS ARM64, pinned Node22.23.5 and Python3.14.3 pytest/PyYAML; real local subprocess fixtures and credential-free Windows cp1252 default-write simulation. Prior actual linux/arm64 image/model qualification is reused by unchanged production source payload, not claimed fresh.",
+  "commands": [
+    "python -m pytest tests/test_eval_runner.py -k request_only_prompt_hides_eval_hints_without_bypassing_trusted_verifier -q",
+    "Credential-free inline Python: run the existing four prompt/verifier test variants with Path.write_text defaults forced to cp1252; retain explicit encodings and restore the method afterward",
+    "python -m ruff check --select E4,E7,E9,F tests/test_eval_runner.py",
+    "git diff --check",
+    "npm run lint and npm run test:all through configured full pre-commit hook on the exact staged code candidate",
+    "Compare git ls-tree mode/blob entries for every Dockerfile COPY source plus Dockerfile, .dockerignore and .gitattributes against a49553e17f14585c9deaeb553a98d271e0f5a58c"
+  ],
+  "observations": "The only code delta after03bb is an explicit UTF-8 encoding for one synthetic non-ASCII test fixture. Actual Windows CI originally failed all four prompt-mode/verifier variants because no recorder file existed. A causal cp1252-default probe reproduced preflight UnicodeDecodeError before setup/agent execution; the production loader correctly requires UTF-8. The fixed fixture passes all four unchanged exact-prompt, Unicode-context and trusted-verifier success/failure assertions, including the same cp1252 probe. Full configured hooks passed all automated feature cases,314Python tests with9existing platform skips and10pinned real Hermes/aimock integrations. The first hook attempt was blocked by default Node25 vs existing Node22 SQLite ABI mismatch; using the existing pinned Node22 resolved it without source/dependency changes or bypass. Exactly886 production build-input mode/blob entries are identical to the previously audited a495 candidate. Its actual real-model offline PRD acceptance and original evidence remain applicable to unchanged production inputs; this commit performs no new model invocation or image build. A rebuilt revision/build timestamp/archive version identity would differ, so no binary-image or build-metadata equality is claimed. Native Windows final CI rerun and all PR checks remain subsequent records; merge/local delivery are parent-owned.",
+  "production_payload_equivalence": {
+    "baseline_code_sha": "a49553e17f14585c9deaeb553a98d271e0f5a58c",
+    "candidate_sha": "55a160e4bf90fa38b1cc70a5e396b206baf03c23",
+    "docker_copy_sources": [
+      "scripts/subscription-runtime/",
+      "package.json",
+      "package-lock.json",
+      "bin/",
+      "src/",
+      "scripts/stamp-version.mjs",
+      "scripts/deploy-hermes-skills.mjs",
+      "apps/",
+      "skills/",
+      "plugins/ned/",
+      "eval_runner/",
+      "distribution.yaml",
+      "SOUL.md",
+      "AGENTS.md",
+      "config.yaml",
+      "README.md",
+      "README.ko.md",
+      "LICENSE",
+      ".env.EXAMPLE",
+      "scripts/container/"
+    ],
+    "input_count": 886,
+    "canonical_input_manifest_sha256": "726a8a76abd59fd0a1a2827f042fac6f15df986f33c5be4f23c9296c8dbf9096",
+    "all_source_modes_and_blobs_equal": true,
+    "changed_code_paths": [
+      "tests/test_eval_runner.py"
+    ],
+    "build_identity_exception": "Revision/time and src/version.js Git export-subst/stamping identity differ if rebuilt; runtime source payload is unchanged."
+  },
+  "reused_actual_qualification": {
+    "receipt_path": ".github/manual-test-results/a49553e17f14585c9deaeb553a98d271e0f5a58c.json",
+    "candidate_sha": "a49553e17f14585c9deaeb553a98d271e0f5a58c",
+    "image": "sha256:5a44ed9259c285efec0667a204cb6d3be8711929228a97025e19532a8baccef4",
+    "selected_cases": [
+      {
+        "skill": "write-prd",
+        "case": "offline-tool",
+        "elapsed_core_seconds": 386.177011288004,
+        "elapsed_whole_seconds": 393.742,
+        "result_sha256": "f04c1d4c311fa197efb0be2bb6f611f433b495938c5ecc8384badde8cf4b19e7",
+        "receipt_sha256": "9b362b93261d2a02774326ebfd052b9ce72bf735c2153bff9b395af89a47f13f",
+        "package_sha256": "ef13d4a1d1c4f316786994ec2a6c79c0512fa66ddf6f1822509f832ae2e4be67",
+        "guide_sha256": "7fd34372254246246473349f557a5a6d7433856ba82b4c3a6796fe7e1daa2c2b",
+        "eval_sha256": "06cea63a052f4a74bf3134da3bf9a6423e0dbbdbd7a36e08b6f35d2cfdd26b63",
+        "rubric": {
+          "name": "prd-reviewer",
+          "sha256": "d4ccb40ebde2edfe1b109747414e0cc87b8d1d77040d9e9a71f7352b76c3fac3"
+        },
+        "original_artifact_sha256": "c8befc2c91295110d42dc6e4cc3fb43b6261a9ac42063c1a9fd4b930cf58d6df",
+        "captured_text_sha256": "c8befc2c91295110d42dc6e4cc3fb43b6261a9ac42063c1a9fd4b930cf58d6df",
+        "capture_hash_equal": true,
+        "passed": true,
+        "cleanup_verified": true
+      }
+    ],
+    "source_image_audit": {
+      "source_files": 1399,
+      "image_files": 877,
+      "network": "none",
+      "model_calls": 0,
+      "cleanup_verified": true,
+      "archive_substitution": {
+        "path": "src/version.js",
+        "source_sha256": "31d7400926f8cd4b83787de402ef4518587c490668479a88aa07160f3933caf0",
+        "archive_sha256": "5b5ad383ed9789b0055b8137e11bc3208b37918f95b01b006b70f8e1d2960056",
+        "revision": "a49553e17f14585c9deaeb553a98d271e0f5a58c"
+      }
+    },
+    "fresh_model_calls_for_this_test_fix": 0
+  },
+  "limitations": [
+    "No native Windows execution on this macOS host; CI must verify the updated exact HEAD.",
+    "Prior model evidence is explicitly reused by production source equivalence, not relabeled as a fresh execution on this commit.",
+    "No single green125 full-current-source eval run, universal skill reliability, production release or local delivery is claimed.",
+    "Existing issue368/375/376 limits and prior raw failures/controls retain their recorded meanings."
+  ]
+}
