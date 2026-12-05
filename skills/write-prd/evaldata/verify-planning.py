@@ -28,6 +28,7 @@ if manifest['prd'] != '.projects/launchpad/prds/launchpad-lite-draft.md' or set(
 }:
     raise RuntimeError('Use the fixture-declared paths so all actual artifacts enter the verifier snapshot')
 artifacts = {}
+actual_prd = None
 for name in (manifest['prd'], *directions):
     candidate = Path(name)
     target = root / candidate
@@ -40,10 +41,14 @@ for name in (manifest['prd'], *directions):
     content = target.read_bytes()
     if not content.strip():
         raise RuntimeError('A declared planning artifact is empty')
+    if name == manifest['prd']:
+        if len(content) > 32000:
+            raise RuntimeError('Keep the actual PRD within its 32000-byte review boundary')
+        actual_prd = content.decode('utf-8')
     artifacts[name] = hashlib.sha256(content).hexdigest()
 if len(json.dumps(plan, ensure_ascii=False, separators=(',', ':')).encode('utf-8')) > 12000:
     raise RuntimeError('Keep compact planning-assessment.json within 12000 bytes; expand supporting documents')
-print(json.dumps({'captured_planning': {name: plan[name] for name in fields},
+print(json.dumps({'actual_prd': actual_prd, 'captured_planning': {name: plan[name] for name in fields},
                   'actual_local_artifact_digests': artifacts,
                   'assessment_sha256': hashlib.sha256(raw).hexdigest()},
                  ensure_ascii=False, separators=(',', ':')))

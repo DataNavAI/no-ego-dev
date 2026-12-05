@@ -199,6 +199,7 @@ Actor: maintainer. Critical because disposable Actions runners cannot retain the
 | --- | --- | --- | --- |
 | FR-010, FR-011 | CUJ-004 | TC-006 | TC-006.test.js, default test CI |
 | FR-012, FR-013 | CUJ-005 | TC-007 | TC-007.test.js; daily Actions artifact readback |
+| FR-017 | CUJ-004 | TC-004, TC-005 | tests/test_eval_runner.py judge_skill cases; container_cases.py rubric delivery; write-prd live EVAL |
 
 ### Enhancement rollout limits
 The owned host schedule and GitHub upload workflow require configured local authentication and GitHub access; the first full all-package scheduled run remains separate from focused delivery acceptance. Engine tests and synthetic model runs never establish skill/workflow quality. Record these separately until a hosted daily run finishes. Runner code and result schema belong in Git; runtime summaries, reports and credentials do not. The user chose 90-day Actions artifacts instead of PostgreSQL or a long-term Release archive.
@@ -262,3 +263,32 @@ FR-006/011 / CUJ-003 / TC-005 enhancement: task-management#delegated-completion 
 
 ### Declared trusted-verifier budget
 FR-011 / CUJ-004 / TC-004: optional integer parameters.verification_timeout_seconds (1..600) selects a bounded post-agent verifier budget; omission retains120 seconds. It requires verification_script and does not extend the outer container/suite deadline or weaken artifact/verification checks. This supports actual model-backed multi-agent workflows that exceed the default verifier phase budget. tests/test_eval_runner.py::test_declared_verifier_budget_allows_bounded_work_beyond_default proves real default timeout versus declared-budget success; invalid bounds/types and missing verifier are rejected before execution. Task-management delegated-completion declares300 seconds after an observed95-second window ended during legitimate worker publication.
+
+### FR-017 / CUJ-004 / TC-004: Trusted skill rubric for semantic judging
+An eval may select `parameters.judge_skill` with an existing canonical skill name.
+Before any setup or candidate execution, the engine validates the bounded regular
+SKILL.md and matching package identity and freezes its instruction text (UTF-8 with normalized newlines). Only the separate
+judge receives those instructions and their SHA-256, alongside the actual trusted
+artifact evidence and unchanged expectations. The container copies the selected
+rubric package. Missing, invalid, oversized or symlinked rubrics fail preflight;
+there is no silent generic fallback. Before accepting a container pass, the host
+requires the frozen rubric identity/digest in structured engine metadata, not
+author-controlled output text and saves it in the
+receipt; an older image that ignores this option cannot silently pass. Omission retains generic judging. This is an
+advisory artifact assessment, not release approval or a new ordinary-work gate.
+
+Given a synthetic author and rubric, when the eval executes and the author changes
+its local rubric copy, then the recorded judge prompt still contains the frozen
+source, the evidence and case criteria; the author prompt omits the rubric. Run
+`python -m pytest tests/test_eval_runner.py -k judge_skill` for the engine boundary.
+Fixtures and output are temporary and cleanup uses pytest tmp_path. Malformed names,
+missing packages, identity mismatch and symlinks reject before commands run.
+Behavioral acceptance separately runs write-prd's four actual cases with
+prd-reviewer judging; synthetic commands establish wiring only, not PRD quality.
+
+FR-017 / CUJ-004 / TC-004: a case capturing a complete document plus its planning
+record may declare `verification_output_limit_bytes` (integer 1..65536, requires a
+verifier). Omission preserves 16,384 bytes and the same overflow failure. The
+planning case declares 65,536 so the judge receives both actual PRD and original
+assessment without truncation or summary substitution. Synthetic engine tests
+prove default overflow, declared-budget success and invalid-option rejection.
