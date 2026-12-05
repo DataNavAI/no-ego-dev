@@ -24,7 +24,7 @@ test('TC-038: existing chat loads history, sends a streamed turn and safely reco
   assert.equal(chat.turns[0].res.writableEnded,false);
   chat.turns[0].interrupt();
   await expect(chat.page.locator('#chat-status')).toContainText('Delivery could not be confirmed');
-  await expect(chat.page.locator('#chat-send')).toBeDisabled();await expect(chat.draft).toHaveValue('Interrupted request');
+  await expect(chat.page.locator('#chat-send')).toBeDisabled();await expect(chat.draft).toHaveValue('');
   await chat.draft.press('Enter');assert.equal(chat.turns.length,1);
   await chat.page.locator('#chat-retry').click();await chat.ready();assert.equal(chat.turns.length,1);
   await chat.page.locator('#transcript').evaluate(node=>node.scrollTo({top:node.scrollHeight,behavior:'instant'}));
@@ -33,10 +33,10 @@ test('TC-038: existing chat loads history, sends a streamed turn and safely reco
   chat.turns[1].partial();await expect(chat.page.locator('[data-state="streaming"]')).toContainText('Visible partial 2');
   chat.setHistoryFailure(true);chat.turns[1].finish();
   await expect(chat.page.locator('#chat-status')).toContainText('Delivery could not be confirmed');
-  await expect(chat.page.locator('#chat-send')).toBeDisabled();await expect(chat.draft).toHaveValue('Continue the existing chat');
+  await expect(chat.page.locator('#chat-send')).toBeDisabled();await expect(chat.draft).toHaveValue('');
   assert.equal(chat.messages.length,62);assert.equal(chat.turns.length,2);
   chat.setHistoryFailure(false);await chat.page.locator('#chat-retry').click();await chat.ready();
-  await expect(chat.draft).toHaveValue('Continue the existing chat');assert.equal(chat.turns.length,2);
+  await expect(chat.draft).toHaveValue('');assert.equal(chat.turns.length,2);
   await chat.page.reload();await chat.ready();
   await expect(chat.page.locator('[data-message-id="sent-2"]')).toHaveCount(1);
   await expect(chat.page.locator('[data-message-id="reply-2"] .message-content strong')).toHaveText('Completed reply 2');

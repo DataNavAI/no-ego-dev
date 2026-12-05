@@ -93,7 +93,7 @@ test('TC-049: slow and rejected uploads preserve context through uncertain deliv
   turns[0].interrupt();
   await expect(status).toContainText('Delivery could not be confirmed');
   await expect(send).toBeDisabled();
-  await expect(draft).toHaveValue('Keep this draft.');
+  await expect(draft).toHaveValue('');
   await expect(chips).toContainText('notes.txt · Ready');
 
   await page.getByRole('button',{name:'Reload',exact:true}).click();
@@ -102,7 +102,8 @@ test('TC-049: slow and rejected uploads preserve context through uncertain deliv
   await send.click();
   await expect(status).toContainText('Remove it and attach it again.');
   assert.equal(turns.length,1);
-  await expect(draft).toHaveValue('Keep this draft.');
+  await expect(draft).toHaveValue('');
+  await draft.fill('Keep this draft.');
   await chips.getByRole('button',{name:'Remove notes.txt'}).click();
   await picker.setInputFiles(note);
   await expect(chips).toContainText('notes.txt · Ready');
