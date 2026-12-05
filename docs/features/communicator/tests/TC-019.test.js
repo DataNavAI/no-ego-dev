@@ -184,14 +184,14 @@ test('TC-019: shipped controller updates one literal bubble before completion wi
   assert.equal(bubble.dataset.state,'completed');assert.ok(bubble.textContent.includes('**Final**'));
   assert.match(elements.get('chat-status').textContent,/New reply/);assert.equal(elements.get('chat-message').value,'');assert.equal(requests.length,0);
 });
-test('TC-019: live failure remains incomplete, retains draft and cannot replay; bottom readers follow and final history restores focus',async()=>{
+test('TC-019: live failure stays incomplete without restoring sent text or replaying; bottom readers follow and final history restores focus',async()=>{
   const harness=await initialized();const {elements,requests,document}=harness;
   const draft=elements.get('chat-message');draft.value='retained';draft.focus();elements.get('chat-form').dispatch('submit');
   const turn={id:'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb',status:'pending'};
   await harness.respond({turn});await harness.respond({turn,stream:{cursor:0,next:5,text:'Early'}});
   const bubble=elements.get('transcript').children.at(-1);assert.ok(elements.get('transcript').scrollCalls.length>1);
   await harness.tick();await harness.respond({turn:{...turn,status:'failed'},error:{code:'gateway_unavailable'}});
-  assert.equal(bubble.dataset.state,'incomplete');assert.equal(draft.value,'retained');assert.match(elements.get('chat-status').textContent,/Delivery could not be confirmed/);
+  assert.equal(bubble.dataset.state,'incomplete');assert.equal(draft.value,'');assert.match(elements.get('chat-status').textContent,/Delivery could not be confirmed/);
   elements.get('chat-form').dispatch('submit');assert.equal(requests.length,0);
   elements.get('chat-retry').dispatch('click');await harness.respond({session:{id:'nedcom-main',title:'NED Chat',source:'api_server'}});await harness.respond({data:[]});
   draft.value='second';elements.get('chat-form').dispatch('submit');await harness.respond({turn});await harness.respond({turn,stream:{cursor:0,next:5,text:'Early'}});

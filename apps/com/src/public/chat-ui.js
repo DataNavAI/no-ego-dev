@@ -201,8 +201,8 @@ export function mountChat(libraries) {
     progress.hidden=true;
     liveArticle.hidden=liveContent.hidden;
   }
-  function draw() {
-    clearTransientReferences();
+  function draw(preserveReply = false) {
+    if(!preserveReply)clearTransientReferences();
     const visible = [];
     const cards = [];
     for (const row of rows) {
@@ -214,7 +214,7 @@ export function mountChat(libraries) {
       if (row.role === 'assistant') visible.push(...cards.splice(0));
     }
     visible.push(...cards);
-    replaceMessages(visible.map(row => {
+    const articles=visible.map(row => {
       const article = document.createElement('article');
       article.className = `chat-message ${row.role === 'user' ? 'user-message' : 'assistant-message'}`;
       article.dataset.messageId=String(row.id);
@@ -227,7 +227,12 @@ export function mountChat(libraries) {
         if(actions)actions.prepend(reaction);else article.append(reaction);
       }
       return article;
-    }));
+    });
+    if(preserveReply&&liveArticle){
+      if(articles.length>=200)articles.shift();
+      articles.push(liveArticle);
+    }
+    replaceMessages(articles);
   }
   function showPending(input){
     const following=followingLatest(),top=transcript.scrollTop;
@@ -316,7 +321,7 @@ export function mountChat(libraries) {
     if(activeTurn.stopRequested)void requestStop(activeTurn);
     return followTurn(activeTurn);
   }
-  async function followTurn(turn) {
+  async function followTurn(turn,{retryDelays=[0]}={}) {
     const {id,session}=turn;
     const path=`/${encodeURIComponent(session)}`;
     recordChatDiagnostic('streaming');
@@ -329,7 +334,7 @@ export function mountChat(libraries) {
           if(error.name==='TypeError')error.code='stream_disconnected';
           throw error;
         }
-        if([502,503,504].includes(response.status)){
+        if([429,502,503,504].includes(response.status)){
           await response.body?.cancel();
           throw Object.assign(new Error('Reply connection interrupted.'),{code:'stream_disconnected'});
         }
@@ -342,8 +347,10 @@ export function mountChat(libraries) {
         },activity=>{if(ownsTurn(turn))showActivity(activity);});
         break;
       }catch(error){
-        if(attempt||!ownsTurn(turn)||error.code!=='stream_disconnected')throw error;
+        if(attempt>=retryDelays.length||!ownsTurn(turn)||error.code!=='stream_disconnected')throw error;
         showActivity('reconnecting');
+        if(retryDelays[attempt])await new Promise(resolve=>setTimeout(resolve,retryDelays[attempt]));
+        if(!ownsTurn(turn))throw error;
       }
     }
     if(!ownsTurn(turn))throw new Error('Chat access changed.');
@@ -365,7 +372,7 @@ export function mountChat(libraries) {
       if(!mutation)startNext();
     }
   }
-  async function history(direction = 'latest') {
+  async function history(direction = 'latest', {reply=null}={}) {
     // Jump to latest can finish while an older page is checking its history head.
     const revision=++historyRevision;
     const next = direction === 'older' ? offset+rows.length : direction === 'newer' ? Math.max(0,offset-50) : 0;
@@ -386,18 +393,24 @@ export function mountChat(libraries) {
         validateMessagePage(latest.data);
         if(String(latest.data.at(-1)?.id ?? '')!==historyHead)throw Object.assign(new Error('History changed.'),{code:'history_changed'});
       }
-    }catch(error){if(revision!==historyRevision)return false;refreshNeeded='History changed. Jump to latest to reload.';throw error;}
-    followingLatest();
+    }catch(error){if(revision!==historyRevision)return false;if(!reply)refreshNeeded='History changed. Jump to latest to reload.';throw error;}
+    if(reply){
+      // Canonical history can already contain the completed message while SSE is catching up.
+      const {turn}=await api(`/${encodeURIComponent(reply.session)}/turns/${reply.id}`);
+      if(revision!==historyRevision||!ownsTurn(reply)||turn?.id!==reply.id||turn.status!=='pending')return false;
+    }
+    const following=followingLatest();
     const firstMessage=messageNodes()[0];
     const anchorId=firstMessage?.dataset.messageId;
     const anchor = firstMessage?.getBoundingClientRect().top;const top = transcript.scrollTop;
     if (direction === 'latest') {rows=updated;offset=0;older=data.data.length===50;refreshNeeded=false;olderFailed=false;olderNotice='';historyHead=String(data.data.at(-1)?.id ?? '');}
     else if (direction === 'older') {rows=updated;offset=next+data.data.length-rows.length;older=data.data.length===50;}
     else {rows=updated;offset=next;older=true;}
-    draw();
+    draw(Boolean(reply));
     historyReady=true;
     render();
-    if (direction === 'older' && anchor !== undefined) transcript.scrollTop=top+(Array.from(transcript.children).find(child=>child.dataset.messageId===anchorId)?.getBoundingClientRect().top ?? anchor)-anchor;
+    if(reply&&following)bottom();
+    else if (direction === 'older' && anchor !== undefined) transcript.scrollTop=top+(Array.from(transcript.children).find(child=>child.dataset.messageId===anchorId)?.getBoundingClientRect().top ?? anchor)-anchor;
     else transcript.scrollTop=top;
     observedTop=transcript.scrollTop;
     return true;
@@ -422,26 +435,29 @@ export function mountChat(libraries) {
     const data=await api('/fixed',{});
     if(epoch!==accessEpoch)return;
     if(!validSession(data.session))throw new Error('Unavailable');
-    if(sessionId&&sessionId!==data.session.id){media.clear();references.clear();queued.length=0;queuePaused=false;}
+    if(sessionId&&sessionId!==data.session.id){
+      media.clear();references.clear();queued.length=0;queuePaused=false;
+      rows=[];providerAfter=undefined;draw();
+    }
     sessionId=data.session.id;
-    await history();
-    if(epoch!==accessEpoch)return;
-    await fillUnderfilled();
-    if(epoch!==accessEpoch)return;
-    authReconnecting=false;
-    bottom();
     if(data.active_turn){
       const turn=data.active_turn;
       if(!/^[a-f0-9-]{36}$/.test(turn.id)||turn.status!=='pending')throw new Error('Unavailable');
+      authReconnecting=false;
       uncertain=false;
-      activeTurn={id:turn.id,stopRequested:false,accessEpoch,session:sessionId};
+      const reply={id:turn.id,stopRequested:false,accessEpoch,session:sessionId};
+      activeTurn=reply;
+      if(liveArticle||pendingUser)replaceMessages(messageNodes().filter(node=>node!==liveArticle&&node!==pendingUser));
+      clearTransientReferences();
       keepProviderBeforeReply(messageNodes());
       status.textContent='';
       showActivity('working');
       render();
+      // A history outage must not delay subscribing to an already acknowledged reply.
+      void history('latest',{reply}).catch(()=>{});
       try{
-        await followTurn(activeTurn);
-        if(followingLatest()){
+        await followTurn(activeTurn,{retryDelays:[250,750,1500]});
+        if(!historyReady||followingLatest()){
           await history();
           await fillUnderfilled();
           if(followingLatest())bottom();
@@ -451,7 +467,14 @@ export function mountChat(libraries) {
         uncertain=true;queuePaused=queued.length>0;
         markIncomplete();
         throw error;
-      }finally{activeTurn=null;}
+      }finally{historyRevision++;activeTurn=null;}
+    }else{
+      await history();
+      if(epoch!==accessEpoch)return;
+      await fillUnderfilled();
+      if(epoch!==accessEpoch)return;
+      authReconnecting=false;
+      bottom();
     }
     uncertain=false;
     recordChatDiagnostic('ready');
@@ -569,7 +592,8 @@ export function mountChat(libraries) {
         if(fromQueue&&rejected)queued.unshift(entry);
         queuePaused=queued.length>0;
         if(fromComposer&&!fromQueue&&!draft.value&&!media.ready()&&!media.pending()&&!references.ready()){
-          draft.value=input;media.restore(entry.files);references.restore(entry.taskRefs);
+          if(!activeTurn.id)draft.value=input;
+          media.restore(entry.files);references.restore(entry.taskRefs);
         }
         if(pendingUser){if(rejected)replaceMessages(messageNodes().filter(row=>row!==pendingUser&&row!==liveArticle));else pendingUser.dataset.state='incomplete';}
         if(rejected)clearTransientReferences();
