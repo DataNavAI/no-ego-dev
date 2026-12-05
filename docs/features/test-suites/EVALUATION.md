@@ -334,3 +334,12 @@ behavioral execution. Final trained-guide commit gates, committed-image acceptan
 CI, merge and local delivery are recorded separately from this behavioral
 checkpoint. Use the subsequent exact acceptance receipts under [manual-test-results](../../../.github/manual-test-results/)
 and the delivery record in [PR #381](https://github.com/DataNavAI/no-ego-dev/pull/381).
+
+The later upstream Chat-reload change, PR #382 at
+`7a3453a5d08834b31e5fe881eda3afce908dbbfa`, is incorporated into the final
+candidate to satisfy the repository's strict up-to-date branch policy. Its delta
+is COM browser assets, browser cases and their spec/evidence, with no skill or
+evaluation-engine changes. The earlier application-byte equivalence statement
+applies to the explicitly named pre-#382 integration checkpoint. The final full
+commit gate and image receipt cover the combined source; historical model runs
+retain their original images and are not relabeled as new UI verification.

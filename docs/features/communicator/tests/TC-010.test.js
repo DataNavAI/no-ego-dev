@@ -94,7 +94,7 @@ test('TC-010: Enter sends once while newline, composition, held keys and empty d
 });
 async function selected(options){const harness=await chatHarness(options);await harness.respond({session:{id:'nedcom-main',title:'NED Chat',source:'api_server'}});await harness.respond({data:page(950)});return harness;}
 
-test('TC-010: controller sends once, preserves failed draft and reconciles before another send',async()=>{
+test('TC-010: controller sends once, keeps an acknowledged message out of the draft and reconciles before another send',async()=>{
   const harness=await selected();const {elements,requests,respond}=harness;
   elements.get('chat-message').value='Retain this message';
   elements.get('chat-form').dispatch('submit');elements.get('chat-form').dispatch('submit');
@@ -104,11 +104,13 @@ test('TC-010: controller sends once, preserves failed draft and reconciles befor
   await respond({turn:{id:turnId,status:'completed'},message:{content:'Delivered'},session_id:'nedcom-main'});
   assert.equal(requests[0].url,'/api/v1/chat/sessions/nedcom-main/messages?offset=0');
   await exhaustUnavailable(harness);
-  assert.equal(elements.get('chat-message').value,'Retain this message');assert.equal(elements.get('chat-send').disabled,true);
+  assert.equal(elements.get('chat-message').value,'');assert.equal(elements.get('chat-send').disabled,true);
   elements.get('chat-form').dispatch('submit');assert.equal(requests.length,0);
   elements.get('chat-retry').dispatch('click');
   await respond({session:{id:'nedcom-main',title:'NED Chat',source:'api_server'}});await respond({data:page(952)});
-  assert.equal(elements.get('chat-send').disabled,false);assert.equal(requests.length,0);
+  assert.equal(elements.get('chat-message').value,'');assert.equal(requests.length,0);
+  elements.get('chat-message').value='New draft';elements.get('chat-message').dispatch('input');
+  assert.equal(elements.get('chat-send').disabled,false);
 });
 
 test('TC-010: controller preserves a reader during a reply until Latest reconciles',async()=>{
@@ -174,7 +176,7 @@ test('TC-010: repeated or missing message IDs never replace a valid transcript',
   }
 });
 
-test('TC-010: pending HTTP stream never replays and unknown terminal status preserves draft until Reload',async()=>{
+test('TC-010: pending HTTP stream never replays or restores an acknowledged draft after an unknown terminal status',async()=>{
   const {elements,requests,respond}=await selected();
   elements.get('chat-message').value='Long-running request';elements.get('chat-form').dispatch('submit');
   const accepted=await respond({turn:{id:turnId,status:'pending'}},202);
@@ -184,6 +186,6 @@ test('TC-010: pending HTTP stream never replays and unknown terminal status pres
   assert.equal(requests.length,0);assert.equal(elements.get('chat-send').disabled,false);assert.equal(elements.get('chat-send').attributes['aria-label'],'Stop response');
   elements.get('chat-form').dispatch('submit');assert.equal(requests.length,0);
   await respond({error:{code:'not_found'}},404);
-  assert.equal(elements.get('chat-message').value,'Long-running request');assert.match(elements.get('chat-status').textContent,/Delivery could not be confirmed/);
+  assert.equal(elements.get('chat-message').value,'');assert.match(elements.get('chat-status').textContent,/Delivery could not be confirmed/);
   elements.get('chat-form').dispatch('submit');assert.equal(requests.length,0);assert.equal(elements.get('chat-send').disabled,true);
 });
