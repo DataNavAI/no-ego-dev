@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -69,6 +70,9 @@ def run_container(eval_path: Path, output_root: Path, env_file: Path | None = No
     required = spec.parameters.get("skills", [])
     if not isinstance(required, list) or len(required) > 10:
         raise ValueError("Evaluation skill dependencies must be a bounded list")
+    required = list(required)
+    if "judge_skill" in spec.parameters:
+        required.append(spec.parameters["judge_skill"])
     seen = {package.name}
     for name in required:
         if not isinstance(name, str) or not re.fullmatch(r"[a-z0-9][a-z0-9_-]{0,63}", name):
@@ -256,6 +260,12 @@ def run_container(eval_path: Path, output_root: Path, env_file: Path | None = No
             (directory / name).chmod(0o600)
         result = json.loads((directory / "result.json").read_text())
         if evaluated.returncode == 0 and result.get("passed") is True and result.get("infrastructure_failure") is False:
+            if spec.judge_skill_text is not None:
+                digest = hashlib.sha256(spec.judge_skill_text.encode("utf-8")).hexdigest()
+                expected_rubric = {"name": spec.parameters["judge_skill"], "sha256": digest}
+                if result.get("judge_skill") != expected_rubric:
+                    raise ValueError("Container engine did not report the selected judge skill")
+                receipt["judge_skill"] = expected_rubric
             receipt.update(status="passed", exit_code=0)
         else:
             receipt.update(status="infrastructure_failed" if result.get("infrastructure_failure") else "failed",

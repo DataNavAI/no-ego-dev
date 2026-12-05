@@ -36,11 +36,13 @@ suite; existing targeted Windows checks remain supported.
 - FR-009: `--credential-file <private-path>` accepts selected-provider dotenv credentials or provider-auth JSON without requiring any host Hermes executable, Python package, home or configuration. `NED_EVAL_CREDENTIAL_FILE` supplies that path when no explicit credential-source option is given; explicit options take precedence. Provider/model selection comes from repository defaults or explicit flags, not an implicit host Hermes lookup. Hermes, its gateway/profile and model execution are provisioned inside Docker. Invalid/missing/private-file failures never invoke a host Hermes or claim an eval pass.
 - FR-006: Explicit `test:eval -- <EVAL-path> --container --env-file <private-file>` (or `--credential-home <private-Hermes-home>`) runs a real model-backed Hermes agent and existing evaluator inside a disposable NED Docker container. The goals/tasks workflow then uses an independently captured verifier to query NED CLI state. Require a reachable Docker context, an immutable resolved image identity, private provider-only credentials and bounded execution. Publish no host ports, mount no host profiles/socket, and use only newly owned containers/volumes. Copy redacted reports outside the checkout; remove owned resources on success, error or interruption, report cleanup failures nonzero, and never prune unrelated Docker resources. Scrub selected original and refreshed runtime credential values before report export. Missing Docker/auth is infrastructure failure, never skill success. Model stubs prove harness wiring only.
 
+- FR-019: An opt-in canonical judge skill is validated and frozen before candidate execution, delivered only to the separate semantic judge, and recorded with trusted identity/digest metadata. Missing or incompatible rubric support fails closed; omission preserves generic judging. Declared bounded verifier output may carry complete actual documents without truncation. This advisory evaluation does not add an ordinary authoring approval gate.
+
 ### CUJ-003: Evaluate a real workflow in an isolated NED container
 Actor: contributor explicitly opting into provider-backed evaluation. Critical because successful prose or mocked tool scripts do not establish persisted goals/tasks. Starting with a private provider credential file and Docker, select the task-management Docker EVAL, build or select the NED image, boot fresh owned volumes, ask Hermes to execute the fixture, then independently query CLI status/tree/item/history/delivery after the reply. Success requires both deterministic persisted-state verification and the existing semantic evaluator. Failed agent/verifier/provider or interrupted runs fail, preserve safe evidence and clean only owned resources. No real checkout work or deployment is part of the synthetic scenario.
 
 ### TC-004: Container eval execution, prerequisites and cleanup
-- Journey / requirements: CUJ-003 / FR-004, FR-006, FR-007, FR-008, FR-009, FR-011.
+- Journey / requirements: CUJ-003, CUJ-004 / FR-004, FR-006, FR-007, FR-008, FR-009, FR-011, FR-019.
 - Level / automation: integration; [tests/TC-004.test.js](tests/TC-004.test.js), generic evaluation-engine synthetic fixtures only.
 - Preconditions / fixtures: temporary generic EVAL packages, private synthetic env files and injected Docker command boundary; no real provider/model.
 - Given: an explicit eval package, output directory and Docker/context selection.
@@ -202,6 +204,7 @@ Actor: maintainer. Critical because disposable Actions runners cannot retain the
 | --- | --- | --- | --- |
 | FR-010, FR-011 | CUJ-004 | TC-006 | TC-006.test.js, default test CI |
 | FR-012, FR-013 | CUJ-005 | TC-007 | TC-007.test.js; daily Actions artifact readback |
+| FR-019 | CUJ-004 | TC-004, TC-010 | tests/test_eval_runner.py judge_skill cases; container_cases.py rubric delivery; write-prd live EVAL |
 
 ### Enhancement rollout limits
 The owned host schedule and GitHub upload workflow require configured local authentication and GitHub access; the first full all-package scheduled run remains separate from focused delivery acceptance. Engine tests and synthetic model runs never establish skill/workflow quality. Record these separately until a hosted daily run finishes. Runner code and result schema belong in Git; runtime summaries, reports and credentials do not. The user chose 90-day Actions artifacts instead of PostgreSQL or a long-term Release archive.
@@ -302,7 +305,7 @@ FR-011 / TC-004 evidence boundaries: artifact text is transported as typed recor
 
 FR-011 / TC-004 snapshot boundary: POSIX artifact opens are nonblocking until the retained descriptor is confirmed to be a regular file. An expected FIFO with no writer must be rejected rather than hanging snapshot collection before verifier timeouts begin. `test_artifact_snapshot_rejects_fifo_without_waiting_for_a_writer` exercises the real filesystem and a bounded child process; no fabricated writer or timing sleep is used. Windows uses its existing native handle/file-type checks, not POSIX FIFO semantics.
 
-FR-007/011 / TC-004 selected-value privacy: judging and export share a bounded no-follow collector for the already filtered selected-provider runtime auth/env files. Retain original values before agent execution and include refreshed values before judging; scrub complete judge input and result data, including opaque values without credential-shaped labels. Selected values may not erase judging criteria: any affected criterion blocks the external judge as an infrastructure/privacy failure. Unreadable runtime redaction sources suppress generated output; preflight failures omit prompt/expectation contents before persistence. `tests/test_eval_redaction.py` uses only synthetic values and real spawned adapters to verify old/refreshed value protection, criterion-poison refusal, preflight fail-closed persistence and all export formats. It also covers malformed, oversized, deeply nested, symlink/FIFO/replacement credential sources. No test imports a real host profile or claims live-provider acceptance.
+FR-007/011 / TC-004 selected-value privacy: judging and export share a bounded no-follow collector for the already filtered selected-provider runtime auth/env files. Retain original values before agent execution and include refreshed values before judging; scrub complete judge input and result data, including opaque values without credential-shaped labels. Selected values may not erase judging criteria: any affected criterion, including an embedded specialist rubric, blocks the external judge as an infrastructure/privacy failure. Unreadable runtime redaction sources suppress generated output; preflight failures omit prompt/expectation contents before persistence. `tests/test_eval_redaction.py` uses only synthetic values and real spawned adapters to verify old/refreshed value protection, criterion-poison refusal, preflight fail-closed persistence and all export formats. It also covers malformed, oversized, deeply nested, symlink/FIFO/replacement credential sources. No test imports a real host profile or claims live-provider acceptance.
 
 FR-007 / TC-004 serialization boundary: selected-value scrubbing runs on structured verifier evidence before JSON serialization as well as complete judge input/result data. The shared scrubber recognizes literal values and the three bounded canonical JSON-escaped layers produced by nested terminal-result/tool-event and verifier-stdout/evidence transport, with ASCII and Unicode forms; this is not arbitrary decoding. Synthetic quote/newline/Unicode rotations are absent from actual recorded judge input and exported results. Literal or escaped credential material in criteria blocks judging rather than erasing the bar. These edge cases extend `tests/test_eval_redaction.py` and do not read real authentication.
 
@@ -329,3 +332,34 @@ FR-017 / CUJ-004: The daily host invokes `npm run eval`, then `scripts/verify.mj
 - Then: all48 cases finish after19200 simulated seconds, summary passes and every case has verified cleanup. The former5hour deadline must leave cases unrun and fail this check. Smaller explicit deadlines retain their existing failure behavior; CLI values above28800 are rejected before work.
 - Procedure/evidence: `suite_cases.py::test_default_daily_suite_finishes_all_cases_beyond_five_hours_without_extending_cases` (TC-007); real Node entrypoint subprocesses with a synthetic timer/child prove both former2h/6h wrappers terminate prematurely while current deadlines permit completion (TC-002); `host_cases.py::test_daily_owned_process_allows_suite_deadline_and_cleanup_margin` verifies the owning process boundary and existing real-child termination coverage verifies timeout cleanup (TC-009). No hours-long sleep or paid model call is needed for these policy tests.
 - Cleanup: terminate/reap only test-owned processes, remove temporary executables/results and restore injected clocks/environment. These tests certify deadline orchestration, not successful completion of real daily skill evaluations.
+
+### FR-019 / CUJ-004 / TC-004: Trusted skill rubric for semantic judging
+An eval may select `parameters.judge_skill` with an existing canonical skill name.
+Before any setup or candidate execution, the engine validates the bounded regular
+SKILL.md and matching package identity and freezes its instruction text (UTF-8 with normalized newlines). Only the separate
+judge receives those instructions and their SHA-256, alongside the actual trusted
+artifact evidence and unchanged expectations. The container copies the selected
+rubric package. Missing, invalid, oversized or symlinked rubrics fail preflight;
+there is no silent generic fallback. Before accepting a container pass, the host
+requires the frozen rubric identity/digest in structured engine metadata, not
+author-controlled output text and saves it in the
+receipt; an older image that ignores this option cannot silently pass. Omission retains generic judging. This is an
+advisory artifact assessment, not release approval or a new ordinary-work gate.
+
+Given a synthetic author and rubric, when the eval executes and the author changes
+its local rubric copy, then the recorded judge prompt still contains the frozen
+source, the evidence and case criteria; the author prompt omits the rubric. Run
+`python -m pytest tests/test_eval_runner.py -k judge_skill` for the engine boundary.
+Fixtures and output are temporary and cleanup uses pytest tmp_path. Malformed names,
+missing packages, identity mismatch and symlinks reject before commands run.
+Behavioral acceptance separately runs write-prd's four actual cases (TC-010) with
+prd-reviewer judging; synthetic commands establish wiring only, not PRD quality.
+
+FR-011, FR-019 / CUJ-004 / TC-004: a case capturing a complete document plus its planning
+record may declare `verification_output_limit_bytes` (integer 1..65536, requires a
+verifier). Omission preserves the existing 65,536-byte default and overflow failure. An
+explicit bound may be stricter, up to the same 65,536-byte maximum. The planning
+case declares 65,536 so both actual PRD and original assessment remain inspectable
+without truncation or summary substitution; this does not increase the global
+default. Synthetic engine tests exercise bounded overflow, an explicit allowance
+over a deliberately stricter declared case bound, and invalid-option rejection.

@@ -37,6 +37,8 @@ class DockerBoundary:
         self.image_label = ""
         self.failed_once = False
         self.copied_credentials = None
+        self.judge_output = ""
+        self.judge_skill = None
 
     def __call__(self, argv, **_options):
         arguments = argv[1:]
@@ -88,7 +90,7 @@ class DockerBoundary:
             destination = Path(arguments[2])
             if destination.name == "result.json":
                 destination.write_text(json.dumps({"passed": self.failure not in {"verifier", "agent"},
-                                                   "infrastructure_failure": False}))
+                                                   "infrastructure_failure": False, "output": self.judge_output, "judge_skill": self.judge_skill}))
             else:
                 destination.write_text("Synthetic evaluation-engine report only")
         return subprocess.CompletedProcess(argv, 0, stdout, "")
@@ -420,3 +422,36 @@ def test_invalid_tool_event_capture_fails_before_docker_mutation(package, value)
     with pytest.raises(ValueError, match='capture_tool_events'):
         run_container(evaluation, output, credential, execute=boundary)
     checks.assertEqual(boundary.calls, [])
+
+@pytest.mark.parametrize("reports_rubric", [True, False])
+def test_judge_skill_package_is_delivered_to_the_container(package, monkeypatch, reports_rubric):
+    evaluation, credential, output = package
+    root = output.parent / 'synthetic-distribution'
+    rubric = root / 'skills/synthetic-rubric'
+    rubric.mkdir(parents=True)
+    (rubric / 'SKILL.md').write_text('---\nname: synthetic-rubric\ndescription: Engine fixture\n---\nCheck the outcome.\n')
+    monkeypatch.setattr('eval_runner.core.__file__', str(root / 'eval_runner/core.py'))
+    # Other runtime files remain in the real distribution; only dependency lookup
+    # is redirected through a minimal proxy root containing the required files.
+    for name in ['config.yaml', 'eval_runner']:
+        import shutil
+        source = ROOT / name
+        if source.is_dir():
+            shutil.copytree(source, root / name)
+        else:
+            shutil.copy2(source, root / name)
+    monkeypatch.setattr('eval_runner.container.ROOT', root)
+    evaluation.write_text(evaluation.read_text() + '  judge_skill: synthetic-rubric\n')
+    boundary = DockerBoundary()
+    import hashlib
+    digest = hashlib.sha256((rubric / 'SKILL.md').read_text().encode('utf-8')).hexdigest()
+    # An author-spoofable output marker cannot replace engine metadata.
+    boundary.judge_output = f"--- JUDGE SKILL ---\nsynthetic-rubric SHA-256: {digest}"
+    if reports_rubric:
+        boundary.judge_skill = {"name": "synthetic-rubric", "sha256": digest}
+    code, directory = run_container(evaluation, output, credential, image='synthetic-image',
+                                    execute=boundary, pause=lambda _seconds: None)
+    checks.assertEqual(code, 0 if reports_rubric else 3)
+    copies = [call for call in boundary.calls if call[0] == 'cp']
+    checks.assertTrue(any(call[1] == str(rubric) and call[2].endswith(':/opt/ned/skills/synthetic-rubric') for call in copies))
+    checks.assertTrue(json.loads((directory / 'receipt.json').read_text())['cleanup_verified'])

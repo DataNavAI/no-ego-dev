@@ -260,3 +260,25 @@ No code test, selector inventory, wrapper exit 0, judge-only reassessment or
 written plan substitutes for canonical behavioral evidence. Commit checks on
 exact final contents, CI, merge, local delivery/staging and any live-provider or
 production acceptance remain pending and separately authorized.
+
+## Subsequent specialist-judge integration checkpoint
+
+After the earlier committed-image acceptance, upstream PR #380 merged at
+`fe7c9c58c30e3824085dc335c9186b194e324ebc`. It adds an explicitly selected
+specialist PRD rubric, frozen before agent work and supplied only to the judge,
+plus structured identity receipts and complete bounded PRD capture. Integration
+preserves the minimal requests and neutral fixture facts; harness/rubric
+instructions are not added to the user input. All four write-prd cases now select
+that rubric, so historical generic-judge passes do not establish the new grading
+contract. Fresh combined-image qualification of those four cases is pending.
+
+The combined evaluator retains the existing64KiB verifier-output default and
+allows a declared case bound from1 to65536 bytes. The upstream test's16KiB default
+assumption was replaced by an explicit stricter case bound, preserving its real
+overflow/refusal and full-evidence-success checks. A selected credential appearing
+in an embedded specialist rubric now blocks judging, just as a poisoned explicit
+criterion does. Both synthetic plain/escaped regression variants failed before
+that guard and passed after it; no provider credential was used. The focused
+combined runtime suite passed355 cases with9existing platform skips. This
+integration still requires its own exact commit checks and committed-image
+behavioral evidence; earlier acceptance receipts remain immutable older results.

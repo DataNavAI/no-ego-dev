@@ -31,7 +31,7 @@ def test_public_markdown_checklists_survive_redaction_with_adjacent_secrets(tran
         clean = _redact_credentials(prefix + text)
         captured = json.loads(clean.removeprefix(prefix))
         assert captured['body'] == body
-        assert captured['access_token'] == '[REDACTED]'
+        assert captured['access_token'] == '[REDACTED]'  # noqa: S105 -- literal mask marker, not a credential
     assert ORIGINAL not in clean
     assert _redact_credentials('Use `- [ ] ` for each task.') == 'Use `- [ ] ` for each task.'
 
@@ -91,7 +91,7 @@ def test_credential_source_bounds_nested_structure_and_refuses_directory_alias(t
     assert redaction.collect_selected_credential_values(tmp_path / 'absent') == frozenset()
 
 
-@pytest.mark.parametrize('poisoned_criterion', [False, True, 'json'])
+@pytest.mark.parametrize('poisoned_criterion', [False, True, 'json', 'rubric'])
 @pytest.mark.parametrize('special_values', [False, True])
 def test_original_and_rotated_opaque_values_never_reach_actual_judge(tmp_path, monkeypatch, poisoned_criterion, special_values):
     import eval_runner.core as core
@@ -108,12 +108,20 @@ def test_original_and_rotated_opaque_values_never_reach_actual_judge(tmp_path, m
         'prompt': f'Write the report. Input: {original}',
         'expectations': ['Report contains the supplied public marker.' +
                          (' Input: ' + (json.dumps(original)[1:-1] if poisoned_criterion == 'json' else original)
-                          if poisoned_criterion else '')],
+                          if poisoned_criterion and poisoned_criterion != 'rubric' else '')],
         'setupCommands': ['mkdir "%HOME%\\workspace"' if os.name == 'nt' else 'mkdir -p "$HOME/workspace"'],
         'parameters': {'working_directory': '~/workspace', 'verification_script': 'verify.py',
                        'expected_artifacts': ['report.md'], 'artifact_context': ['report.md'],
                        'capture_tool_events': special_values},
     }))
+    if poisoned_criterion == 'rubric':
+        import dataclasses
+        original_load = core.load_eval
+        def load_with_synthetic_rubric(*args, **kwargs):
+            spec = original_load(*args, **kwargs)
+            return dataclasses.replace(spec, judge_skill_text='Assess this supplied criterion: ' + original,
+                                       parameters={**spec.parameters, 'judge_skill': 'synthetic-rubric'})
+        monkeypatch.setattr(core, 'load_eval', load_with_synthetic_rubric)
     record = tmp_path / 'judge-input.txt'
     script = tmp_path / 'adapter.py'
     script.write_text(

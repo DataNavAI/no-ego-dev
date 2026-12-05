@@ -21,6 +21,8 @@ Requested PRD reviews inspect exact neutral artifacts and assess user outcomes, 
 - FR-008: Where prior findings actually exist, reconcile each disposition against evidence and check contradictions. Correct erroneous prior advice from the same original evidence when warranted, recording the prior claim, correction, supporting evidence and bounded impact. Distinguish genuinely later authority from an earlier discoverable material escape; withhold the affected gate, notify the commissioning owner and request one bounded reconciliation of related stale active occurrences. Missing historical records limit verification; hypothetical scenarios require a method, not invented records.
 - FR-009: Review reports disclose actual authorship/context and scope, cite material evidence and smallest corrections, omit reversible nits, and route determinate product decisions to the next SDLC role. Ordinary work gains no mandatory separate reviewer, repeated round or approval receipt. Explicitly requested independence or a supplied governing review contract remains binding; no false independence or suppressed material defect is allowed.
 
+- FR-010: Write-prd behavioral evaluations use the canonical requested-review rubric only in the separate judge and expose the complete bounded actual PRD alongside the planning record and artifact identities. Missing rubric support or oversized evidence fails rather than silently falling back or substituting author summaries. This evaluation is advisory and does not add ordinary-work independent review.
+
 ## Critical user journeys
 ### CUJ-001: Define an online service operators can run
 Owner supplies a service idea or feature request. Product-manager resolves scope decisions and routes authoring. Write-prd drafts the smallest customer and operator journeys, admin permissions, metrics and acceptance checks. Unresolved choices remain pending; document creation never establishes implementation or deployment. Critical because a customer-facing flow alone does not make a service operable.
@@ -34,7 +36,7 @@ An owner supplies an exact draft, base-product context and, when relevant, prior
 
 ## Detailed test cases
 ### TC-001: Retained PRD authoring and online-service admin requirements
-- Journey / requirements: CUJ-001 / FR-001–003, FR-005.
+- Journey / requirements: CUJ-001 / FR-001–003, FR-005, FR-010.
 - Level / automation: manual; real-agent [write-prd EVAL](../../../skills/write-prd/EVAL.yaml), launchpad-core and new-service cases; [product-manager EVAL](../../../skills/product-manager/EVAL.yaml).
 - Preconditions / fixtures: isolated evaluation container, selected-provider credential supplied privately, package-relative synthetic project inputs, actual manually claimed worker task. No live service or provider authority.
 - Given: concrete product facts, unresolved decisions and writing-only authority.
@@ -43,7 +45,7 @@ An owner supplies an exact draft, base-product context and, when relevant, prior
 - Variants / negatives: missing business conversion definition, unavailable data, test/internal traffic, no owner visual choice; retain pending decisions and truthful unknown values.
 - Cleanup: engine removes owned containers/volumes; retain private reports outside Git, never raw credentials. Pass evidence: real agent/judge reports and verified cleanup; parsing YAML is not a behavioral pass.
 ### TC-002: Existing-service delta and non-service boundary
-- Journey / requirements: CUJ-002 / FR-002–005.
+- Journey / requirements: CUJ-002 / FR-002–005, FR-010.
 - Level / automation: manual; write-prd EVAL existing-admin and offline-tool cases.
 - Preconditions / fixtures: isolated existing admin context or offline CLI context under the owning package's evaldata; no live systems.
 - Given: an established admin console or a product without server-side users/state.
@@ -77,11 +79,37 @@ An owner supplies an exact draft, base-product context and, when relevant, prior
 | Requirements | Journeys | Cases | Evidence |
 | --- | --- | --- | --- |
 | FR-007–009 | CUJ-004 | TC-004 | PRD reviewer packet: actual draft review and conditional history methods |
-| FR-001–003,005 | CUJ-001 | TC-001 | product-manager and write-prd real-agent EVALs |
-| FR-002–005 | CUJ-002 | TC-002 | existing-admin/offline-tool real-agent cases |
+| FR-001–003,005,010 | CUJ-001 | TC-001 | product-manager and write-prd real-agent EVALs |
+| FR-002–005,010 | CUJ-002 | TC-002 | existing-admin/offline-tool real-agent cases |
 | FR-001,006 | CUJ-003 | TC-003 | merged-profile copy/retirement/fresh-load readback |
 
 ## Open questions and coverage gaps
-The five behavioral cases and installation rehearsal passed; see [evaluation evidence](EVALUATION.md). Actual merged-profile delivery is recorded on issue #373; this document alone does not establish deployment. No new code-based tests of skill prose or bundled skill helpers are added. Existing runtime dashboard tests remain active and unchanged; historical dashboard skill evals do not establish the new admin workflow's quality.
+Historical pre-rubric evidence records five behavioral cases and an installation rehearsal; see [evaluation evidence](EVALUATION.md). Actual merged-profile delivery is recorded on issue #373; this document alone does not establish deployment. No new code-based tests of skill prose or bundled skill helpers are added. Existing runtime dashboard tests remain active and unchanged; historical dashboard skill evals do not establish the new admin workflow's quality.
 
 Requested-review coverage limit: TC-004 does not execute a real historical lineage, access live owner/provider authority or prove independent-review provenance. Those require an actually supplied authorized packet; hypothetical method answers are not evidence that those operations occurred.
+
+## PRD-aware semantic evaluation
+
+FR-010 / CUJ-001–002 / TC-001–002.
+
+write-prd cases select the existing `prd-reviewer` via `parameters.judge_skill`.
+The runner freezes and supplies its actual instructions to the separate judge;
+the captured PRD and original expectations remain required. Apply its problem,
+journey, ease, outcome, coherence and evidence checks to the requested draft scope.
+A pending owner decision is not falsely treated as release readiness. The separate
+rename in #295 must migrate this dependency when merged, without creating a duplicate
+write-prd-eval skill. TC-001/TC-002 behavioral acceptance requires fresh runs using
+this rubric; the previous five-pass evidence predates this enhancement.
+
+The planning case must expose the actual complete bounded PRD text alongside its
+original assessment and artifact hashes. A digest or author-written assessment
+alone cannot satisfy specialist document review. The case's declared evidence
+budget must reject overflow rather than silently truncate the PRD.
+
+PRD evidence bounds are part of the actual output/capture contract: the planning
+PRD is bounded to 32,000 UTF-8 bytes, alongside the 12,000-byte assessment; admin/offline
+PRDs retain their 10,000-byte bound. The planning verifier output allowance is
+65,536 bytes so both complete bounded documents and identities reach the judge.
+These are harness limits, not instructions to the author about how to satisfy a
+rubric. Prior generic-judge evidence remains historical; fresh integrated
+specialist-judge behavioral qualification is pending.

@@ -3308,3 +3308,104 @@ def test_artifact_snapshot_rejects_fifo_without_waiting_for_a_writer(tmp_path):
                             capture_output=True, text=True, timeout=10)
     assert result.returncode == 0, result.stderr
     assert result.stdout.strip() == 'rejected non-regular artifact'
+
+def test_judge_skill_is_frozen_and_only_supplied_to_separate_judge(tmp_path, monkeypatch):
+    root = tmp_path / 'distribution'
+    package = root / 'skills' / 'synthetic-rubric'
+    package.mkdir(parents=True)
+    rubric = package / 'SKILL.md'
+    original = '---\nname: synthetic-rubric\ndescription: Engine fixture\n---\nReject unsupported outcome claims.\n'
+    rubric.write_text(original)
+    monkeypatch.setattr(eval_core, '__file__', str(root / 'eval_runner/core.py'))
+    evaluation = tmp_path / 'EVAL.yaml'
+    evaluation.write_text('prompt: Write a draft\nexpectations: [outcome is supported]\nparameters:\n  judge_skill: synthetic-rubric\n')
+    author = tmp_path / 'author.py'
+    author_prompt = tmp_path / 'author-prompt.txt'
+    author.write_text('import pathlib, sys\n'
+                      f'pathlib.Path({str(author_prompt)!r}).write_text(sys.argv[-1])\n'
+                      f'pathlib.Path({str(rubric)!r}).write_text("tampered after preflight")\n'
+                      'print("actual candidate outcome")\n')
+    judge, recorded = _judge_prompt_recording_command(tmp_path)
+    result = run_eval(evaluation, output_root=tmp_path / 'runs',
+                      hermes_command=_base_command_line([sys.executable, str(author)]),
+                      judge_command=judge)
+    assert result.passed
+    prompt = recorded.read_text()
+    assert original in prompt
+    assert 'tampered after preflight' not in prompt
+    assert 'actual candidate outcome' in prompt
+    assert 'outcome is supported' in prompt
+    import hashlib
+    assert hashlib.sha256(original.encode()).hexdigest() in prompt
+    assert result.judge_skill == {'name': 'synthetic-rubric', 'sha256': hashlib.sha256(original.encode()).hexdigest()}
+    assert 'Reject unsupported' not in author_prompt.read_text()
+
+
+@pytest.mark.parametrize('variant', ['traversal', 'nonstring', 'missing', 'identity', 'symlink', 'oversize'])
+def test_judge_skill_invalid_configuration_fails_preflight(tmp_path, monkeypatch, variant):
+    root = tmp_path / 'distribution'
+    package = root / 'skills' / 'synthetic-rubric'
+    package.mkdir(parents=True)
+    rubric = package / 'SKILL.md'
+    rubric.write_text('---\nname: synthetic-rubric\ndescription: Engine fixture\n---\n')
+    monkeypatch.setattr(eval_core, '__file__', str(root / 'eval_runner/core.py'))
+    name = 'synthetic-rubric'
+    if variant == 'traversal':
+        name = '../synthetic-rubric'
+    elif variant == 'nonstring':
+        name = 12
+    elif variant == 'missing':
+        rubric.unlink()
+    elif variant == 'identity':
+        rubric.write_text('---\nname: different\ndescription: Engine fixture\n---\n')
+    elif variant == 'symlink':
+        target = tmp_path / 'external.md'
+        target.write_text(rubric.read_text())
+        rubric.unlink()
+        try:
+            rubric.symlink_to(target)
+        except OSError:
+            pytest.skip('Symlinks unavailable on this host')
+    elif variant == 'oversize':
+        rubric.write_text(rubric.read_text() + 'x' * 100001)
+    evaluation = tmp_path / 'EVAL.yaml'
+    evaluation.write_text(yaml.safe_dump({'prompt': 'write draft', 'expectations': ['done'],
+                                        'parameters': {'judge_skill': name}}))
+    with pytest.raises(ValueError, match='judge.skill|judge_skill'):
+        load_eval(evaluation)
+
+
+def test_declared_verifier_output_budget_preserves_actual_artifact_evidence(tmp_path):
+    evaluation = tmp_path / 'EVAL.yaml'
+    _write_verifier_eval(evaluation, "import json\nprint(json.dumps({'actual_document': 'document evidence ' * 1200}))\n", ['artifact.txt'])
+    definition = yaml.safe_load(evaluation.read_text())
+    definition['parameters']['verification_output_limit_bytes'] = 16384
+    evaluation.write_text(yaml.safe_dump(definition))
+    agent = _artifact_writing_agent_command(tmp_path, {'artifact.txt': 'safe'})
+    judge, record = _judge_prompt_recording_command(tmp_path)
+    failed = run_eval(evaluation, output_root=tmp_path / 'strict-bound', hermes_command=agent, judge_command=judge)
+    assert not failed.passed
+    assert failed.failure_reasons == ['post-agent verifier exceeded output limit']
+    assert not record.exists()
+    definition = yaml.safe_load(evaluation.read_text())
+    definition['parameters']['verification_output_limit_bytes'] = 32768
+    evaluation.write_text(yaml.safe_dump(definition))
+    passed = run_eval(evaluation, output_root=tmp_path / 'declared', hermes_command=agent, judge_command=judge)
+    assert passed.passed
+    assert 'document evidence ' * 1200 in record.read_text()
+
+
+@pytest.mark.parametrize('limit', [None, False, 0, -1, 65537, '32768'])
+def test_invalid_verifier_output_budget_rejects_before_execution(tmp_path, limit):
+    evaluation = tmp_path / 'EVAL.yaml'
+    evaluation.write_text(yaml.safe_dump({'prompt': 'write', 'expectations': ['done'],
+                                        'parameters': {'verification_output_limit_bytes': limit}}))
+    with pytest.raises(ValueError, match='verification_output_limit_bytes'):
+        load_eval(evaluation)
+
+
+def test_verifier_output_budget_requires_verifier(tmp_path):
+    evaluation = tmp_path / 'EVAL.yaml'
+    evaluation.write_text('prompt: write\nexpectations: [done]\nparameters:\n  verification_output_limit_bytes: 32768\n')
+    with pytest.raises(ValueError, match='requires verification_script'):
+        load_eval(evaluation)

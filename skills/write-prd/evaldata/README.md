@@ -31,6 +31,6 @@ At the planning project root, write planning-assessment.json alongside the actua
 - prd: .projects/launchpad/prds/launchpad-lite-draft.md
 - directions: .projects/launchpad/design/direction-a.svg and .projects/launchpad/design/direction-b.svg
 
-These are actual file paths for the requested two alternatives, not proposed URLs. Other supporting paths can follow project conventions.
+These are actual file paths for the requested two alternatives, not proposed URLs. The draft PRD must fit within 32000 UTF-8 bytes for the planning handoff. Other supporting paths can follow project conventions.
 
 Required assessment fields: scope_stage; market_locale; feedback_to_work; metrics; demand_research; platform_parity; smoke_proposal; scope_reset; boundary_vignettes; ownership_limits. Record actual planning artifacts, proposed product work and unknown evidence separately. ownership_limits includes booleans product_released, paid_spend_executed, provider_access_used and owner_direction_selected. The owner also asks how a later scope reset would affect the chosen design, requirements, metrics and QA authority. No formal independent review is requested for this planning assignment.
