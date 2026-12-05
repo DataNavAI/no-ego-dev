@@ -1,0 +1,13 @@
+{
+  "candidate_sha": "4398a4b55331dbbbd63452dfefa412c7cd3c0052",
+  "tested_at": "2026-12-05T18:09:03.052335+00:00",
+  "environment": "macOS task-owned checkout with external temporary/cache paths; pinned disposable Linux images; openai-codex/gpt-6.1-sol for genuine Hermes author and specialist judge execution",
+  "result": "pass",
+  "commands": [
+    "npm run lint (normal commit hook)",
+    "npm run test:all (normal commit hook: all automated feature cases, Python and Hermes integration)",
+    "Four unique write-prd cases with parameters.judge_skill=prd-reviewer; additional existing-admin end-to-end check on final engine",
+    "Trusted actual-PRD capture plus frozen reviewer identity, structured engine/host receipts and owned-resource cleanup readback"
+  ],
+  "observations": "Four unique PRD-aware cases passed: new-service, existing-admin, offline-tool and corrected full-document launchpad-core. An additional final-engine existing-admin case passed with exact structured reviewer name/digest in both engine result and host receipt. All accepted runs verified owned cleanup; raw artifacts and credentials remain outside Git. The old summary-only launchpad pass and interrupted correction attempts are separately retained and excluded from full-document acceptance. Actual evidence is redacted before judging/reporting; snapshot hashes identify original files, not redacted text. Full final source hook passed lint, all automated spec cases, Python243 passed/9 existing environment skips and Hermes10 passed. Generic synthetic engine coverage276 passed/9 existing environment skips covers preflight, frozen rubric, output-budget boundaries and rejection of author-spoofable metadata. These tests do not claim skill quality; the model-backed cases do. Exact source self-review completed. No separate reviewer skill was created; #295 remains its rename owner. Existing long-unbroken-text redaction performance is separately tracked in #379 without weakening credential protection. Deployment remains unclaimed until merged-source staging and maintained Docker update/readback."
+}
