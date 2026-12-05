@@ -1524,7 +1524,7 @@ def test_request_only_prompt_hides_eval_hints_without_bypassing_trusted_verifier
     definition["parameters"][prompt_mode] = True
     definition["parameters"]["grader_marker"] = "INTERNAL_METADATA_NOT_USER_INPUT"
     (package / "evaldata").mkdir(exist_ok=True)
-    (package / "evaldata" / "input.txt").write_text("Customer recovery uses email. Literal: $() `example` & café.")
+    (package / "evaldata" / "input.txt").write_text("Customer recovery uses email. Literal: $() `example` & café.", encoding="utf-8")
     definition["parameters"]["fixture"] = "evaldata/input.txt"
     definition["setupCommands"].append(_base_command_line([
         sys.executable, "-c", "import os; from pathlib import Path; "
