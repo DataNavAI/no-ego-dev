@@ -1,0 +1,10 @@
+{
+  "candidate_sha": "abfbcea50e3d2a031c5d7b194a30862ed7b9d053",
+  "result": "pass",
+  "tested_at": "2026-12-05T17:27:27.625380+00:00",
+  "environment": "Isolated Chromium through the authenticated Communicator SSE route, SQLite task records and controllable Hermes gateway",
+  "commands": [
+    "node --test --test-concurrency=1 docs/features/communicator/tests/{TC-031,TC-064,TC-067,TC-068}.test.js"
+  ],
+  "observations": "Paused the browser clock while a bound Hermes run completed and became active again without changing task or Core event revisions. The Goals session link and counts updated via the authenticated workspace stream. A newly registered task also rendered with the browser clock paused. A targeted negative control suppressed revision changes and left the old link visible. Existing checks verified focus refresh, fallback polling and retained draft."
+}
