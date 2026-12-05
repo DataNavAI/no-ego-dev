@@ -18,22 +18,60 @@ export function readActivity(databasePath=resolveDatabasePath(),projectId){
     return {projectId,updates};
   }finally{database?.close();}
 }
-export function createActivityStreams(databasePath){
-  const connections=new Set();
+export function createActivityStreams(databasePath,executionRevision){
+  const streams=new Map();
+  function start(projectId){
+    const clients=new Map();
+    let data,revision,checking=false;
+    function send(snapshot){
+      data=JSON.stringify(snapshot);
+      for(const [res,previous] of clients){
+        clients.set(res,data);
+        if(!res.write(previous===data?': heartbeat\n\n':`data: ${data}\n\n`))remove(res);
+      }
+    }
+    function read(){
+      try{
+        if(projectId!==null)return readActivity(databasePath,projectId);
+        return {...readWorkspace(databasePath),...createProjectReader({databasePath}).list(),executionRevision:revision};
+      }catch{return {projectId,error:'unavailable'};}
+    }
+    async function check(projects){
+      checking=true;
+      try{
+        const next=await executionRevision(projects);
+        if(next!==revision&&clients.size){revision=next;send(read());}
+      }catch{
+        // The workspace can continue streaming task events while execution evidence is unavailable.
+      }finally{checking=false;}
+    }
+    function publish(){
+      const snapshot=read();
+      send(snapshot);
+      if(projectId===null&&snapshot.projects&&clients.size&&!checking)void check(snapshot.projects);
+    }
+    function remove(res){
+      if(!clients.delete(res))return;
+      res.end();
+      if(!clients.size){clearInterval(timer);streams.delete(projectId);}
+    }
+    function add(res){
+      clients.set(res,data);
+      res.once('close',()=>remove(res));
+      if(data!==undefined){
+        if(!res.write(`data: ${data}\n\n`))remove(res);
+      }else publish();
+    }
+    const timer=setInterval(publish,1000);timer.unref();
+    return {add,close(){for(const res of clients.keys())remove(res);}};
+  }
   return {
     handle(req,res,projectId){
       res.writeHead(200,{'content-type':'text/event-stream; charset=utf-8','cache-control':'no-store','x-accel-buffering':'no'});
-      let previous='';let closed=false;
-      const close=()=>{if(closed)return;closed=true;clearInterval(timer);connections.delete(close);res.end();};
-      const publish=()=>{
-        let snapshot;
-        try{snapshot=projectId===null?{...readWorkspace(databasePath),...createProjectReader({databasePath}).list()}:readActivity(databasePath,projectId);}catch{snapshot={projectId,error:'unavailable'};}
-        const data=JSON.stringify(snapshot);
-        if(data!==previous){previous=data;if(!res.write(`data: ${data}\n\n`))close();}
-        else if(!res.write(': heartbeat\n\n'))close();
-      };
-      const timer=setInterval(publish,1000);timer.unref();connections.add(close);res.once('close',close);publish();
+      res.flushHeaders();
+      if(!streams.has(projectId))streams.set(projectId,start(projectId));
+      streams.get(projectId).add(res);
     },
-    close(){for(const close of [...connections])close();},
+    close(){for(const stream of streams.values())stream.close();},
   };
 }

@@ -12,6 +12,27 @@ export function readWorkspace(databasePath=resolveDatabasePath()){
     return {latestTask:latest,revision,coreRevision,...(focus?{focusedProjectId:focus.projectId}:{})};
   }finally{db.close();}
 }
+function runBindings(db,projectId){
+  return db.prepare(`
+    SELECT a.task_id AS taskId,a.id AS attemptId,a.run_id AS runId,a.session_id AS sessionId,a.gateway_identity AS identity
+    FROM ned_core_attempts a JOIN ned_core_bindings b
+      ON b.attempt_id=a.id AND b.project_id=a.project_id AND b.gateway_identity=a.gateway_identity
+      AND b.role='worker' AND b.session_id=a.session_id
+    JOIN ned_work_items w ON w.id=a.task_id AND w.project_id=a.project_id
+    WHERE a.project_id=? AND w.state='working' AND a.state IN ('dispatching','running','stopping','unknown')
+      AND a.run_id IS NOT NULL
+    ORDER BY a.task_id,a.id
+  `).all(projectId);
+}
+
+export function readWorkspaceRunBindings(databasePath,projects){
+  const db=openNedDatabaseReadOnly({databasePath});
+  try{
+    if(!db.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name='ned_core_attempts'").get())return [];
+    return projects.flatMap(({id})=>[...new Map(runBindings(db,id).map(binding=>[binding.taskId,binding])).values()]
+      .map(binding=>({projectId:id,...binding})));
+  }finally{db.close();}
+}
 export function readProjectWork(databasePath=resolveDatabasePath(),projectId,{includeRunBindings=false}={}){
   let db;
   try{
@@ -51,14 +72,7 @@ export function readProjectWork(databasePath=resolveDatabasePath(),projectId,{in
         const list=sessions.get(taskId)||[];list.push(session);sessions.set(taskId,list);
       }
     }
-    const runs=new Map(includeRunBindings&&hasCore?db.prepare(`
-      SELECT a.task_id AS taskId,a.id AS attemptId,a.run_id AS runId,a.session_id AS sessionId,a.gateway_identity AS identity
-      FROM ned_core_attempts a JOIN ned_core_bindings b
-        ON b.attempt_id=a.id AND b.project_id=a.project_id AND b.gateway_identity=a.gateway_identity
-        AND b.role='worker' AND b.session_id=a.session_id
-      WHERE a.project_id=? AND a.state IN ('dispatching','running','stopping','unknown')
-        AND a.run_id IS NOT NULL
-    `).all(projectId).map(({taskId,...binding})=>[taskId,binding]):[]);
+    const runs=new Map((includeRunBindings&&hasCore?runBindings(db,projectId):[]).map(({taskId,...binding})=>[taskId,binding]));
     for(const item of items){
       if(item.status==='working'){
         item.sessions=sessions.get(item.id)||[];

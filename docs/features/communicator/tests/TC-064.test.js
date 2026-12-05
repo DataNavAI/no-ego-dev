@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import http from 'node:http';
 import test from 'node:test';
+import {readWorkspace} from '../../../../apps/core/src/work.js';
 import {createHermesGateway} from '../../../../apps/core/src/hermes.js';
 import {domainFixture} from '../../core-orchestration/tests/domain-fixture.js';
 import {createCommunicatorServer,fetch} from '../../ned-api/tests/auth-client.js';
@@ -85,23 +86,45 @@ test('TC-064: project and task API verify a bound run instead of equating a clai
 });
 
 
-test('TC-064: Goals updates from a live session to a claim without a task event',{timeout:20000},async t=>{
-  let active=true,reads=0;
-  const {page,ready}=await browserChat(t,{preparePage:page=>page.route('**/api/v1/projects/work',route=>{
-    reads++;
-    const task={id:'work-item',parentId:null,type:'task',title:'Follow this work',dependsOn:[],claimStatus:'working',
-      status:active?'working':'claimed',executionState:active?'running':'inactive',
-      sessions:active?[{attemptId:'attempt',sessionId:'live-session',role:'worker',startedAt:'2026-11-28T08:00:00.000Z'}]:[]};
-    return route.fulfill({json:{projects:[{id:'fixture',name:'Fixture',items:[task]}]}});
-  })});
+test('TC-064: the workspace stream updates Goals when an agent stops and starts without task events',{timeout:20000},async t=>{
+  const {core,projectId,databasePath}=await domainFixture(t);
+  const item=await core.createTask(projectId,{title:'Follow this work'},'managed');
+  await core.enroll(projectId,item.id,{enabled:true},'enroll');
+  const attempt=await core.createAttempt(projectId,item.id,{instructions:'Synthetic'},'attempt');
+  const binding={runId:'fixture-run',sessionId:'live-session',startedAt:'2026-11-28T08:00:00.000Z'};
+  let state='running';
+  const {page,ready,draft}=await browserChat(t,{
+    readRun:id=>id===binding.runId?{run_id:id,session_id:binding.sessionId,status:state}:null,
+    async startApp(options){
+      const appOptions={...options,databasePath,env:{}};
+      const adapter=createHermesGateway({home:options.home,env:{},...options.gateway});
+      const identity=await adapter.identity();
+      await adapter.close();
+      core.store.updateAttempt(projectId,attempt.id,{state:'running',runId:binding.runId,gatewayIdentity:identity,sessionId:binding.sessionId,admissionSentAt:binding.startedAt});
+      core.store.bind(projectId,attempt.id,{gatewayIdentity:identity,profileIdentity:identity,sessionId:binding.sessionId,role:'worker',workerIndex:0,expectedTitle:'Fixture'});
+      const app=createCommunicatorServer(appOptions);
+      await app.listen();
+      return app;
+    },
+    preparePage:page=>page.clock.install(),
+  });
   await ready();
+  await draft.fill('Keep this draft');
   await page.locator('#goals-pane-tab').click();
   const goals=page.locator('#goals-panel');
-  await expect(goals.getByRole('link',{name:'live-session'})).toBeVisible();
-  active=false;
-  const before=reads;
-  await expect.poll(()=>reads,{timeout:8000}).toBeGreaterThan(before);
-  await expect(goals.getByRole('link',{name:'live-session'})).toHaveCount(0);
+  const session=goals.getByRole('link',{name:binding.sessionId});
+  await expect(session).toBeVisible();
+  await page.clock.pauseAt(await page.evaluate(()=>Date.now()+100));
+  const revision=readWorkspace(databasePath);
+  state='completed';
+  await expect(session).toHaveCount(0,{timeout:4000});
   await expect(goals).toContainText('0 in progress · 1 unfinished');
   await expect(goals).toContainText('Hermes run ended');
+  state='running';
+  await expect(session).toBeVisible({timeout:4000});
+  await expect(goals).toContainText('1 in progress · 1 unfinished');
+  assert.deepEqual(readWorkspace(databasePath),revision);
+  await core.createTask(projectId,{title:'New queued work'},'new-task');
+  await expect(goals.getByRole('heading',{name:'New queued work'})).toBeVisible({timeout:4000});
+  await expect(draft).toHaveValue('Keep this draft');
 });
