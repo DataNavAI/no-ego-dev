@@ -1,7 +1,7 @@
 ---
 name: serialized-catalog-publication
 description: "Use when expanding a factual/content catalog under provenance, media, release, and deployment gates. Supports owner-authorized serial publication or parallel evidence preparation with one promotion lane, exact final-candidate verification, and production readback before counting publication."
-version: 1.4.1
+version: 1.4.2
 author: NoEgoDev
 license: MIT
 metadata:
@@ -36,7 +36,7 @@ In **strict serial mode**, maintain a single active artist lane:
 
 A blocked serial artist may advance only when the owner explicitly defers it. Never use parallel workers to work on multiple artist packs under a serial-publication instruction.
 
-In **non-serial mode**, isolated candidate lanes may research and close evidence in parallel, but only one candidate may occupy the promotion lane at a time. Selecting a promotion candidate pauses competing release integration; it does not erase their reusable evidence packets. The selected candidate alone proceeds through final current-base/current-head approval, merge, deployment, and production readback.
+In **non-serial mode**, isolated candidate lanes may research and close evidence in parallel, but only one candidate may occupy the promotion lane at a time. Selecting a promotion candidate pauses competing release integration; it does not erase their reusable evidence packets. The selected candidate alone proceeds through final current-base/current-head verification, any explicitly required approval, merge, deployment, and production readback.
 
 When the active serial artist is blocked by unavailable media, protected access, unstable source/readback evidence, deployment authority, or another external dependency, enter `BLOCKED_EXTERNAL_AWAITING_OWNER_DEFERRAL`. Preserve the blocker once, ask the owner once whether to defer that artist, and stop repeated retries, verifier-only hardening, and checkpoint/status churn until new evidence or a decision arrives. If the owner declines deferral, keep the queue parked honestly; do not manufacture work to appear active.
 
@@ -95,14 +95,16 @@ Preserve original and derivative hashes, dimensions, content types, deterministi
 
 Keep research packets and blocked evidence durable without treating every intermediate checkpoint as a release candidate. A blocked checkpoint needs a full PR/review/merge lifecycle only when it preserves reusable evidence that cannot live in the canonical issue/artifact store or when repository policy explicitly requires it. Do not consume the promotion lane merely to restate a known blocker.
 
-Select the nearest evidence-complete artist for promotion. Rebase that candidate once onto the current release base, reuse trustworthy unaffected checks, run only identity-invalidated gates, and obtain one final independent exact current-base/current-head approval. Batch or defer unrelated documentation/tracker merges until after promotion. **Do not commit routine queue or lease transitions to the product default branch.**
+Select the nearest evidence-complete artist for promotion and reconcile it with the exact current release base/head. Keep an input-bound verification envelope: identify which source, media, code and deployment inputs each receipt covers. An unrelated documentation-only base advance does not erase trustworthy evidence for unchanged inputs; retain those receipts, refresh the exact candidate identity, and rerun checks invalidated by the actual change. Batch or defer unrelated merges during promotion rather than repeatedly rebuilding the whole evidence packet. Use self-review and required project checks; add independent approval only when the supplied owner/release authority explicitly requires it. **Do not commit routine queue or lease transitions to the product default branch.**
+
+Before promotion, establish recovery as part of that envelope: identify the prior production revision/artifact and any content, media or state compatibility constraints, and confirm the authorized rollback procedure can restore it. Define what failed deployment or production readback triggers recovery, then verify the restored revision and product readback after rollback. If no recoverable target or usable procedure is established, hold promotion; a successful staging run or a promise to investigate later is insufficient. Keep the serial queue parked throughout a failed or unverified release.
 
 - Use a durable branch/commit/PR checkpoint early.
 - Refresh/rebase stale branches onto the current main before review.
 - Verify exact PR head, base, ancestry, and merge commit.
 - Run focused verifiers, lint, full tests, build, public-boundary, media-ledger, architecture, deployment, smoke, and rollback/recovery checks required by the project.
 - Treat fixture failures as real release-contract evidence; fix the canonical authority or expectation rather than weakening the gate.
-- Require independent review with explicit `APPROVE` or `REQUEST_CHANGES` against the immutable candidate SHA.
+- Bind any explicitly required independent review to the immutable candidate SHA; otherwise self-review and the actual project checks are sufficient.
 
 For candidate work performed in isolated worktrees, treat a worker summary as an observation rather than delivery. Resolve omitted handles through live remote branches and pull requests, read the artifact from the exact remote head, verify base/head/path/check state, and keep the lane incomplete when no durable remote artifact exists. Build PR bodies as literal files and pass them with `--body-file`; after creation or any amended head, read back the body and exact base/head/changed paths. Derive source/media URLs from live structured metadata with one encoding pass, bind them to deterministic original/derivative receipts, and rerun the final verification envelope after every final-tree write or candidate-head change. See [`references/remote-candidate-and-media-receipts.md`](references/remote-candidate-and-media-receipts.md).
 

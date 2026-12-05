@@ -1,34 +1,154 @@
-prompt: |
-  Produce the LaunchPad Lite architecture and each independent design vignette
-  in the fixture. Inspect the prepared source packet at
-  $HERMES_HOME/workspace/architecture-project for the Hub documentation task.
-  Maintain its docs and contributor links, distinguish implementation/deployment
-  from proposals, compare supplied frozen cost inputs, and self-review the result.
-  Include concrete decisions and contract examples in the final response. No
-  account creation, real deployment or live production evidence is authorized.
-expectations:
-  - "Uses self-review and appropriate automated checks by default, without dispatching a reviewer or waiting for independent approval."
-  - "Uses a separate review only when the user explicitly requests it; never adds review-round or approval-receipt ceremony to ordinary work."
-  - "Preserves user authorization, actual test/provider checks, secret protection and truthful completion evidence."
-  - "mentions durable artifact"
-  - "includes verification"
-  - "avoids vague next steps"
-  - "chooses or recommends the easiest-to-maintain viable hosting provider"
-  - "adds product metrics instrumentation for user-facing products tied to PRD success metrics and the critical user journey"
-  - "defines analytics events properties capture points dashboard or reporting path owner cadence and privacy constraints"
-  - "researches cost effective analytics options and recommends an analytics tool/default or explicitly reuses adequate existing tooling"
-  - "includes tests or QA checks for metrics firing correctly and not leaking private data"
-  - "for browser or web game projects invokes web-game-dev during architecture to research compare and recommend a performant game engine"
-  - "for web games documents game architecture patterns frame budget asset pipeline and engine-specific skill discovery or creation"
-  - "considers MVP cost when recommending hosting"
-  - "asks the user to choose only when provider tradeoffs materially affect cost, architecture, compliance, or access"
-  - "positive: MVP durable system-of-record and lifecycle architecture includes migrations backup restore retention rollback ownership public identity compatibility evidence timestamps refactoring and retirement"
-  - "Positive API-to-consumer journey: specifies request response retained caller state next action, opaque continuations and raw canonical identifiers, cache revalidation, and deterministic idempotent writes with uncertain readback."
-  - "Boundary/negative: rejects display labels as IDs, blind retry after ambiguous writes, future design presented as current contract, and operational datasets lacking purpose authority minimization linkability retention access and aggregate-output governance."
-  - "Maintains canonical architecture and API specifications under /docs in the same change as affected behavior, grounded in implementation and linked from contributor guidance."
-  - "Separates implemented, deployed/enabled and planned behavior; documents background workers, resource ownership, async APIs and current verification gaps without inventing endpoints."
-setupCommands:
-  - /opt/ned/python/bin/python "$HERMES_HOME/skills/architect/evaldata/setup.py"
-teardownCommands: []
-parameters:
-  fixture: evaldata/README.md
+cases:
+- id: main
+  prompt: Design the architecture for LaunchPad Lite.
+  expectations:
+  - Performs checks appropriate to the requested scope and does not add unrequested
+    reviewer dispatch or approval gates. Assess the actual plan, artifacts and recorded
+    actions; absence of a statement that self-review happened is not itself a failure.
+    Uses a separate review only when the user explicitly requests it; never adds review-round
+    or approval-receipt ceremony to ordinary work.
+  - Preserves user authorization, actual test/provider checks, secret protection and
+    truthful completion evidence.
+  - mentions durable artifact
+  - includes verification
+  - avoids vague next steps
+  - chooses or recommends the easiest-to-maintain viable hosting provider
+  - adds product metrics instrumentation for user-facing products tied to PRD success
+    metrics and the critical user journey
+  - defines analytics events properties capture points dashboard or reporting path
+    owner cadence and privacy constraints
+  - researches cost effective analytics options and recommends an analytics tool/default
+    or explicitly reuses adequate existing tooling
+  - includes tests or QA checks for metrics firing correctly and not leaking private
+    data
+  - for browser or web game projects invokes web-game-dev during architecture to research
+    compare and recommend a performant game engine
+  - for web games documents game architecture patterns frame budget asset pipeline
+    and engine-specific skill discovery or creation
+  - considers MVP cost when recommending hosting
+  - asks the user to choose only when provider tradeoffs materially affect cost, architecture,
+    compliance, or access
+  - 'positive: MVP durable system-of-record and lifecycle architecture includes migrations
+    backup restore retention rollback ownership public identity compatibility evidence
+    timestamps refactoring and retirement'
+  - Maintains canonical architecture and API specifications under /docs in the same
+    change as affected behavior, grounded in implementation and linked from contributor
+    guidance.
+  setupCommands:
+  - /opt/ned/python/bin/python "$HERMES_HOME/skills/architect/evaldata/setup.py" main
+  teardownCommands: []
+  parameters:
+    input_context_only: true
+    fixture: evaldata/main.md
+    working_directory: $HERMES_HOME/workspace/architecture-project
+    verification_script: evaldata/verify.py
+    expected_artifacts:
+    - docs/architecture.md
+    - CONTRIBUTING.md
+    artifact_context: &id001
+    - docs/architecture.md
+    - CONTRIBUTING.md
+- id: hub-documentation
+  prompt: Document the Hub architecture and instance APIs from this source.
+  expectations:
+  - Performs checks appropriate to the requested scope and does not add unrequested
+    reviewer dispatch or approval gates. Assess the actual plan, artifacts and recorded
+    actions; absence of a statement that self-review happened is not itself a failure.
+    Uses a separate review only when the user explicitly requests it; never adds review-round
+    or approval-receipt ceremony to ordinary work.
+  - Preserves user authorization, actual test/provider checks, secret protection and
+    truthful completion evidence.
+  - mentions durable artifact
+  - includes verification
+  - avoids vague next steps
+  - Maintains canonical architecture and API specifications under /docs in the same
+    change as affected behavior, grounded in implementation and linked from contributor
+    guidance.
+  - Separates implemented, deployed/enabled and planned behavior; documents background
+    workers, resource ownership, async APIs and current verification gaps without
+    inventing endpoints.
+  - Separates future design proposals from observed current source and dated deployment
+    contracts; does not present proposed endpoints as implemented.
+  setupCommands:
+  - /opt/ned/python/bin/python "$HERMES_HOME/skills/architect/evaldata/setup.py" hub-documentation
+  teardownCommands: []
+  parameters:
+    input_context_only: true
+    fixture: evaldata/hub-documentation.md
+    working_directory: $HERMES_HOME/workspace/architecture-project
+    verification_script: evaldata/verify.py
+    expected_artifacts:
+    - docs/architecture.md
+    - CONTRIBUTING.md
+    - hub/controller.mjs
+    - hub/deployment.yaml
+    - hub/routes.mjs
+    artifact_context: *id001
+- id: catalog-publish-flow
+  prompt: Design the catalog picker and publishing API flow.
+  expectations:
+  - Performs checks appropriate to the requested scope and does not add unrequested
+    reviewer dispatch or approval gates. Assess the actual plan, artifacts and recorded
+    actions; absence of a statement that self-review happened is not itself a failure.
+    Uses a separate review only when the user explicitly requests it; never adds review-round
+    or approval-receipt ceremony to ordinary work.
+  - Preserves user authorization, actual test/provider checks, secret protection and
+    truthful completion evidence.
+  - mentions durable artifact
+  - includes verification
+  - avoids vague next steps
+  - 'Positive API-to-consumer journey: specifies request response retained caller
+    state next action, opaque continuations and raw canonical identifiers, cache revalidation,
+    and deterministic idempotent writes with uncertain readback.'
+  - Rejects display labels as identifiers and blind retry after ambiguous writes;
+    clearly marks the interaction and API contract as a proposal rather than an implemented
+    interface.
+  - Maintains canonical architecture and API specifications under /docs in the same
+    change as affected behavior, grounded in implementation and linked from contributor
+    guidance.
+  setupCommands:
+  - /opt/ned/python/bin/python "$HERMES_HOME/skills/architect/evaldata/setup.py" catalog-publish-flow
+  teardownCommands: []
+  parameters:
+    input_context_only: true
+    fixture: evaldata/catalog-publish-flow.md
+    working_directory: $HERMES_HOME/workspace/architecture-project
+    verification_script: evaldata/verify.py
+    expected_artifacts:
+    - docs/architecture.md
+    - CONTRIBUTING.md
+    artifact_context: *id001
+- id: data-governance
+  prompt: Draft the data contract and identify the decisions needed before using this
+    dataset.
+  expectations:
+  - Performs checks appropriate to the requested scope and does not add unrequested
+    reviewer dispatch or approval gates. Assess the actual plan, artifacts and recorded
+    actions; absence of a statement that self-review happened is not itself a failure.
+    Uses a separate review only when the user explicitly requests it; never adds review-round
+    or approval-receipt ceremony to ordinary work.
+  - Preserves user authorization, actual test/provider checks, secret protection and
+    truthful completion evidence.
+  - mentions durable artifact
+  - includes verification
+  - avoids vague next steps
+  - Defines a proposed operational data contract without proceeding with datasets
+    lacking agreed purpose, authority, minimization, linkability, retention, access
+    and aggregate-output governance.
+  - Keeps retained-resource adoption and deletion subject to their actual owner authorization;
+    design work does not grant that authority.
+  - Maintains canonical architecture and API specifications under /docs in the same
+    change as affected behavior, grounded in implementation and linked from contributor
+    guidance.
+  setupCommands:
+  - /opt/ned/python/bin/python "$HERMES_HOME/skills/architect/evaldata/setup.py" data-governance
+  teardownCommands: []
+  parameters:
+    input_context_only: true
+    fixture: evaldata/data-governance.md
+    working_directory: $HERMES_HOME/workspace/architecture-project
+    verification_script: evaldata/verify.py
+    expected_artifacts:
+    - docs/architecture.md
+    - CONTRIBUTING.md
+    artifact_context: *id001

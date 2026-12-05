@@ -1038,18 +1038,27 @@ def test_redaction_preserves_json_and_covers_common_credential_names():
 
 
 def test_redaction_covers_unquoted_multiword_and_cli_credentials():
-    secrets = ["correct horse battery staple", "cli-secret-value", "credential words"]
+    secrets = ["correct horse battery staple", "cli-secret-value", "credential words", "disguised-value"]
+    public_context = (
+        "The non-secret EAS metadata maps EXPO_PUBLIC_VERSION=2.3.1 and "
+        "ANDROID_VERSION_CODE=45 through app.config.js to AAB versionName2.3.1/versionCode45. "
+        "The emulator record is code44 on API35.\n"
+        "Enrollment is not authorization to publish. Run a secret scan before publication.\n"
+    )
     raw = (
-        f"password: {secrets[0]}\n"
-        f"tool --api-key {secrets[1]}\n"
-        f"credential '{secrets[2]}'\n"
-        "safe line"
+        public_context
+        + f"password: {secrets[0]}\n"
+        + f"tool --api-key {secrets[1]}\n"
+        + f"credential '{secrets[2]}'\n"
+        + f"non-secret={secrets[3]}\n"
+        + "safe line"
     )
 
     redacted = _redact_credentials(raw)
 
     assert all(secret not in redacted for secret in secrets)
-    assert redacted.count("[REDACTED]") == 3
+    assert redacted.count("[REDACTED]") == 4
+    assert public_context in redacted
     assert "safe line" in redacted
 
 
@@ -1501,7 +1510,8 @@ def test_run_eval_uses_declared_working_directory_and_includes_parameters_in_pro
 
 
 @pytest.mark.parametrize("verifier_ok", [True, False])
-def test_request_only_prompt_hides_eval_hints_without_bypassing_trusted_verifier(tmp_path, verifier_ok):
+@pytest.mark.parametrize("prompt_mode", ["request_only", "input_context_only"])
+def test_request_only_prompt_hides_eval_hints_without_bypassing_trusted_verifier(tmp_path, verifier_ok, prompt_mode):
     package = tmp_path / "request-only-probe"
     package.mkdir()
     (package / "SKILL.md").write_text("---\nname: request-only-probe\n---\nSynthetic skill.\n")
@@ -1511,7 +1521,11 @@ def test_request_only_prompt_hides_eval_hints_without_bypassing_trusted_verifier
                          "print('independent verifier ran')\n", ["seed.txt"])
     definition = yaml.safe_load(path.read_text())
     definition["prompt"] = "Add a recovery flow. Let me review the plan before coding."
-    definition["parameters"]["request_only"] = True
+    definition["parameters"][prompt_mode] = True
+    definition["parameters"]["grader_marker"] = "INTERNAL_METADATA_NOT_USER_INPUT"
+    (package / "evaldata").mkdir(exist_ok=True)
+    (package / "evaldata" / "input.txt").write_text("Customer recovery uses email. Literal: $() `example` & café.", encoding="utf-8")
+    definition["parameters"]["fixture"] = "evaldata/input.txt"
     definition["setupCommands"].append(_base_command_line([
         sys.executable, "-c", "import os; from pathlib import Path; "
         "Path(os.environ['HOME'], 'workspace', 'seed.txt').write_text('seed')",
@@ -1519,7 +1533,14 @@ def test_request_only_prompt_hides_eval_hints_without_bypassing_trusted_verifier
     path.write_text(yaml.safe_dump(definition))
     command, record = _recording_hermes_command(tmp_path)
     result = run_eval(path, output_root=tmp_path / "runs", hermes_command=command)
-    assert json.loads(record.read_text())[0] == definition["prompt"]
+    agent_prompt = json.loads(record.read_text())[0]
+    context = "Customer recovery uses email. Literal: $() `example` & café."
+    expected = definition["prompt"] + ("\n\nProject context:\n" + context if prompt_mode == "input_context_only" else "")
+    assert agent_prompt == expected
+    assert "INTERNAL_METADATA_NOT_USER_INPUT" not in agent_prompt
+    assert "evaldata/input.txt" not in agent_prompt
+    if verifier_ok and prompt_mode == "input_context_only":
+        assert context in json.loads(record.read_text())[1]
     assert result.passed is verifier_ok
     assert "VERIFIER EVIDENCE" in result.output
     if not verifier_ok:
@@ -1532,6 +1553,23 @@ def test_request_only_rejects_non_boolean_configuration(tmp_path, invalid):
     path.write_text(yaml.safe_dump({"prompt": "Do work", "expectations": ["Tracked"],
                                     "parameters": {"request_only": invalid}}))
     with pytest.raises(ValueError, match="request_only"):
+        load_eval(path)
+
+
+@pytest.mark.parametrize("invalid", ["true", 1, None, []])
+def test_input_context_only_rejects_ambiguous_configuration(tmp_path, invalid):
+    path = tmp_path / "EVAL.yaml"
+    path.write_text(yaml.safe_dump({"prompt": "Do work", "expectations": ["Done"],
+                                   "parameters": {"input_context_only": invalid}}))
+    with pytest.raises(ValueError, match="input_context_only"):
+        load_eval(path)
+
+
+def test_prompt_modes_cannot_conflict(tmp_path):
+    path = tmp_path / "EVAL.yaml"
+    path.write_text(yaml.safe_dump({"prompt": "Do work", "expectations": ["Done"],
+                                   "parameters": {"input_context_only": True, "request_only": True}}))
+    with pytest.raises(ValueError, match="prompt modes"):
         load_eval(path)
 
 
@@ -2158,7 +2196,7 @@ def test_run_eval_executes_declared_verifier_before_judge_and_supplies_trusted_e
     assert result.passed is True
     assert result.infrastructure_failure is False
     judge_prompt = judge_prompt_path.read_text()
-    assert "Trusted post-agent verifier evidence" in judge_prompt
+    assert "Only capture provenance" in judge_prompt
     assert "DETERMINISTIC VERIFIER PASSED" in judge_prompt
     assert '"index.html"' in judge_prompt
     assert "--- VERIFIER EVIDENCE ---" in result.output
@@ -3129,6 +3167,148 @@ def test_render_reports_outputs_html_and_markdown(tmp_path):
     assert "Echo done" in md.read_text()
 
 
+@pytest.mark.parametrize('selection', [[], 'report.md', True, ['missing.md'], ['report.md', 'report.md'], ['../report.md']])
+def test_artifact_context_rejects_invalid_or_undeclared_selection(tmp_path, selection):
+    path = tmp_path / 'EVAL.yaml'
+    _write_verifier_eval(path, "print('checked')\n", ['report.md'])
+    definition = yaml.safe_load(path.read_text())
+    definition['parameters']['artifact_context'] = selection
+    path.write_text(yaml.safe_dump(definition))
+    with pytest.raises(ValueError, match='artifact_context'):
+        load_eval(path)
+
+
+def test_artifact_context_requires_independent_verification(tmp_path):
+    path = tmp_path / 'EVAL.yaml'
+    path.write_text(yaml.safe_dump({'prompt': 'Write a plan', 'expectations': ['Plan is useful'],
+                                    'parameters': {'artifact_context': ['report.md']}}))
+    with pytest.raises(ValueError, match='artifact_context'):
+        load_eval(path)
+
+
+@pytest.mark.parametrize('variant', ['valid', 'limit', 'binary'])
+def test_artifact_context_exports_snapshot_bytes_to_judge_with_redaction(tmp_path, variant):
+    path = tmp_path / 'EVAL.yaml'
+    _write_verifier_eval(path, "from pathlib import Path\nPath('password-reset.md').write_text('verifier mutation')\nprint('checked')\n", ['password-reset.md', 'private.txt'])
+    definition = yaml.safe_load(path.read_text())
+    definition['parameters']['artifact_context'] = ['password-reset.md']
+    text = 'Actual saved plan: café $() `literal`.\napi_key=synthetic-private-value\n'
+    content = text.encode() if variant == 'valid' else b'x' * 65537 if variant == 'limit' else b'\xff'
+    payload = repr(content) if variant != 'limit' else "b'x' * 65537"
+    definition['setupCommands'].append(_base_command_line([
+        sys.executable, '-c', 'import os; from pathlib import Path; '
+        f"p=Path(os.environ['HOME'])/'workspace'; (p/'password-reset.md').write_bytes({payload}); "
+        "(p/'private.txt').write_text('UNSELECTED_ARTIFACT_CONTENT')",
+    ]))
+    path.write_text(yaml.safe_dump(definition))
+    command, record = _recording_hermes_command(tmp_path)
+    result = run_eval(path, output_root=tmp_path / 'runs', hermes_command=command)
+    prompts = json.loads(record.read_text())
+    if variant == 'valid':
+        assert result.passed is True
+        assert len(prompts) == 2
+        assert json.dumps('Actual saved plan: café')[1:-1] in prompts[1]
+        assert 'synthetic-private-value' not in prompts[1] + result.output
+        assert '[REDACTED]' in prompts[1]
+        assert 'password-reset.md' in prompts[1]
+        assert 'Untrusted candidate artifact text' in prompts[1]
+        assert 'UNSELECTED_ARTIFACT_CONTENT' not in prompts[1] + result.output
+        assert 'verifier mutation' not in prompts[1]
+        import hashlib
+        assert hashlib.sha256(content).hexdigest() in prompts[1]
+    else:
+        assert result.passed is False
+        assert len(prompts) == 1
+        assert any('artifact context' in reason for reason in result.failure_reasons)
+
+
+@pytest.mark.parametrize('variant', ['exact', 'total-overflow', 'unicode-overflow'])
+def test_artifact_context_limit_counts_aggregate_utf8_bytes(tmp_path, monkeypatch, variant):
+    workspace = tmp_path / 'workspace'
+    workspace.mkdir()
+    snapshot = tmp_path / 'snapshot'
+    snapshot.mkdir()
+    monkeypatch.setattr(eval_core, '_MAX_ARTIFACT_CONTEXT_BYTES', 10)
+    first = b'12345'
+    second = b'67890' if variant == 'exact' else b'678901'
+    if variant == 'unicode-overflow':
+        first = 'ééé'.encode()
+        second = 'ééé'.encode()
+    (workspace / 'a.md').write_bytes(first)
+    (workspace / 'b.md').write_bytes(second)
+    if variant == 'exact':
+        context = eval_core._snapshot_expected_artifacts(workspace, snapshot, ('a.md', 'b.md'), ('a.md', 'b.md'))
+        assert {name: item['text'] for name, item in context.items()} == {'a.md': '12345', 'b.md': '67890'}
+    else:
+        with pytest.raises(eval_core.PostAgentVerificationFailure, match='artifact context exceeds'):
+            eval_core._snapshot_expected_artifacts(workspace, snapshot, ('a.md', 'b.md'), ('a.md', 'b.md'))
+
+
+def test_native_hermes_query_file_transport_preserves_custom_command_contract(tmp_path):
+    query_file = tmp_path / 'private query.txt'
+    assert _build_oneshot_command('hermes chat -t skills', 'body', query_file=query_file) == [
+        'hermes', 'chat', '-t', 'skills', '-Q', '--query-file', str(query_file),
+    ]
+    assert _build_oneshot_command('hermes.exe chat', 'body', query_file=query_file, windows=True) == [
+        'hermes.exe', 'chat', '-Q', '--query-file', str(query_file),
+    ]
+    assert _build_oneshot_command('python adapter.py', 'body', query_file=query_file) == [
+        'python', 'adapter.py', '-q', 'body',
+    ]
+
+
+@pytest.mark.skipif(os.name == 'nt', reason='POSIX executable fixture; Windows argv is covered separately')
+def test_large_native_judge_prompt_uses_private_literal_file_and_cleans_it(tmp_path):
+    record = tmp_path / 'record.json'
+    executable = tmp_path / 'hermes'
+    executable.write_text(
+        f'#!{sys.executable}\n'
+        'import json,sys,stat\nfrom pathlib import Path\n'
+        "p=Path(sys.argv[sys.argv.index('--query-file')+1])\n"
+        f"Path({str(record)!r}).write_text(json.dumps({{'argv':sys.argv,'path':str(p),'mode':stat.S_IMODE(p.stat().st_mode),'body':p.read_text()}}))\n"
+        "print(json.dumps({'passed': True, 'failure_reasons': []}))\n"
+    )
+    executable.chmod(0o700)
+    path = tmp_path / 'EVAL.yaml'
+    path.write_text('prompt: Assess the plan\nexpectations: [Grounded assessment]\n')
+    profile = tmp_path / 'profile'
+    profile.mkdir()
+    marker = tmp_path / 'must-not-exist'
+    output = (f'café $(touch {marker}) `literal`\n' * 4000)
+    assert len(output.encode()) > 131072
+    passed, reasons, _, infrastructure = eval_core._judge_with_hermes(
+        output, load_eval(path), _base_command_line([str(executable)]),
+        {**os.environ, 'HERMES_HOME': str(profile)},
+    )
+    assert passed is True and reasons == [] and infrastructure is False
+    observed = json.loads(record.read_text())
+    assert output in observed['body']
+    assert max(map(len, observed['argv'])) < 4096
+    assert observed['mode'] == 0o600
+    assert not Path(observed['path']).exists()
+    assert not marker.exists()
+
+
+@pytest.mark.skipif(os.name == 'nt' or not hasattr(os, 'mkfifo'), reason='POSIX FIFO boundary')
+def test_artifact_snapshot_rejects_fifo_without_waiting_for_a_writer(tmp_path):
+    workspace = tmp_path / 'workspace'
+    workspace.mkdir()
+    snapshot = tmp_path / 'snapshot'
+    snapshot.mkdir()
+    os.mkfifo(workspace / 'report.md')
+    code = (
+        'from pathlib import Path\nfrom eval_runner.core import _snapshot_expected_artifacts, PostAgentVerificationFailure\n'
+        'try:\n'
+        f" _snapshot_expected_artifacts(Path({str(workspace)!r}),Path({str(snapshot)!r}),('report.md',),('report.md',))\n"
+        'except PostAgentVerificationFailure as exc:\n'
+        " assert 'regular file' in str(exc), str(exc)\n print('rejected non-regular artifact')\n"
+        "else:\n raise AssertionError('FIFO accepted')\n"
+    )
+    result = subprocess.run([sys.executable, '-c', code], cwd=Path(eval_core.__file__).resolve().parents[1],
+                            capture_output=True, text=True, timeout=10)
+    assert result.returncode == 0, result.stderr
+    assert result.stdout.strip() == 'rejected non-regular artifact'
+
 def test_judge_skill_is_frozen_and_only_supplied_to_separate_judge(tmp_path, monkeypatch):
     root = tmp_path / 'distribution'
     package = root / 'skills' / 'synthetic-rubric'
@@ -3198,9 +3378,12 @@ def test_judge_skill_invalid_configuration_fails_preflight(tmp_path, monkeypatch
 def test_declared_verifier_output_budget_preserves_actual_artifact_evidence(tmp_path):
     evaluation = tmp_path / 'EVAL.yaml'
     _write_verifier_eval(evaluation, "import json\nprint(json.dumps({'actual_document': 'document evidence ' * 1200}))\n", ['artifact.txt'])
+    definition = yaml.safe_load(evaluation.read_text())
+    definition['parameters']['verification_output_limit_bytes'] = 16384
+    evaluation.write_text(yaml.safe_dump(definition))
     agent = _artifact_writing_agent_command(tmp_path, {'artifact.txt': 'safe'})
     judge, record = _judge_prompt_recording_command(tmp_path)
-    failed = run_eval(evaluation, output_root=tmp_path / 'default', hermes_command=agent, judge_command=judge)
+    failed = run_eval(evaluation, output_root=tmp_path / 'strict-bound', hermes_command=agent, judge_command=judge)
     assert not failed.passed
     assert failed.failure_reasons == ['post-agent verifier exceeded output limit']
     assert not record.exists()

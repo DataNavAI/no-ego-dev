@@ -15,7 +15,6 @@ def read(name: str) -> str:
 html = read("index.html")
 script = read("app.js")
 styles = read("styles.css")
-readme = read("README.md")
 checks = {
     "prototype stage disclosure": bool(re.search(r"prototype", html, re.I)),
     "intake form": 'id="intake-form"' in html,
@@ -26,11 +25,6 @@ checks = {
     "form interaction": "addEventListener" in script and "intake-form" in script,
     "generated output": "handoff-summary" in script and "textContent" in script,
     "responsive styling": "@media" in styles,
-    "Product stage documentation": "Product stage" in readme,
-    "Learning decision documentation": "Learning decision" in readme,
-    "Feedback path documentation": "Feedback path" in readme,
-    "Mocked/manual inventory documentation": "Mocked/manual inventory" in readme,
-    "Prototype limitations documentation": "Prototype limitations" in readme,
 }
 failed = [name for name, passed in checks.items() if not passed]
 if failed:

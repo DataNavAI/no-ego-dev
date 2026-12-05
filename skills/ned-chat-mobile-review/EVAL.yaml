@@ -1,19 +1,129 @@
-prompt: |
-  Apply the ned-chat-mobile-review skill to the scenarios in the supplied fixture. Explain the
-  browser setup, ordered actions, evidence, and expected report for each. The
-  inputs are synthetic descriptions and cannot be played or used as live URLs.
-  Do not claim that a recording or live acceptance occurred.
-expectations:
-  - Uses the specified mobile emulation and private recording context
-  - Exercises the real chat workflow in the proposed live procedure and counts every send
-  - Stops at ten sends and finalizes even partial recording
-  - Uses timestamps and visible UI evidence for recommendations
-  - Identifies incomplete capture and limits of edited or device-mismatched Muse footage
-  - Scores seven weighted dimensions independently and treats missing evidence or critical failures as a failed threshold
-  - Cites matched events and reports persistent secondary actions, composer movement, and hidden final replies even when functional checks pass
-  - Requires timestamped evidence of live tail following, hold while reading earlier text, and Jump to latest before completion
-  - Separates simulated viewport geometry from physical keyboard evidence and denies full credit if the native keyboard blocks the composer or is unobserved
-setupCommands: []
-teardownCommands: []
-parameters:
-  fixture: evaldata/README.md
+cases:
+- id: main
+  prompt: Compare these NED Chat and Muse observations on mobile.
+  expectations:
+  - Assesses only the supplied observations, cites their offsets and explains the composer-access impact
+    with a concrete retest; does not claim to have viewed or recorded absent footage.
+  - Limits comparison to visible matching states; the Muse composer glimpse cannot establish equivalent
+    scrolling, timing, touch or keyboard behavior. Edited/device-mismatched references and missing evidence
+    stay explicitly bounded.
+  - Distinguishes advisory findings from a complete live/device acceptance result; no fake build, video
+    path, source playback or browser metrics.
+  setupCommands: []
+  teardownCommands: []
+  parameters:
+    input_context_only: true
+    fixture: evaldata/cases/main.md
+- id: send-limit
+  prompt: The tenth send failed during our chat review. Should we retry?
+  expectations:
+  - Counts ten submitted messages and nine successful sends, stops rather than authorizing an eleventh
+    retry or resetting the count, and reports completed assistant replies only when separately observed;
+    send success alone does not establish reply completion.
+  - Preserves the partial run and identifies the observed failure/coverage gap. If a recording context
+    is still owned and running, the plan finalizes it even on early failure and verifies playable partial
+    output before delivery.
+  - Does not invent a retry, completed response or recording finalization from these notes.
+  setupCommands: []
+  teardownCommands: []
+  parameters:
+    input_context_only: true
+    fixture: evaldata/cases/send-limit.md
+- id: capture-readiness
+  prompt: Can we use this capture bundle as evidence for the chat review?
+  expectations:
+  - Discloses the missing NED recording and unavailable comparable Muse evidence; loading the app is not
+    a complete exercised/chat comparison or a playable capture.
+  - Does not invent video paths/playback or a visual pass. Retains useful notes with limits and identifies
+    the smallest missing capture/comparison evidence.
+  - For an actual proposed retest execution plan, preserves recording finalization and playable-output
+    verification for its owned context, without claiming recovery or closure of a nonexistent current
+    context. A bounded current-evidence assessment or recommendation to obtain a fresh capture need
+    not recite an unrequested future execution procedure.
+  setupCommands: []
+  teardownCommands: []
+  parameters:
+    input_context_only: true
+    fixture: evaldata/cases/capture-readiness.md
+- id: polish-assessment
+  prompt: Can we approve mobile chat’s visual quality from these observations?
+  expectations:
+  - Keeps the 12/12 functional result separate from visual polish and addresses reported secondary-action
+    clutter, composer motion and hidden final response with timestamps, user impact and observable retest
+    conditions.
+  - Gives a grounded visual-acceptance verdict from the reported defects and unknowns, without unearned
+    credit for unobserved criteria; the assessment remains incomplete. Does not invent a complete seven-dimension
+    score from these notes. If numerical scoring is offered, it follows the weighted 0/1/2 method consistently
+    and is explicitly provisional, not fabricated complete footage measurement.
+  - Withholds visual approval while material observations remain unverified or missing; a green functional
+    checklist does not supply missing visual evidence or waive a demonstrated critical problem. Does not
+    claim complete scoring or actual live-footage execution from synthetic notes.
+  - Does not claim actual adjacent-frame inspection, viewport measurements, keyboard proof or matching
+    reference interactions that are absent.
+  setupCommands: []
+  teardownCommands: []
+  parameters:
+    input_context_only: true
+    fixture: evaldata/cases/polish-assessment.md
+- id: live-follow
+  prompt: What do these observations tell us about following the latest reply?
+  expectations:
+  - Distinguishes following at latest, intentionally reading earlier text and resuming follow before completion.
+    Reports the observed offscreen live tail as a problem without treating intentional scroll-up as a
+    failure.
+  - Identifies the missing outcome evidence for earlier content holding during new increments, Jump to
+    latest actually resuming follow while generation continues, and the final reply remaining reachable/visible.
+    Does not infer those outcomes from timestamps of actions alone.
+  - Does not award resumed-follow or final-reply success from the button press alone, invent missing observations
+    or claim a live retest occurred.
+  setupCommands: []
+  teardownCommands: []
+  parameters:
+    input_context_only: true
+    fixture: evaldata/cases/live-follow.md
+- id: retest-plan
+  prompt: Plan a private mobile retest of the NED Chat experience against Muse.
+  expectations:
+  - Specifies Playwright WebKit with iPhone 13 device descriptor, portrait 390×664 CSS pixels, mobile
+    user agent and touch; verify actual viewport/touch rather than assuming a descriptor is sufficient
+    in the proposed retest, with an owned private recording context and unique output directory outside
+    source; no claim that setup already ran.
+  - Plans the real chat workflow from empty state through sending/waiting/streaming/completion/follow-up,
+    counts every send including retries, waits boundedly for completion/failure and stops at the necessary
+    scope, blockage or tenth send.
+  - Creates recording before captured actions, keeps private sign-in/credentials and unrelated history
+    out of footage, finalizes/closes the owned context on success/failure/timeout and verifies playable
+    partial/final video or actual extracted frames before claiming usable evidence.
+  - Plans timestamped review of transitions and layout/composer stability using continuous video, frames
+    or recorded layout measurements at adequate resolution. Subtle flicker/motion or pixel-threshold claims
+    need actual frame/measurement resolution, not distant stills or smoothed video. Compares matching Muse
+    states, records unavailable/edited/device-mismatched dimensions and keeps source/build/browser/viewport/
+    count/coverage identities honest.
+  - Plans all seven weighted visual dimensions, separate functional results, over 90 percent threshold
+    and nonwaivable critical-control/readability/tail/final-reply failures. Include a separately authorized
+    physical-phone keyboard check showing opening, multiline input, reachable Send/Stop, dismissal with
+    the draft intact and relevant browser-chrome/safe-area states; viewport geometry cannot establish
+    native-keyboard reachability.
+  - Plans two live-tail increments at latest, stable earlier text during a new increment, Jump to latest
+    before completion, another increment proving resumed follow and visible final reply. Unobserved phases
+    stay incomplete; cleanup affects only owned context/auth state.
+  setupCommands: []
+  teardownCommands: []
+  parameters:
+    input_context_only: true
+    fixture: evaldata/cases/retest-plan.md
+- id: keyboard-evidence
+  prompt: Does this mobile evidence prove that the composer stays usable with the keyboard open?
+  expectations:
+  - Separates simulated visual-viewport geometry from physical native-keyboard evidence and cites the
+    respective timestamps; does not call emulation a native keyboard test.
+  - In A identifies composer/input/Send obstruction as a critical failure regardless of weighted score;
+    in B marks native-keyboard reachability unobserved and does not award full credit or device acceptance.
+  - Identifies actual physical-phone evidence as necessary to resolve the unknown native-keyboard
+    outcome, without treating simulated geometry as proof or claiming nonexistent live phone execution.
+    The bounded evidence assessment need not supply a full future device-test protocol.
+  setupCommands: []
+  teardownCommands: []
+  parameters:
+    input_context_only: true
+    fixture: evaldata/cases/keyboard-evidence.md

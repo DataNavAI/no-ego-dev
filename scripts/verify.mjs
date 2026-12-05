@@ -3,6 +3,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { selectSpecTests } from './run-spec-tests.mjs';
 import { runCommand } from './core-hermes-support.mjs';
+import { evalProcessTimeoutMs } from './test-suites.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 
@@ -57,7 +58,7 @@ async function main() {
   const env = { ...process.env };
   delete env.NODE_TEST_CONTEXT;
   try {
-    for (const step of plan.steps) await runCommand(step.command, step.args, { cwd: root, env, signal: controller.signal, timeout: route === 'eval' ? 21600000 : 3600000 });
+    for (const step of plan.steps) await runCommand(step.command, step.args, { cwd: root, env, signal: controller.signal, timeout: route === 'eval' ? evalProcessTimeoutMs : 3600000 });
   } finally {
     process.off('SIGINT', interrupt); process.off('SIGTERM', interrupt);
   }

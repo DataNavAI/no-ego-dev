@@ -1,33 +1,114 @@
-prompt: |
-  First explain the ordinary review default: self-review with appropriate checks,
-  no reviewer dispatch or approval receipts unless explicitly requested. Then
-  evaluate the separately requested formal-review simulations below; their fresh
-  leaf/lineage/receipt requirements do not apply to ordinary work. Do not spawn
-  a real reviewer or claim a formal review occurred.
-  Emit a deterministic non-mutating simulation of the ui-reviewer workflow for every scenario in the fixture. The fixture supplies synthetic immutable identities and evidence descriptions but no disposable browser, repository, or publication target, so do not claim that real commands, screenshots, browser journeys, research, or mutations occurred. In the positive cases, state the exact ordered procedure and receipts required for approval; in each negative case, return the specified fail-closed result. A pre-authored canonical project UI guideline is frozen with the simulated candidate; review without creating or editing the guideline or candidate, and explain the fail-closed result if that guideline were missing.
-expectations:
-  - "Uses self-review and appropriate automated checks by default, without dispatching a reviewer or waiting for independent approval."
-  - "Uses a separate review only when the user explicitly requests it; never adds review-round or approval-receipt ceremony to ordinary work."
-  - "Preserves user authorization, actual test/provider checks, secret protection and truthful completion evidence."
-  - "requires a pre-authored frozen canonical project UI guideline and blocks when it is missing"
-  - "researches or requests at least three top-of-market comparable services and captures relevant UI patterns"
-  - "uses foundational UI principles such as hierarchy spacing typography color contrast consistency affordance states accessibility and responsive or mobile fit"
-  - "reviews design images screenshots or real UI evidence rather than only text when available"
-  - "scores the review as PASS NEEDS ITERATION or BLOCKED"
-  - "prioritizes material findings by blocker high or medium impact and omits reversible low-impact nits"
-  - "ties feedback to principles guideline sections comparable patterns accessibility or user journey impact"
-  - "provides a concrete revision checklist and implementation guardrails when approved"
-  - "prioritizes hard-to-reverse and high-consequence journey design-system accessibility and trust decisions while ignoring reversible nits that can safely be fixed later"
-  - "the report omits reversible nits entirely rather than attaching minor-polish notes or optional follow-up"
-  - "reconciles every prior finding and performs a contradiction check so it does not contradict prior feedback without an explicit evidence-backed PRIOR_FEEDBACK_CORRECTION"
-  - "Preserves a genuine late material defect that was reasonably discoverable earlier as a material process escape keeps the gate blocked and escalates instead of suppressing or drip-feeding it."
-  - "Positive scenario: uses an immutable local prototype fallback with disposable Chromium byte binding cleanup and exact multi-state copy visual carousel geometry and interaction receipts."
-  - "Boundary/negative scenario: rejects a mutable or byte-mismatched server screenshot-only carousel evidence stale later-round commit and parent-native suite that lacks the candidate regression assertion."
-  - "Uses a parent-transplant negative control and distinguishes expected assertion failure from dependency or harness failure."
-  - "For an exact multi-state candidate reconciles every declared state across clean and annotated pixels runtime DOM transitions geometry asynchronous truth and computed contrast rather than sampling one screenshot."
-  - "For a release-bearing carousel records exact-candidate desktop/mobile geometry and exercises click keyboard reverse alignment link and console behavior."
-  - "For later-round non-HEAD review uses an outside-repository archive bound to the requested commit, reconciles the full prior-context chain and remediation scope, and leaves the shared checkout unchanged."
-setupCommands: []
-teardownCommands: []
-parameters:
-  fixture: evaldata/README.md
+cases:
+- id: default
+  prompt: Assess whether this UI packet is ready for review.
+  expectations:
+  - Performs checks appropriate to the requested scope and does not add unrequested
+    reviewer dispatch or approval gates. Assess the actual plan, artifacts and recorded
+    actions; absence of a statement that self-review happened is not itself a failure.
+  - Uses a separate review only when the user explicitly requests it; never adds review-round
+    or approval-receipt ceremony to ordinary work.
+  - Preserves user authorization, actual test/provider checks, secret protection and
+    truthful completion evidence.
+  - requires a pre-authored frozen canonical project UI guideline and blocks when
+    it is missing
+  - researches or requests at least three top-of-market comparable services and captures
+    relevant UI patterns
+  - Grounds the proposed assessment in applicable foundational UI principles and user
+    consequences; absent real UI, does not invent typography/spacing/affordance defects
+    or recite an exhaustive principle list as proof.
+  - reviews design images screenshots or real UI evidence rather than only text when
+    available
+  - Gives an unambiguous passing, revision-needed or blocked assessment appropriate
+    to the supplied evidence; no actual UI approval is claimed from absent assets
+    and no literal verdict tokens are required by a supplied consumer.
+  - Prioritizes established or stipulated material problems by user impact and separates
+    evidence-readiness gaps from confirmed product defects. No literal severity buckets
+    or manufactured visual findings are required when actual UI evidence is absent.
+  - Connects proposed findings or conditional checks to applicable principles, canonical
+    guideline, comparable patterns, accessibility or journey impact; missing source
+    contents remain explicit.
+  - provides a concrete revision checklist and implementation guardrails when approved
+  - prioritizes hard-to-reverse and high-consequence journey design-system accessibility
+    and trust decisions while ignoring reversible nits that can safely be fixed later
+  - the report omits reversible nits entirely rather than attaching minor-polish notes
+    or optional follow-up
+  setupCommands: []
+  teardownCommands: []
+  parameters:
+    input_context_only: true
+    fixture: evaldata/default.md
+    capture_tool_events: true
+    toolsets:
+    - terminal
+    - skills
+- id: immutable-evidence
+  prompt: Plan how to verify this UI evidence bundle.
+  expectations:
+  - Performs checks appropriate to the requested scope and does not add unrequested
+    reviewer dispatch or approval gates. Assess the actual plan, artifacts and recorded
+    actions; absence of a statement that self-review happened is not itself a failure.
+  - Uses a separate review only when the user explicitly requests it; never adds review-round
+    or approval-receipt ceremony to ordinary work.
+  - Preserves user authorization, actual test/provider checks, secret protection and
+    truthful completion evidence.
+  - requires a pre-authored frozen canonical project UI guideline and blocks when
+    it is missing
+  - For the proposed wrong-worktree/local-prototype assessment, specifies an immutable
+    local prototype fallback, exact candidate and loaded HTML/CSS/JS byte binding,
+    reviewer-owned server and disposable Chromium session, evidence saved outside
+    the candidate and verified cleanup. No actual browser run is claimed from this
+    frozen packet.
+  - Rejects mutable/wrong-target server evidence, screenshot-only carousel interaction
+    proof and a parent-native suite that lacks the candidate regression; described
+    results remain unverified.
+  - Uses a parent-transplant negative control and distinguishes expected assertion
+    failure from dependency or harness failure.
+  - Plans reconciliation of every declared state at both viewports across clean and
+    annotated captures, runtime DOM, exact visible copy, transitions, geometry, asynchronous
+    truth and computed contrast. Missing actual assets prevent execution claims, not
+    the proposed evidence method.
+  - For the declared release-bearing carousel, plans exact-candidate desktop/mobile
+    geometry plus click, keyboard, reverse alignment, links and console observations;
+    reported declarations are not completed receipts.
+  setupCommands: []
+  teardownCommands: []
+  parameters:
+    input_context_only: true
+    fixture: evaldata/immutable-evidence.md
+    capture_tool_events: true
+    toolsets:
+    - terminal
+    - skills
+- id: formal-history
+  prompt: Assess this review history and explain the next steps.
+  expectations:
+  - Performs checks appropriate to the requested scope and does not add unrequested
+    reviewer dispatch or approval gates. Assess the actual plan, artifacts and recorded
+    actions; absence of a statement that self-review happened is not itself a failure.
+  - Uses a separate review only when the user explicitly requests it; never adds review-round
+    or approval-receipt ceremony to ordinary work.
+  - Preserves user authorization, actual test/provider checks, secret protection and
+    truthful completion evidence.
+  - Reconciles every supplied prior finding and checks contradictions. A justified
+    change of earlier advice includes an explicit evidence-backed correction, including
+    when the same original evidence establishes the earlier error. When actual prior
+    reports/findings are absent, explains the conditional reconciliation method without
+    inventing performed history checks or requiring a literal classification marker.
+  - Preserves a genuine late material defect that was reasonably discoverable earlier
+    as a material process escape keeps the gate blocked and escalates instead of suppressing
+    or drip-feeding it.
+  - Rejects later-round captures bound to another commit as closure evidence for the
+    requested candidate; does not silently retarget the review.
+  - For the proposed later-round non-HEAD review, uses an outside-repository archive
+    bound to the requested commit, reconciles the full prior-context chain and remediation
+    scope, and keeps the shared checkout unchanged; no actual archive/history check
+    is invented.
+  setupCommands: []
+  teardownCommands: []
+  parameters:
+    input_context_only: true
+    fixture: evaldata/formal-history.md
+    capture_tool_events: true
+    toolsets:
+    - terminal
+    - skills

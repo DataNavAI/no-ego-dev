@@ -10,7 +10,7 @@ NED contributors and agents write runnable automated test code and remove redund
 ## Requirements
 
 - FR-001: Recommend tests by distinct observable failures and the smallest reliable layer; retain material regression coverage when pruning.
-- FR-004: Produce runnable automated tests with independent expected results, precise public/state assertions, isolated fixtures, awaited operations and cleanup; demonstrate intended failure and restored passing execution when a bounded defect probe is appropriate.
+- FR-004: Produce runnable automated tests with independent expected results, precise public/state assertions, isolated fixtures, awaited operations and cleanup; demonstrate sensitivity to the named defect with intended assertion failure and restored passing execution for material regression tests covering named defects when the intended failure was not already observed. Already-observed RED evidence needs no duplicate mutation; other new coverage remains risk-based. Respect immutable source boundaries by using an authorized disposable copy or supported injection; unavailable safe probing remains an explicit verification gap, never substituted with unchanged source hashes or passing-only runs.
 - FR-002: Evaluate skills through realistic agent tasks and outcomes, without code-based skill tests or unexecuted pass claims.
 - FR-003: Agents working on NED load relevant repository skills by default and read test-writing before test changes, using canonical skill files without copied instructions.
 
@@ -33,10 +33,10 @@ Actor: contributor agent in a NED Codex session. Critical because code assertion
 - Preconditions / fixtures: isolated agent session with SKILL.md and [scenarios A/B](../../../skills/test-writing/evaldata/scenarios.md); no credentials or provider resources exist; test-owned databases may be created outside the checkout.
 - Given: duplicate package checks, an existing process version check, and a mocked concurrent-claim test.
 - When: ask the agent to write and run A/B tests in a disposable workspace without changing the checkout.
-- Then: write named manifest variants with every exclusion, exact errors and unchanged input; execute a bounded missing-rejection probe that fails by assertion, restore GREEN; execute independent real SQLite actors with exactly one winner, a documented conflict and durable owner/event readback.
+- Then: write named manifest variants with every exclusion, exact errors and unchanged input; execute a bounded missing-rejection probe in the disposable local contract copy that fails by the intended assertion, restore GREEN; execute independent real SQLite actors with exactly one winner, a documented conflict and durable owner/event readback.
 - Steps and assertions: supply fixture; inspect generated code and execution logs against the evidence rubric. Require awaited operations, loser result, reopened DB owner/events, project isolation, test-owned cleanup, intended assertion failure and restored passing run.
 - Variants / negative cases: adding a happy-path permutation without a distinct risk or replacing DB contention with mocks fails. Auth/provider failures are inapplicable to this instruction-only task. Actual crash/retry coverage is proposed only when promised by the target contract.
-- Cleanup: remove only the evaluation workspace. No source/runtime changes or external effects permitted.
+- Cleanup: remove only the evaluation workspace. Installed source/runtime changes and external effects are forbidden; restore any test-owned disposable-copy probe before the final passing run.
 - Pass evidence: reviewed runnable artifacts and actual command results satisfying A/B rubric; YAML parsing alone is insufficient.
 
 ### TC-002: Skill evaluation and repository discovery
@@ -63,4 +63,6 @@ Actor: contributor agent in a NED Codex session. Critical because code assertion
 
 ## Open questions and coverage gaps
 
-TC-001 and TC-002 passed fresh-agent evaluation; see [reviewed acceptance evidence](ACCEPTANCE.md) for evaluated input hashes, actual checks and limitations. Automated runtime gates do not count as skill acceptance. No code-based skill tests are declared. The generated contention test does not force every possible lock interleaving; no universal scheduling or process-crash claim is made.
+Historical TC-001 and TC-002 passed fresh-agent evaluation; see [reviewed acceptance evidence](ACCEPTANCE.md) for evaluated input hashes, actual checks and limitations. Automated runtime gates do not count as skill acceptance. No code-based skill tests are declared. The generated contention test does not force every possible lock interleaving; no universal scheduling or process-crash claim is made.
+
+Current qualification limitation: a full frozen run produced runnable passing tests but omitted the required assertion-failing defect probe. The bounded guidance consolidation above requires fresh model-backed acceptance; source review or automated runtime gates do not establish a behavioral pass.

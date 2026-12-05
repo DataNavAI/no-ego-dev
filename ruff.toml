@@ -6,3 +6,6 @@ select = ["E4", "E7", "E9", "F", "S"]
 # Pytest assertions are the observable test oracle, never production validation.
 "docs/features/test-suites/tests/suite_cases.py" = ["S101"]
 "docs/features/test-suites/tests/host_cases.py" = ["S101"]
+
+# Synthetic privacy regressions use pytest assertions as their test oracle.
+"tests/test_eval_redaction.py" = ["S101"]

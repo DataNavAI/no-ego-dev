@@ -1,6 +1,6 @@
 ---
 name: devops
-description: Use when setting up CI/CD, deployments, environment management, or operational health checks.
+description: Use when planning or implementing CI/CD, deployments, environments, service monitoring, latency alerts, or operational incident response.
 ---
 
 # NED skill discovery: devops

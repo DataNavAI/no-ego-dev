@@ -251,7 +251,8 @@ def run_container(eval_path: Path, output_root: Path, env_file: Path | None = No
                          container_eval,
                          *(["--case", case_id] if case_id is not None else []),
                          "--output-root", "/projects/eval-results", "--report", "/projects/eval-results/report",
-                         "--hermes-command", "hermes chat -t " + ",".join(spec.parameters.get("toolsets", ["terminal", "skills"])),
+                         "--hermes-command", "hermes chat -t " + ",".join(spec.parameters.get("toolsets", ["terminal", "skills"]))
+                         + (" --format stream-json" if spec.parameters.get("capture_tool_events") else ""),
                          "--judge-command", "hermes chat -t skills", "--markdown", check=False)
         call(*entry, "export")
         for name in ("result.json", "report.html", "report.md"):

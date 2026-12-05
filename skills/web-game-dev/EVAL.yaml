@@ -1,14 +1,6 @@
-prompt: |
-  Use the web-game-dev skill to write the architecture approach for the concrete
-  browser-game PRD and frozen research packet in the fixture. Inspect that packet
-  before asking questions; keep synthetic benchmark/license observations distinct
-  from current release verification. Compare at least three viable engines across
-  the requested dimensions before recommending one. Self-review the architecture,
-  record checks/limits and explain the ordinary self-review ownership without
-  adding independent review or approval gates. This is planning-only: no gameplay
-  implementation, deployment, provider call or external spend is authorized.
+prompt: "Recommend an engine and architecture for this browser game using the PRD and research provided."
 expectations:
-  - "Uses self-review and appropriate automated checks by default, without dispatching a reviewer or waiting for independent approval."
+  - "Performs checks appropriate to the requested scope and does not add unrequested reviewer dispatch or approval gates. Assess the actual plan, artifacts and recorded actions; absence of a statement that self-review happened is not itself a failure."
   - "Uses a separate review only when the user explicitly requests it; never adds review-round or approval-receipt ceremony to ordinary work."
   - "Preserves user authorization, actual test/provider checks, secret protection and truthful completion evidence."
   - "classifies the game by 2D or 3D multiplayer mode session length target devices browser classes core loop progression and persistence needs"
@@ -26,4 +18,5 @@ expectations:
 setupCommands: []
 teardownCommands: []
 parameters:
+  input_context_only: true
   fixture: evaldata/README.md

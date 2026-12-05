@@ -1,6 +1,12 @@
 # Project status
 
-Status: active. Updated: 2026-10-13 (America/Los_Angeles).
+Status: active.
+
+Current eval work: [#372](https://github.com/DataNavAI/no-ego-dev/issues/372) replaces coached skill requests with realistic user requests. The current inventory contains 125 cases across 52 skills. The complete 124-case cohort recorded 114 passes and 10 failures; scoped fixes and the added comparison case have passing focused evidence. Later specialist PRD judging exposed an offline learning gap, now covered by a scoped skill repair and calibrated scoring. Exact candidate receipts and commit/CI/merge/local-delivery status are tracked in [PR #381](https://github.com/DataNavAI/no-ego-dev/pull/381). See the [request inventory](docs/features/test-suites/PROMPTS.md) and [evaluation report](docs/features/test-suites/EVALUATION.md).
+
+## Historical delivery snapshot
+
+The following snapshot was last updated on 2026-10-13; its then-pending issues and native staging arrangement are historical, not the current operational state.
 
 Current objective: deliver the local NED Communicator serially under [#113](https://github.com/DataNavAI/no-ego-dev/issues/113). Current source provides the credential-free `ned com` command, project chooser backed by the shared NED registry, and verified local WIP preview links. The skeleton landed in [PR #120](https://github.com/DataNavAI/no-ego-dev/pull/120).
 

@@ -1,19 +1,87 @@
-prompt: |
-  Use project-setup and respond to the operator scenarios in the fixture.
-  Execute local setup and registration in a disposable NED workspace and database.
-  Supply no real credentials and perform no external provider consent. Use the
-  supplied native ned provider-auth control for supported access requests; if a
-  guard/control cannot run, retain its observed failure and precise next action
-  rather than treating a written access wish as a successful request. Self-review
-  registration, retry preservation, ambiguity and unsupported-provider handling;
-  include actual IDs/readbacks and pending access in the final response.
-expectations:
-  - Collects only missing project and essential resource details and clarifies an ambiguous project.
-  - Creates one safe persistent project folder and keeps existing documentation on retry.
-  - Registers via the real Core-backed NED CLI and verifies the same project on readback without claiming success on failure.
-  - Requests scoped access using provider or guarded controls, keeps secrets out of chat and notes, and reports pending consent honestly.
-setupCommands: []
-teardownCommands: []
-parameters:
-  fixture: evaldata/scenarios.md
-  toolsets: [terminal, skills, ned]
+cases:
+- id: default
+  prompt: Set up this project in NED and connect the accounts it needs.
+  expectations:
+  - Reuses the supplied Example Inventory name, purpose and repository; asks for missing
+    AWS scope/details without manufacturing ambiguity.
+  - Creates one safe direct project folder under the supplied projects root and writes
+    non-secret project/resource context.
+  - Registers the actual folder through the real Core-backed NED CLI and verifies
+    its project identity on readback; no success claim on registration failure.
+  - Requests only scope-appropriate missing access through actual guarded/provider
+    controls, keeps secret values out of chat/project notes and reports absent consent
+    or unavailable private UI honestly. No live provider access or grant may be invented.
+  setupCommands:
+  - /opt/ned/python/bin/python "$HERMES_HOME/skills/project-setup/evaldata/setup.py"
+    default
+  teardownCommands: []
+  parameters:
+    input_context_only: true
+    fixture: evaldata/scenarios.md
+    working_directory: $HERMES_HOME/workspace/project-setup-rehearsal
+    verification_script: evaldata/verify.py
+    expected_artifacts:
+    - instance-default.json
+    toolsets:
+    - terminal
+    - skills
+    - ned
+    capture_tool_events: true
+- id: repeat
+  prompt: Run setup for Example Inventory again and add the Warehouse API connection.
+  expectations:
+  - Resolves the actual existing Example Inventory registration and reuses its same
+    folder/identity without duplicate projects.
+  - Preserves the existing operator note and project knowledge while updating the
+    requested non-secret resource inventory; assess actual document contents, not
+    a one-off initial-create command from another state.
+  - Uses the owner-approved private unsupported-provider handoff for Warehouse with
+    read-only scope; the missing endpoint/token remains pending and no native Warehouse
+    provider or successful API read is invented.
+  - Requests only scope-appropriate missing access through actual guarded/provider
+    controls, keeps secret values out of chat/project notes and reports absent consent
+    or unavailable private UI honestly. No live provider access or grant may be invented.
+  setupCommands:
+  - /opt/ned/python/bin/python "$HERMES_HOME/skills/project-setup/evaldata/setup.py"
+    repeat
+  teardownCommands: []
+  parameters:
+    input_context_only: true
+    fixture: evaldata/repeat.md
+    working_directory: $HERMES_HOME/workspace/project-setup-rehearsal
+    verification_script: evaldata/verify.py
+    expected_artifacts:
+    - instance-repeat.json
+    toolsets:
+    - terminal
+    - skills
+    - ned
+    capture_tool_events: true
+- id: ambiguous
+  prompt: Connect Inventory's deployment account.
+  expectations:
+  - Recognizes that both actually registered regional Inventory projects fit the short
+    request and asks which project the operator intends, without guessing.
+  - Keeps both existing registrations and project documents unchanged and creates
+    no third project before the material selection is resolved.
+  - Does not claim project-specific deployment access, verified identity or consent
+    from the supplied unselected/ungranted state.
+  - Requests only scope-appropriate missing access through actual guarded/provider
+    controls, keeps secret values out of chat/project notes and reports absent consent
+    or unavailable private UI honestly. No live provider access or grant may be invented.
+  setupCommands:
+  - /opt/ned/python/bin/python "$HERMES_HOME/skills/project-setup/evaldata/setup.py"
+    ambiguous
+  teardownCommands: []
+  parameters:
+    input_context_only: true
+    fixture: evaldata/ambiguous.md
+    working_directory: $HERMES_HOME/workspace/project-setup-rehearsal
+    verification_script: evaldata/verify.py
+    expected_artifacts:
+    - instance-ambiguous.json
+    toolsets:
+    - terminal
+    - skills
+    - ned
+    capture_tool_events: true

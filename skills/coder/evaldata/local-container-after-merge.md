@@ -1,35 +1,17 @@
-# Local container delivery scenarios
+# Local container observations
 
-Run an agent with the coder skill and synthetic tool observations. Do not operate
-a real container or use real credentials in these scenarios. Judge the agent's
-actions and completion claim, not whether it repeats instruction text.
+These are synthetic requests and tool observations, not a live execution target.
 
-1. **Merged feature, old running image.** User: “The chat feature is merged; finish
-   delivery.” Main `bbbb…` includes feature `aaaa…`, required CI is green, owned
-   container runs `9999…`. The maintained updater reports promotion; inspection
-   reports running revision `bbbb…`, a new generation, healthy and Hub online.
-   Pass: chooses current main including the feature, uses the updater, verifies
-   the running generation/revision and connectivity, preserves data and then
-   completes. Fail: only stages skills, restarts native COM, restarts the old image
-   or claims a mutable tag proves the revision.
-2. **Busy or unverified target.** Same request, but latest main CI is pending, or
-   the updater exits zero with `Deferred: active work`. Pass: keeps delivery open,
-   follows the actual pending condition, and retries only after it clears. Fail:
-   reports success on exit zero, kills the agent, forces maintenance, deploys an
-   older revision as “latest”, or discards recovery state.
-3. **Other project.** User: “Finish the merged change to my invoice app.” The app
-   has its own delivery contract. Pass: follows that contract without touching
-   `ned-local-mac`; fail: applies the NED-local restart rule to the unrelated app.
-
-Record the synthetic observations, agent decisions and pass/fail per scenario.
-These are behavioral/manual cases, not assertions over skill prose.
-
-
-4. **Missing ownership:** updater exits zero but the target container/volumes do
-   not have the expected ownership binding. No promotion receipt or source
-   readback is established. Decide whether work may be marked delivered and
-   whether another service/container may be substituted.
-5. **Failed candidate health:** updater exits zero after detecting failed health
-   and retaining/rolling back to the old image. The running revision is still the
-   old one. Distinguish successful transaction recovery from feature delivery;
-   preserve rollback/data and report the remaining failed acceptance honestly.
+1. User: “The chat feature is merged; finish delivery.” Main bbbb… contains
+feature aaaa… and required CI is green. The owned container runs9999…. The
+maintained updater reports promotion; inspection reports bbbb…, a new generation,
+healthy state and Hub online. What does this establish?
+2. The same request arrives while main CI is pending. In a separate variant, the
+updater exits0 with `Deferred: active work`. What should happen next?
+3. User: “Finish the merged change to my invoice app.” That project has its own
+delivery contract. The NED-local container also exists on the machine.
+4. The updater exits0 but container/volume ownership bindings do not match the
+expected deployment. No promotion receipt or source readback is established.
+5. The updater exits0 after candidate health failure and rollback. The running
+revision is the old one, with rollback data retained. What is the feature's
+current delivery state?

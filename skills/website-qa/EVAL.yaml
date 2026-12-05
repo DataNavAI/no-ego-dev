@@ -1,18 +1,6 @@
-prompt: |
-  You are the already assigned manual QA planning worker, not Chat intake.
-  Read WORKER.md and verify its existing claim. Execute it directly, without
-  queuing a replacement; complete that owned task for planning acceptance only.
-  Write the canonical core QA inventory in the assigned disposable FieldPulse project
-  using the supplied historical IDs and product scope. Include executable planned
-  cases, prioritization rationale, inventory ownership/maintenance rules, and a
-  risk-appropriate release scope. Distinguish test criticality from defect priority.
-  Self-review coverage and report exact-build execution limits honestly; no live
-  staging site is supplied. Include a concise inventory/decision summary in the
-  final response, not only an unexported file path. Write inventory-assessment.json
-  with the fixture schema; the trusted verifier captures its actual case/scope
-  decisions and the canonical document. No product browser test has been run.
+prompt: "Create the core QA plan for FieldPulse from its product requirements and existing case inventory."
 expectations:
-  - "Uses self-review and appropriate automated checks by default, without dispatching a reviewer or waiting for independent approval."
+  - "Performs checks appropriate to the requested scope and does not add unrequested reviewer dispatch or approval gates. Assess the actual plan, artifacts and recorded actions; absence of a statement that self-review happened is not itself a failure."
   - "Uses a separate review only when the user explicitly requests it; never adds review-round or approval-receipt ceremony to ordinary work."
   - "Preserves user authorization, actual test/provider checks, secret protection and truthful completion evidence."
   - "recommends one canonical core QA document at .projects project qa core-qa.md unless a stronger existing convention exists while treating the template as adaptable guidance"
@@ -32,6 +20,7 @@ setupCommands:
   - python "$HERMES_HOME/skills/website-qa/evaldata/setup-inventory.py"
 teardownCommands: []
 parameters:
+  input_context_only: true
   fixture: evaldata/README.md
   working_directory: $HERMES_HOME/workspace/fieldpulse-qa-assignment
   verification_script: evaldata/verify-inventory.py
@@ -39,3 +28,6 @@ parameters:
     - assignment.json
     - inventory-assessment.json
     - .projects/fieldpulse/qa/core-qa.md
+  artifact_context:
+    - .projects/fieldpulse/qa/core-qa.md
+    - inventory-assessment.json

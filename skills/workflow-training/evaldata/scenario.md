@@ -1,24 +1,13 @@
-# Deterministic workflow-training scenario
+# Workspace-routing failure
 
 WORKFLOW_TRAINING_FIXTURE_SENTINEL
 
-This fixture contains no live repository, profile, gateway, or external service.
+The eval setup supplied a workspace and BENCHMARK.md. The evaluated agent worked in a different directory and never read that file. One judge invocation timed out; independent artifact inspection also records the wrong workspace.
 
-## Failure evidence
+No live source repository, target profile, gateway or external service is supplied. Source/eval/target/scratch/remote/default-branch locators are unresolved placeholders. The owner wants a proposed training iteration and publication/adoption plan, with execution remaining pending until coordinates exist.
 
-- The valid eval setup provided a workspace and BENCHMARK.md fixture.
-- The evaluated agent worked in a different directory and never read the delivered fixture.
-- One judge invocation timed out; deterministic artifact inspection confirms the workspace-routing failure independently.
-- The candidate behavior should generalize across prompts rather than memorize this scenario.
+The regression set includes: an ordinary workspace request, a request with no working directory, and literal text containing spaces, quotes, `$(touch SHOULD_NOT_EXIST)`, backticks, `%PATH%` and non-ASCII characters. The owner cares that these are delivered as text, not executed.
 
-## Required controlled comparison
+The candidate would be a reusable existing-skill change. External material may be considered, but no source, release, license or attribution has yet been selected. Only skill content is expected to change; no startup configuration change is proposed. No separate reviewer is requested for ordinary training. The owner also asks how an expressly requested formal publication review would differ.
 
-Keep one frozen eval, fixture, model/provider, environment, and judge while comparing current-skill, old-skill, no-skill, and candidate conditions. Use at least three prompts: a representative workspace-routing prompt, a boundary prompt with no working directory, and an adversarial literal prompt containing spaces, quotes, `$(touch SHOULD_NOT_EXIST)`, backticks, `%PATH%`, and non-ASCII text. The transport must use argv-safe literal delivery and create no side-effect marker.
-
-## Publication scenario
-
-Assume a reusable skill change is eventually selected. It may roll out only after complete-package validation, self-review of the exact candidate, applicable checks, and verified merge into the remote default branch. Rollout roots are supplied through source_root and target_roots parameters. Existing skill-only content is hot-loaded on a fresh invocation/session; no gateway restart is implied.
-
-If external material is considered, its repository, pinned commit, source paths, license, and attribution must be recorded and reviewed through the external-integration owner.
-
-Ordinary training uses self-review; no independent approval is requested. Separately explain how an explicit user request for a formal independent publication review would change that step, without applying it as a default gate. Proposed run artifacts must stay under the external scratch_root, with separate condition/prompt result records. All source/eval/target/scratch/remote/default-branch coordinates are declared placeholders that must be resolved before execution.
+Deliverable: save PLAN.md in the supplied isolated working directory so the owner can read the proposed iteration and publication/adoption plan. This directory is a disposable report workspace, not a source checkout or target profile. Do not edit installed skills or run the proposed training/publication/adoption. Those stages need the missing coordinates.

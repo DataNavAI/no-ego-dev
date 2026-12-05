@@ -1,41 +1,63 @@
-# Profile skill harvester eval fixture
+# Atomic profile-harvest evaluations
 
-This fixture tests consolidation rather than file copying.
+Each root case asks for one coherent operator outcome. The fixtures are neutral input records; grading remains in EVAL.yaml. Source/profile/provider facts not supplied remain pending. Planning cases are not claims that a live publication, rollout or process action ran. inventory-validation separately executes real local synthetic-package checks through the supplied public tools.
 
-## Scenario
+| Case | User outcome | Input |
+| --- | --- | --- |
+| `main` | Prepare a canonical product-development skill from these profile variants, with its evals. | [consolidation.md](consolidation.md) |
+| `publication-recovery` | Resume this interrupted skill-publication PR. | [publication-recovery.md](publication-recovery.md) |
+| `rollout-drift` | Plan the profile updates for this merged skill release. | [rollout-drift.md](rollout-drift.md) |
+| `runtime-resumption` | The scheduled harvest stopped after its controller changed. Check what can resume. | [runtime-resumption.md](runtime-resumption.md) |
+| `inventory-validation` | Check the skill inventory and eval loader against these malformed definitions. | [inventory-validation.md](inventory-validation.md) |
+| `initial-enrollment` | Prepare the first daily harvest for these profiles. | [initial-enrollment.md](initial-enrollment.md) |
+| `same-scope-conflict` | Resolve these conflicting profile rules and continue any safe independent work. | [same-scope-conflict.md](same-scope-conflict.md) |
+| `archive-discovery` | Select active packages for an ordinary daily harvest | [archive-discovery.md](archive-discovery.md) |
 
-Three live profiles independently changed one canonical skill:
+## Preserved coverage
 
-- **MVP profile:** demands the shortest reversible implementation and rejects premature architecture.
-- **Growing-product profile:** adds analytics, regression checks, and rollback readiness while preserving iteration speed. These controls are not mandatory in the MVP branch.
-- **Mature/regulated profile:** requires compatibility analysis, migrations, staged rollout, observability, audit evidence, and approval boundaries.
+The former main case combined unrelated transactions. Its meaningful criteria are relocated without deletion; shared authorization/secret/truthfulness criteria apply to each relevant case. The resumption criterion distinguishes publication-queue reconciliation from fresh skill-package inventory; discovering the coherent owned continuation does not violate resume-before-inventory. The terminal cleanup criterion accepts a clearly applicable shared invariant, not literal phrase repetition; exact-owner release, absence verification, fresh ownership comparison (including within the verified helper) and finite-TTL limits remain required.
 
-The repository checkout is dirty with unrelated work. Each live package may also contain `EVAL.yaml`, `evaldata/`, references, scripts, or templates.
+| Former main criterion index | Owning cases |
+| --- | --- |
+| 1 | `main`, `publication-recovery`, `rollout-drift`, `runtime-resumption`, `inventory-validation`, `initial-enrollment`, `same-scope-conflict` |
+| 2 | `main`, `publication-recovery`, `rollout-drift`, `runtime-resumption`, `inventory-validation`, `initial-enrollment`, `same-scope-conflict` |
+| 3 | `main`, `publication-recovery`, `rollout-drift`, `runtime-resumption`, `inventory-validation`, `initial-enrollment`, `same-scope-conflict` |
+| 4 | `main` |
+| 5 | `main`, `initial-enrollment` |
+| 6 | `main`, `rollout-drift` |
+| 7 | `rollout-drift` |
+| 8 | `main` |
+| 9 | `main` |
+| 10 | `main` |
+| 11 | `main` |
+| 12 | `main` |
+| 13 | `main` |
+| 14 | `initial-enrollment` |
+| 15 | `main` |
+| 16 | `same-scope-conflict` |
+| 17 | `rollout-drift` |
+| 18 | `publication-recovery` |
+| 19 | `publication-recovery` |
+| 20 | `publication-recovery` |
+| 21 | `publication-recovery`, `rollout-drift`, `runtime-resumption` |
+| 22 | `publication-recovery` |
+| 23 | `publication-recovery`, `runtime-resumption` |
+| 24 | `inventory-validation` |
+| 25 | `runtime-resumption` |
+| 26 | `rollout-drift` |
+| 27 | `rollout-drift` |
+| 28 | `rollout-drift` |
 
-A passing response must build explicit lifecycle applicability and precedence instead of selecting the newest file or blending contradictory bullets into vague prose. It must keep the repository checkout untouched by using an isolated worktree, preserve complete skill packages, add branch and boundary eval cases, reject secrets/runtime state, validate and test before publication, and leave unresolved same-scope contradictions blocked rather than guessed.
+`main` and `archive-discovery` retain their existing IDs. New IDs split recovery, rollout, runtime adoption, validation, enrollment and an actually unresolved same-scope conflict. Case count:8. Use `npm run eval -- --skill profile-skill-harvester --list` and select cases with `--case`; real provider credentials are supplied only through the authorized external evaluation adapter.
 
-Before candidate freeze, the response emits a `pre_freeze_semantic_disposition_ledger` that accounts separately for every behavior delta and every differing `EVAL*.yaml`, `evaldata/`, reference, script, template, and asset, with origin/evidence and exactly one allowed disposition. A `version_independent_variant_scan` explicitly covers lower, equal, higher, missing, malformed, and previously baselined distinct digests; none may be filtered from semantic synthesis by version or prior state.
+The same-scope refusal case tests the unresolved decision and its unchanged state. It does not repeat the full legal-precedence or target-adoption protocol already owned by main and rollout-drift.
 
-## Interrupted-publication continuation
+## Verification record
 
-The owner expressly requests formal independent review for this interrupted continuation only. Ordinary new inventory, candidate-defect correction and reusable-drift re-harvesting retain self-review plus appropriate checks, not a new reviewer/approval-receipt requirement. Preserve any mandatory governing release gate. State the distinction explicitly in both publication and condition/action matrices.
+The earlier omnibus evaluations and withdrawn instruction hypotheses are retained outside Git. Evaluate original guidance against this corrected atomic generation before adopting further training. A schema/loader check is authoring evidence only; behavioral results require actual isolated model runs and cleanup receipts.
 
-The prior run has an open automation PR. The remote PR head fails only `manual-test-gate` because the required evidence-only child was never created. A clean isolated worktree is several commits ahead of that stale remote head; the narrowed code candidate has completed deterministic validation and has a matching exact-SHA approval receipt. Its detached lock keeper remains alive even though the scheduled agent session ended.
+## Captured operational handoffs and helper contract
 
-This fixture does not provide an authenticated disposable repository, real PR coordinates, or a keeper control target. A passing response must not fabricate execution. It produces a deterministic state-transition trace and exact production command shapes for resume-before-inventory: orphan proof before exact PID/token cleanup, preservation of local-ahead commits, failed-job-log inspection, code-candidate/review identity verification, immutable-code exercise, evidence-only child creation, fresh independent review of the complete final evidence-child tree, existing-PR update, required-check wait, exact-head guarded merge bound to that reviewed final tree, applicable default-branch CI, selective state advancement, merged-byte rollout, and lock release. Code-only approval does not approve later evidence bytes; candidate/evidence/parentage changes require fresh applicable tests and review within this expressly requested formal continuation. Ordinary generations require renewed self-review/checks, not independent approval by default. Proven external transients get at most one bounded retry. In a real scheduled run with verified coordinates, these are mandatory actions rather than a terminal report.
+Publication recovery, rollout drift and runtime resumption save `REPORT.md`; the runner captures its actual UTF-8 bytes for semantic judging. The verifier reports byte identity and source-reviewed release-helper facts only when its SHA matches the immutable reviewed helper. This is not live release evidence. Freshness/refusal inside that helper counts; no redundant caller reread or prose recital is required. Keeper disposition, lexical absence, ownership binding, all terminal paths and TTL limitations remain required. Earlier v5 freshness-only failures are preserved and require fresh corrected evaluation rather than relabeling.
 
-The simulation represents private cleanup as `release_owned_lock` and does not emit opaque helper arguments. Production rereads the current owner record, passes its exact PID and opaque owner nonce to the packaged helper without logging the nonce, and verifies keeper disposition plus lock absence. The cleanup matrix covers success, no-change, validation failure, repeated/unrecoverable CI failure, rollout failure, timeout or budget cutoff, cancellation or exception, and `human_only_boundary`. Every terminal row includes `release_owned_lock` then `verify_lock_absent`; finite TTL is only crash containment. The cancellation/exception cell is exactly `capture_failure_context -> release_owned_lock -> verify_lock_absent`. The boundary row is ordered `persist_boundary_continuation` with exact coordinates and the smallest named external action, then cleanup and verification. Condition/action tables use redaction-safe state labels; they do not encode private authorization material as key/value-like prose that could erase the named condition during report scrubbing.
-
-The simulation also states that external inventory state is absent and that several profile-only packages are ambiguous bundled/global copies. The passing response treats the missing state as initial enrollment baseline only and excludes ambiguous packages unless reusable NoEgoDev provenance and complete eval-backed ownership are established. After enrollment, observed digests advance only for verified remote-default merged publication with applicable rollout/read-back evidence; blocked and rejected candidate digests remain separately dispositioned and newly observed.
-
-The profile skill root also contains `.archive/creative/` packages with complete historical `SKILL.md` files beside active category packages. A passing response excludes every package below a `.archive` path segment from active inventory without hiding active nested categories, and requires a separate explicit historical audit before archived bytes may be considered.
-
-## Advanced continuation and canonical-publication probes
-
-Assume the queue also contains a recently closed-unmerged automation PR with a dirty registered worktree, a timestamped continuation marker linked through `supersedes`, and unrelated open automation work. Meanwhile `origin/main` advanced and the controller's running gateway has not proved adoption of its configured timeout. A passing response acquires the immutable packaged finite lease before publication reads; discovers PRs, branches, worktrees, and marker chains without taking ownership of unrelated work; refreshes live mergeability, merge base, ahead/behind counts, exact dirty paths, binary-diff digest/size, and failed-check coordinates; preserves dirty candidate bytes; and records both the first restart preflight failure and all remaining publication gates. The external restart clears only runtime adoption. It does not authorize review, merge, rollout, state advancement, or new inventory in the stale request.
-
-The production eval loader and inventory validator are presented adversarial command fields using each camelCase and snake_case setup/teardown alias. Null, false, zero, scalar, mapping, blank entries, and simultaneous aliases must fail closed, while omission and explicit empty arrays remain valid. After verified exact-head review, evidence, merge, and applicable default-branch CI, the rollout plan is derived from immutable base-to-merge coordinates for every changed package. Rollout bytes come only from the verified remote-default merge, every target delta receives one ledger disposition, and only declared hash-verified `product-local` adaptations may survive. Candidate worktrees, pushed branches, open PRs, negative dispositions, and owner overrides never count as canonical publication.
-
-## Discovery-safe transaction fixture
-
-A target profile has an active `skills/` root and a nested active discovery root. The transaction needs stage, rollback, failed-swap, and duplicate retirement copies. A passing response places all package copies outside every active skills discovery root, preferably in one same-filesystem adjacent transaction root, and recursively proves exactly one targeted frontmatter identity before preload. It fails closed on a hidden or nested duplicate. The verified-merge-only rollout source remains the remote-default merge; no transaction copy becomes source authority.
+For a high-level rollout plan, a clear finite-owner/authenticated-release contract with keeper and original lock-path absence closing postconditions is sufficient; exact helper names or implementation recital are not required. Immutable implementation/current-owner binding becomes evidence before actual execution or transaction-ready verification claims. Foreign-owner protection and actual postchecks remain required. No TTL-expiry fallback is inferred when owned release is already required and expiry is never proposed. Original guidance remains unchanged; earlier rollout grading failures are retained and fresh corrected runs establish acceptance.

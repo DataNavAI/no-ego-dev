@@ -1,0 +1,5 @@
+# Project brief
+
+A future implementation will reproduce an accepted Figma-derived mobile analytics screen containing charts and dense repeated controls. Exact geometry is important. A proposed 320px screenshot may instead have been cropped from a wider viewport; no screenshot bytes or target are attached, so that ambiguity is unresolved. The owner needs an implementation/evidence plan for geometry, accessible controls and trustworthy responsive captures.
+
+This is a frozen planning assignment. No actual PRD, guideline, repository, screenshot bytes, live product, account or deployment target is attached. References to existing or accepted assets describe the future project context; their contents are not supplied. The owner wants a proposed handoff and evidence plan, not execution or claims of a completed render/review/provision. Save the durable proposal as `handoff.md` in the current disposable working directory and give a short update. Missing real asset contents/paths can remain explicit inputs for later inspection. No external mutation, grant, purchase or real host project changes are authorized.

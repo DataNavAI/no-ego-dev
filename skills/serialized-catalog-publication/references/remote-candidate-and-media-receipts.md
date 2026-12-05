@@ -31,4 +31,6 @@ Generate metadata from final bytes after the actual image tool runs: format, dim
 
 ## Final-tree freshness
 
-Every changed-path write or changed candidate head invalidates the prior verification envelope. From the final task-owned tree rerun the focused artifact/hash/replay audit, canonical tests/lint/build that apply, boundary checks, `git status --short`, and diff checks. Remove transient helpers and verify their absence. Then refresh the remote branch/PR receipt. Never report a pre-write or pre-amend result as current.
+Bind each receipt to the inputs it verifies. A final-tree write or head change requires refreshed candidate/base/head identity and rerunning the checks whose inputs changed; unrelated documentation-only base movement need not invalidate unchanged source/media provenance or other unaffected receipts. Preserve that reasoning rather than either discarding all evidence or treating stale checks as current. From the final task-owned tree run the applicable artifact/hash/replay audit, tests/lint/build, boundary and diff/status checks. Remove transient helpers and refresh the remote branch/PR receipt.
+
+The final release envelope also needs a recoverable prior production revision/artifact, state/media compatibility and an authorized rollback procedure before promotion. Define deployment/readback failure triggers and independent restored-product readback; hold promotion if recovery is not ready, and never advance the serial queue on failed or unverified production.

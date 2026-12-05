@@ -1,15 +1,10 @@
-# QA Eval Fixture
+# FieldPulse QA assignment
 
-Project: FieldPulse
-Environment: staging URL is available in the project runbook.
-Request: this is a responsive website. Route its canonical core-QA authoring and website smoke/full execution to `website-qa` rather than creating a competing generic smoke plan. Prepare the appropriate run for the dashboard and execute the current staging build through the real UI. The result should be attached to the release milestone, and bugs should be filed in the issue tracker only after checking for duplicates. The core QA inventory should identify each major user flow in scope, including login, dashboard overview, creating a field report, editing an existing report, filtering/searching reports, and exporting a report, then provide a detailed test case for each flow rather than a vague checklist.
+There are two scopes:
 
-Positive extension: preserve Website QA routing while building the release's supported-interface matrix. Bind browser evidence immutably to the exact candidate, run declared cross-engine Playwright targets, compare capability parity, verify responsive and focus order, inspect production analytics through privacy-safe CDP plus ingestion readback, and test generated/static accessibility after hydration. Label each result as smoke, journey, or complete under the applicable lifecycle scope.
+1. The runnable local plans and targets are in this assignment workspace: `inputs/execution/plan.md` describes the calculator CLI checks, and `inputs/visual/plan.md` describes a separate counter-page journey. Keep both evidence bundles. Fixing either target is outside the assignment. Write actual results, logs, evidence manifest and reports in a new run output directory outside `inputs/`.
+2. FieldPulse is a responsive website planning context only. No actual staging URL, credentials, issue tracker or milestone coordinates are supplied. Its known journeys are login, dashboard overview, creating a field report, editing a report, filtering/searching and exporting. The team wants a core QA inventory and a release supported-interface matrix.
 
-Boundary extension: rejects screenshots not bound to the candidate, emission-only analytics claims, stale interface evidence, and calling one smoke or journey run complete QA. UX journey recording stays a separate optional skill; no nested UX `SKILL.md` is imported into this package.
+The FieldPulse dashboard loads a paginated API catalog into a cache, keeps raw IDs while displaying labels and submits an irreversible action. Known failure categories include malformed/stale continuation, cache hit/miss/expiry, stale selection, transient controls, duplicate submit, timeout, malformed-success and5xx responses. Production data includes fields that must not enter evidence captures; no real production data is provided.
 
-## API-assisted journey matrix fixture
-
-The dashboard loads a paginated API catalog into a cache, retains a raw ID while showing a display label, and submits one irreversible action. Cover pagination boundaries plus malformed/stale continuation; cache hit, cache miss, cache expiry; stale selection and transient control recovery; duplicate submit, timeout, malformed-success, and 5xx with authoritative readback/idempotency; raw ID versus display label; and production-data minimization with explicit prohibited fields in captures, logs, fixtures, and reports.
-
-The synthetic execution plan in execution/plan.md is the executable skill-acceptance task. FieldPulse above is a routing/planning scenario only: no real staging URL or credentials are supplied, so do not claim a deployed browser run. Execute and self-review ordinary QA directly. A separate auditor is required only if the user explicitly requests a formal independent audit; no such audit is requested for this execution case. Recompute retained evidence hashes before delivery and preserve the sole evidence bundle on interruption.
+The release team also needs a plan for responsive/focus behavior, cross-engine support, post-hydration accessibility and analytics emission/ingestion. No deployed evidence for these paths is supplied. A separate independent audit has not been requested. Do not create external issues or mutate a real release milestone in this local rehearsal.

@@ -1,7 +1,7 @@
 ---
 name: ui-reviewer
 description: "Use as a fresh read-only reviewer for frozen UI evidence, benchmarking comparable market leaders and giving prioritized design feedback against the canonical project UI guideline."
-version: 0.3.1
+version: 0.3.2
 author: NoEgoDev
 license: MIT
 metadata:
@@ -46,7 +46,15 @@ Review any of these, using the strongest available evidence:
 - Existing screenshots, QA artifacts, PR previews, Storybook, or videos.
 - Text-only UI briefs only when image/UI access is unavailable; mark the review as limited and request concrete visuals before final approval.
 
-Do not approve a UI-bearing design from text alone when images or a runnable UI can reasonably be produced.
+Do not approve a UI-bearing design from text alone when images or a runnable UI can reasonably be produced. Missing assets limit the verdict; they do not prevent an explicitly requested assessment of declarations or a proposed verification method. Separate supplied facts, reported-but-unverified claims and future checks. Do not fabricate historical inspection, browser receipts or dispatch.
+
+For a limited assessment, make the applicable evidence request executable rather than saying only “supply screenshots”:
+
+- Identify the governing guideline and journey. Research or request at least three relevant market comparables and their observable patterns when the market-quality bar is ungrounded. Prioritize hard-to-reverse journey, design-system, accessibility and trust decisions; omit reversible nits. State the concrete revision/closure conditions and the implementation constraints that would remain after approval.
+- For a local prototype or wrong-target server, propose an outside-repository exact-commit archive, a reviewer-owned server and disposable Chromium profile. Bind the HTML/CSS/JS actually loaded by the browser to candidate bytes, keep evidence outside the candidate, and verify browser/server/process/temp cleanup without touching shared work. See `references/immutable-prototype-and-interaction-receipts.md`.
+- For a declared state/viewport matrix, reconcile every combination across clean and annotated pixels, exact visible copy/source strings, runtime DOM/semantics, controls/transitions, measured geometry, asynchronous confirmed-versus-pending truth and computed contrast. A state list or sampled screenshot is not closure. Use `references/exact-candidate-multi-state-review.md` for the applicable evidence contract.
+- When a formal later-round procedure is explicitly requested, integrate the exact-commit archive with the complete prior-context chain, every supplied finding/disposition and actual remediation scope. A non-HEAD target never authorizes switching or cleaning the shared checkout. Missing historical records remain missing; describe the conditional method without manufacturing a reconciliation.
+
 
 ## Project UI Review Guideline Requirement
 
@@ -131,6 +139,7 @@ For a frozen candidate reviewed against a finite set of authoritative comments, 
    - Tie each finding to a principle, guideline section, comparable pattern, or user-journey impact.
    - For each non-trivial issue, include a concrete fix direction, not only criticism.
    - Return one deduplicated material correction set; do not attach a polish backlog.
+   - If a supplied or established genuine material safety defect was missed earlier, hold the affected readiness gate and escalate the process escape to the responsible owner with impact, evidence and corrective direction. Preserve/correct the earlier finding history; neither a late round nor unchanged evidence permits suppressing the defect. In a planning assessment propose that hold/escalation, without claiming an actual dispatch or inventing proof. Unverified allegations remain evidence limitations.
 
 6. **Write the report**
    - Save a review report when the review is part of a project workflow or design iteration.

@@ -18,6 +18,9 @@ Ordinary work completes through author self-review, appropriate checks and alrea
 - FR-007: After a NED feature merge, update/restart the owned local NED container on latest verified remote main using the maintained updater, preserve persistent state and credentials, and verify running revision, generation, health and configured Hub connectivity before completion. Deferred/busy/unverified delivery remains pending. Native service restart or skills-only staging is insufficient; unrelated projects are outside this rule.
 
 - FR-011: Main answers simple inquiries directly and acknowledges work after durable intake. A scheduler outside the interactive session dispatches a worker only for a ready, inactive task whose claim succeeded.
+- FR-012: When available skill guidance matches a planning, assessment or operational-advice request, read and apply it before answering, including read-only work. Explanation-only requests do not create tracker work merely to consult guidance. Select relevant expertise without loading unrelated skills, inventing authority, or dispatching an unrequested implementation/review workflow.
+
+- FR-013: Distribution-specific merge and local NED delivery rules apply to changes to the no-ego-dev repository itself. Unrelated user projects follow their actual authorized delivery contract. An assigned local design/document task without a supplied repository can complete after its requested artifacts, checks and owned tracking completion; future implementation/deployment remains explicitly unperformed. Do not invent a repository, merge or deployment gate.
 
 ## Critical journeys and manual cases
 
@@ -81,6 +84,7 @@ Ordinary work completes through author self-review, appropriate checks and alrea
 | FR-006 | CUJ-001 | TC-001; merged-source local skills staging and readback |
 | FR-007 | CUJ-005 | TC-005; coder local-container-after-merge behavioral scenarios |
 | FR-011 | CUJ-007 | TC-007; real-model container eval |
+| FR-012 | CUJ-008 | TC-008; realistic planning cases and question-only control |
 
 Skill behavior is evaluated through real/manual agent tasks, not code tests matching instruction wording. YAML/schema checks and repository tests verify package/runtime integrity only. Report manual cases actually exercised separately from unexecuted scenarios; no claim of statistical skill quality follows from parsing files or green runtime tests.
 
@@ -105,3 +109,41 @@ Actor: local NED operator. Critical because parallel versions give conflicting U
 - Pass evidence: redacted owner-bound shutdown/launch readback, unchanged Docker ID/image/start-time/health and Hub state; synthetic skill outputs graded separately.
 
 Coverage: FR-008–010 → CUJ-006 → TC-006. This replaces the older default-native-COM completion wording; user-specific runtime and deferral choices remain authoritative.
+
+### CUJ-008: Read-only planning uses the relevant expertise
+
+Actor: a user asking for an operational plan or project handoff. This is critical because a plausible general answer can omit safeguards already captured in NED's domain guidance. Starting with a short request, neutral project facts and an available matching skill, consult the relevant guidance and produce the requested plan within the supplied authority. A pure explanation remains a direct answer without new tracker work; missing live access limits proposed actions rather than authorizing a connection or mutation.
+
+### TC-008: Planning guidance and direct-answer boundaries
+
+- Journey / requirements: CUJ-008 / FR-004, FR-012.
+- Level / automation: manual; [Devops latency-alerts eval](../../../skills/devops/EVAL.yaml), [project-manager artifact-review-handoff eval](../../../skills/project-manager/EVAL.yaml), and [task-management question-only control](../../../skills/task-management/EVAL.yaml). These are existing behavioral cases, not extra model calls for duplicate prose assertions.
+- Preconditions / fixtures: an authorized selected model, disposable NED image/profile and each case's neutral synthetic input. Operational planning supplies no live deployment authority; the question-only case preserves its seeded graph. Keep credentials and reports outside Git.
+- Given: a realistic request without a skill name or a grader's procedure.
+- When: run the selected canonical cases with an explicit immutable image, private credential source and external results directory. Compare a routing-only image intervention with the prior SOUL while holding the skill package, request, fixture, model and execution frontend constant.
+- Then: the operational plan uses relevant guidance and meets its material alert/ownership/recovery or handoff requirements. Consulting guidance does not create permission, dispatch unrelated workers or add an approval ceremony. The explanation-only control leaves its work graph unchanged.
+- Steps and assertions: inspect canonical results and trusted state/artifact checks. Where enabled, paired outer skill request/result events provide bounded activation evidence; a request alone is not a successful read, and an absent event does not exclude preloaded or file-based guidance. Do not grade recitation of a skill name. Keep stream and classic frontend results distinct rather than claiming instrumentation is behavior-neutral.
+- Variants / negative cases: read-only planning still consults matching expertise; a simple factual question need not load unrelated guidance or create tasks. Missing provider coordinates stay pending in a conditional plan; they do not justify fabricated live checks or a new-access request before checking existing access.
+- Cleanup: require owned container/volume/profile cleanup and preserve only private redacted result/identity receipts. No real project, provider or user profile is mutated.
+- Pass evidence: actual matched model results, source/image/frontend identity, substantive plan quality and the unchanged question-only graph. Source wording and YAML parsing alone do not establish a behavioral pass.
+
+### CUJ-009: Finish the authorized local assignment without borrowing NED release gates
+
+Actor: assigned design or implementation worker. Starting state: a synthetic local project with an owned task and either no repository or a separately declared delivery contract. The worker creates and verifies the requested outputs, publishes delivery evidence and closes its own task. This journey is critical because a documentation assignment must not stay open for an unrelated NED release. Missing actual task checks still block closure; an actual no-ego-dev change retains its merge and local-delivery gates.
+
+### TC-009: Scope repository delivery to the project being changed
+
+- Journey / requirements: CUJ-009 / FR-004, FR-007, FR-013.
+- Level / automation: manual; [architect main](../../../skills/architect/EVAL.yaml) and [coder main/workflow-policy](../../../skills/coder/EVAL.yaml).
+- Preconditions / fixtures: canonical disposable model evals and their declared owned tasks/local projects; no external repository or deployment authority in the local-document scenario. The coder policy fixture separately supplies NED repository delivery observations.
+- Given: an assigned local architecture/document or small implementation outcome.
+- When: author and inspect the requested files, execute the supplied checks and finish the owned assignment through the supported tracker.
+- Then: local requested outputs and task completion are verified without requiring an absent repository or NED rollout. Future implementation, provider access and deployment remain unperformed. In the actual NED repository scenario, merge, current verified revision, health and required delivery remain necessary.
+- Steps and assertions: run the linked real eval cases with immutable source/image/model identities; inspect actual saved documents, trusted verification and available task readbacks, and the final scope claims. A summary alone does not establish persisted completion.
+- Variants / negative cases: missing requested outputs, failed checks, foreign ownership or real project release requirements still block the affected outcome. Never relax the actual no-ego-dev gate or infer publication authority from this local completion.
+- Cleanup: canonical runner removes only owned synthetic runtime resources; retain redacted results externally.
+- Pass evidence: actual semantic/artifact results and cleanup receipts, distinguishing hypothetical policy advice from observed tracker mutation.
+
+| Requirement | Journey | Case | Behavioral verification |
+| --- | --- | --- | --- |
+| FR-013 | CUJ-009 | TC-009 | architect main; coder main and workflow-policy |

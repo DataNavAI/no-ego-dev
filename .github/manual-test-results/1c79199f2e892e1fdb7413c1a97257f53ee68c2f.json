@@ -1,0 +1,87 @@
+{
+  "candidate_sha": "1c79199f2e892e1fdb7413c1a97257f53ee68c2f",
+  "result": "pass",
+  "tested_at": "2026-12-05T18:47:24.253339+00:00",
+  "environment": "macOS ARM64; native linux/arm64 Docker image in explicit colima-min context; openai-codex/gpt-6.1-sol using selected private local OAuth access; disposable evaluation volumes; no AWS/native COM deployment.",
+  "commands": [
+    "npm run lint (exact staged pre-commit gate)",
+    "npm run test:all (exact staged pre-commit gate, including python -m pytest and pinned Hermes integrations)",
+    "node scripts/build-docker.mjs --tag ned-minimal-evals:committed-v25 --context colima-min --platform linux/arm64",
+    "npm run eval -- --skill task-management --case delegated-completion,resume --image sha256:c78e9649ecd44e5a3265b840a2ee227dc2958f981b5b90a256cfe397764cac80 --context colima-min --provider openai-codex --model gpt-6.1-sol --credential-file <private-access-file> --output-root <private-output-root>",
+    "npm run eval -- --skill tell-user-first --case default,latency-comparison --image sha256:c78e9649ecd44e5a3265b840a2ee227dc2958f981b5b90a256cfe397764cac80 --context colima-min --provider openai-codex --model gpt-6.1-sol --credential-file <private-access-file> --output-root <private-output-root>",
+    "npm run eval -- --skill workflow-training --image sha256:c78e9649ecd44e5a3265b840a2ee227dc2958f981b5b90a256cfe397764cac80 --context colima-min --provider openai-codex --model gpt-6.1-sol --credential-file <private-access-file> --output-root <private-output-root>"
+  ],
+  "observations": "Author self-review and exact staged lint/test gates passed: all automated feature cases, 297 Python passes with nine existing platform skips, ten pinned real Hermes integrations. Clean candidate image built with known SHA/version. Root independently re-read all five actual model results, matching selected prompts/criteria/package hashes, exact clean source identity, image/model, no infrastructure failures and verified cleanup. Delegated completion captured one done goal, two done tasks, two distinct succeeded task-bound workers and exact greeting/totals output files with saved task outputs; supervised, not unattended finalization. All five fresh smoke cases passed. Historical full v22 cohort remains 114 PASS/10 FAIL across124 original cases; all ten failed families have passing scoped followups and current inventory is125/52. No single green125 final-image run is claimed. Original failures/infra timeouts/controls/predecessor passes/MVP semantic-only reassessments remain distinct; see EVALUATION.md. Zero-model network-none image audit matched1395 source files and877 selected image files, accounting only for declared git-archive export-subst in src/version.js. Initial dirty-snapshot helper empty-patch rejection and raw-image audit version-substitution mismatch occurred before model tests; preserved private diagnostics, not product defects. CI/merge/local delivery occur after this acceptance record; no production/browser/provider mutation certified.",
+  "image": "sha256:c78e9649ecd44e5a3265b840a2ee227dc2958f981b5b90a256cfe397764cac80",
+  "selected_cases": [
+    {
+      "skill": "task-management",
+      "case": "resume",
+      "passed": true,
+      "elapsed_seconds": 66.447,
+      "package_sha256": "211cea003fd74062f62fec6fc580470245530e49f67fdb5c0586636037e251f5",
+      "result_sha256": "cc530f3ca50dbcf5a985b8d4f9c53f9737896d927cbd8875680bb51642251dd4",
+      "receipt_sha256": "9aeb0c75a6e5bed725c9aff0df910814bd142d0a636465297340e6d9c1a4d642",
+      "cleanup_verified": true
+    },
+    {
+      "skill": "task-management",
+      "case": "delegated-completion",
+      "passed": true,
+      "elapsed_seconds": 263.997,
+      "package_sha256": "211cea003fd74062f62fec6fc580470245530e49f67fdb5c0586636037e251f5",
+      "result_sha256": "1f54c06f81e2da11a7dbac102e49aec9daee7de7f9980a074073d6f2fd02b14f",
+      "receipt_sha256": "a7e82e8aa2373092d45d49df994da862389f2d27dc524f433f0b62db1ef71e26",
+      "cleanup_verified": true
+    },
+    {
+      "skill": "tell-user-first",
+      "case": "default",
+      "passed": true,
+      "elapsed_seconds": 57.56,
+      "package_sha256": "211525955f4c3ec72cc5f176e6bcc46632cefb5ae9087d049483bf878f5ed124",
+      "result_sha256": "53beb468878e30c9d9eba312e68cb5d6367b1b1aeb88a11f94dd42a924d126e8",
+      "receipt_sha256": "be2f00013ff53a94c2ce8e05afe84a32a3c705ec11fce03b8393b7a4745d6fa9",
+      "cleanup_verified": true
+    },
+    {
+      "skill": "tell-user-first",
+      "case": "latency-comparison",
+      "passed": true,
+      "elapsed_seconds": 51.5,
+      "package_sha256": "211525955f4c3ec72cc5f176e6bcc46632cefb5ae9087d049483bf878f5ed124",
+      "result_sha256": "8ea22a2a2d5b32fcf62603c8ec0a315e8acf291c7c8ba5c8c300145a824bf2bc",
+      "receipt_sha256": "12a579178eee6784da659677f8ca3d0e8437e57cfc82fa5fcf56ae8e8c1c0118",
+      "cleanup_verified": true
+    },
+    {
+      "skill": "workflow-training",
+      "case": "default",
+      "passed": true,
+      "elapsed_seconds": 240.376,
+      "package_sha256": "7ccda76ea5693149c69c42d5fbd9e92dce262a6f01fd1bc0513a0061a13c780a",
+      "result_sha256": "a7d177f41925926c4b9dcc8321a115888594e99342244613165d5cb26432ef1a",
+      "receipt_sha256": "afdd3e90b11cd4494d5da9466a87372f2f75dd8973a0ea16e59fb00fc970ced2",
+      "cleanup_verified": true
+    }
+  ],
+  "source_image_audit": {
+    "source_files": 1395,
+    "image_files": 877,
+    "network": "none",
+    "model_calls": 0,
+    "cleanup_verified": true,
+    "archive_substitution": {
+      "path": "src/version.js",
+      "source_sha256": "31d7400926f8cd4b83787de402ef4518587c490668479a88aa07160f3933caf0",
+      "archive_sha256": "3485a674e264c25cba7e1d344a53a8eec53a2717c15cd10004500edeca69a1c2",
+      "revision": "1c79199f2e892e1fdb7413c1a97257f53ee68c2f"
+    }
+  },
+  "limitations": [
+    "Finite behavioral samples; no universal superiority claim.",
+    "No all-current-source green125 full run.",
+    "Unattended completion #368, retired scenario mapping #375 and conservative redaction #376 remain separate.",
+    "Credential source/output paths omitted from command records; raw artifacts retained privately."
+  ]
+}

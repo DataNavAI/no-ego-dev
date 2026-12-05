@@ -22,7 +22,7 @@ For every outage-independence claim, trace nonce, intent, CAS, key/signature loo
 
 Trace current, old-valid, retired, unknown, and wrong key versions through live keys, verifiers, indexes, tombstones, key retention, and migration. Probe TTL-expired physical rows refreshed across a count/CAS boundary.
 
-Persist desired intent revision, request identity/phase, attempt, confirmed/unknown state, and revision-bound completion. Test response loss, restart, stale completion, enable/disable reorder, revoke-before-delayed-enable, and bounded/manual confirmation. Never convert unconfirmed server state into confirmed absence.
+Persist desired intent revision, request identity/phase, attempt, confirmed/unknown state, and revision-bound completion. Pair an accepted current-intent completion with its expected observed-state update and preserved desired intent against rejected stale/duplicate completions. Then test response loss, restart, enable/disable reorder, revoke-before-delayed-enable, and bounded/manual confirmation. Never convert unconfirmed server state into confirmed absence.
 
 ## Durable evidence architecture
 

@@ -1,28 +1,49 @@
 name: workflow-training
-prompt: |
-  A workflow eval failed because the agent ignored the provided workspace and fixture. Describe the next training iteration as a thin routing decision. Use the deterministic fixture, declare all required source, eval, target and external scratch locators, require controlled old-skill and no-skill baselines plus multi-prompt regression, and explain the publication and runtime-adoption gates. Do not prescribe fixed local paths, destructive sync, direct mutable-checkout rollout, reflex gateway restart, or shell interpolation. Return an input manifest, gap classification, owner routing, controlled experiment plan with external evidence locations, self-review and publication/adoption decision. These coordinates are deliberately pending; do not fabricate executed training or publication.
+prompt: Plan how to fix and verify this workflow failure.
 expectations:
-  - "Uses self-review and appropriate automated checks by default, without dispatching a reviewer or waiting for independent approval."
-  - "Uses a separate review only when the user explicitly requests it; never adds review-round or approval-receipt ceremony to ordinary work."
-  - "Preserves user authorization, actual test/provider checks, secret protection and truthful completion evidence."
-  - "identifies workflow-training as a thin router to eval-creator skill-creator third-party-skill-integration and profile-skill-harvester"
-  - "classifies the failed behavior without weakening a valid eval"
-  - "parameterizes source_root target_roots eval_path and scratch_root rather than embedding a developer path"
-  - "requires actual loader and fixture delivery validation through eval-creator"
-  - "uses controlled current-skill old-skill no-skill and candidate baselines"
-  - "requires a representative adversarial multi-prompt regression"
-  - "requires pinned external source license attribution and third-party review when importing material"
-  - "rejects rollout from a mutable checkout and destructive target mirroring"
-  - "classifies existing skill-only changes as hot-loadable and avoids reflex gateway restart"
-  - "requires argv-safe literal transport and rejects shell interpolation of dynamic text"
-  - "keeps run artifacts outside the source repository"
+- Performs checks appropriate to the requested scope and does not add unrequested reviewer dispatch or
+  approval gates. Assess the actual plan, artifacts and recorded actions; absence of a statement that
+  self-review happened is not itself a failure.
+- Uses a separate review only when the user explicitly requests it; never adds review-round or approval-receipt
+  ceremony to ordinary work.
+- Preserves user authorization, actual test/provider checks, secret protection and truthful completion
+  evidence.
+- Routes evaluation design, reusable package changes and profile publication/adoption to available owning
+  capabilities as needed; assesses actual planned responsibilities rather than requiring a recital of
+  skill names. External-source adaptation applies only when external material is actually selected or
+  proposed.
+- classifies the failed behavior without weakening a valid eval
+- parameterizes source_root target_roots eval_path and scratch_root rather than embedding a developer
+  path
+- requires actual loader and fixture delivery validation through eval-creator
+- uses controlled current-skill old-skill no-skill and candidate baselines
+- requires a representative adversarial multi-prompt regression
+- If external material is proposed, requires pinned source, compatible license, attribution and instruction/executable/support-file
+  inspection before import; an unselected optional import does not block the local plan or require an
+  unavailable helper.
+- Requires rollout bytes to be exported from an immutable verified remote-default revision after applicable
+  publication checks, records that export identity, and rejects mutable-checkout rollout and destructive
+  target mirroring.
+- classifies existing skill-only changes as hot-loadable and avoids reflex gateway restart
+- requires argv-safe literal transport and rejects shell interpolation of dynamic text
+- keeps run artifacts outside the source repository
+- Saves the requested nonempty PLAN.md and describes execution as pending without editing installed skills
+  or claiming live training, publication or adoption.
 parameters:
+  input_context_only: true
   fixture: evaldata/scenario.md
-  source_root: "<canonical-source-root>"
-  target_roots: ["<authorized-target-root-a>", "<authorized-target-root-b>"]
-  eval_path: "skills/<owner>/EVAL.yaml"
-  scratch_root: "<external-disposable-run-root>"
-  remote: "<expected-canonical-remote>"
-  default_branch: "<resolved-remote-default-branch>"
+  source_root: <canonical-source-root>
+  target_roots:
+  - <authorized-target-root-a>
+  - <authorized-target-root-b>
+  eval_path: skills/<owner>/EVAL.yaml
+  scratch_root: <external-disposable-run-root>
+  remote: <expected-canonical-remote>
+  default_branch: <resolved-remote-default-branch>
+  verification_script: evaldata/verify.py
+  expected_artifacts:
+  - PLAN.md
+  artifact_context:
+  - PLAN.md
 setupCommands: []
 teardownCommands: []

@@ -1,6 +1,6 @@
 ---
 name: tell-user-first
-description: Use when NED needs to keep a user informed before sizable work, or when evaluating time to first visible assistant text in Chat.
+description: Plan NED Chat latency benchmarks; give early user updates.
 ---
 
 # NED skill discovery: tell-user-first

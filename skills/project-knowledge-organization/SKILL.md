@@ -1,7 +1,7 @@
 ---
 name: project-knowledge-organization
 description: "Use when starting or maintaining durable project knowledge for a client software project."
-version: 0.2.1
+version: 0.2.2
 author: NoEgoDev
 license: MIT
 metadata:
@@ -53,7 +53,7 @@ Keep project knowledge in a predictable folder so future work starts with contex
 - Write **role-readable operations** docs: separate owner/operator/developer/support/auditor entry points; state purpose, prerequisites, safe commands, expected output, rollback, escalation, and evidence. Avoid assuming one role's credentials or vocabulary.
 - Maintain a **source-readiness manifest** for every promoted corpus: source owner, canonical URI/repository/path, immutable revision or observation time, license/classification, allowed uses, schema/format, completeness, freshness, validation, known gaps, downstream consumers, and next review.
 - Prefer a **shared canonical repository** when several agents/products consume the same policy, prompt, catalog, or source corpus. Consumers pin a version and keep only product-local overlays; reconcile drift back to the shared source rather than copying divergent files.
-- For an **unlinked Google Doc**, first search Drive by exact title/owner/time and inspect parent/location metadata. If browser or link discovery fails but authorized credentials exist, use the Drive/Docs **API fallback**, fetch document metadata and content, and perform readback of document ID, revision/modified time, owner, and destination link. Never fabricate a link or use a similarly named document without identity proof.
+- For an **unlinked Google Doc**, distinguish a proposed handoff from an authorized discovery run. Even without a session, make the conditional next steps actionable: obtain the intended title/owner/location context, then, when provider read access/contact is authorized, search Drive by exact title/owner/time and inspect parent/location metadata. If browser or link discovery cannot resolve it and the necessary permissions exist, use the authorized Drive/Docs **API fallback** for discovery, metadata and needed content. Read back the actual document ID, revision/modified time, owner, parents/location and canonical destination link, confirming that the candidate is the intended source before promotion. Without authorized provider read access and permission to contact it, keep these steps proposed; a missing browser session alone does not block an authorized API route. Keep unknown coordinates unknown and do not fabricate a read or link. Never substitute a similarly named document. A verified owner-provided link may satisfy discovery without an unnecessary fallback.
 
 For **regulated/catalog lifecycle** work, add retention, classification, consent/rights, review/approval state, effective/expiry dates, takedown, supersession, audit, and deletion rules. Keep these controls domain-neutral; product-specific operating details belong in the owning project, not this reusable package.
 

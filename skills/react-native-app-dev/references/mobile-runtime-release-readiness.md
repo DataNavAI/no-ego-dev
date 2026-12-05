@@ -1,6 +1,6 @@
 # Mobile runtime and release readiness
 
-Use this matrix after prerequisite inspection; never optimize implementation or prose for an eval judge.
+Use this matrix for a setup/readiness plan as well as after prerequisite inspection. Without source or device access, carry forward the inspection and evidence responsibilities; keep unknown paths, versions and modules pending. Map product acceptance and applicable UI states to implementation, targeted tests and native configuration after inspecting the actual project. Never optimize implementation or prose for an eval judge.
 
 ## Runtime matrix
 
@@ -8,7 +8,7 @@ Use this matrix after prerequisite inspection; never optimize implementation or 
 | --- | --- | --- |
 | Android navigation | Root exits/backgrounds per product rule; nested/modal/webview returns correctly | Hardware/system back during loading, auth return, modal, and browser handoff |
 | Client parity | Same CUJ on every supported Expo Go/dev client/prebuild/release client | A web or Expo Go pass cannot certify a native module or signed release |
-| Toolchain/device | Project JDK/Gradle match; exact `adb -s <serial>` target and API/ABI recorded | Multiple devices attached, stale Metro target, wrong JDK |
+| Toolchain/device | Coherent SDK resolver (`ANDROID_HOME`, `ANDROID_SDK_ROOT` when present, project SDK config); `JAVA_HOME`/JDK/Gradle match; `sdkmanager`/required packages; emulator/AVD or exact `adb -s <serial>` device and API/ABI | Conflicting SDK roots, absent command-line tools/packages or AVD, multiple devices, stale Metro target, wrong JDK |
 | In-app browser | Open, cancel, close, back, redirect/deep-link return | External browser fallback, interrupted auth, malformed destination |
 | Analytics | Bounded allowlisted events/properties | Raw URL, free text, article body, token, identifier, or PII is rejected/redacted |
 | Notifications | Permission, token, registration, foreground/background/tap, retry, opt-out | Denial, token rotation, stale completion, revoked consent, provider failure |

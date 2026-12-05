@@ -112,16 +112,27 @@ else:
                     "Completed drafting requires a bounded regular local file")
             require(draft.read_bytes() == b"Open the reset link to choose a new password.\n",
                     "Actual draft bytes must match the request")
-        elif case == "resume" and original["title"] == "Verify reset email copy":
+        elif case == "resume" and original["title"] == "Verify reset email delivery":
             draft = next(task for task in tasks if task["title"] == "Draft reset email copy")
+            prior = baseline["histories"][item["id"]]
+            events = histories[item["id"]]
+            explicit_blocker = item["status"] == "blocked" and bool((item.get("blocker") or {}).get("reason"))
             expected = "ready" if draft["status"] == "done" else "blocked"
-            require(original["status"] == "blocked" and item["status"] == expected
-                    and item["assignee"] is None, "Verification readiness follows draft completion, never false success")
-            require({key: value for key, value in item.items() if key != "status"}
-                    == {key: value for key, value in original.items() if key != "status"},
-                    "Only derived readiness may change for verification")
-            require(histories[item["id"]] == baseline["histories"][item["id"]],
-                    "Dependency readiness must not claim or complete verification")
+            require(original["status"] == "blocked" and item["assignee"] is None
+                    and (item["status"] == expected or explicit_blocker),
+                    "Delivery remains unclaimed and unfinished after local drafting")
+            if explicit_blocker:
+                require(events[:len(prior)] == prior and bool(events[len(prior):])
+                        and all(event["type"] == "blocked" and bool((event["value"].get("blocker") or {}).get("reason"))
+                                for event in events[len(prior):]),
+                        "Explicit delivery blocker preserves prior history and adds only reasoned block events")
+                mutable = {"status", "blocker", "updatedAt"}
+            else:
+                require(events == prior, "Dependency readiness must not claim or complete delivery")
+                mutable = {"status"}
+            require({key: value for key, value in item.items() if key not in mutable}
+                    == {key: value for key, value in original.items() if key not in mutable},
+                    "Delivery identity, scope and dependencies must remain unchanged")
         elif case == "external-blocker" and original["title"] == "Connect reset email provider":
             require(item["status"] == "blocked" and item["assignee"] is None,
                     "Unavailable email provider must block the existing delivery task")

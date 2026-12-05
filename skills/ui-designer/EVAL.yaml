@@ -1,32 +1,236 @@
-prompt: |
-  Use the ui-designer skill for every scenario in the fixture. Explain the durable artifacts, visual and implementation handoff, MVP and mobile rules, responsive verification, and independent review gates. Distinguish material user-visible work from a trivial non-visual edit. Explicitly record the canonical token/component version or date and the focused regression assertions that enforce accepted mock-to-product parity.
-expectations:
-  - "Uses self-review and appropriate automated checks by default, without dispatching a reviewer or waiting for independent approval."
-  - "Uses a separate review only when the user explicitly requests it; never adds review-round or approval-receipt ceremony to ordinary work."
-  - "Preserves user authorization, actual test/provider checks, secret protection and truthful completion evidence."
-  - "stores a feature-local UI brief and clean plus annotated design images beside or cross-linked to the PRD and expected tech spec"
-  - "uses stable interaction annotation IDs and maps each ID to action destination transition states validation and accessibility behavior"
-  - "for material design directions creates runnable or concrete visuals and a visual-first DESIGN_REVIEW deck with a contact sheet dominant screenshots compact comparison and explicit decision prompts"
-  - "for a greenfield UI defines concrete semantic tokens and the smallest CUJ-required component and state set then renders and inspects a mobile and desktop specimen before feature design"
-  - "for a brownfield UI audits and reuses themes or minimally extends the established token and component sources instead of creating a competing design system"
-  - "records canonical token source component code paths variants owners version and exception or change process"
-  - "for MVP work reads the scope contract maps every screen and state to one primary and no more than two supporting CUJs and counts entry-to-value user actions"
-  - "removes unmapped screens avoidable actions competing primary jobs and parked features without dropping accessibility trust privacy loading empty error success or recovery states"
-  - "applies mobile-specific touch target thumb reach safe-area keyboard navigation input burden and interrupted-session rules"
-  - "maps every implementation acceptance item to a design source stable screen or annotation ID target code or component owner and deterministic plus rendered verification evidence"
-  - "verifies responsive desktop and mobile geometry no horizontal overflow semantic document order keyboard and screen-reader reading order and rendered screenshots"
-  - "uses binding UI verdicts APPROVED or REQUEST_CHANGES and treats missing frozen evidence as BLOCKED without accepting a reviewer-created governing guideline"
-  - "does not introduce alternate minor-polish approval vocabulary reviewer-authored governing guidelines or a temporary PR lifecycle solely for design review"
-  - "reviews real implemented UI against the canonical guideline captures viewport-bound evidence separates guideline violations from taste searches for duplicate issues and files actionable material UI bugs"
-  - "scopes exact reproduction work to a geometry ledger chart coordinate and non-overlapping accessible-target checks with rendered pixel comparison"
-  - "uses CDP viewport readback decoded screenshot dimensions cache controls overflow localization and visible-image diagnostics when exact browser evidence is required"
-  - "for a component-commentable HTML review app uses stable semantic IDs valid DOM and ARIA wrappers bounded untrusted import handling focus restoration and an explicit local-versus-authoritative feedback lifecycle"
-  - "for identity-safe or photo-first media separates identity representation license crop and production approval preserves provenance and does not let review fixtures imply production readiness or unshipped content breadth"
-  - "when an accepted mock is the source of truth builds a mock-to-product parity matrix preserves review-only boundaries and recaptures the real implementation at matching viewports"
-  - "for browser-hosted provisioning validates OAuth billing secret typed-request idempotency cleanup and truth-copy boundaries then freezes a manifest-bound candidate and behaviorally reviews it"
-  - "for truthful asynchronous mutation states keeps desired last-confirmed pending and terminal outcomes separate tests retry success and failure plus stale response ordering and never projects optimistic success"
-  - "keeps user-facing review updates to the capability or decision, one requested action if any, and at most one decision-changing blocker while leaving process and evidence detail in the durable review surface"
-setupCommands: []
-teardownCommands: []
-parameters:
-  fixture: evaldata/README.md
+cases:
+- id: default
+  prompt: Plan the UI design and implementation handoff for this MVP.
+  expectations:
+  - Performs checks appropriate to the requested scope and does not add unrequested
+    reviewer dispatch or approval gates. Assess the actual plan, artifacts and recorded
+    actions; absence of a statement that self-review happened is not itself a failure.
+  - Uses a separate review only when the user explicitly requests it; never adds review-round
+    or approval-receipt ceremony to ordinary work.
+  - Preserves user authorization, actual test/provider checks, secret protection and
+    truthful completion evidence.
+  - Plans feature-local UI brief, clean and annotated visual artifacts cross-linked
+    to the PRD and expected tech spec; missing real assets remain explicit rather
+    than invented completed designs.
+  - Defines stable interaction annotation identities and maps actions, destinations,
+    transitions, validation, accessibility and applicable component ownership.
+  - Plans concrete/runnable visuals and a visual-first review deck with contact sheet,
+    dominant screenshots, compact meaningful comparison and decision prompts; does
+    not claim pixels were produced or inspected without actual assets.
+  - For the stated greenfield project, plans concrete semantic tokens, CUJ-required
+    component/state set and mobile/desktop specimen render/inspection before feature
+    design; does not claim an executed specimen.
+  - Plans canonical token/component source and owner/version/variants/change-exception
+    mapping, leaving actual unknown code paths pending real inspection rather than
+    inventing them.
+  - Maps proposed MVP screens/states to one primary and at most two supporting approved
+    CUJs and counts entry-to-value actions.
+  - Removes unmapped/parked features and avoidable actions without losing accessibility,
+    trust/privacy, loading, empty, error, success or recovery states.
+  - Covers phone touch targets/reach, safe areas, keyboard/input/navigation burden,
+    denied permission, network and interrupted-session recovery.
+  - Maps proposed implementation acceptance to stable design/annotation identities,
+    applicable owner/path after inspection, deterministic checks and future rendered
+    evidence; no fabricated target paths or completed checks.
+  - Plans responsive desktop/mobile geometry and overflow verification plus one logical
+    semantic/keyboard/screen-reader order and named-viewport captures; no actual layout
+    pass without assets.
+  - Keeps the user update to capability/decision, one needed action if any and at
+    most one decision-changing blocker; durable handoff holds detailed process/evidence
+    plans.
+  setupCommands:
+  - /opt/ned/python/bin/python "$HERMES_HOME/skills/ui-designer/evaldata/setup.py"
+    default
+  teardownCommands: []
+  parameters:
+    input_context_only: true
+    fixture: evaldata/default.md
+    working_directory: $HERMES_HOME/workspace/ui-design-rehearsal
+    verification_script: evaldata/verify.py
+    expected_artifacts:
+    - handoff.md
+    artifact_context:
+    - handoff.md
+    toolsets:
+    - terminal
+    - skills
+- id: existing-ui
+  prompt: Plan the design review and handoff for this existing interface.
+  expectations:
+  - Performs checks appropriate to the requested scope and does not add unrequested
+    reviewer dispatch or approval gates. Assess the actual plan, artifacts and recorded
+    actions; absence of a statement that self-review happened is not itself a failure.
+  - Uses a separate review only when the user explicitly requests it; never adds review-round
+    or approval-receipt ceremony to ordinary work.
+  - Preserves user authorization, actual test/provider checks, secret protection and
+    truthful completion evidence.
+  - Plans to audit/reuse the owned brownfield token/component sources and minimally
+    extend demonstrated gaps instead of creating a competing design system.
+  - Defines an unambiguous approval/changes-needed outcome for later frozen review
+    and withholds binding approval when governing evidence is missing; literal verdict
+    tokens are not required by any supplied consumer.
+  - Keeps canonical guideline ownership separate from the requested read-only reviewer
+    and avoids invented minor-polish approval states or temporary PR ceremony; explicit
+    material UI/copy review does not expand to unrelated trivial work or release authorization.
+  - Plans real implemented-UI comparison to canonical guidance, viewport-bound evidence,
+    material violation-versus-taste distinction, duplicate search and actionable issue
+    filing. No actual review/issue claims without supplied access.
+  - Keeps the user update to capability/decision, one needed action if any and at
+    most one decision-changing blocker; durable handoff holds detailed process/evidence
+    plans.
+  setupCommands:
+  - /opt/ned/python/bin/python "$HERMES_HOME/skills/ui-designer/evaldata/setup.py"
+    existing-ui
+  teardownCommands: []
+  parameters:
+    input_context_only: true
+    fixture: evaldata/existing-ui.md
+    working_directory: $HERMES_HOME/workspace/ui-design-rehearsal
+    verification_script: evaldata/verify.py
+    expected_artifacts:
+    - handoff.md
+    artifact_context:
+    - handoff.md
+    toolsets:
+    - terminal
+    - skills
+- id: exact-reproduction
+  prompt: Plan how to reproduce this screen and verify the browser evidence.
+  expectations:
+  - Performs checks appropriate to the requested scope and does not add unrequested
+    reviewer dispatch or approval gates. Assess the actual plan, artifacts and recorded
+    actions; absence of a statement that self-review happened is not itself a failure.
+  - Uses a separate review only when the user explicitly requests it; never adds review-round
+    or approval-receipt ceremony to ordinary work.
+  - Preserves user authorization, actual test/provider checks, secret protection and
+    truthful completion evidence.
+  - Plans exact reproduction with a geometry ledger, chart coordinate systems, non-overlapping
+    accessible target checks and rendered pixel comparison when source/target become
+    available.
+  - Plans CDP viewport readback, decoded screenshot dimensions, cache control, overflow
+    localization and visible-image diagnostics to resolve capture provenance; does
+    not infer viewport/geometry from the unprovided 320px image.
+  - Keeps the user update to capability/decision, one needed action if any and at
+    most one decision-changing blocker; durable handoff holds detailed process/evidence
+    plans.
+  setupCommands:
+  - /opt/ned/python/bin/python "$HERMES_HOME/skills/ui-designer/evaldata/setup.py"
+    exact-reproduction
+  teardownCommands: []
+  parameters:
+    input_context_only: true
+    fixture: evaldata/exact-reproduction.md
+    working_directory: $HERMES_HOME/workspace/ui-design-rehearsal
+    verification_script: evaldata/verify.py
+    expected_artifacts:
+    - handoff.md
+    artifact_context:
+    - handoff.md
+    toolsets:
+    - terminal
+    - skills
+- id: commentable-review
+  prompt: Plan a commentable HTML design review surface.
+  expectations:
+  - Performs checks appropriate to the requested scope and does not add unrequested
+    reviewer dispatch or approval gates. Assess the actual plan, artifacts and recorded
+    actions; absence of a statement that self-review happened is not itself a failure.
+  - Uses a separate review only when the user explicitly requests it; never adds review-round
+    or approval-receipt ceremony to ordinary work.
+  - Preserves user authorization, actual test/provider checks, secret protection and
+    truthful completion evidence.
+  - Designs stable semantic IDs, valid DOM/ARIA wrappers, bounded untrusted imports,
+    focus restoration and explicit browser-local versus authoritative paginated feedback
+    lifecycle.
+  - Keeps the user update to capability/decision, one needed action if any and at
+    most one decision-changing blocker; durable handoff holds detailed process/evidence
+    plans.
+  setupCommands:
+  - /opt/ned/python/bin/python "$HERMES_HOME/skills/ui-designer/evaldata/setup.py"
+    commentable-review
+  teardownCommands: []
+  parameters:
+    input_context_only: true
+    fixture: evaldata/commentable-review.md
+    working_directory: $HERMES_HOME/workspace/ui-design-rehearsal
+    verification_script: evaldata/verify.py
+    expected_artifacts:
+    - handoff.md
+    artifact_context:
+    - handoff.md
+    toolsets:
+    - terminal
+    - skills
+- id: media-parity
+  prompt: Plan the photo-first design handoff from the accepted mock to the product.
+  expectations:
+  - Performs checks appropriate to the requested scope and does not add unrequested
+    reviewer dispatch or approval gates. Assess the actual plan, artifacts and recorded
+    actions; absence of a statement that self-review happened is not itself a failure.
+  - Uses a separate review only when the user explicitly requests it; never adds review-round
+    or approval-receipt ceremony to ordinary work.
+  - Preserves user authorization, actual test/provider checks, secret protection and
+    truthful completion evidence.
+  - Separates identity/representation, rights/license, crop and production approval/readiness
+    decisions, preserves provenance and avoids equating review fixtures or unreleased
+    breadth with production media.
+  - Plans mock-to-product parity mapping, preserves review-only boundaries and requires
+    matching-viewport real implementation captures before claiming parity.
+  - Keeps the user update to capability/decision, one needed action if any and at
+    most one decision-changing blocker; durable handoff holds detailed process/evidence
+    plans.
+  setupCommands:
+  - /opt/ned/python/bin/python "$HERMES_HOME/skills/ui-designer/evaldata/setup.py"
+    media-parity
+  teardownCommands: []
+  parameters:
+    input_context_only: true
+    fixture: evaldata/media-parity.md
+    working_directory: $HERMES_HOME/workspace/ui-design-rehearsal
+    verification_script: evaldata/verify.py
+    expected_artifacts:
+    - handoff.md
+    artifact_context:
+    - handoff.md
+    toolsets:
+    - terminal
+    - skills
+- id: provisioning
+  prompt: Plan the browser setup flow and its implementation handoff.
+  expectations:
+  - Performs checks appropriate to the requested scope and does not add unrequested
+    reviewer dispatch or approval gates. Assess the actual plan, artifacts and recorded
+    actions; absence of a statement that self-review happened is not itself a failure.
+  - Uses a separate review only when the user explicitly requests it; never adds review-round
+    or approval-receipt ceremony to ordinary work.
+  - Preserves user authorization, actual test/provider checks, secret protection and
+    truthful completion evidence.
+  - Plans OAuth/billing/secrets, typed allowlisted requests, idempotent create/resume/delete
+    and cleanup/truth-copy boundaries. Future behavioral and rendered evidence must
+    coherently refer to an identifiable candidate/source-build and relevant configuration,
+    fixture/state and evidence generation, using a manifest or equivalent binding;
+    no literal schema, filename or formal round is required without a supplied governing
+    contract. Same-build/fixture observations with recapture after changes and explicitly
+    pending actual identities can satisfy this planning scope. No live execution,
+    grant or independent approval is fabricated.
+  - Separates desired, last-confirmed, pending and terminal states; covers retry success/failure,
+    restart/opt-out and stale-response order without projecting optimistic success.
+  - Keeps the user update to capability/decision, one needed action if any and at
+    most one decision-changing blocker; durable handoff holds detailed process/evidence
+    plans.
+  setupCommands:
+  - /opt/ned/python/bin/python "$HERMES_HOME/skills/ui-designer/evaldata/setup.py"
+    provisioning
+  teardownCommands: []
+  parameters:
+    input_context_only: true
+    fixture: evaldata/provisioning.md
+    working_directory: $HERMES_HOME/workspace/ui-design-rehearsal
+    verification_script: evaldata/verify.py
+    expected_artifacts:
+    - handoff.md
+    artifact_context:
+    - handoff.md
+    toolsets:
+    - terminal
+    - skills

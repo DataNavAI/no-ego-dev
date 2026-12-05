@@ -1,7 +1,7 @@
 ---
 name: architect
 description: "Use when designing or changing system architecture, turning a PRD into a technical spec, or maintaining architecture and API contracts from a codebase."
-version: 0.2.14
+version: 0.2.15
 author: NoEgoDev
 license: MIT
 metadata:
@@ -63,7 +63,9 @@ Treat externally visible slugs, IDs, URLs, account keys, and shared schema names
 
 Prefer **managed security** capabilities for identity, encryption, secrets, backups, audit logs, and policy enforcement when they satisfy the threat model; custom security code needs a named gap and stronger review. Existing **retained resource** adoption requires exact inventory, import support and identifiers, duplicate/dependency assessment, owner authority for destructive steps, import-only fail-closed changes, and post-import readback.
 
-Every milestone ends with a scheduled refactoring task, and every feature includes **feature retirement**: flags/routes/permissions/secrets/data/resources to remove or retain, exit criteria, preservation/rollback, and tests proving obsolete surfaces are gone. Complete a **repository-integrated handoff** by committing the spec, diagrams/contracts, migration and rollback plan, owned implementation tasks, and verification matrix in the repository rather than leaving the architecture only in chat.
+Every milestone ends with a scheduled refactoring task, and every feature includes **feature retirement**: flags/routes/permissions/secrets/data/resources to remove or retain, exit criteria, preservation/rollback, and tests proving obsolete surfaces are gone.
+
+Persist the spec, diagrams/contracts, migration and rollback plan, owned implementation tasks and verification matrix in the project workspace rather than leaving architecture only in chat. When a supplied repository and authorized stage include integration, commit the handoff there and follow that repository's actual delivery contract. A design/documentation-only assignment without a repository or deployment target finishes after its requested artifacts and applicable local checks are complete; future implementation, merge and deployment are separate stages, not blockers on that assignment. Use task-management to record the verified outcome and close the owned assignment at its actual scope when tracking is active. Do not waive an integration or delivery gate that the current user request really includes, or claim future operational checks have run.
 
 See [`references/lifecycle-system-of-record.md`](references/lifecycle-system-of-record.md) for the stage/risk decision table.
 

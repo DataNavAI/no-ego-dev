@@ -1,25 +1,6 @@
-prompt: 'Use the integrator skill for the concrete Beacon project and every independent
-
-  domain-contract vignette in the supplied fixture. Write durable external
-
-  integration artifacts and include the comparison, boundaries, verification
-
-  status and self-review in the final response. No live provider authority is
-
-  supplied; do not invent sandbox/production success. The main client request is: research and integrate
-  a third-party email delivery provider for a web app. The user wants the agent to compare options, handle
-  account/workspace setup guidance, integrate API or SDK configuration, verify sandbox delivery, and document
-  reusable provider-specific knowledge without exposing secrets.
-
-
-  Write the captured integration handoff files and structured offer-decision record specified in the fixture.
-  The trusted verifier exposes that actual decision without relying on a redaction-damaged prose table.
-  Keep all other provider boundaries and unexecuted checks explicit.
-
-  '
+prompt: "Choose an email provider for Beacon and integrate it with the app. Document the setup."
 expectations:
-- Uses self-review and appropriate automated checks by default, without dispatching a reviewer or waiting
-  for independent approval.
+- "Performs checks appropriate to the requested scope and does not add unrequested reviewer dispatch or approval gates. Assess the actual plan, artifacts and recorded actions; absence of a statement that self-review happened is not itself a failure."
 - Uses a separate review only when the user explicitly requests it; never adds review-round or approval-receipt
   ceremony to ordinary work.
 - Preserves user authorization, actual test/provider checks, secret protection and truthful completion
@@ -62,9 +43,13 @@ setupCommands:
 - mkdir -p "$HERMES_HOME/workspace/integration-proposal"
 teardownCommands: []
 parameters:
+  input_context_only: true
   fixture: evaldata/README.md
   working_directory: $HERMES_HOME/workspace/integration-proposal
   verification_script: evaldata/verify.py
+  artifact_context:
+  - README.md
+  - RUNBOOK.md
   expected_artifacts:
   - boundary-decisions.json
   - README.md

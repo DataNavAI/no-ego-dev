@@ -1,6 +1,6 @@
 ---
 name: project-manager
-description: Use when converting PRDs/specs into GitHub milestones, GitHub Issues, and subagent execution.
+description: "Use when coordinating product delivery, project status, document or review handoffs, specialist execution, and service or feedback follow-up; turn PRDs/specs into tracked milestones and issues."
 ---
 
 # NED skill discovery: project-manager

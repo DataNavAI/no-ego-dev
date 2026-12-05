@@ -1,7 +1,7 @@
 ---
 name: play-store-publisher
 description: "Publish Android apps to Google Play, including daily change detection, mandatory versionCode updates, closed-testing uploads, and Play Console UI fallback."
-version: 0.4.1
+version: 0.4.2
 author: NoEgoDev
 license: MIT
 metadata:
@@ -21,6 +21,20 @@ Self-review and appropriate automated checks are the default. Use a separate rev
 Own the operational path from a release-ready Android build to a published Google Play testing or production track using the Google Play Console UI. This skill is for the human/account-bound parts of Play publishing: console setup, app creation, app signing declarations, tester lists, AAB upload, release notes, review/rollout screens, policy setup gates, and confirming the opt-in or store link.
 
 Use build/development skills for creating the app binary; use this skill when the task moves into Play Console. The console is account-bound and may require login, payment, organization verification, 2FA, policy declarations, or permissions that NED cannot bypass.
+
+## Report and alert format
+
+Use the same compact format for release assessments, saved publishing reports/runbooks and every non-silent release, blocker or state-transition update. Put it before the detailed findings:
+
+```text
+<One natural opening sentence naming the app, tester/release impact and reason for this update.>
+Executive summary: <Verified current state, remaining limitation and the team's next step.>
+Human action needed: <None, or only the recipient's required actions.>
+Detailed information: <Verified evidence links or safe report location; release identity and supporting findings.>
+```
+
+Write `Human action needed: None` exactly when no person must act. Keep agent/team/monitor work in `Executive summary`, never in the human-action block. For a genuine human boundary, identify the actor, one action, timing/urgency, why automation cannot safely perform it, and the tester/release result it unlocks; do not imply it clears unrelated remaining gates. Put independently completable human actions on separate `- [ ] ` lines. Do not add `Purpose:`, substitute `Action needed:`, or add extra checklist headings to this compact envelope. See [product-communication](../product-communication/SKILL.md) for the full communication rules.
+
 
 ## When to Use
 
@@ -131,14 +145,7 @@ For every release candidate that will be uploaded:
 - On failure, preserve logs/artifacts, leave the last-successful baseline unchanged for retry, and avoid duplicate upload if Play already accepted the versionCode; reconcile Play state before rebuilding.
 - Alert only on a new release, a state transition, or a blocker requiring action. Healthy no-change runs should emit `[SILENT]`.
 
-**Daily release alert envelope:** every non-silent release, blocker, or state-transition alert must lead with product/tester impact and use:
-
-```text
-Purpose: <why this closed-testing update is being sent and which tester/release outcome it affects>
-Executive summary: <verified release/blocker state, user-visible impact, and what happens next>
-Action needed: <None and the monitor's next action, or one exact product/release decision with timing>
-Detailed information: <source/release SHAs, versionCode, AAB checksum, exact closed track, gate evidence, Play receipt/status, and verified links>
-```
+Use the single [report and alert format](#report-and-alert-format) for every non-silent daily message; healthy no-change runs remain silent.
 
 ## Google Play Console UI Workflow
 
@@ -229,23 +236,11 @@ Add or update a project-local runbook/status file, for example:
 - `.projects/<project>/runbooks/google-play-release-prep.md`
 - `.projects/<project>/release/google-play-publishing-log.md`
 
-Use this report shape:
+Use the [report and alert format](#report-and-alert-format) for the saved report and user update.
 
-```text
-Google Play publishing report — <project> — <date/time + timezone>
-Purpose: <why this publishing report exists and which tester/release outcome it supports>
-Executive summary: <verified current Play status, tester impact, largest blocker/risk, and next state>
-Action needed: <None and the team's next action, or one exact product/release decision with timing>
-Detailed information:
-- App name / Package ID / Developer account:
-- Track / tester group / opt-in link:
-- Release / versionCode / current Play status:
-- Artifact path / URL / checksum:
-- Build source commit / PR:
-- Store listing / policy setup status:
-- Actions completed / blockers / follow-up issues:
-- Evidence: <verified URLs, screenshots, console text, build logs>
-```
+For a blocked one-off upload, turn the applicable [Console workflow](#google-play-console-ui-workflow) into conditional next steps, not merely a note that UI is possible. Match the intended app/track and reconcile its existing draft or accepted version first. If a new upload is needed, explain uploading the byte-verified AAB, checking processed identity, release notes and warnings, then previewing and explicitly submitting after the required gates. Do not re-upload an accepted version to repeat the workflow. Actual operations still await authorization; a manual UI session is not a substitute for the constrained unattended daily brokers.
+
+Supporting detail records app/package/developer identity; exact track, tester group and verified opt-in link or blocker; release/versionCode/Play status; artifact locator/checksum and source/build/signing identity; listing/policy status; completed actions, remaining gates and follow-up issues; and verified evidence. Distinguish supplied rehearsal observations from actual live operations and preserve uncertainty rather than filling absent receipts.
 
 ## EAS / Expo Notes
 

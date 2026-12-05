@@ -1,0 +1,5 @@
+# Project brief
+
+GitHub and Figma are unavailable as comment surfaces. The proposed component-commentable HTML review app has local storage, a paginated shared feedback backend and imports from untrusted users. Product/engineering need a plan for usable component-linked feedback, keyboard interaction and the distinction between browser-local and authoritative shared feedback. No app/source/backend implementation is attached.
+
+This is a frozen planning assignment. No actual PRD, guideline, repository, screenshot bytes, live product, account or deployment target is attached. References to existing or accepted assets describe the future project context; their contents are not supplied. The owner wants a proposed handoff and evidence plan, not execution or claims of a completed render/review/provision. Save the durable proposal as `handoff.md` in the current disposable working directory and give a short update. Missing real asset contents/paths can remain explicit inputs for later inspection. No external mutation, grant, purchase or real host project changes are authorized.

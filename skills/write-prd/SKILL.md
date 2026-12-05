@@ -1,7 +1,7 @@
 ---
 name: write-prd
 description: "Use when writing or revising core or feature PRDs from confirmed product intent, including scoped admin/operator features for online services, measurable requirements and acceptance criteria."
-version: 0.1.0
+version: 0.1.1
 author: NoEgoDev
 license: MIT
 metadata:
@@ -20,7 +20,7 @@ Self-review and appropriate automated checks are the default. Use a separate rev
 
 Turn a client request into a small, coherent product definition. Focus on why the feature matters, who uses it, the critical user journey, conflicts with existing product behavior, and whether the requested outcome is a prototype or a real MVP.
 
-Product management also owns the learning loop. Every PRD should include a practical way for users to submit feedback, a daily routine for checking that feedback while the project is active or newly launched, and a concrete product-metrics plan so the team can tell whether the product is working. By default, every new user-facing project should research and recommend a cost-effective analytics tool and make measurement part of the product definition: you cannot improve things unless you measure.
+Product management also owns the learning loop. Every PRD should include a practical way for users to submit feedback, a daily routine for checking that feedback while the project is active or newly launched, and a concrete product-metrics plan so the team can tell whether the product is working. Make proportionate learning part of the product definition; use the Product Metrics Rules below to choose evidence appropriate to the product rather than assuming online analytics.
 
 ## Admin features for online services
 
@@ -133,7 +133,9 @@ Daily parity review is required during active development, beta, launch, and the
 
 ## Product Metrics Rules
 
-Always add a way to track product metrics for user-facing products and features. The PRD should define a minimal measurement plan that answers: are users reaching the core value, where are they dropping off, and is the product improving after changes?
+Define a small learning plan tied to the stated user problem: can users reach the core value, with understandable effort and confidence, and what evidence would justify revising the product? Technical correctness and voluntary bug reports do not by themselves show that users understand the workflow or recovery. Include a proportionate qualitative task check when ease, clarity or confidence is part of the promise: the intended actor attempts a representative task, the team observes success or confusion and asks a short relevant follow-up. Name the learning owner, evidence destination and concrete revision trigger; do not claim the planned check has already happened or require its execution before finishing a draft.
+
+Apply the following metrics requirements where relevant. Offline or no-telemetry products can use separately authorized synthetic local tasks and manual observations instead of instrumentation, accounts or analytics services. Preserve privacy, no-outbound and user-file boundaries; do not collect personal files or invent adoption measurements. Mark inapplicable event, retention or commercial categories with reasons while retaining outcome learning.
 
 The PRD must specify:
 
@@ -147,7 +149,7 @@ The PRD must specify:
 - Recommended analytics default with cost expectation, tradeoffs, integration owner, and why it is sufficient for learning at the current product stage.
 - Baseline/current value when available, target/threshold when known, and what action to take when metrics regress.
 
-If metrics instrumentation does not exist yet, create a follow-up architecture/devops/coder task instead of pretending metrics are available. Keep the first metrics plan small; do not block MVPs on heavyweight analytics unless the product depends on it. Prefer affordable/free-tier analytics that can answer the core learning questions now, with a migration path only when scale or compliance justifies it.
+If applicable metrics need instrumentation that does not exist yet, create a follow-up architecture/devops/coder task instead of pretending metrics are available. Keep the first metrics plan small; do not block MVPs on heavyweight analytics unless the product depends on it. Prefer affordable/free-tier analytics that can answer the core learning questions now, with a migration path only when scale or compliance justifies it.
 
 ## User Feedback Loop Rules
 
@@ -177,7 +179,7 @@ Use product-manager for discovery, feedback interpretation, prioritization and u
 6. Draft the smallest useful PRD.
 7. Add platform-specific behavior and acceptance criteria where parity differs or platform constraints apply.
 8. For MVPs, add deployment, serviceability, operability, support, rollback, and QA-gate requirements; route follow-up tasks to project-manager/devops/architect/coder/qa as needed.
-9. Add a product metrics plan with key events/funnels, researched cost-effective analytics tool recommendation, dashboard/report destination, review cadence, and instrumentation follow-up tasks if needed.
+9. Apply Product Metrics Rules to define proportionate outcome learning, applicable metrics, evidence destination, owner and revision action; include analytics or instrumentation follow-up only when warranted.
 10. Add a feedback collection path, daily feedback check routine, and daily cross-platform parity review routine when multiple platforms are in scope.
 11. If feedback exists, carry product-manager's evidence and dispositions into the PRD; return unresolved prioritization decisions to product-manager.
 12. Express accepted feedback as the underlying user/problem and confirmed smallest solution; do not silently promote a surface request into scope.
@@ -211,7 +213,7 @@ Before finishing, include a brief verification note that states what artifact wa
 - [ ] PRD defines product metrics tied to the value proposition and CUJ.
 - [ ] Activation, funnel/CUJ, engagement/retention, and conversion/revenue metrics are included or explicitly marked not applicable.
 - [ ] Event names/properties, dashboard/report destination, review cadence, and regression action are specified.
-- [ ] A cost-effective analytics tool/default is researched and recommended, or an existing adequate analytics stack is explicitly reused.
+- [ ] Learning evidence fits the product and user problem; applicable analytics reuse/selection is justified, with offline/manual evidence used where appropriate.
 - [ ] Missing analytics/instrumentation becomes explicit follow-up work.
 - [ ] Online-service admin/operator journeys, permissions/denials, tenancy, material-change audit, service health/support, recovery and source-correct metrics are scoped; existing admin tools are reused and non-applicability is explicit.
 - [ ] Acceptance criteria are objective.

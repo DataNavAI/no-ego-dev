@@ -1,7 +1,7 @@
 ---
 name: skill-creator
 description: Create new skills, modify and improve existing skills, and measure skill performance. Use when users want to create a skill from scratch, edit, or optimize an existing skill, run evals to test a skill, benchmark skill performance with variance analysis, or optimize a skill's description for better triggering accuracy.
-version: 1.0.1
+version: 1.0.2
 author: Anthropic (bundled for NoEgoDev)
 license: See upstream repository
 metadata:
@@ -17,6 +17,12 @@ metadata:
 Self-review and appropriate automated checks are the default. Use a separate reviewer only when the user explicitly requests one. Do not add review rounds, lineage packets or approval receipts unless the user also requests that formal process. Historical separate-review procedures in linked references are optional, not completion gates. Preserve user authorization, real test/provider verification, secret protection and truthful delivery evidence.
 
 A skill for creating new skills and iteratively improving them.
+
+## Scope and owned-work completion
+
+Match the requested stage: a draft or evaluation design can be finished without running its proposed benchmarks, installing it or publishing it. Report those later stages as unperformed unless separately authorized.
+
+When executing an existing manual assignment, consult `task-management` and read back the supplied project, task and actor before treating it as your work. Reuse the owned claim; do not create replacement goals/tasks or queue it for another worker. After checking the actual requested artifacts and limits, complete that same task through the supported owner CLI/API with the draft's outputs and validation evidence, and read back its persisted state. A final chat response or a valid package does not close the assignment. If completion fails, preserve the existing work and report the unresolved state; do not overwrite another owner's claim or imply that draft acceptance certifies benchmark/install results.
 
 At a high level, the process of creating a skill goes like this:
 

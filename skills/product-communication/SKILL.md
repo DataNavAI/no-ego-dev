@@ -1,7 +1,7 @@
 ---
 name: product-communication
 description: Use for any user-facing project issue, blocker, risk, status, decision request, completion report, or handoff. Translates technical conditions into product impact, separates human-owned tasks from autonomous next steps, requires an explicit Human action needed field (including None), and asks users for product-requirement decisions rather than implementation choices.
-version: 1.4.2
+version: 1.4.6
 author: NoEgoDev
 license: MIT
 created_by: NoEgoDev
@@ -82,7 +82,7 @@ Every message uses this four-part structure in this order:
 
 1. **Natural opening sentence:** State why the message is arriving now—status, decision, blocker, risk, completion, or handoff—as a short human sentence. Do **not** prefix it with `Purpose:` or turn it into a metadata label. Prefer active phrasing such as `Reporting the production-release blocker.` over `Purpose: Report the production-release blocker.`
 2. **`Executive summary:`** Product before→after change, affected scope, current consequence, and the team's next product step in plain language. Keep it concise enough to understand without opening links. Do not summarize the agent's effort, implementation chronology, or routine verification counts.
-3. **`Human action needed:`** List only the exact human-owned decision or task required to keep the project moving. Name the actor, imperative action, timing/urgency, and the result it unblocks; include a recommended default for decisions. Use a checklist when multiple human tasks exist. If no person must act, write **`Human action needed: None`**; keep autonomous/team next steps in `Executive summary`.
+3. **`Human action needed:`** Render the human-owned actions using the Human-Action Rules below. Use exact `None` when there are no such actions; keep autonomous/team next steps in `Executive summary`.
 4. **`Detailed information:`** Verified links to canonical status, PRs, issues, specifications, decision records, incidents, dashboards, evidence, or immutable revisions.
 
 For Telegram or another rich-text channel, the opening sentence may be bold or used as a short title. The remaining three labels may also be bold; preserve their wording and order.
@@ -98,7 +98,7 @@ Every user-facing update must be understandable as part of the **active project 
    - **Consequence:** what a user may experience or what delivery risk changed.
    - **Response:** what the team is doing and the next product checkpoint.
    - **Action:** what the user must do, or exact `Human action needed: None`.
-3. Translate internal finding names into grouped product consequences such as gameplay, reliability, visual clarity, keyboard accessibility, or release confidence. Do not lead with raw labels, finding counts, worker orchestration, regression mechanics, or correction-set terminology.
+3. Translate material findings into user consequences, then group related consequences. Preserve each distinct affected behavior or access need; a broad category such as “quality” or “accessibility” must not erase a separate material finding. Do not lead with raw labels, finding counts, worker orchestration, regression mechanics, or correction-set terminology.
 4. If the relationship is not verified, do not invent it. Say the issue was found during work on the active project, its effect on the requested outcome is still being verified, and when that relationship will be reported.
 5. Treat a bare internal finding list as a communication failure even when every label is technically correct.
 
@@ -150,7 +150,7 @@ Default to **120 words or fewer** for the four-part message body, excluding the 
 
 1. Draft for correctness.
 2. Run the 5W1H clarity gate.
-3. Keep decision-critical facts in the message; move implementation detail and evidence to verified links.
+3. Check the draft against the supplied facts before compressing: every material impact, limitation and human-owned action must still be represented. Merge repeated wording, not distinct consequences. Move implementation detail and evidence to verified links or an appendix.
 4. Remove chronology, repetition, hedging, and background that do not change the decision.
 5. Count words before sending and compress again if over 120.
 
@@ -171,7 +171,9 @@ Translate technical evidence into one or more of:
 - severity, frequency, urgency, workaround, and confidence;
 - current response and next evidence checkpoint.
 
-Put logs, error codes, stack traces, infrastructure topology, framework failures, and protocol details behind a link or in a clearly secondary technical appendix. Replace jargon with the user-visible symptom when possible. Explain any term you need to keep in everyday words on its first use.
+Describe each material consequence as what a person may see, lose, be unable to do, or still cannot rely on. Translate the source wording rather than copying a technical label and appending “problem” or “unsafe.” A reader without engineering knowledge must understand what could go wrong from the message alone. If the effect is not established, state that uncertainty instead of inventing a symptom. For verification gaps, name the behavior not actually checked and what remains unproven; a test-status label alone is not an explanation.
+
+Put logs, error codes, stack traces, infrastructure topology, framework failures, and protocol details behind a link or in a clearly secondary technical appendix. After compression, read every remaining specialized phrase as a non-engineer would, including language about tests, reviews and delivery processes. Replace an unnecessary label with what remains unchecked, unreliable or uncertain; do not invent a specific behavior or test result that the evidence does not establish. Retain a technical term only when necessary, defining it in ordinary words at first use.
 
 In NED Chat, use a descriptive Markdown link to a verified Artifacts item for a local deliverable. If unavailable, link a verified NED task output and identify where it opens, or give the relevant excerpt inline. Omit local paths and invented links. If the user needs to connect a supported provider, use the native connection action before writing the update. Tell them to use the card only after a successful tool receipt. Treat Settings or provider-specific procedures as fallback when the supported contextual action is unavailable, subject to the profile’s credential policy.
 
@@ -221,10 +223,10 @@ When an implementation constraint forces a decision, translate it into the resul
 
 - Every project/status message must contain the exact field **`Human action needed:`**. Never omit it or replace it with a vague closing sentence.
 - State **`Human action needed: None`** when no person must act. Put automated/team next steps in `Executive summary`, not in this field.
-- Include **only human-owned tasks** in this field. Do not mix in work the agent, automation, CI, reviewer bot, or delivery team will perform independently.
+- Include **only human-owned tasks** in this field. Describe the condition or capability each action unlocks, not the team’s follow-up assignment. Any “the team/agent/automation will…” sentence belongs in `Executive summary`, even if written as a closing sentence after the actions. In the final body, inspect everything from `Human action needed:` to the next field label; that whole block must contain only the recipient’s actions and their reasons/results.
 - For every non-`None` human action, explicitly state why the agent or delivery automation cannot safely perform it—for example, legal acceptance, identity verification, billing authority, secret input, UI-only authorization, or a product/business decision reserved to the named owner. A human title alone does not prove that boundary.
-- For each required human task, state the named actor or role, one imperative action, timing or urgency, and the product stage/result it unblocks.
-- When more than one human task is required, use a short Markdown checklist beneath the label so each task is separately actionable and completable.
+- For each required human task, state the named actor or role, one imperative action, timing or urgency, and the product stage/result it unblocks. Keep the timing explicit after compression; the unlocked result alone does not say when to act. Use a supplied deadline or truthful timing relative to the verified dependency when no date is given, rather than inventing urgency.
+- When two or more independently completable human actions are needed, render each on its own literal Markdown task-list line beginning `- [ ] ` beneath the label. This applies even when one person performs both actions or the actions occur in sequence. Plain bullets and prose are not a completable checklist; keep each item’s owner, action, urgency, authority boundary and unblock result together.
 - When a decision is required, name the decision, why the project needs it, the recommended default, and what work can or cannot continue meanwhile.
 - Ask for product requirements, authority, credentials, access, or external actions only when tools cannot resolve them.
 - Do not convert progress updates into approval gates.
@@ -364,25 +366,11 @@ See [`references/decision-ready-message-examples.md`](references/decision-ready-
 
 ## Verification Checklist
 
-Before sending:
+Audit the actual outgoing body or saved message artifact, not an earlier draft:
 
-- [ ] The opening sentence names the active project, requested outcome, and current product state; it states the product's before→after change or present decision/blocker naturally and does not use a `Purpose:` prefix
-- [ ] Every newly introduced issue explains why it appeared now, its verified relationship to the active project (or explicit uncertainty), user consequence, current response, and next product checkpoint
-- [ ] Internal finding labels, worker orchestration, and remediation mechanics are translated into product consequences or moved out of the user-facing lead
-- [ ] Completion/status updates lead with changed product behavior, affected scope, consequence, and remaining limits—not agent effort or accomplishment
-- [ ] Routine test counts, review rounds, hashes, backups, and implementation chronology are omitted or moved to `Detailed information` unless decision-relevant
-- [ ] `Executive summary` leads with product impact and current state
-- [ ] 5W1H is recoverable without inference; every blocker names cause, affected scope, unblock owner/action/urgency, and the immediate next step
-- [ ] The four-part body is 120 words or fewer, or a ≤120-word decision summary precedes a justified safety/legal/irreversibility appendix
-- [ ] `Human action needed` is explicit, including `None` when applicable
-- [ ] Multi-profile rollout claims name verified included profiles and meaningful exclusions; `all profiles` is used only after live inventory, canonical-byte checks, and fresh-runtime probes
-- [ ] Any requested decision is a product requirement/tradeoff
-- [ ] A recommended default is provided when a decision is needed
-- [ ] Implementation details are secondary and defined when unavoidable
-- [ ] Every detail link was verified and supports the claim
-- [ ] The message says what continues or pauses
-- [ ] A requested external action is framed as the first boundary or the full unblock truthfully; if later review, evidence, CI, merge, rollout, or adoption gates remain, they are named and the message does not imply the action alone completes publication/deployment
-- [ ] Severity and uncertainty are not minimized
-- [ ] No credentials or sensitive artifacts are exposed
-- [ ] Running, queued, approval, source-authority, and authentication claims name only the furthest state verified by current evidence
-- [ ] Any one-comment approval registration uses exact API-read hashes, one unique marker, an authority disclaimer, posted-comment readback, and protected-field comparison without a corrective second mutation
+- [ ] **Meaning and coverage:** The opening names the active project, requested outcome and current product state. Every material source finding has an ordinary-language consequence or explicit uncertainty; grouping and compression have not dropped an affected behavior, audience, severity or limitation. New issues explain discovery, relationship, response and next product checkpoint.
+- [ ] **Envelope and emphasis:** Natural opening, `Executive summary:`, `Human action needed:` and `Detailed information:` appear in order. Product impact leads; agent effort, internal labels and routine verification mechanics stay secondary. Decision-critical what/why/who/when/where/how is understandable without opening a link.
+- [ ] **Human-action block:** Read the entire block between its label and the next field. It is exact `None` or human-owned tasks only. Two or more tasks use literal `- [ ] ` lines. Each names owner, imperative action, urgency, why automation cannot safely do it and the outcome it unlocks. Autonomous follow-up belongs in the executive summary. A product decision includes a recommended default rather than an implementation poll.
+- [ ] **Truthful boundaries:** State what continues or pauses and which later gates remain after the immediate action. Running/queued, authority, authentication and completion claims stop at the furthest verified state. Profile-rollout claims name included targets and exclusions; `all profiles` requires inventory, canonical-byte and fresh-runtime evidence.
+- [ ] **Evidence and privacy:** Verify every link and its stated artifact/revision; disclose unavailable evidence rather than invent it. Exclude credentials/private artifacts. For a one-comment registration, apply the linked exact-byte, idempotency, protected-field and authority checks before claiming success.
+- [ ] **Length without loss:** Count the final four-part body. Keep it within 120 words, or use a ≤120-word decision summary plus a justified safety/legal/irreversibility appendix. Recheck coverage and the human-action block after the final compression.

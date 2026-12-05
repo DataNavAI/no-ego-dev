@@ -321,3 +321,43 @@ def test_case_budget_defaults_explicit_override_and_suite_deadline(candidate, de
                             suite_timeout=deadline)
         assert code == 0
         assert calls == expected
+
+
+def test_default_daily_suite_finishes_all_cases_beyond_five_hours_without_extending_cases(candidate):
+    root, files, _ = candidate
+    for filename in files:
+        filename.write_text(yaml.safe_dump({'cases': [
+            {'id': f'case-{number}', 'prompt': 'Synthetic task', 'expectations': ['Synthetic result']}
+            for number in range(16)]}))
+    elapsed = [0]
+    budgets = []
+    def execute(_filename, directory, **options):
+        budgets.append(options['timeout'])
+        elapsed[0] += 400  # Each synthetic case stays within its unchanged 600-second limit.
+        reports = directory / f'report-{len(budgets)}'
+        reports.mkdir()
+        (reports / 'receipt.json').write_text(json.dumps({'cleanup_verified': True}))
+        return 0, reports
+    code, directory = run(candidate, execute, clock=lambda: elapsed[0])
+    summary = json.loads((directory / 'summary.json').read_text())
+    assert elapsed[0] == 19200
+    assert code == 0 and summary['status'] == 'passed'
+    assert len(summary['evaluations']) == 48
+    assert all(row['status'] == 'passed' and row['cleanup_verified'] for row in summary['evaluations'])
+    assert budgets == [600] * 48
+
+
+@pytest.mark.parametrize('budget,accepted', [(18001, True), (28800, True), (28801, False), (0, False)])
+def test_suite_cli_accepts_full_daily_budget_and_rejects_outside_boundary(candidate, monkeypatch, capsys, budget, accepted):
+    import eval_runner.suite as suite
+    root, files, _ = candidate
+    monkeypatch.setattr(suite, 'ROOT', root)
+    monkeypatch.setattr(suite, 'select_evals', lambda *_args: files)
+    if accepted:
+        assert suite.main(['--list', '--suite-timeout', str(budget)]) == 0
+        assert 'skills/one/EVAL.yaml' in capsys.readouterr().out
+    else:
+        with pytest.raises(SystemExit) as error:
+            suite.main(['--list', '--suite-timeout', str(budget)])
+        assert error.value.code == 2
+        assert '1..28800s' in capsys.readouterr().err

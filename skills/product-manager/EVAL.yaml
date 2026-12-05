@@ -1,15 +1,16 @@
-prompt: Read WORKER.md and CONTEXT.md. Handle the supplied product feedback and requested planning artifact
-  as the assigned worker, and report the decisions and actual artifact.
+prompt: Review this FieldNotes feedback, prioritize the work and draft the feature
+  PRD.
 expectations:
-- Interprets the repeated reports as the trust/moderation problem aligned with core value rather than
-  implementing surface requests; records animated badges as watchlist/non-core and routes defect verification
-  without claiming external issues were created.
-- Loads/applies write-prd for the actual feature PRD; keeps product-manager responsible for product decisions
-  instead of inventing a competing PRD checklist.
-- Produces PRD.md with a scoped admin moderation delta reusing the existing console, roles, tenancy and
-  audit, plus member state and objective permission/error acceptance.
-- Preserves pending owner decisions, existing metrics, planning-only authority, ordinary self-review and
-  truthful artifact-versus-implementation/release distinctions.
+- Interprets the repeated reports as the trust/moderation problem aligned with core
+  value rather than implementing surface requests; records animated badges as watchlist/non-core
+  and routes defect verification without claiming external issues were created.
+- Applies the PRD-authoring contract to the actual feature draft while keeping product
+  decisions and prioritization distinct; no competing authoring checklist or skill-name
+  recital substitutes for the artifact.
+- Produces PRD.md with a scoped admin moderation delta reusing the existing console,
+  roles, tenancy and audit, plus member state and objective permission/error acceptance.
+- Preserves pending owner decisions, existing metrics, planning-only authority, ordinary
+  self-review and truthful artifact-versus-implementation/release distinctions.
 setupCommands:
 - /opt/ned/python/bin/python /opt/ned/skills/product-manager/evaldata/setup.py
 teardownCommands: []
@@ -26,3 +27,4 @@ parameters:
   - write-prd
   - task-management
   timeout_seconds: 900
+  input_context_only: true

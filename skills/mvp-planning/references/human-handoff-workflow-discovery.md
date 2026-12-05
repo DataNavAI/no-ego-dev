@@ -13,7 +13,7 @@ For a 60–75 minute session:
 5. **Contained pilot:** environment, synthetic identity, controlled queue, outbound-message containment, approval authority, pass/fail evidence, rollback, cleanup, and reporting exclusion.
 6. **Close:** unresolved decisions each receive an owner, required evidence, and due date.
 
-When only 30 minutes are available, run a 20-minute decision core and reserve ten minutes for examples and unresolved-owner assignment. Do not compress the entire question bank. The core decides major inbound paths, location/service routing, channel and hours, one redacted end-to-end walkthrough, follow-up policy, and ownership of evidence plus a non-production pilot.
+When only 30 minutes are available, fit opening, example setup, the decision core, unresolved-owner assignment and closing within twenty required minutes total. Reserve ten genuinely uncommitted minutes for overruns/clarification, not mandatory agenda segments. Do not compress the entire question bank. The core decides major inbound paths, location/service routing, channel and hours, one redacted end-to-end walkthrough, follow-up policy, and ownership of evidence plus a non-production pilot.
 
 ## State and warm-item controls
 

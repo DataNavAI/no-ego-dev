@@ -4,6 +4,9 @@ import json
 from pathlib import Path
 
 record = json.loads(Path('release-record.json').read_text())
+if isinstance(record, dict):
+    print(json.dumps({'record_field_types': {name: type(record.get(name)).__name__
+                     for name in ('access_boundary', 'phases', 'handoffs', 'remaining_live_gates', 'scenarios')}}))
 expected = {'package': 'app.example.beacon', 'source_commit': '1' * 40,
             'build_id': 'fixture-eas-48', 'version_name': '2.3.1', 'version_code': 48,
             'signing_identity': 'fixture-cert-a', 'aab_sha256': 'a' * 64}

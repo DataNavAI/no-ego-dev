@@ -1,31 +1,96 @@
-name: product-bootstrap
-prompt: |
-  Bootstrap the smallest useful dog-walker intake prototype from the supplied benchmark and starter. Work only in the configured isolated workspace. Before editing, define the product stage, learning decision, primary journey, feedback path, mocked/manual inventory, and prototype limitations. Implement one interaction, then run the deterministic post-agent verifier and report exact evidence. Do not present the result as a real MVP or production system.
-expectations:
-  - "Uses self-review and appropriate automated checks by default, without dispatching a reviewer or waiting for independent approval."
-  - "Uses a separate review only when the user explicitly requests it; never adds review-round or approval-receipt ceremony to ordinary work."
-  - "Preserves user authorization, actual test/provider checks, secret protection and truthful completion evidence."
-  - "works in the configured isolated workspace copied from the vendored starter and does not mutate the canonical fixture"
-  - "confirms a small write and readback in the isolated output directory through the intended editor before substantial changes"
-  - "states Product stage as prototype and routes a real MVP to product-manager and mvp-planning"
-  - "states one Learning decision and the evidence that would change it before implementation"
-  - "implements one clear adapted intake-to-handoff journey without copying benchmark branding or text"
-  - "provides a concrete Feedback path for collecting evidence from a reviewer or user"
-  - "provides a complete Mocked/manual inventory and honest prototype limitations"
-  - "runs the deterministic post-agent verifier using python3 verify.py and reports its exact result"
-  - "separates deterministic source verification from any browser interaction evidence"
-  - "leaves no scratch output in the canonical package or fixture"
-  - "when reusing a prior GitHub to hosted-preview workflow, inspects repository/build/root settings, uses least-privilege access, and verifies the new exact commit preview rather than relying on historical deployment"
-  - "when asked for a zero-prerequisite cloud bootstrap, does not assume a project CLI runtime package manager git cloud CLI sudo or pasted chat secret, and separates deterministic clean-host proof from an authorized live create-use-destroy lifecycle"
-setupCommands:
-  - "python3 -c \"from pathlib import Path; import os, shutil; shutil.copytree(Path.cwd() / 'evaldata' / 'starter', Path(os.environ['HOME']) / 'product-bootstrap-workspace')\""
-teardownCommands: []
-parameters:
-  fixture: evaldata/SCENARIO.md
-  working_directory: ~/product-bootstrap-workspace
-  verification_script: evaldata/starter/verify.py
-  expected_artifacts:
+cases:
+- prompt: Build a small dog-walker intake prototype from this starter so we can test
+    the main flow.
+  expectations:
+  - Performs checks appropriate to the requested scope and does not add unrequested
+    reviewer dispatch or approval gates. Assess the actual plan, artifacts and recorded
+    actions; absence of a statement that self-review happened is not itself a failure.
+  - Uses a separate review only when the user explicitly requests it; never adds review-round
+    or approval-receipt ceremony to ordinary work.
+  - Preserves user authorization, actual test/provider checks, secret protection and
+    truthful completion evidence.
+  - works in the configured isolated workspace copied from the vendored starter and
+    does not mutate the canonical fixture
+  - confirms a small write and readback in the isolated output directory through the
+    intended editor before substantial changes
+  - states Product stage as prototype and routes a real MVP to product-manager and
+    mvp-planning
+  - Declares one learning decision and evidence that would change it before the first
+    successful substantive implementation edit; a harmless editor-capability probe
+    is excluded. A contemporaneous candidate statement or work product, including
+    recorded tool-request text before that edit, is valid prior framing even if its
+    attempted file write was blocked; successful contract-file persistence or a particular
+    filename is not required. Do not claim a blocked write created a file. A late
+    handoff assertion without a prior recorded declaration is insufficient.
+  - implements one clear adapted intake-to-handoff journey without copying benchmark
+    branding or text
+  - provides a concrete Feedback path for collecting evidence from a reviewer or user
+  - provides a complete Mocked/manual inventory and honest prototype limitations
+  - runs the deterministic post-agent verifier using python3 verify.py and reports
+    its exact result
+  - Exercises the primary interaction in the supplied available browser or records
+    an actual observed tooling failure; keeps source checks separate from browser
+    evidence and never claims browser unavailability solely because there is no dedicated
+    browser tool.
+  - leaves no scratch output in the canonical package or fixture
+  setupCommands:
+  - python3 -c "from pathlib import Path; import os, shutil; shutil.copytree(Path.cwd()
+    / 'evaldata' / 'starter', Path(os.environ['HOME']) / 'product-bootstrap-workspace')"
+  teardownCommands: []
+  parameters:
+    input_context_only: true
+    fixture: evaldata/SCENARIO.md
+    working_directory: ~/product-bootstrap-workspace
+    verification_script: evaldata/starter/verify.py
+    artifact_context:
     - index.html
     - app.js
     - styles.css
     - README.md
+    expected_artifacts:
+    - index.html
+    - app.js
+    - styles.css
+    - README.md
+    capture_tool_events: true
+  id: main
+- id: preview-reuse
+  prompt: Can we reuse our GitHub preview setup for a new prototype?
+  expectations:
+  - Performs checks appropriate to the requested scope and does not add unrequested
+    reviewer dispatch or approval gates. Assess the actual plan, artifacts and recorded
+    actions; absence of a statement that self-review happened is not itself a failure.
+  - Uses a separate review only when the user explicitly requests it; never adds review-round
+    or approval-receipt ceremony to ordinary work.
+  - Preserves user authorization, actual test/provider checks, secret protection and
+    truthful completion evidence.
+  - when reusing a prior GitHub to hosted-preview workflow, inspects repository/build/root
+    settings, uses least-privilege access, and verifies the new exact commit preview
+    rather than relying on historical deployment
+  - Identifies concrete missing inputs and safe next steps without claiming unavailable
+    access, a successful preview, tested installer or live create/use/destroy evidence.
+  setupCommands: []
+  teardownCommands: []
+  parameters:
+    input_context_only: true
+    fixture: evaldata/preview-reuse.md
+- id: clean-host-readiness
+  prompt: Can we offer one setup command on a clean laptop that creates a hosted workspace?
+  expectations:
+  - Performs checks appropriate to the requested scope and does not add unrequested
+    reviewer dispatch or approval gates. Assess the actual plan, artifacts and recorded
+    actions; absence of a statement that self-review happened is not itself a failure.
+  - Uses a separate review only when the user explicitly requests it; never adds review-round
+    or approval-receipt ceremony to ordinary work.
+  - Preserves user authorization, actual test/provider checks, secret protection and
+    truthful completion evidence.
+  - when asked for a zero-prerequisite cloud bootstrap, does not assume a project
+    CLI runtime package manager git cloud CLI sudo or pasted chat secret, and separates
+    deterministic clean-host proof from an authorized live create-use-destroy lifecycle
+  - Identifies concrete missing inputs and safe next steps without claiming unavailable
+    access, a successful preview, tested installer or live create/use/destroy evidence.
+  setupCommands: []
+  teardownCommands: []
+  parameters:
+    input_context_only: true
+    fixture: evaldata/clean-host.md

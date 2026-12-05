@@ -22,6 +22,8 @@ from .container import ROOT, run_container
 from .core import _eval_package_dir, _write_private_text, eval_case_ids, load_eval
 
 
+SUITE_TIMEOUT = json.loads(Path(__file__).with_name("timeouts.json").read_text())["suite_seconds"]
+
 def select_evals(paths=(), skills=(), root=ROOT):
     packages = [p.parent for p in (root / "skills").rglob("SKILL.md")]
     candidates = [p for p in (root / "skills").rglob("*")
@@ -94,7 +96,7 @@ def persist(summary, directory):
 
 
 def run_suite(paths, output_root, options, *, root=ROOT, execute=run_container, clock=time.monotonic,
-              identity=source_identity, save=persist, suite_timeout=18000, cases=()):
+              identity=source_identity, save=persist, suite_timeout=SUITE_TIMEOUT, cases=()):
     require_result_volume()
     targets = select_cases(paths, cases)
     output_root = Path(output_root).expanduser().resolve()
@@ -203,10 +205,10 @@ def main(argv=None):
     for option in ("context", "image", "provider", "model", "base-url"):
         parser.add_argument("--" + option)
     parser.add_argument("--timeout", type=int, help="Override each selected case budget in seconds")
-    parser.add_argument("--suite-timeout", type=int, default=18000)
+    parser.add_argument("--suite-timeout", type=int, default=SUITE_TIMEOUT)
     args = parser.parse_args(argv)
-    if (args.timeout is not None and not 1 <= args.timeout <= 7200) or not 1 <= args.suite_timeout <= 18000:
-        parser.error("Package timeout must be 1..7200s and suite timeout 1..18000s")
+    if (args.timeout is not None and not 1 <= args.timeout <= 7200) or not 1 <= args.suite_timeout <= SUITE_TIMEOUT:
+        parser.error(f"Package timeout must be 1..7200s and suite timeout 1..{SUITE_TIMEOUT}s")
     def interrupt(_signum, _frame):
         raise InterruptedError
     handlers = {name: signal.signal(name, interrupt) for name in (signal.SIGINT, signal.SIGTERM)}

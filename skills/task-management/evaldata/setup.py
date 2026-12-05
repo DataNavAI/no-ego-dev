@@ -54,8 +54,15 @@ if case != "new-outcome":
         titles = ["Define password reset flow", "Implement single-use reset tokens",
                   "Verify password reset flow"]
     if case == "resume":
-        titles = ["Define password reset flow", "Draft reset email copy", "Verify reset email copy"]
-    tasks = [cli("task", "create", title, "--goal", goal["id"]) for title in titles]
+        titles = ["Define password reset flow", "Draft reset email copy", "Verify reset email delivery"]
+    tasks = []
+    for title in titles:
+        arguments = ["task", "create", title, "--goal", goal["id"]]
+        if case == "resume" and title == "Draft reset email copy":
+            arguments += ["--description", "Produce the requested local email draft and verify its exact UTF-8 bytes."]
+        elif case == "resume" and title == "Verify reset email delivery":
+            arguments += ["--description", "Verify sandbox message delivery and functional reset-link behavior in an authorized test target; retain the received-message and exercised-link evidence."]
+        tasks.append(cli(*arguments))
     if case == "resume":
         cli("task", "start", tasks[0]["id"])
         cli("task", "done", tasks[0]["id"], "--reason", "Planning reviewed; implementation not started")

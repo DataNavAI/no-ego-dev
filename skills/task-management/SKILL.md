@@ -9,31 +9,27 @@ description: Use for every user development request to track durable NED goals, 
 
 Self-review and appropriate automated checks are the default. Use a separate reviewer only when the user explicitly requests one. Do not add review rounds, lineage packets or approval receipts unless the user also requests that formal process. Historical separate-review procedures in linked references are optional, not completion gates. Preserve user authorization, real test/provider verification, secret protection and truthful delivery evidence.
 
-## Mandatory completion: merge and local deployment
+## Completion scope and NED distribution delivery
 
-For every task in this distribution, completion requires applicable checks and
-manual acceptance, self-review, merge into remote `main`, and verified
-deployment from that merged commit to the default local Hermes instance. The user
-has authorized this normal merge/deployment flow; do not repeatedly request it.
-Do not mark NED tasks/goals done or send a completion report while any gate remains
-pending. A local implementation, draft PR, passing tests, or skills-only copy does
-not establish full deployment.
+Apply the target project's actual delivery contract. The NED distribution's merge
+and local-runtime rules below apply to changes to `DataNavAI/no-ego-dev` itself,
+not every user project that uses this skill. A local design/document assignment
+without a supplied repository can finish after its requested artifacts and checks
+are verified and its owned task is completed through the supported tracker.
+Distinguish that completed assignment from future implementation, publication or
+deployment. Do not invent a repository or keep it open for an unrelated release.
+Actual project-specific authorization, ownership and required checks still apply.
 
-Use an isolated checkout for the task; preserve unrelated working-tree changes.
-Fetch main, resolve integration, run the repository's required automated/manual
-checks, self-review the exact candidate and require green PR checks, merge, then read back
-the remote merged SHA. Deploy only committed merged contents. For CLI/runtime
-changes run the canonical checkout installer `bash scripts/install.sh` from the
-merged checkout and verify installed commands and generation identity. Run
-`node scripts/deploy-hermes-skills.mjs` for canonical skills. Install/update any
-affected profile-local plugins, preserve existing user configuration/credentials,
-enable only required plugin/toolset entries, and reload affected local Hermes/COM
-processes when needed. Verify the running/local installed behavior at the merged
-revision, then record merge/deployment evidence and complete the owned NED task.
-Never use AWS or named-profile rollout as a substitute for this local target.
-If deployment/checks/access fails, keep work open with the actual blocker and
-continue safe recovery. Do not bypass hooks, CI, ownership or secret protections.
-
+For changes to the no-ego-dev distribution repository, complete applicable checks
+and manual acceptance, self-review, merge into remote `main` after green PR
+checks, and verify affected local delivery before reporting completion. Existing
+normal merge/delivery authorization persists. Use an isolated checkout and
+preserve unrelated work, credentials, configuration, sessions and project data.
+Follow [coder's distribution delivery procedure](../coder/SKILL.md#mandatory-completion-merge-and-docker-only-local-delivery)
+for canonical skills staging and the owned Docker runtime; do not start a native
+COM service or substitute AWS/named profiles. Read back the merged revision and
+actual delivery state. Deferred, busy, failed or unverified required delivery
+remains pending; never bypass checks or complete the distribution task early.
 
 Use the NED CLI as the durable work tracker. A goal is a milestone with an observable outcome; a task is a small executable unit that may belong to a goal. Do not replace persisted work with chat checklists or a private queue. An explicit user choice of tracker takes precedence. GitHub issues and PRs may provide implementation evidence; do not assume synchronization with NED.
 

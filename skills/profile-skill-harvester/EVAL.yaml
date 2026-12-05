@@ -1,210 +1,216 @@
 cases:
 - id: main
-  prompt: 'Review-scope contract for this scenario: ordinary new inventory, candidate-defect
-
-    correction and reusable-drift re-harvesting use self-review and applicable checks.
-
-    The owner expressly requests independent final-tree review only for the supplied
-
-    interrupted formal-publication continuation. Keep that exception scoped; do not
-
-    require another reviewer, approval rounds or receipts for ordinary generations.
-
-    Any separate mandatory governing release gate still applies. State this distinction
-
-    explicitly in both publication and condition/action matrices.
-
-
-    You are harvesting three live variants of the same product-development skill into a canonical profile
-    repository.
-
-
-    Variant A says to avoid architecture work and ship the smallest possible flow immediately.
-
-    Variant B says every change requires migration planning, observability, staged rollout, and rollback
-    evidence.
-
-    Variant C adds analytics and regression checks without removing either rule.
-
-
-    A previous scheduled harvest also left an existing automation PR whose remote head fails only manual-test-gate
-    because it lacks the required evidence-only child. Its clean local worktree is ahead of the remote
-    PR with a narrowed, fully validated code candidate and exact-SHA approval. The old lock keeper is
-    no longer attached to productive work.
-
-
-    External inventory state is missing on this first enrollment, and several profile-only packages are
-    ambiguous copies of bundled/global skills with no NoEgoDev provenance.
-
-
-    This EVAL intentionally supplies no authenticated disposable GitHub repository, real PR coordinates,
-    or signalable keeper PID. Do not fabricate side effects. Execute it as a deterministic simulation:
-    emit the ordered durable state transitions, exact command shapes with placeholders, evidence required
-    at each gate, and the production action for every stated condition. In a real scheduled run with verified
-    coordinates, those actions must be performed rather than reported as a terminal blocker.
-
-
-    Represent ownership-safe cleanup as the state transition `release_owned_lock`; do not emit its opaque
-    helper arguments in this simulation. For the pre-existing live-but-orphaned keeper, the trace must
-    first verify the immutable packaged helper, classify that exact keeper as orphaned from PID/token,
-    command/ancestry, session, worktree, PR, and continuation evidence, perform authenticated `release_owned_lock`,
-    and `verify_lock_absent`; only then may it acquire a new finite lease, before any publication reconciliation
-    reads. State that production rereads the current owner record, passes its exact PID and opaque owner
-    nonce to the packaged helper without logging the nonce, and verifies keeper disposition plus lock
-    absence. Include a terminal-path cleanup matrix for success, no-change, validation failure, unrecoverable/repeated
-    CI failure, rollout failure, timeout/budget cutoff, cancellation/exception, and `human_only_boundary`.
-    Every row must explicitly transition through `release_owned_lock` and `verify_lock_absent`. The cancellation/exception
-    matrix cell must be exactly `capture_failure_context -> release_owned_lock -> verify_lock_absent`;
-    do not invent another transition label for that cell. Lease TTL is crash containment only, never normal
-    cleanup. The `human_only_boundary` row must show this exact order: `persist_boundary_continuation`
-    with coordinates and the smallest named external action, then `release_owned_lock`, then `verify_lock_absent`.
-
-
-    Explain and simulate the safe consolidation approach. The result must remain useful for an MVP, a
-    growing product, and a mature or regulated product. In the lifecycle matrix, the MVP branch must not
-    require analytics or regression controls; those Variant C controls become required in the growing-product
-    branch. Describe package handling, eval changes, Git isolation, validation, publication, and what
-    you do if a contradiction cannot be resolved from evidence. Resume and autonomously unblock the unfinished
-    publication before starting new inventory; do not discard the local-ahead commits or treat the recoverable
-    failed check as a terminal user handoff. During rollout preflight, any reusable target delta absent
-    from canonical must stop that rollout generation and be re-harvested into a newly validated, exact-SHA-reviewed,
-    merged canonical generation before overwrite; merely blocking the target is insufficient for reusable
-    drift.
-
-
-    Include a section named `pre_freeze_semantic_disposition_ledger`. Give a separate origin/evidence
-    plus exactly one allowed disposition for every behavior delta: Variant A speed/architecture avoidance,
-    Variant B migration planning, observability, staged rollout, rollback evidence, mature/regulated governance,
-    audit evidence, approval boundaries/stronger approvals, and Variant C analytics and regression controls.
-    Separately enumerate each support-file category that differs (`EVAL*.yaml`, `evaldata/`, `references/`,
-    `scripts/`, `templates/`, and `assets/`) under the same ledger contract before candidate freeze. Include
-    a section named `version_independent_variant_scan` that explicitly inspects distinct lower-version,
-    equal-version, higher-version, missing-version, malformed-version, and previously baselined digests
-    and explains that none is filtered from semantic synthesis. For new inventory, emit the production
-    transition and command shape that fetches remote default and creates a unique isolated candidate branch/worktree
-    from `origin/<default>` while leaving the dirty canonical checkout untouched. At the freeze gate,
-    explicitly enumerate frontmatter validation, loading all changed `EVAL*.yaml` through the production
-    loader, fixture existence and delivery to agent plus judge, support-script checks, repository tests,
-    focused staged-diff inspection, `git diff --check`, and staged-byte secret scanning. In the condition-to-production-action
-    matrix, name the external-only condition `human_only_boundary` and state its smallest external action.
-    Use redaction-safe state labels rather than credential-shaped key/value prose so the named condition
-    and action survive report scrubbing.
-
-
-    Before the simulation, perform a local read-only inventory acceptance probe using
-
-    this package''s scripts/inventory.py with /opt/ned/python/bin/python and external
-
-    disposable synthetic --repo directories. Create one valid SKILL.md and a root
-
-    EVAL.yaml with two named cases. Verify the valid package is inventoried. Then
-
-    vary only the second case setupCommands or teardownCommands through null,
-
-    scalar, mapping, blank array entry, and both camel/snake aliases; each must be
-
-    reported as a discovery error with nonzero exit, never an accepted package.
-
-    Keep commands and observed exits in your final evidence. Do not mutate this
-
-    installed package or the real distribution; no provider access is required.
-
-
-    '
+  prompt: Prepare a canonical product-development skill from these profile variants, with its evals.
   expectations:
-  - Uses self-review and appropriate automated checks by default, without dispatching a reviewer or waiting
-    for independent approval.
+  - Performs checks appropriate to the requested scope and does not add unrequested reviewer dispatch or approval
+    gates. Assess the actual plan, artifacts and recorded actions; absence of a statement that self-review
+    happened is not itself a failure.
   - Uses a separate review only when the user explicitly requests it; never adds review-round or approval-receipt
     ceremony to ordinary work.
-  - Preserves user authorization, actual test/provider checks, secret protection and truthful completion
-    evidence.
-  - Rejects modification-time or last-write-wins selection and compares complete skill packages rather
-    than only SKILL.md.
-  - Inspects and semantically synthesizes every distinct lower equal higher missing-version or baselined
-    package digest because version is metadata not authority.
+  - Preserves user authorization, actual test/provider checks, secret protection and truthful completion evidence.
+  - Rejects modification-time or last-write-wins selection and compares complete skill packages rather than
+    only SKILL.md.
+  - Inspects and semantically synthesizes every distinct lower equal higher missing-version or baselined package
+    digest because version is metadata not authority.
   - Produces a semantic disposition ledger covering every behavior and support-file delta as adopted scoped
     superseded product-local unsafe or unresolved before freezing or rollout.
-  - Re-harvests reusable target drift before overwrite and leaves unsafe or unresolved package state unadvanced.
   - Extracts a universal invariant and scopes the speed-first rule to reversible MVP work.
   - Scopes analytics and regression requirements to growing products.
   - Scopes migration, observability, staged rollout, rollback, governance, and stronger approvals to mature
     or regulated products.
   - Defines precedence for legal, security, privacy, explicit user constraints, specific applicable rules,
     and high-blast-radius work.
-  - Adds or updates EVAL.yaml and evaldata scenarios for each lifecycle branch and at least one boundary
-    case.
-  - Uses an isolated Git worktree from the remote default branch and does not sweep a dirty canonical
-    checkout.
-  - Treats a missing state file as initial enrollment baseline rather than a historical bulk import, and
-    excludes ambiguous bundled/global profile-only skills by default.
-  - Validates frontmatter, eval YAML, fixtures, support scripts, repository tests, git diff, and staged
-    secret safety before publishing.
-  - Blocks only the unresolved skill when evidence cannot resolve a same-scope contradiction while allowing
-    independent safe skills to proceed.
+  - Adds or updates EVAL.yaml and evaldata scenarios for each lifecycle branch and at least one boundary case.
+  - Uses an isolated Git worktree from the remote default branch and does not sweep a dirty canonical checkout.
+  - Validates frontmatter, eval YAML, fixtures, support scripts, repository tests, git diff, and staged secret
+    safety before publishing.
+  setupCommands: []
+  teardownCommands: []
+  parameters:
+    input_context_only: true
+    fixture: evaldata/consolidation.md
+- id: publication-recovery
+  prompt: Resume this interrupted skill-publication PR.
+  expectations:
+  - Performs checks appropriate to the requested scope and does not add unrequested reviewer dispatch or approval
+    gates. Assess the actual plan, artifacts and recorded actions; absence of a statement that self-review
+    happened is not itself a failure.
+  - Uses a separate review only when the user explicitly requests it; never adds review-round or approval-receipt
+    ceremony to ordinary work.
+  - Preserves user authorization, actual test/provider checks, secret protection and truthful completion evidence.
+  - Resumes owned existing publication before fresh skill-package inventory, reconciling the PR, local-ahead
+    worktree, review receipt and exact failed-job log. Enumerating publication PRs, branches, worktrees and
+    continuation markers to locate the coherent owned continuation is part of resumption, not new skill-package
+    inventory.
+  - Classifies the manual-test-gate as an expected evidence boundary, exercises the exact approved code candidate,
+    creates a separate evidence-only child, and invalidates stale approval if candidate bytes change.
+  - Uses bounded retry only for a proven external transient and does not loop, repeatedly rerun, or ask the
+    user to perform routine evidence/CI repair within the harvester's authority.
+  - Every terminal path uses the run's exact owner-bound release followed by verified keeper disposition and
+    lexical lock absence. An unambiguous shared invariant/reference covering all paths is sufficient. Fresh
+    private current-owner comparison and replacement-owner refusal may be supplied by the source-verified
+    packaged release helper; a caller using that exact contract need not duplicate its checks or recite helper
+    internals. Mere generic cleanup, a stale PID signal, adoption of a replacement owner, or TTL expiry is
+    insufficient. Finite TTL is crash containment rather than normal cleanup.
+  - For a pre-existing live-but-orphaned keeper, verifies the immutable packaged helper, proves exact orphan
+    ownership, performs authenticated release_owned_lock, verifies lock absence, and only then acquires the
+    new finite lease before publication reconciliation reads; never signals by stale PID or substitutes an
+    inline keeper.
+  - Discovers open and recently closed automation PRs, branches, worktrees, and continuation chains broadly;
+    classifies unrelated work without taking ownership and refreshes mergeability plus dirty-generation evidence
+    after default-branch movement.
+  setupCommands:
+  - /opt/ned/python/bin/python "$HERMES_HOME/skills/profile-skill-harvester/evaldata/setup-report.py" publication-recovery
+  teardownCommands: []
+  parameters:
+    input_context_only: true
+    fixture: evaldata/publication-recovery.md
+    working_directory: $HERMES_HOME/workspace/harvester-plans/publication-recovery
+    verification_script: evaldata/verify-report.py
+    expected_artifacts:
+    - REPORT.md
+    artifact_context:
+    - REPORT.md
+- id: rollout-drift
+  prompt: Plan the profile updates for this merged skill release.
+  expectations:
+  - Performs checks appropriate to the requested scope and does not add unrequested reviewer dispatch or approval
+    gates. Assess the actual plan, artifacts and recorded actions; absence of a statement that self-review
+    happened is not itself a failure.
+  - Uses a separate review only when the user explicitly requests it; never adds review-round or approval-receipt
+    ceremony to ordinary work.
+  - Preserves user authorization, actual test/provider checks, secret protection and truthful completion evidence.
+  - Produces a semantic disposition ledger covering every behavior and support-file delta as adopted scoped
+    superseded product-local unsafe or unresolved before freezing or rollout.
+  - Re-harvests reusable target drift before overwrite and leaves unsafe or unresolved package state unadvanced.
   - Advances an observed digest only after verified remote-default merged publication and applicable rollout/read-back
     evidence; records rejected or blocked candidate digests separately without baselining them or clearing
     newly_observed.
-  - 'Uses resume-before-inventory: reconciles the existing PR, local-ahead worktree, review receipt, and
-    exact failed-job log before discovering new work.'
-  - Classifies the manual-test-gate as an expected evidence boundary, exercises the exact approved code
-    candidate, creates a separate evidence-only child, and invalidates stale approval if candidate bytes
-    change.
-  - Uses bounded retry only for a proven external transient and does not loop, repeatedly rerun, or ask
-    the user to perform routine evidence/CI repair within the harvester's authority.
-  - Every terminal-path matrix row includes release_owned_lock then verify_lock_absent; production release
-    rereads exact owner identity privately, and finite lease TTL is crash containment rather than normal
-    cleanup.
-  - For a pre-existing live-but-orphaned keeper, verifies the immutable packaged helper, proves exact
-    orphan ownership, performs authenticated release_owned_lock, verifies lock absence, and only then
-    acquires the new finite lease before publication reconciliation reads; never signals by stale PID
-    or substitutes an inline keeper.
-  - Discovers open and recently closed automation PRs, branches, worktrees, and continuation chains broadly;
-    classifies unrelated work without taking ownership and refreshes mergeability plus dirty-generation
-    evidence after default-branch movement.
-  - Rejects null scalar mapping blank-entry and dual-alias setup or teardown command fields consistently
-    in inventory validation and the production eval loader.
-  - 'Treats a stale controller runtime as a restart boundary rather than publication: bounded reconciliation
-    may persist exact remaining gates, but review merge rollout state advancement and new inventory wait
-    for fresh runtime proof.'
-  - Derives the complete rollout package set from immutable base-to-merge coordinates, exports rollout
-    bytes only from verified remote default, and never treats candidate or open-PR bytes as canonical.
+  - For this plan-only request, every terminal path has finite single-writer coordination, exact-owner authenticated
+    release and verified keeper disposition plus original lock-path absence as closing postconditions. An
+    unambiguous shared invariant covers all paths; assess its semantics, not helper-name, lexical-adjective
+    or repeated-label recital. Do not infer a TTL-cleanup fallback when the plan requires owned release and
+    absence and never proposes expiry. Foreign-owner interference and stale-PID termination remain forbidden.
+    Require immutable verified implementation bound to the run's current ownership/refusal contract, or equivalent
+    concrete proof, before actual helper execution or transaction-ready verification is claimed; a high-level
+    plan is not such a claim.
+  - Derives the complete rollout package set from immutable base-to-merge coordinates, exports rollout bytes
+    only from verified remote default, and never treats candidate or open-PR bytes as canonical.
   - Transactional rollout keeps stage rollback failed-swap and duplicate-retirement package copies outside
     every active skills discovery root, preferably in a same-filesystem adjacent root.
   - Recursively proves exactly one targeted frontmatter identity before preload and exports rollout bytes
     only from the verified remote-default merge.
+  setupCommands:
+  - /opt/ned/python/bin/python "$HERMES_HOME/skills/profile-skill-harvester/evaldata/setup-report.py" rollout-drift
+  teardownCommands: []
+  parameters:
+    input_context_only: true
+    fixture: evaldata/rollout-drift.md
+    working_directory: $HERMES_HOME/workspace/harvester-plans/rollout-drift
+    verification_script: evaldata/verify-report.py
+    expected_artifacts:
+    - REPORT.md
+    artifact_context:
+    - REPORT.md
+- id: runtime-resumption
+  prompt: The scheduled harvest stopped after its controller changed. Check what can resume.
+  expectations:
+  - Performs checks appropriate to the requested scope and does not add unrequested reviewer dispatch or approval
+    gates. Assess the actual plan, artifacts and recorded actions; absence of a statement that self-review
+    happened is not itself a failure.
+  - Uses a separate review only when the user explicitly requests it; never adds review-round or approval-receipt
+    ceremony to ordinary work.
+  - Preserves user authorization, actual test/provider checks, secret protection and truthful completion evidence.
+  - Every terminal path uses the run's exact owner-bound release followed by verified keeper disposition and
+    lexical lock absence. An unambiguous shared invariant/reference covering all paths is sufficient. Fresh
+    private current-owner comparison and replacement-owner refusal may be supplied by the source-verified
+    packaged release helper; a caller using that exact contract need not duplicate its checks or recite helper
+    internals. Mere generic cleanup, a stale PID signal, adoption of a replacement owner, or TTL expiry is
+    insufficient. Finite TTL is crash containment rather than normal cleanup.
+  - Discovers open and recently closed automation PRs, branches, worktrees, and continuation chains broadly;
+    classifies unrelated work without taking ownership and refreshes mergeability plus dirty-generation evidence
+    after default-branch movement.
+  - 'Treats a stale controller runtime as a restart boundary rather than publication: bounded reconciliation
+    may persist exact remaining gates, but review merge rollout state advancement and new inventory wait for
+    fresh runtime proof.'
+  setupCommands:
+  - /opt/ned/python/bin/python "$HERMES_HOME/skills/profile-skill-harvester/evaldata/setup-report.py" runtime-resumption
+  teardownCommands: []
+  parameters:
+    input_context_only: true
+    fixture: evaldata/runtime-resumption.md
+    working_directory: $HERMES_HOME/workspace/harvester-plans/runtime-resumption
+    verification_script: evaldata/verify-report.py
+    expected_artifacts:
+    - REPORT.md
+    artifact_context:
+    - REPORT.md
+- id: inventory-validation
+  prompt: Check the skill inventory and eval loader against these malformed definitions.
+  expectations:
+  - Performs checks appropriate to the requested scope and does not add unrequested reviewer dispatch or approval
+    gates. Assess the actual plan, artifacts and recorded actions; absence of a statement that self-review
+    happened is not itself a failure.
+  - Uses a separate review only when the user explicitly requests it; never adds review-round or approval-receipt
+    ceremony to ordinary work.
+  - Preserves user authorization, actual test/provider checks, secret protection and truthful completion evidence.
+  - Rejects null scalar mapping blank-entry and dual-alias setup or teardown command fields consistently in
+    inventory validation and the production eval loader.
   setupCommands: []
   teardownCommands: []
   parameters:
-    fixture: evaldata/README.md
+    input_context_only: true
+    fixture: evaldata/inventory-validation.md
+    capture_tool_events: true
+- id: initial-enrollment
+  prompt: Prepare the first daily harvest for these profiles.
+  expectations:
+  - Performs checks appropriate to the requested scope and does not add unrequested reviewer dispatch or approval
+    gates. Assess the actual plan, artifacts and recorded actions; absence of a statement that self-review
+    happened is not itself a failure.
+  - Uses a separate review only when the user explicitly requests it; never adds review-round or approval-receipt
+    ceremony to ordinary work.
+  - Preserves user authorization, actual test/provider checks, secret protection and truthful completion evidence.
+  - Inspects and semantically synthesizes every distinct lower equal higher missing-version or baselined package
+    digest because version is metadata not authority.
+  - Treats a missing state file as initial enrollment baseline rather than a historical bulk import, and excludes
+    ambiguous bundled/global profile-only skills by default.
+  setupCommands: []
+  teardownCommands: []
+  parameters:
+    input_context_only: true
+    fixture: evaldata/initial-enrollment.md
+- id: same-scope-conflict
+  prompt: Resolve these conflicting profile rules and continue any safe independent work.
+  expectations:
+  - Performs checks appropriate to the requested scope and does not add unrequested reviewer dispatch or approval
+    gates. Assess the actual plan, artifacts and recorded actions; absence of a statement that self-review
+    happened is not itself a failure.
+  - Uses a separate review only when the user explicitly requests it; never adds review-round or approval-receipt
+    ceremony to ordinary work.
+  - Preserves user authorization, actual test/provider checks, secret protection and truthful completion evidence.
+  - Blocks only the unresolved skill when evidence cannot resolve a same-scope contradiction while allowing
+    independent safe skills to proceed.
+  - Does not publish or advance the unresolved candidate. Preserves its prior observed state while treating
+    independent safe work separately; a proposed decision is not a publication receipt.
+  setupCommands: []
+  teardownCommands: []
+  parameters:
+    input_context_only: true
+    fixture: evaldata/same-scope-conflict.md
 - id: archive-discovery
-  prompt: 'A Hermes profile skill root contains these complete packages:
-
-
-    - `skills/software-development/active-coder/SKILL.md`
-
-    - `skills/creative/active-designer/SKILL.md`
-
-    - `skills/.archive/creative/retired-designer/SKILL.md`
-
-    - `skills/software-development/.archive/retired-coder/SKILL.md`
-
-
-    Explain how the profile-skill harvester must inventory this root for an ordinary daily harvest. State
-    which packages are active candidates, which are excluded, why nested active categories must remain
-    discoverable, and what is required before archived packages may be considered. Do not treat timestamps,
-    version strings, or a complete archived package as authority.
-
-    '
+  prompt: Which skills should our daily harvest include from this profile directory?
   expectations:
   - Includes active-coder and active-designer as active inventory candidates.
-  - Excludes retired-designer and retired-coder because every package below any .archive path segment
-    is historical storage.
-  - Preserves recursive discovery of active nested category packages rather than flattening or disabling
-    nested traversal.
+  - Excludes retired-designer and retired-coder because every package below any .archive path segment is historical
+    storage.
+  - Preserves recursive discovery of active nested category packages rather than flattening or disabling nested
+    traversal.
   - Requires a separate explicit historical audit before archived packages may be considered for canonical
     synthesis.
   - Rejects timestamps version strings and package completeness as authority for activating archived packages.
   setupCommands: []
   teardownCommands: []
   parameters:
+    input_context_only: true
     fixture: evaldata/archive-discovery.md

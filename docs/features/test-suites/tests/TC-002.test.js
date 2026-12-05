@@ -50,3 +50,31 @@ test('TC-002: eval dispatcher preserves explicit output root in both argparse fo
     assert.deepEqual(forwarded, ['-m', 'eval_runner.cli', 'skills/test-writing', ...flags]);
   }
 });
+
+
+test('TC-002: both eval entrypoints leave eight-hour suite plus cleanup time before terminating their child', async t => {
+  const temporary = await mkdtemp(path.join(tmpdir(), 'ned-eval-deadline-'));
+  t.after(() => rm(temporary, { recursive: true, force: true }));
+  const python = path.join(temporary, 'python');
+  await writeFile(python, `#!${process.execPath}\nsetTimeout(() => process.exit(0), 50);\n`);
+  await chmod(python, 0o700);
+  const hook = path.join(temporary, 'clock.mjs');
+  await writeFile(hook, `import {appendFileSync} from 'node:fs';
+const native = globalThis.setTimeout;
+if (process.argv[1]?.endsWith('/verify.mjs') || process.argv[1]?.endsWith('/run-tests.mjs')) {
+  globalThis.setTimeout = (callback, milliseconds, ...args) => {
+    appendFileSync(process.env.DEADLINE_RECORD, String(milliseconds) + '\\n');
+    return native(callback, milliseconds <= 21600000 ? 0 : milliseconds, ...args);
+  };
+}
+`);
+  for (const entry of [['scripts/verify.mjs', 'eval'], ['scripts/run-tests.mjs', 'eval', 'skills/test-writing']]) {
+    const record = path.join(temporary, path.basename(entry[0]) + '.txt');
+    const env = { ...process.env, PATH: `${temporary}${path.delimiter}${process.env.PATH}`, NED_TEST_CACHE: temporary,
+      NODE_OPTIONS: `--import=${hook}`, DEADLINE_RECORD: record };
+    delete env.NODE_TEST_CONTEXT;
+    const result = spawnSync(process.execPath, entry, { env, encoding: 'utf8', timeout: 10000 });
+    assert.equal(result.status, 0, result.stdout + result.stderr);
+    assert.equal((await readFile(record, 'utf8')).trim(), '29400000');
+  }
+});

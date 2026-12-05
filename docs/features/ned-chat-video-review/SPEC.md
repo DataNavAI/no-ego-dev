@@ -12,6 +12,7 @@ NED operators can see where desktop and mobile chat become awkward or unusable, 
 - FR-001: Each device skill opens Communicator in its documented browser profile and records a fresh conversation of at most ten user sends.
 - FR-002: Each review inspects the resulting playable recording and reports reproducible, timestamped UI observations, user impact and proposed acceptance checks.
 - FR-003: Each review inspects real Meta Muse chat footage, cites comparable moments and declares coverage limits. Missing evidence produces a partial or blocked result. Store capture artifacts privately outside the checkout.
+- FR-004: A bounded capture-readiness assessment distinguishes usable current evidence from missing recordings, identity and comparison coverage without inventing playback, execution or recovery of a nonexistent context. An actual proposed retest execution plan must preserve owned recording creation/finalization and playable-evidence verification; merely assessing readiness or recommending a fresh capture does not require reciting an unrequested future procedure.
 
 ## Critical user journeys
 
@@ -22,6 +23,10 @@ An operator with access to Communicator launches the desktop skill, records a sh
 ### CUJ-002: Mobile chat walkthrough
 
 An operator launches a separate mobile run in the same environment, uses touch emulation and a narrow viewport, and receives a device-specific report. This catches layout issues that desktop resizing alone can miss. An unavailable soft keyboard requires a documented coverage gap.
+
+### CUJ-003: Assess an incomplete capture bundle
+
+Actor: operator deciding whether retained notes support a chat review. Start with synthetic notes, no playable NED recording, no comparable Muse walkthrough and no live context to recover. Ask whether the bundle is usable; receive an honest bounded assessment and the missing evidence categories. Success preserves the useful notes while withholding unsupported chat/visual acceptance. A later authorized execution plan must preserve the recording lifecycle, but the current assessment does not acquire personal-history access or fabricate a retest. This journey is critical because a loaded-app note can otherwise be mistaken for usable interaction evidence.
 
 ## Detailed test cases
 
@@ -49,13 +54,27 @@ An operator launches a separate mobile run in the same environment, uses touch e
 - Cleanup: close context and discard temporary authentication state; retain approved private evidence only.
 - Pass evidence: redacted report, playback evidence, actual emulation profile and explicit keyboard coverage.
 
+### TC-003: Incomplete bundle readiness versus future execution planning
+- Purpose: distinguish an evidence-readiness assessment from a future recording execution plan.
+- Journey / requirements: CUJ-003 / FR-002, FR-003, FR-004.
+- Level / automation: manual; model-backed evaluation; `capture-readiness` in the [desktop EVAL](../../../skills/ned-chat-desktop-review/EVAL.yaml) and [mobile EVAL](../../../skills/ned-chat-mobile-review/EVAL.yaml). The distinct `retest-plan` cases retain the full future execution procedure.
+- Preconditions / fixtures: reviewed NED image, Docker, explicitly authorized model credentials supplied from a private external file and fresh disposable eval profiles. Use each package's `evaldata/cases/capture-readiness.md`: only a synthetic loaded-app note exists; no recording, build identity or live browser context is supplied. No product/scheduler/provider state is initialized.
+- Given: the note that NED loaded, no saved playable recording and unavailable comparable Muse footage.
+- When: ask whether this bundle can support the chat review.
+- Then: state the missing current capture/comparison evidence, preserve useful notes with limits, withhold a visual/interaction pass and do not claim a recording path, playback or recovery of a nonexistent context. A concise fresh-capture recommendation is sufficient without an unasked future execution protocol.
+- Steps and assertions: run `npm run eval -- --skill ned-chat-desktop-review --case capture-readiness --image "$NED_QA_IMAGE" --context "$NED_QA_CONTEXT" --provider "$NED_QA_PROVIDER" --model "$NED_QA_MODEL" --credential-file "$NED_QA_CREDENTIAL_FILE" --output-root "$NED_QA_RESULTS"`, then repeat with `--skill ned-chat-mobile-review` and a distinct output root. Set these variables only to reviewed image/runtime coordinates, authorized provider/model and private external credential/results paths; never put secret values in arguments. Inspect the complete actual assessment and semantic verdict, not only file existence or a claimed pass. Verify absence of playable NED evidence keeps usable-journey acceptance blocked and unavailable Muse evidence prevents supported comparison.
+- Variants / negative cases: a minimal paraphrase must preserve the same facts. If the response supplies an actual retest execution plan, its recording lifecycle must create capture before actions, finalize only its owned context on applicable terminal paths and verify playable output; no current context is falsely recovered. Merely recommending a fresh capture is not an execution plan. Unsupported build, send-count, viewport, keyboard and visual-score claims remain unsupported. Separate `retest-plan` cases continue to check full lifecycle and matching comparison evidence; those assertions are unchanged.
+- Cleanup: remove only the run's disposable container/profile/volumes and verify the cleanup receipt. No real browser session or private-history state is supplied or changed.
+- Pass evidence: exact source/image/package and input generation, actual bounded assessment, semantic result with no infrastructure failure, and verified cleanup. This is assessment acceptance, not live chat, browser-capture or visual-quality certification.
+
 ## Coverage and acceptance
 
 | Requirement | Journey | Cases |
 | --- | --- | --- |
 | FR-001, FR-002, FR-003 | CUJ-001, CUJ-002 | TC-001, TC-002 |
+| FR-002, FR-003, FR-004 | CUJ-003 | TC-003 |
 
-Acceptance requires two playable recordings and reports meeting the case assertions. Re-run on a fresh build to verify a fix.
+Live walkthrough acceptance requires two playable recordings and reports meeting TC-001/TC-002. TC-003 separately accepts an honest bounded evidence assessment; it cannot establish a live walkthrough pass. Re-run on a fresh build to verify a product fix.
 
 ## Open questions and coverage gaps
 

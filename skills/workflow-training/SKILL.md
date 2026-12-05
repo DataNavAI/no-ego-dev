@@ -1,14 +1,14 @@
 ---
 name: workflow-training
 description: Use when a workflow evaluation reveals a reusable agent-behavior gap. Route eval design, skill authoring, external adaptation, canonical publication, and profile rollout to their owning skills while preserving controlled baselines and regression evidence.
-version: 1.0.1
+version: 1.0.2
 author: NoEgoDev
 license: MIT
 platforms: [linux, macos, windows]
 metadata:
   hermes:
     tags: [workflow, evals, skills, training, routing]
-    related_skills: [eval-creator, skill-creator, third-party-skill-integration, profile-skill-harvester]
+    related_skills: [eval-creator, skill-creator, integrator, profile-skill-harvester]
 ---
 
 # Workflow Training
@@ -25,10 +25,10 @@ Workflow-training is a thin router, not a second eval framework, skill authoring
 |---|---|
 | Create, repair, or validate an eval and its fixtures | `eval-creator` |
 | Create or refine a reusable skill package | `skill-creator` |
-| Assess or adapt external skill material | `third-party-skill-integration` |
+| Assess or adapt external skill-package material | `skill-creator`; use `integrator` only for actual tool/service integration |
 | Compare profile variants, publish canonically, and roll out | `profile-skill-harvester` |
 
-Improve the reusable behavior, not one fixture. Never lower a valid expectation merely to make the current profile pass.
+Improve the reusable behavior, not one fixture. Never lower a valid expectation merely to make the current profile pass. Inspect available owner instructions before routing; do not invent or assume an installed helper. A missing capability blocks only the work that requires it. An unselected external import is optional, not a prerequisite for a local training plan.
 
 ## Inputs
 
@@ -66,7 +66,7 @@ Classify evidence as eval/fixture, trigger/routing, missing reusable guidance, e
 
 - Eval invalid or fixture inert: route to `eval-creator`; preserve or strengthen the intended bar.
 - Existing skill owns the gap: route to `skill-creator` for a general package change with adjacent eval coverage.
-- External candidate may help: route to `third-party-skill-integration`.
+- External skill material is selected: route package assessment/adaptation to `skill-creator`; involve `integrator` only when actual tool, service, API or authorization integration is needed.
 - Profile variants or deployment are involved: route to `profile-skill-harvester`.
 
 Do not create a skill named after one product, benchmark, prompt, eval, or desired answer unless it is demonstrably a reusable workflow class with no existing owner.
@@ -75,13 +75,13 @@ Do not create a skill named after one product, benchmark, prompt, eval, or desir
 
 Before adapting external bytes, require a pinned commit or immutable release/tag plus repository URL, exact source paths, license compatibility, and preserved attribution. Record what was copied, adapted, or independently authored. Do not import from a moving branch, search snippet, generated summary, or source with unknown license.
 
-Use `third-party-skill-integration` for trust review, prompt-injection inspection, executable/support-file review, and adaptation. External popularity or first-party branding does not replace source review.
+Use `skill-creator` for package assessment/adaptation, including trust and prompt-injection inspection of instructions and executable/support files before use. Involve `integrator` for actual external tool/service integration, with its access and verification boundaries. If the needed owner or source evidence is unavailable, keep the selected import pending rather than executing unreviewed material; independently authored work may continue. External popularity or first-party branding does not replace source inspection.
 
 ### 4. Freeze and publish before rollout
 
-Use an isolated candidate based on the fetched remote default branch. Validate complete package bytes, actual eval loading, fixture delivery, and relevant tests. Obtain independent review of the exact candidate.
+Use an isolated candidate based on the fetched remote default branch. Validate complete package bytes, actual eval loading, fixture delivery, and relevant tests. Self-review the exact candidate and run applicable checks. Obtain separate exact-candidate review only when explicitly requested or required by an applicable release policy.
 
-Rollout requires an independently reviewed merge into the remote default branch. A mutable checkout, uncommitted diff, local commit, pushed feature branch, open PR, or owner assertion is not canonical publication. Export rollout bytes from the verified remote-default merge, then use `profile-skill-harvester` to compare and transactionally update only explicit `target_roots`.
+Rollout requires a verified merge into the remote default branch after applicable checks and any explicitly requested or policy-required review. A mutable checkout, uncommitted diff, local commit, pushed feature branch, open PR, or owner assertion is not canonical publication. Export rollout bytes from the verified remote-default merge, then use `profile-skill-harvester` to compare and transactionally update only explicit `target_roots`.
 
 Never roll directly from a mutable checkout. Never mirror an entire skill root destructively or delete target-only files by default. Every target delta needs an adopted, scoped, superseded, product-local, unsafe, or unresolved disposition.
 
@@ -123,7 +123,7 @@ The final report identifies eval generation, package generation, source/target r
 3. Treating an in-memory fixture path as proof that agent and judge received fixture text.
 4. Training against one prompt and calling it generalization.
 5. Copying a useful-looking external skill without pinned provenance, license, attribution, and executable review.
-6. Applying candidate bytes directly to profiles before an independently reviewed remote-default merge.
+6. Applying candidate bytes directly to profiles before a verified remote-default merge with applicable checks/review.
 7. Using destructive sync or preserving unexplained target drift.
 8. Restarting a gateway for an existing skill-only hot-load.
 9. Passing prompts through a shell because they were JSON encoded or quoted informally.
@@ -136,8 +136,8 @@ The final report identifies eval generation, package generation, source/target r
 - [ ] Current-, old-, and no-skill baselines used controlled conditions.
 - [ ] Candidate passed multi-prompt regression without weakening valid expectations.
 - [ ] Skill changes are reusable and routed through `skill-creator`.
-- [ ] External material has pinned source, compatible license, attribution, and `third-party-skill-integration` review.
-- [ ] Canonical candidate received independent exact-generation review and merged to the verified remote default branch before rollout.
+- [ ] Selected external material has pinned source, compatible license, attribution and instruction/executable/support-file inspection through the available package owner; actual integrations use their owning capability.
+- [ ] Canonical candidate passed applicable checks and any expressly requested or policy-required exact-generation review, then merged to the verified remote default branch before rollout.
 - [ ] `profile-skill-harvester` dispositioned every target delta and used only authorized target roots.
 - [ ] Runtime adoption is classified as skill-only hot-load, discovery refresh, or genuine process restart.
 - [ ] Dynamic text crossed process boundaries with argv-safe literal transport.

@@ -1,7 +1,7 @@
 ---
 name: profile-skill-harvester
 description: Use when harvesting skill updates from one or more live Hermes profiles into a canonical profile-distribution repository. Compares complete skill packages, consolidates compatible updates, scopes contradictory guidance by use case and product lifecycle stage, validates the result, and publishes through an isolated Git workflow without sweeping unrelated runtime or repository state.
-version: 1.5.64
+version: 1.5.65
 author: NoEgoDev
 license: MIT
 metadata:
@@ -313,7 +313,7 @@ Every transaction stage, rollback, failed-swap, and duplicate retirement package
 
 Before explicit preload, recursively enumerate every active discovery root and require **exactly one targeted frontmatter identity**. Reject duplicate, missing, malformed, or nested matching identities; checking directory basenames or top-level entries is insufficient. Keep the **verified-merge-only rollout source** rule: transaction bytes come from the verified remote-default merge, never from a stage, rollback, failed-swap copy, live profile, candidate worktree, or open PR.
 
-Treat profile packages as mutable until the canonical candidate is committed. Recompare every live-source file immediately before freeze, allow only recorded canonical adaptations, and restart validation if unexpected drift appears. After merge, back up target packages, replace only authorized skill directories, verify canonical digests, smoke-test discovery/provider operation, advance state, and release the exact lock on every exit.
+Treat profile packages as mutable until the canonical candidate is committed. Recompare every live-source file immediately before freeze, allow only recorded canonical adaptations, and restart validation if unexpected drift appears. After merge, back up target packages, replace only authorized skill directories, verify canonical digests, smoke-test discovery/provider operation, and advance state. Rollout and recovery remain under the same finite job lease. On every terminal exit after acquisition, follow step 1's protocol: release only this run's exact authenticated ownership through the verified packaged mechanism, then verify keeper disposition and absence of the original lock path. Target-local coordination locks do not replace that job lease. One clearly applicable shared cleanup invariant may cover every terminal outcome.
 
 Do not reflexively restart a gateway after a **skill-only** overlay. Existing same-name skills are read from disk when invoked, so new sessions and workers hot-load updated `SKILL.md` and support files. Existing conversations should use `/reset` or `/new` before relying on changed instructions; `/reload-skills` is for rescanning added or removed skill names. Reserve gateway restarts for startup-loaded code, plugins, environment, or configuration, or when live evidence shows the changed artifact is process-cached. Record `hot-swap verified` separately from `gateway restarted` rather than treating restart as the universal adoption gate.
 

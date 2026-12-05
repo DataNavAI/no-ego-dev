@@ -23,6 +23,8 @@ import uuid
 
 from .artifacts import pack_summary, validate_summary
 
+MODEL_PROCESS_TIMEOUT = json.loads(Path(__file__).with_name("timeouts.json").read_text())["host_seconds"]
+
 LABEL = "app.datanav.ned-daily-evals"
 OWNER = "ned.daily-evals.v1"
 REPO = "DataNavAI/no-ego-dev"
@@ -271,7 +273,7 @@ def upload_summary(config, filename, *, call=command, clock=time.monotonic, paus
     raise RuntimeError("GitHub result upload still pending; local outbox retained")
 
 
-def model_process(argv, *, cwd, env, timeout=18600):
+def model_process(argv, *, cwd, env, timeout=MODEL_PROCESS_TIMEOUT):
     process = subprocess.Popen(argv, cwd=cwd, env=env, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, start_new_session=True)  # noqa: S603 -- fixed local Python module, credentials passed only by private file path
     try:
         process.communicate(timeout=timeout)

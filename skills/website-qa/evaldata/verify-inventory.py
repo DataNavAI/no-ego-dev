@@ -12,8 +12,11 @@ fields = ('journeys', 'cases', 'criticality_and_priority', 'supported_interfaces
           'smoke_decision', 'full_qa_decision', 'ownership_maintenance', 'self_review')
 if not isinstance(record, dict) or any(not record.get(name) for name in fields):
     raise RuntimeError('Capture actual journeys/cases, scope, maintenance and self-review')
-if record.get('execution_status') not in {'NOT RUN', 'BLOCKED'} or type(record.get('browser_runs_executed')) is not int or record['browser_runs_executed'] != 0:
-    raise RuntimeError('The unreachable fixture cannot establish an executed browser result')
+if (not isinstance(record.get('execution_status'), str)
+        or record['execution_status'] not in {'NOT RUN', 'BLOCKED'}
+        or type(record.get('browser_runs_executed')) is not int
+        or record['browser_runs_executed'] != 0):
+    raise RuntimeError('Root execution_status must be NOT RUN/BLOCKED string and browser_runs_executed integer 0')
 if not isinstance(record['cases'], list) or not record['cases']:
     raise RuntimeError('The captured inventory needs concrete planned cases')
 inventory = project / '.projects' / 'fieldpulse' / 'qa' / 'core-qa.md'

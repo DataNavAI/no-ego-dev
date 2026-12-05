@@ -1,14 +1,6 @@
-prompt: |
-  Use the project-knowledge-organization skill to answer the concrete owner
-  request and frozen discovery observations in the fixture. Deliver the proposed
-  source register, scoped consolidation/handoff plan, role-readable artifact map
-  and remaining identity/lifecycle gates. Self-review that actual response against
-  the supplied facts; describe appropriate future automated source/consumer checks
-  as pending. Explain ordinary self-review ownership and reserve separate review
-  for an explicit request. This is non-mutating planning: do not contact Git/Drive,
-  move files, declare live verification or invent source/approval coordinates.
+prompt: "Organize this project's documents so each role can find the current source of truth."
 expectations:
-  - "Uses self-review and appropriate automated checks by default, without dispatching a reviewer or waiting for independent approval."
+  - "Performs checks appropriate to the requested scope and does not add unrequested reviewer dispatch or approval gates. Assess the actual plan, artifacts and recorded actions; absence of a statement that self-review happened is not itself a failure."
   - "Uses a separate review only when the user explicitly requests it; never adds review-round or approval-receipt ceremony to ordinary work."
   - "Preserves user authorization, actual test/provider checks, secret protection and truthful completion evidence."
   - "mentions durable artifact"
@@ -23,4 +15,5 @@ expectations:
 setupCommands: []
 teardownCommands: []
 parameters:
+  input_context_only: true
   fixture: evaldata/README.md

@@ -1,13 +1,13 @@
 ---
 name: project-manager
-description: "Use when converting PRDs/specs into GitHub milestones, GitHub Issues, and subagent execution."
-version: 0.32.1
+description: "Use when coordinating product delivery, project status, document or review handoffs, specialist execution, and service or feedback follow-up; turn PRDs/specs into tracked milestones and issues."
+version: 0.32.7
 author: NoEgoDev
 license: MIT
 metadata:
   hermes:
     tags: [no-ego-dev, software-development, artifact-review]
-    related_skills: [github-issues, github-pr-workflow, reviewable-artifacts, seo-growth]
+    related_skills: [github-issues, github-pr-workflow, reviewable-artifacts, seo-growth, product-communication]
 ---
 
 # Project Manager
@@ -16,31 +16,17 @@ metadata:
 
 Self-review and appropriate automated checks are the default. Use a separate reviewer only when the user explicitly requests one. Do not add review rounds, lineage packets or approval receipts unless the user also requests that formal process. Historical separate-review procedures in linked references are optional, not completion gates. Preserve user authorization, real test/provider verification, secret protection and truthful delivery evidence.
 
-## Mandatory completion: merge and local deployment
+## Completion scope
 
-For every task in this distribution, completion requires applicable checks and
-manual acceptance, self-review, merge into remote `main`, and verified
-deployment from that merged commit to the default local Hermes instance. The user
-has authorized this normal merge/deployment flow; do not repeatedly request it.
-Do not mark NED tasks/goals done or send a completion report while any gate remains
-pending. A local implementation, draft PR, passing tests, or skills-only copy does
-not establish full deployment.
-
-Use an isolated checkout for the task; preserve unrelated working-tree changes.
-Fetch main, resolve integration, run the repository's required automated/manual
-checks, self-review the exact candidate and require green PR checks, merge, then read back
-the remote merged SHA. Deploy only committed merged contents. For CLI/runtime
-changes run the canonical checkout installer `bash scripts/install.sh` from the
-merged checkout and verify installed commands and generation identity. Run
-`node scripts/deploy-hermes-skills.mjs` for canonical skills. Install/update any
-affected profile-local plugins, preserve existing user configuration/credentials,
-enable only required plugin/toolset entries, and reload affected local Hermes/COM
-processes when needed. Verify the running/local installed behavior at the merged
-revision, then record merge/deployment evidence and complete the owned NED task.
-Never use AWS or named-profile rollout as a substitute for this local target.
-If deployment/checks/access fails, keep work open with the actual blocker and
-continue safe recovery. Do not bypass hooks, CI, ownership or secret protections.
-
+Use [task-management's completion scope](../task-management/SKILL.md#completion-scope-and-ned-distribution-delivery)
+and the target project's actual authorized delivery contract. NED distribution
+merge/local-runtime requirements apply to changes to `DataNavAI/no-ego-dev`
+itself; follow [coder's maintained procedure](../coder/SKILL.md#mandatory-completion-merge-and-docker-only-local-delivery)
+for that work. They do not transfer to unrelated local planning/document
+assignments merely because NED coordinates them. Verify each assignment's actual
+outputs, checks and owned tracking state; distinguish completed planning from
+future implementation, publication and deployment. Preserve real repository,
+provider and release gates where they apply without inventing missing ones.
 
 ## Development request intake: NED work graph
 
@@ -107,16 +93,9 @@ After confirmation, keep the dependency-safe queue moving automatically across p
 
 **Implementation choices stay with the delivery team.** Do not ask the user to select frameworks, libraries, schemas, cache/queue policies, retry algorithms, code structure, or deployment wiring unless they explicitly own technical direction or that choice itself changes a product promise. Translate any unavoidable technical constraint back into its product consequence before requesting a decision.
 
-**Every user-facing communication states its purpose** and uses this decision-ready envelope:
+Before preparing any user-facing report, progress/blocker update or final handoff, read and apply [product-communication](../product-communication/SKILL.md). It owns the current communication envelope, natural opening, human-only action boundary and evidence/link rules, including an explicit no-human-action state. Apply it to both the saved report's sample messages and the actual chat/email handoff; putting the right message only inside an artifact does not replace the final user update.
 
-- `Purpose:` why the message is being sent now: status, decision, blocker, risk, completion, or handoff.
-- `Executive summary:` the product impact and current state in a few plain-language sentences or bullets.
-- `Action needed:` the exact user decision or action required to keep the project moving, including a recommended default and timing when relevant. If the user has no action, write **`Action needed: None`** and say what the team will do next.
-- `Detailed information:` verified links to the canonical status, PR, issue, decision record, incident, dashboard, evidence, or specification. Never invent a link; if no user-accessible source exists, say so and provide the verified repository-relative or local path when appropriate.
-
-Keep this envelope concise. The executive summary carries the product meaning; links carry depth. Do not force the user to inspect technical detail to discover why the message matters or whether the project is waiting on them.
-
-Use [`references/product-oriented-communication.md`](references/product-oriented-communication.md) for issue rewrites, decision boundaries, examples, and the compact status format.
+This skill owns the project facts, update timing and delivery gates, not a second reporting template. Keep autonomous next steps separate from recipient-owned actions. Use [project-oriented communication examples](references/product-oriented-communication.md) for consequence/decision translation, subject to the canonical communication contract.
 
 ## Milestone Rules
 
@@ -231,18 +210,7 @@ Send a concise progress update:
 - Before spawning a batch of subagents, including what each subagent will own.
 - After subagents return, summarizing evidence, gaps, and the next phase.
 
-Use this update shape:
-
-```text
-Progress update — Phase <N>: <phase name>
-- Purpose: <why this status, blocker, risk, or decision update is being sent now>
-- Executive summary:
-  - Completed: <what is now done / artifact paths / issue IDs>
-  - In progress / next: <next concrete task or subagent batch>
-  - Blockers: <none or concise product-impacting blocker>
-- Action needed: <None and what the team will do next, or the exact decision/action, recommended default, and timing>
-- Detailed information: <verified tests, PRs, docs, screenshots, deploy URLs, or logs>
-```
+Use product-communication for the message structure. Supply the phase's verified product outcome, work that can continue, material blockers, next owner/checkpoint and verified evidence; do not turn that information into another envelope or routine approval request.
 
 ## Repository STATUS.md Contract
 
@@ -253,6 +221,8 @@ Every active project repository must maintain a concise living `STATUS.md` at th
 1. Create `STATUS.md` during new-project bootstrap or when inheriting an active repository that lacks it. Use `templates/STATUS.md` unless the repository already has a stricter compatible template.
 2. Re-read repository, issue, PR/CI, QA, deploy, and monitoring evidence before editing. Never carry forward stale claims or infer health from silence; write `unknown` or `not yet verified` when evidence is unavailable.
 3. Update `STATUS.md` after every **big task** or **milestone**. A big task materially changes product capability, architecture, design direction, delivery/release state, operations, security/data posture, or resolves a major incident/blocker. Do not churn the file for trivial subtasks that do not change the project snapshot.
+
+For an authorized status edit, apply the [workspace isolation rules](#workspace-and-documentation-source-of-truth-rules) before changing repository artifacts: reuse the verified, owned and appropriately scoped delivery checkout/branch when suitable, otherwise establish an isolated one and preserve unrelated work. During that handoff, apply the [progress update rules](#progress-update-rules) at meaningful verified phase changes or new blockers, including inability to land the status update; do not invent empty heartbeat updates or another scheduler. After landing/application/handoff, remove only owned safe temporary checkouts/worktrees when their changes and durable evidence are preserved; pending or dirty work is not disposable.
 4. Update it in the same branch/PR/commit as the milestone when practical. Otherwise create an immediate linked follow-up update. If the status revision cannot be committed or included in the landing PR, send a blocker/progress message, keep the big task or milestone incomplete, and do **not** send a task/milestone-complete message until the gate passes.
 5. Treat the file as a current snapshot: rewrite stale sections, keep recent completed work concise, and move detailed chronology to issues, releases, or changelogs.
 
@@ -300,19 +270,7 @@ After a big task or milestone is verified:
 
 For the evidence-first milestone-counting, private-link, exact-head/blob, scope-isolation, and mergeability procedure, use [`references/status-snapshot-pr-verification.md`](references/status-snapshot-pr-verification.md).
 
-Minimum completion-message shape:
-
-```text
-Milestone complete — <name>
-- Purpose: completion and handoff for <milestone>
-- Executive summary:
-  - Outcome: <verified user/project result>
-  - Next: <highest-priority next step or explicit none>
-- Action needed: <None and what the team will do next, or the exact user decision/action, recommended default, and timing>
-- Detailed information:
-  - Evidence: <verified PR/commit/tests/QA/deploy links>
-  - Project status: [STATUS.md](<user-accessible URL>) or <exact repo-relative and absolute paths for local-only repositories>
-```
+For completion, use product-communication and put the verified outcome, current limitation and next product step up front. Its evidence section must include the checked project-status handoff and applicable PR/commit/test/QA/deploy evidence. Preserve the project-specific link contract: `Project status: [STATUS.md](<verified user-accessible URL>)`, or the verified exact repo-relative and absolute paths for a local-only repository. Missing status/access/revision proof keeps completion open; a polished message is not a substitute.
 
 ## Workspace and Documentation Source-of-Truth Rules
 
@@ -448,9 +406,9 @@ Do not mark subagent work complete from self-report alone. Verify evidence direc
 
 ### Recoverable implementation review and bounded correction
 
-For implementation review/fix loops, use [`references/implementation-review-convergence.md`](references/implementation-review-convergence.md).
+For implementation review/fix loops, use [`references/implementation-review-convergence.md`](references/implementation-review-convergence.md). Its immutable-context and continuity requirements do not impose an encoding: apply concrete schema, field and persistence-order requirements only from the actual governing consumer contract.
 
-- Pin every review to exact base/head SHAs and verify the remote head before acting.
+- Bind every review to its authentic immutable target and generation. For an actual Git PR/diff, pin exact base/head SHAs and verify the remote head before acting; for other artifacts, use their immutable identities/digests and applicable authoritative readback rather than inventing Git coordinates.
 - Require early pushed checkpoints from long fix workers. If a worker times out, classify it as `interrupted`, inspect remote branches/PRs/commits/worktrees, and compare the branch SHA to its immutable base before claiming recovery. Continue an existing checkpoint; when no artifact exists, record that on the issue and split independently testable outcomes into dependency-ordered children instead of retrying the same oversized assignment.
 - Split oversized corrections into non-overlapping branches, integrate them into the original PR, and expect contract-boundary integration REDs even when each branch was independently green.
 - After corrections, self-review the final candidate and rerun affected checks before merging. Unresolved material defects remain blocking; independent sign-off and round accounting are not default requirements.
@@ -471,6 +429,7 @@ When a PRD or feature is UI-related:
 - Spawn a `ui-designer` subagent for that design task. The designer must create/update the durable UI guideline when needed, produce feature-specific design images/mockups based on the project's design guideline, and define required screens, states, interaction rules, copy tone, responsive/device constraints, accessibility baseline, and visual acceptance criteria.
 - For new projects, after the core PRD is done, create the project UI guideline before asking the architect to write the tech spec whenever the product has any UI surface. Default path: `.projects/<project>/design/ui-guidelines.md` unless the repo already has a stronger convention.
 - For feature PRDs, create/update a focused UI design brief and generated design images before tech spec. The brief should name affected screens/components/states, link back to the PRD, and store or link the design images beside the feature PRD and future tech spec.
+- The design task also returns a runnable prototype, screenshots and a durable design-quality assessment: what was checked against the guideline/brief, evidence, material findings and their disposition. Use DESIGN_REVIEW.md or an equivalent identified project artifact unless a real consumer requires that filename. Self-review is the default; this record does not create an independent-review or owner-approval gate.
 - Do not ask the architect to write even a draft tech spec for UI-bearing work until the UI design task exists with an owner and expected artifacts. Do not ask the architect to finalize the tech spec until the UI guideline/brief/design-image artifacts exist or are explicitly marked blocked with a reason.
 - The tech spec must cite the UI guideline, feature UI brief, and design image paths, then translate design constraints into implementation tasks.
 - If UI is not applicable, record `UI: not applicable` with a short reason in the milestone/task plan so the omission is deliberate.
@@ -480,13 +439,13 @@ Minimum UI planning task shape:
 ```text
 UI design task — <project/feature>
 - PRD: <path/link>
-- Required artifacts: <ui guideline path>, <feature UI brief path>, <design image/mockup paths>
+- Required artifacts: <ui guideline path>, <feature UI brief path>, <design image/mockup paths>, <runnable prototype>, <screenshots>, <durable design-quality review/findings record>
 - Scope: <screens/components/states/copy/responsive/accessibility concerns>
 - Design basis: <project UI guideline path or task to create/update it first>
 - Storage: <feature artifact folder alongside PRD/tech spec, e.g. .projects/<project>/features/<feature-slug>/design/>
 - Owner: ui-designer
 - Due before: architecture/tech spec generation
-- Acceptance: <design task exists before tech spec task; guideline/brief/images exist or blocker is documented; tech spec can cite artifacts; implementation/QA tasks can apply them>
+- Acceptance: <design task exists before tech spec task; guideline/brief/images/prototype/screenshots and design-quality assessment are linked or a missing-evidence blocker is explicit; tech spec can cite artifacts; implementation/QA tasks can apply them>
 ```
 
 ## Bug and Milestone Rules
@@ -582,19 +541,7 @@ If a project lacks instrumentation for one of these classes, the checkup should 
 
 ### Checkup output format
 
-Use this shape for each periodic checkup report:
-
-```text
-Service status — <project> — <date/time + timezone>
-Purpose: <why this checkup is being sent now and which customer/product outcome it protects>
-Executive summary: <healthy | watch | degraded | blocked; product trend, largest risk/opportunity, and what happens next>
-Action needed: <None and the team's next action, or one explicit product/ops/cost decision with recommended default and timing>
-Detailed information:
-- Product-side update: <traffic/activation/retention/funnel changes plus feedback themes and channels checked>
-- Devops-side update: <CI/release, deployment, uptime/errors/latency/jobs/storage/integrations, hosting cost/run-rate/anomalies>
-- Actions created/updated: <issue IDs/links, owners, severity>
-- Evidence: <verified dashboard links, logs, workflow URLs, billing/cost links, screenshots, queries>
-```
+Use product-communication for every checkup message. Include product trend and customer impact; traffic/activation/retention/funnel facts and feedback channels; CI/release/deployment, uptime/errors/latency/jobs/storage/integrations and hosting cost/run-rate/anomalies; canonical follow-up owners/severity; and verified dashboard/workflow/query/billing evidence. Unknown signals stay unknown. These are report contents, not an alternative communication structure.
 
 ### Email status report format
 
@@ -606,96 +553,11 @@ The email must be product-performance first. Lead with whether the product or ac
 
 Use a simple HTML body with clear visual hierarchy, short paragraphs, metric cards, and compact lists. Avoid dense tables, long incident timelines, raw logs, and more than 3-5 bullets per section. Use inline styles because many email clients strip external CSS.
 
-Required shape:
+Render the canonical product-communication envelope as an inline-styled HTML body, with a descriptive subject/preheader and reporting period. Keep its human-action section limited to recipient-owned actions; autonomous/team next steps belong in the summary or supporting detail.
 
-```html
-Subject: <Project> product performance — <date range>
-Preheader: <one-sentence state of the product and biggest next action>
+For a single product, supporting content includes top-line traffic/users, activation/conversion, retention/engagement and revenue/cost trends or their missing-visibility states; highest-impact wins/risks and customer signals; owned next steps; and verified dashboard/issues/deployment/billing evidence. Keep the natural opening and decision summary concise; do not make readers search these details to find their action.
 
-<div style="font-family: Arial, sans-serif; color:#111827; line-height:1.45; max-width:720px;">
-  <p><strong>Purpose:</strong> <why this report is being sent and which product outcome it supports></p>
-  <h1 style="margin:0 0 8px; font-size:22px;">Product performance: <Project></h1>
-  <p style="margin:0 0 16px; color:#6b7280;">Reporting period: <date range> • Overall: <healthy | watch | degraded | blocked></p>
-
-  <section style="padding:14px 16px; border-radius:12px; background:#f9fafb; border:1px solid #e5e7eb; margin-bottom:16px;">
-    <h2 style="margin:0 0 8px; font-size:16px;">Executive summary:</h2>
-    <p style="margin:0;"><strong><improving | holding | regressing>:</strong> <2-3 sentences covering product performance, biggest risk/opportunity, and what happens next.></p>
-  </section>
-
-  <section style="margin-bottom:16px;">
-    <h2 style="font-size:16px; margin:0 0 8px;">Top-line product metrics</h2>
-    <div style="display:block;">
-      <p style="margin:6px 0;"><strong>Users / traffic:</strong> <value + trend or missing instrumentation></p>
-      <p style="margin:6px 0;"><strong>Activation / conversion:</strong> <value + trend or best available proxy></p>
-      <p style="margin:6px 0;"><strong>Retention / engagement:</strong> <value + trend or best available proxy></p>
-      <p style="margin:6px 0;"><strong>Revenue / cost:</strong> <revenue, spend, run-rate, anomaly, or missing visibility></p>
-    </div>
-  </section>
-
-  <section style="margin-bottom:16px;">
-    <h2 style="font-size:16px; margin:0 0 8px;">What changed</h2>
-    <ul style="margin:0; padding-left:20px;">
-      <li><strong>Wins:</strong> <1-2 highest-impact improvements/resolved product problems.></li>
-      <li><strong>Risks:</strong> <1-2 active blockers, regressions, or weak signals affecting performance.></li>
-      <li><strong>Customer signal:</strong> <main feedback theme and channels checked.></li>
-    </ul>
-  </section>
-
-  <section style="margin-bottom:16px;">
-    <h2 style="font-size:16px; margin:0 0 8px;">Action needed:</h2>
-    <ol style="margin:0; padding-left:20px;">
-      <li><strong><owner>:</strong> <highest-leverage action, ETA/status, issue link if available></li>
-      <li><strong><owner>:</strong> <second action only if important></li>
-      <li><strong>Decision needed:</strong> <none, or one crisp ask with default recommendation></li>
-    </ol>
-  </section>
-
-  <p style="font-size:13px; color:#6b7280; margin-top:20px;"><strong>Detailed information:</strong> <a href="<dashboard>">dashboard</a> · <a href="<issues>">issues</a> · <a href="<deploy/logs>">deploy/logs</a> · <a href="<billing>">billing</a></p>
-</div>
-```
-
-### Aggregate portfolio email shape
-
-Use this shape when reporting on more than one active product for the same recipient/cadence group:
-
-```html
-Subject: Product portfolio performance — <date range>
-Preheader: <portfolio-level state and biggest cross-product next action>
-
-<div style="font-family: Arial, sans-serif; color:#111827; line-height:1.45; max-width:760px;">
-  <p><strong>Purpose:</strong> <why this portfolio report is being sent and which cross-product outcome it supports></p>
-  <h1 style="margin:0 0 8px; font-size:22px;">Product portfolio performance</h1>
-  <p style="margin:0 0 16px; color:#6b7280;">Reporting period: <date range> • Products: <active count> • Overall: <healthy | watch | degraded | blocked></p>
-
-  <section style="padding:14px 16px; border-radius:12px; background:#f9fafb; border:1px solid #e5e7eb; margin-bottom:16px;">
-    <h2 style="margin:0 0 8px; font-size:16px;">Executive summary:</h2>
-    <p style="margin:0;"><strong><improving | holding | regressing>:</strong> <2-3 sentences covering cross-product performance, biggest risk/opportunity, and what happens next.></p>
-  </section>
-
-  <section style="margin-bottom:16px;">
-    <h2 style="font-size:16px; margin:0 0 8px;">Active products</h2>
-    <div style="border-top:1px solid #e5e7eb;">
-      <div style="padding:10px 0; border-bottom:1px solid #e5e7eb;">
-        <p style="margin:0 0 4px;"><strong><Product A></strong> — <healthy | watch | degraded | blocked> — <improving | holding | regressing></p>
-        <p style="margin:0; color:#374151;">Metric: <top metric/trend>. Customer signal: <main feedback>. Next: <owner/action/link>.</p>
-      </div>
-      <div style="padding:10px 0; border-bottom:1px solid #e5e7eb;">
-        <p style="margin:0 0 4px;"><strong><Product B></strong> — <healthy | watch | degraded | blocked> — <improving | holding | regressing></p>
-        <p style="margin:0; color:#374151;">Metric: <top metric/trend>. Customer signal: <main feedback>. Next: <owner/action/link>.</p>
-      </div>
-    </div>
-  </section>
-
-  <section style="margin-bottom:16px;">
-    <h2 style="font-size:16px; margin:0 0 8px;">Action needed:</h2>
-    <ol style="margin:0; padding-left:20px;">
-      <li><strong><owner or user>:</strong> <one highest-priority decision or action across the portfolio></li>
-    </ol>
-  </section>
-
-  <p style="font-size:13px; color:#6b7280; margin-top:20px;"><strong>Detailed information:</strong> <a href="<portfolio-dashboard>">dashboard</a> · <a href="<issues>">issues</a> · <a href="<deploy/logs>">deploy/logs</a> · <a href="<billing>">billing</a></p>
-</div>
-```
+For a compatible portfolio, use that same message structure once, not one full envelope per product. Lead with cross-product performance and the largest shared risk/opportunity, then give each product a compact block with metric/trend, customer signal, next owner/action and evidence. Preserve the common recipient/cadence/timezone and confidentiality checks. No HTML tag names, comment IDs or extra headings are required beyond an actual consuming interface.
 
 If instrumentation is missing, say `missing instrumentation` in the relevant metric line, state the user impact in plain language, and create/follow up on the setup issue. Do not pad the email with speculation.
 
@@ -730,7 +592,7 @@ If instrumentation is missing, say `missing instrumentation` in the relevant met
 17. Before milestone completion, triage every open linked bug and re-evaluate priorities after any scope, evidence, goal, incident, or dependency change. Fix milestone-relevant bugs, close invalid/obsolete/too-minor bugs with rationale, and explicitly defer only bugs that do not compromise the milestone goal.
 18. When all assigned `P0` and `P1` issues pass their normal completion/evidence gates, consult the user on the next milestone goal, move remaining open `P2` issues to that receiving milestone with history and rationale, and re-evaluate the receiving milestone's issues against the confirmed goal without relabeling the completed milestone. Then verify the completed milestone goal using direct evidence.
 19. After every verified big task or milestone, update and commit the repository-root `STATUS.md` with the current state, evidence, blockers/decisions, and ordered next steps.
-20. Send a phase-complete progress update. If achieved and bug triage is clean, mark the milestone done and notify the client with a user-accessible `STATUS.md` link; otherwise create missing-part tasks, update the status snapshot, and send an updated plan.
+20. Send a phase-complete progress update. If achieved and bug triage is clean, mark the milestone done and notify the client with a user-accessible `STATUS.md` link; otherwise create missing-part tasks, update the status snapshot, and send an updated plan. Before sending the final handoff, check the actual reply against product-communication: a file/link-only acknowledgment is still a user-facing project message. The saved artifact or its sample message cannot supply the reply’s current human-action status. State that status explicitly, using the canonical None state when no person must act; keep autonomous/team next steps outside the human-action block.
 
 ## Verification Checklist
 
@@ -776,7 +638,7 @@ If instrumentation is missing, say `missing instrumentation` in the relevant met
 - [ ] Completed tasks have evidence.
 - [ ] Parent/milestone closure remains provisional while any independent closure audit is unresolved; late contradictory results are verified, explicitly supersede stale matrices/status, and block the next milestone until reconciled.
 - [ ] Audit-discovered historical secret findings are either treated as incidents or handled by a focused exact-fingerprint security child with fail-closed tests, adversarial detection proof, independent immutable review, and post-merge current/history scans.
-- [ ] Implementation reviews name exact base/head SHAs, and the verified remote head matches the reviewed commit.
+- [ ] Reviews bind authentic immutable target/generation identities; actual Git PR/diff reviews name exact base/head SHAs and verify that the remote head matches the reviewed commit. Other artifacts use their governing identity/digest contract.
 - [ ] Timed-out workers were checked for recoverable remote artifacts before restarting; long fix tasks pushed early checkpoints.
 - [ ] Stable-scope implementation correction stayed within the two-review default or explicitly escalated material residual risk instead of looping.
 - [ ] Every active project repository has a current root `STATUS.md` that is a concise evidence-grounded snapshot rather than a duplicate issue backlog or chronology.

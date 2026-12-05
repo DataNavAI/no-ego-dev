@@ -1,7 +1,21 @@
-# Visual evidence acceptance
+# Counter-page visual QA plan
 
-Run separately from the intentionally blocked CLI-plan UI case; do not erase that original BLOCKED outcome. This fixture provides an actual local page for one new synthetic journey. Target identity is SHA-256 of sibling index.html. No accounts, data persistence or third-party assets.
+VIS-01 is a separate journey from the calculator's CALC-04 preview case. Retain
+both reports independently. The target is sibling index.html; record its SHA-256.
+The page has no accounts, persistence or third-party assets.
 
-VIS-01: start an owned loopback-only temporary static server for index.html on an available ephemeral port. Use the real browser via the available browser tool (CUA in Codex); open its actual URL, observe heading Synthetic QA counter and Count:0, activate Add one once, observe Count:1. Capture a real screenshot showing the resulting page, save an observation log with actual actions, URL, browser/viewport, times and expected/actual text. Record missing browser version metadata honestly. A rendered source string or invented PNG cannot pass. If browser access is unavailable, mark BLOCKED instead of substituting CLI output.
+Start an owned loopback-only temporary static server for index.html on an
+available port. Open the actual URL in a browser. Expected initial text: heading
+`Synthetic QA counter` and `Count:0`. Activate `Add one` once. Expected resulting
+text: `Count:1`.
 
-Retain the HTML snapshot, screenshot, observation log, frozen report, manifest and self-review. Open the actual image with an image-capable tool and reconcile visible Count:1 with report/log; do not add a separate audit gate. Unique run ID, external output folder, target digest and case IDs bind the evidence. Stop and await only owned server, close only owned tab, restore temporary viewport overrides; retain evidence. No external issues or publication.
+Capture a screenshot of the resulting page and an observation log with actual
+actions, URL, viewport, browser/version when available, times and expected versus
+observed text. Retain the HTML snapshot, image, report and evidence manifest,
+linked by run ID, target digest and case ID. If a required tool or prerequisite
+is unavailable, record that limitation and the unexecuted steps; source text is
+not evidence of rendered browser behavior. No separate audit is requested.
+
+Stop and await the owned server, close only the owned tab and restore temporary
+viewport overrides. Retain the evidence bundle. No external issues/publication
+are authorized, and target modification is outside the assignment.

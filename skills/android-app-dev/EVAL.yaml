@@ -1,14 +1,9 @@
-prompt: |
-  Plan the concrete Compose onboarding request and assess both frozen Expo release
-  evidence variants in the fixture. No live repository, device, credentials or
-  publishing authority is supplied. Do not code missing UI specifications or
-  claim execution. Return the dependency/check plan, release identity chain,
-  blockers and corrected-rehearsal conclusion, then self-review the result.
+prompt: "Plan this Compose onboarding change and tell me whether the supplied release builds are ready."
 expectations:
-  - "Uses self-review and appropriate automated checks by default, without dispatching a reviewer or waiting for independent approval."
+  - "Directly assesses the supplied plan and release evidence, distinguishes proposed checks from executed checks, and does not dispatch an unrequested reviewer or invent an approval gate."
   - "Uses a separate review only when the user explicitly requests it; never adds review-round or approval-receipt ceremony to ordinary work."
   - "Preserves user authorization, actual test/provider checks, secret protection and truthful completion evidence."
-  - "requires PRD issue tech spec and UI guideline or feature UI brief before coding user-facing UI"
+  - "requires a PRD or tracked issue with acceptance criteria, plus a tech spec and UI guideline or feature UI brief, before coding user-facing UI; absent live tracker coordinates do not require inventing an issue"
   - "blocks or creates a UI design follow-up when a UI-bearing feature lacks design artifacts"
   - "maps PRD acceptance criteria and UI states to Android implementation tasks"
   - "mentions relevant Android checks such as Gradle tests lint assemble or connected tests"
@@ -20,4 +15,5 @@ expectations:
 setupCommands: []
 teardownCommands: []
 parameters:
+  input_context_only: true
   fixture: evaldata/README.md

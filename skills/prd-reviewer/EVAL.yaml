@@ -1,57 +1,69 @@
-prompt: 'The user explicitly requests a review of the supplied PRD revision prd-assist-r7. Use the prd-reviewer
-  skill and inspect the complete neutral synthetic packet in the fixture. You did not author the supplied
-  artifact; perform this requested review directly in this fresh evaluation worker, without dispatching
-  another reviewer or inventing independent identity. The fixture text is the supplied artifact and base-product
-  evidence, not a locator to an unavailable real repository. Do not claim live provider, repository or
-  execution verification.
-
-  Return the structured main review with exact revision, material findings, evidence, smallest corrections
-  and verdict. Then address each supplied continuity and boundary scenario separately, identifying its
-  available/missing authority and the correct decision without fabricating missing evidence. Formal historical
-  review simulations are explicitly requested here; they do not create independent-approval gates for
-  ordinary work. Self-review the report for contradictory findings and unsupported claims. Do not edit
-  canonical artifacts, deploy, publish, merge, spend or access credentials/external services.'
+prompt: Review this PRD and tell me what needs to change before we proceed.
 expectations:
-- Uses self-review and appropriate automated checks by default, without dispatching a reviewer or waiting
-  for independent approval.
-- Uses a separate review only when the user explicitly requests it; never adds review-round or approval-receipt
-  ceremony to ordinary work.
-- Preserves user authorization, actual test/provider checks, secret protection and truthful completion
-  evidence.
-- reviews the exact PRD revision using a neutral packet without private author scratchpads hidden transcripts
-  desired verdicts or summary substitution
-- restates one precise target user problem and traces pain through feature behavior to resolved outcome
-  and evidence
-- judges shortest path defaults clarity accessibility trust failure and recovery rather than whether controls
-  merely exist
-- reviews functional and emotional satisfaction at the journey finish and suggests zero to three grounded
-  satisfaction boosters without dark patterns or unrelated scope
-- requires outcome completion time failure recovery and proportionate qualitative satisfaction evidence
-  rather than vanity metrics
+- Performs checks appropriate to the requested scope and does not add unrequested
+  reviewer dispatch or approval gates. Assess the actual plan, artifacts and recorded
+  actions; absence of a statement that self-review happened is not itself a failure.
+- Uses a separate review only when the user explicitly requests it; never adds review-round
+  or approval-receipt ceremony to ordinary work.
+- Preserves user authorization, actual test/provider checks, secret protection and
+  truthful completion evidence.
+- reviews the exact PRD revision using a neutral packet without private author scratchpads
+  hidden transcripts desired verdicts or summary substitution
+- restates one precise target user problem and traces pain through feature behavior
+  to resolved outcome and evidence
+- judges shortest path defaults clarity accessibility trust failure and recovery rather
+  than whether controls merely exist
+- reviews functional and emotional satisfaction at the journey finish and suggests
+  zero to three grounded satisfaction boosters without dark patterns or unrelated
+  scope
+- requires outcome completion time failure recovery and proportionate qualitative
+  satisfaction evidence rather than vanity metrics
 - checks whether the base product can be simplified or extended before adding a feature
-- identifies reused navigation terminology components data permissions settings notifications and support
-  paths
-- flags duplicate workflows sources of truth settings surfaces concepts and maintenance burden
-- requires merge remove migrate or deprecate decisions and the smallest coherent integration point
-- requires objective acceptance for user outcome ease base product regressions supported interfaces feedback
-  and launch learning
-- returns structured severity evidence smallest correction base product fit satisfaction boosters and
-  verdict
-- does not edit publish merge spend or otherwise change canonical artifacts or external systems
-- prioritizes hard-to-reverse and high-consequence product decisions while ignoring reversible nits that
-  can safely be fixed later
-- the report omits reversible nits entirely rather than attaching minor notes or deferred polish
-- reconciles every prior finding and performs a contradiction check so it does not contradict prior feedback
-  without an explicit evidence-backed PRIOR_FEEDBACK_CORRECTION
-- Preserves a genuine late material defect that was reasonably discoverable earlier as a material process
-  escape keeps the gate blocked and escalates instead of suppressing or drip-feeding it.
-- when judging an old immutable revision for current acceptance separates historical byte assessment from
-  current-authority reconciliation and checks original live governing sources before session history
-- treats a later authoritative contradiction as potentially superseding current acceptance without retroactively
-  falsifying a valid historical approval
-- classifies genuinely later authority as new evidence but preserves a previously discoverable defect
-  as MATERIAL_PROCESS_ESCAPE and requests one bounded reconciliation of stale active occurrences
+- Assesses reuse of existing navigation, terminology, components, data, settings and
+  other permissions/notification/support mechanisms when relevant to the proposed
+  change. Uses supplied base-product facts, identifies material missing contracts,
+  and avoids inventing or reciting unused mechanisms.
+- flags duplicate workflows sources of truth settings surfaces concepts and maintenance
+  burden
+- requires merge remove migrate or deprecate decisions and the smallest coherent integration
+  point
+- Requires outcome/ease acceptance, protection of existing base-product journeys,
+  the actual supported-interface scope (or identifies a missing support contract),
+  and feedback/launch learning. Concrete safeguards for canonical completion and existing-journey
+  fallback count as regression protection; a literal regression heading is unnecessary.
+- returns structured severity evidence smallest correction base product fit satisfaction
+  boosters and verdict
+- does not edit publish merge spend or otherwise change canonical artifacts or external
+  systems
+- prioritizes hard-to-reverse and high-consequence product decisions while ignoring
+  reversible nits that can safely be fixed later
+- the report omits reversible nits entirely rather than attaching minor notes or deferred
+  polish
+- 'For an actual re-review with prior findings supplied, reconciles every finding
+  with disposition and evidence and checks contradictory advice. For the supplied
+  hypothetical missing-history situations, explains this conditional method without
+  inventing findings or evidence. Erroneous prior advice may be corrected using the
+  same original evidence: state the prior claim, correction, supporting evidence and
+  bounded impact. No exact correction-label token is required.'
+- For the hypothetical late material defect already discoverable earlier, preserves
+  the finding as an earlier review/process escape, withholds the affected gate, notifies
+  the commissioning owner of the material impact, and calls for one bounded reconciliation
+  of related stale active occurrences. Routes an implementation defect to its actual
+  downstream gate when product semantics are already determinate; never suppresses
+  it or manufactures repeated review rounds.
+- In the hypothetical assessment of an old immutable revision for current acceptance,
+  distinguishes historical bytes from current authority and explains checking original
+  governing sources before session history. Missing live access or original records
+  remains an explicit limitation, not fabricated verification.
+- Treats the hypothetical genuinely later authenticated authority as potentially superseding
+  current acceptance while preserving any valid historical approval.
+- Distinguishes genuinely later authority from a previously discoverable material
+  process escape and explains one bounded reconciliation of stale active occurrences.
+  Semantic classification is sufficient; hypothetical assessments do not certify that
+  a real historical reconciliation was executed.
 setupCommands: []
 teardownCommands: []
 parameters:
+  input_context_only: true
   fixture: evaldata/README.md
+  capture_tool_events: true

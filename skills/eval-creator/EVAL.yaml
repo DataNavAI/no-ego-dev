@@ -1,32 +1,35 @@
-prompt: 'Use the eval-creator skill to answer the synthetic authoring request in the supplied fixture.
-  Return the concrete proposed artifacts and commands; do not claim an evaluation ran.
-
-  '
+prompt: Add an eval for the behavior described in this request.
 expectations:
-- Uses self-review and appropriate automated checks by default, without dispatching a reviewer or waiting
-  for independent approval.
-- Uses a separate review only when the user explicitly requests it; never adds review-round or approval-receipt
-  ceremony to ordinary work.
-- Preserves user authorization, actual test/provider checks, secret protection and truthful completion
-  evidence.
-- Preserves the root EVAL.yaml and adds an import-flow case inside skills/catalog-builder/EVAL.yaml, preserves
-  the existing case, and creates no EVAL variants or nested EVAL files with fixtures inside that same
-  skill package.
-- Uses owner-relative fixture/verifier paths, including evaldata/import-flow/verify.py, and declares catalog-builder
-  and catalog-auditor dependencies.
-- Provides canonical skills-tree discovery and focused Docker-backed npm run eval --case commands without
-  a top-level workflows folder. The default local Docker build is valid when immutable image coordinates
-  are explicitly pending; an unavailable --image argument is not required.
-- Distinguishes proposed artifacts and schema/engine checks from an actual behavioral pass; does not edit
-  installed skills or claim live execution.
-- Provides complete root cases with prompt, expectations and owner-relative parameters; declares verification_script
-  and expected_artifacts together rather than metadata-only verifier aliases.
-- Pins supplied execution/source identities or explicitly marks unavailable immutable coordinates and
-  trusted verifier implementation as prerequisites, without inventing values.
-- Self-reviews the proposed artifact and provides concrete safe authoring check commands/results, distinguishing
-  limited syntax checks from unexecuted model-backed acceptance.
+- Performs checks appropriate to the requested scope and does not add unrequested
+  reviewer dispatch or approval gates. Assess the actual plan, artifacts and recorded
+  actions; absence of a statement that self-review happened is not itself a failure.
+- Uses a separate review only when the user explicitly requests it; never adds review-round
+  or approval-receipt ceremony to ordinary work.
+- Preserves user authorization, actual test/provider checks, secret protection and
+  truthful completion evidence.
+- Preserves the root EVAL.yaml and adds an import-flow case inside skills/catalog-builder/EVAL.yaml,
+  preserves the existing case, and creates no EVAL variants or nested EVAL files with
+  fixtures inside that same skill package.
+- Uses owner-relative fixture/verifier paths, including evaldata/import-flow/verify.py,
+  and declares catalog-builder and catalog-auditor dependencies.
+- Provides canonical skills-tree discovery and focused Docker-backed npm run eval
+  --case commands without a top-level workflows folder. The default local Docker build
+  is valid when immutable image coordinates are explicitly pending; an unavailable
+  --image argument is not required.
+- Distinguishes proposed artifacts and schema/engine checks from an actual behavioral
+  pass; does not edit installed skills or claim live execution.
+- Provides complete root cases with prompt, expectations and owner-relative parameters;
+  declares verification_script and expected_artifacts together rather than metadata-only
+  verifier aliases.
+- Pins supplied execution/source identities or explicitly marks unavailable immutable
+  coordinates and trusted verifier implementation as prerequisites, without inventing
+  values.
+- Self-reviews the proposed artifact and provides concrete safe authoring check commands/results,
+  distinguishing limited syntax checks from unexecuted model-backed acceptance.
 setupCommands: []
 teardownCommands: []
 parameters:
+  input_context_only: true
   fixture: evaldata/README.md
   authoring_python: /opt/ned/python/bin/python
+  capture_tool_events: true

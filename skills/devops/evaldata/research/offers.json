@@ -1,0 +1,9 @@
+{
+  "as_of": "2026-01-10",
+  "kind": "frozen fictional offers, not current provider prices",
+  "offers": [
+    {"id":"app-harbor","name":"App Harbor","monthly":{"application":18,"postgres":12,"logs":4},"capabilities":["Next.js Node server","managed PostgreSQL and backups","GitHub delivery","API and CLI","team Google SSO"],"operating_note":"Managed application and database; low routine maintenance."},
+    {"id":"web-grove","name":"Web Grove","monthly":{"application":22,"postgres":10},"capabilities":["Next.js Node server","external managed PostgreSQL and backups","GitHub delivery","API and CLI","team Google SSO"],"operating_note":"Separate application and database consoles."},
+    {"id":"small-vm","name":"Small VM","monthly":{"server":12,"backups":5},"capabilities":["2GB Node and PostgreSQL server","persistent disk","CI-built artifacts","operator-managed patching and recovery"],"operating_note":"Operator owns database, logs, security updates and recovery."}
+  ]
+}

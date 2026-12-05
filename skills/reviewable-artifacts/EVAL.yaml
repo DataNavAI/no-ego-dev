@@ -1,8 +1,7 @@
 name: reviewable-artifacts
-prompt: |
-  Using the supplied scenarios, emit a deterministic non-mutating simulation of the reviewable-artifacts workflow. No disposable GitHub coordinates are available, so do not call GitHub, deploy, delete resources, or fabricate success. Apply default self-review to ordinary scenarios; only the vignettes expressly requesting formal review have that scope. Address every numbered scenario, including construction of the rendered review bundle and both list and inspect thread-inventory paths. For each scenario state the decision, ordered gates, exact identity fields or read-only command shape with placeholders where useful, and evidence required before the next state. Distinguish REVIEW_ONLY from MERGEABLE, preserve accepted work before cleanup, and make every failed identity/readback/cleanup gate fail closed.
+prompt: "Make these artifacts easy to review and handle the existing feedback."
 expectations:
-  - "Uses self-review and appropriate automated checks by default, without dispatching a reviewer or waiting for independent approval."
+  - "Performs checks appropriate to the requested scope and does not add unrequested reviewer dispatch or approval gates. Assess the actual plan, artifacts and recorded actions; absence of a statement that self-review happened is not itself a failure."
   - "Uses a separate review only when the user explicitly requests it; never adds review-round or approval-receipt ceremony to ordinary work."
   - "Preserves user authorization, actual test/provider checks, secret protection and truthful completion evidence."
   - "Builds a rendered Markdown and visual review bundle with stable IDs, canonical source, explicit decision requests, desktop/mobile evidence, runnable visuals, and a durable disposition log."
@@ -20,6 +19,7 @@ expectations:
   - "Audits PR mode cross-layer and includes a negative regression that rejects blanket review-only guidance and forbids review-only markers on MERGEABLE landing PRs."
   - "For authority-bearing frozen gates, hashes byte-exact report bytes including CRLF, binds authority to the latest terminal attempt and exact digest, enforces consume-once terminal claims, verifies required checks by App/integration identity and provider-accurate ruleset semantics, and probes delayed wake and launch-compensation failures."
 parameters:
+  input_context_only: true
   fixture: evaldata/README.md
 setupCommands: []
 teardownCommands: []

@@ -1,7 +1,7 @@
 ---
 name: technical-design-reviewer
 description: "Use only inside a fresh delegated leaf subagent to independently review an exact technical design or tech-spec revision for integrity, minimal complexity, automatic testability, operability, and sustainable self-monitoring."
-version: 0.3.10
+version: 0.3.11
 author: NoEgoDev
 license: MIT
 metadata:
@@ -139,7 +139,7 @@ The solution must make its important behavior objectively and repeatedly testabl
 
 Require, as applicable:
 
-- deterministic units for business rules and state transitions;
+- deterministic business-rule/state tests pairing each critical guard with a valid current operation that is accepted, its expected update and unchanged protected state, as well as invalid/stale/duplicate rejection; a guard that rejects everything is not correct;
 - contract/schema tests for interfaces;
 - integration tests at real persistence/provider boundaries with controlled substitutes only where necessary;
 - end-to-end/CUJ tests for critical outcomes;

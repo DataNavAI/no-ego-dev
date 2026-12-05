@@ -536,3 +536,15 @@ def test_launchd_log_symlink_rejects_foreign_file_without_truncation(config,tmp_
         host.prepare_launchd_logs(config)
     assert foreign.read_text()=='retain existing user data'
     assert not host.launchd_log_paths(config)[1].exists()
+
+
+def test_daily_owned_process_allows_suite_deadline_and_cleanup_margin(tmp_path, monkeypatch):
+    observed = []
+    class Worker:
+        returncode = 0
+        def communicate(self, *, timeout):
+            observed.append(timeout)
+            return '', ''
+    monkeypatch.setattr(host.subprocess, 'Popen', lambda *_args, **_kwargs: Worker())
+    assert host.model_process(['synthetic-worker'], cwd=tmp_path, env={}) == 0
+    assert observed == [30000]  # Eight-hour suite plus twenty minutes for wrappers/cleanup.
