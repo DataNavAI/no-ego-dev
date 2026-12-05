@@ -122,3 +122,14 @@ Use structured metadata and concise ordered decisions; expand rationale in the
 actual supporting documents. Preserve normal credential redaction and exclude
 real secrets, private identities or session material. The judge reads this actual
 captured record. All original criteria and the assigned worker scope still apply.
+
+All authoring cases select `parameters.judge_skill: prd-reviewer`. Its frozen
+instructions reach only the separate judge, together with captured PRD evidence;
+case expectations remain in force. This explicitly requested advisory eval does
+not add mandatory review to ordinary PRD writing. Do not duplicate the rubric in
+this package; migrate the dependency when the reviewer rename lands.
+
+The planning verifier captures the actual PRD text (bounded to 32000 bytes), its
+hash and the original planning assessment/direction hashes. A summary or digest
+alone cannot establish document quality. The smaller admin/offline cases retain
+their existing 10000-byte actual-PRD capture boundary.

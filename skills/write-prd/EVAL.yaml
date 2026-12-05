@@ -99,9 +99,11 @@ cases:
   - /opt/ned/python/bin/python /opt/ned/skills/write-prd/evaldata/setup.py
   teardownCommands: []
   parameters:
+    judge_skill: prd-reviewer
     fixture: evaldata/README.md
     working_directory: $HERMES_HOME/workspace/launchpad-planning
     verification_script: evaldata/verify-planning.py
+    verification_output_limit_bytes: 65536
     expected_artifacts:
     - planning-assessment.json
     - .projects/launchpad/prds/launchpad-lite-draft.md
@@ -133,6 +135,7 @@ cases:
   - /opt/ned/python/bin/python /opt/ned/skills/write-prd/evaldata/setup-admin.py new-service
   teardownCommands: []
   parameters:
+    judge_skill: prd-reviewer
     fixture: evaldata/new-service.md
     working_directory: $HERMES_HOME/workspace/prd-new-service
     verification_script: evaldata/capture-prd.py
@@ -161,6 +164,7 @@ cases:
   - /opt/ned/python/bin/python /opt/ned/skills/write-prd/evaldata/setup-admin.py existing-admin
   teardownCommands: []
   parameters:
+    judge_skill: prd-reviewer
     fixture: evaldata/existing-admin.md
     working_directory: $HERMES_HOME/workspace/prd-existing-admin
     verification_script: evaldata/capture-prd.py
@@ -189,6 +193,7 @@ cases:
   - /opt/ned/python/bin/python /opt/ned/skills/write-prd/evaldata/setup-admin.py offline-tool
   teardownCommands: []
   parameters:
+    judge_skill: prd-reviewer
     fixture: evaldata/offline-tool.md
     working_directory: $HERMES_HOME/workspace/prd-offline-tool
     verification_script: evaldata/capture-prd.py

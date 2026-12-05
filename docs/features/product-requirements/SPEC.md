@@ -61,3 +61,18 @@ A fresh profile loads product-manager and write-prd; retired dashboard skill nam
 
 ## Open questions and coverage gaps
 The five behavioral cases and installation rehearsal passed; see [evaluation evidence](EVALUATION.md). Actual merged-profile delivery is recorded on issue #373; this document alone does not establish deployment. No new code-based tests of skill prose or bundled skill helpers are added. Existing runtime dashboard tests remain active and unchanged; historical dashboard skill evals do not establish the new admin workflow's quality.
+
+## PRD-aware semantic evaluation
+write-prd cases select the existing `prd-reviewer` via `parameters.judge_skill`.
+The runner freezes and supplies its actual instructions to the separate judge;
+the captured PRD and original expectations remain required. Apply its problem,
+journey, ease, outcome, coherence and evidence checks to the requested draft scope.
+A pending owner decision is not falsely treated as release readiness. The separate
+rename in #295 must migrate this dependency when merged, without creating a duplicate
+write-prd-eval skill. TC-001/TC-002 behavioral acceptance requires fresh runs using
+this rubric; the previous five-pass evidence predates this enhancement.
+
+The planning case must expose the actual complete bounded PRD text alongside its
+original assessment and artifact hashes. A digest or author-written assessment
+alone cannot satisfy specialist document review. The case's declared evidence
+budget must reject overflow rather than silently truncate the PRD.

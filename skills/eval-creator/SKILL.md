@@ -26,7 +26,7 @@ prompt: string                 # task given to the evaluated Hermes profile
 expectations: string[]         # observable outcomes the judge must check
 setupCommands: string[]        # optional shell commands run before prompt
 teardownCommands: string[]     # optional shell commands run after prompt
-parameters: map                # fixture locators, commit SHAs, URLs, metadata
+parameters: map                # fixture locators, commit SHAs, URLs, metadata, optional judge_skill
 ```
 
 ## Rules
@@ -62,3 +62,26 @@ parameters: map                # fixture locators, commit SHAs, URLs, metadata
 - [ ] Every external reference is pinned by commit/version or copied locally.
 - [ ] Expectations are observable and stable.
 - [ ] Setup/teardown are optional, deterministic, and reversible.
+
+## Reuse specialist review skills
+
+When artifact quality needs an existing specialist rubric, set
+`parameters.judge_skill: <canonical-skill-name>` rather than copying the rubric into
+case expectations or creating another reviewer. The engine validates and freezes
+that skill's SKILL.md before execution, supplies it only to the separate judge,
+and delivers its package to an isolated container. Missing or invalid packages
+fail preflight. The specialist rubric supplements every case expectation and
+trusted captured artifact; it never replaces them. Judge the requested artifact's
+type and draft stage, without treating pending owner choices as release approval.
+For write-prd use the canonical PRD review skill (currently `prd-reviewer`; update
+the dependency together with its tracked rename). A separate reviewer skill's
+own EVAL verifies reviewer behavior; this setting uses that reviewer to judge the
+authoring skill's actual outputs. Record real model-backed evidence separately
+from synthetic engine wiring tests.
+
+Capture the full artifact that the specialist must assess, rather than only its
+summary or hash. Keep evidence bounded. When a complete document plus its original
+structured assessment exceeds the default 16,384-byte verifier output limit, declare
+`verification_output_limit_bytes` (integer 1..65536, requires verification_script)
+for that case; retain the default elsewhere. Keep artifact-level bounds and all
+existing expectations. Do not truncate away material evidence to obtain a pass.
