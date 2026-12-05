@@ -1,0 +1,77 @@
+{
+  "candidate_sha": "a49553e17f14585c9deaeb553a98d271e0f5a58c",
+  "result": "pass",
+  "tested_at": "2026-12-05T20:22:43.865164+00:00",
+  "environment": "macOS ARM64 host; native linux/arm64 NED Docker image in explicit colima-min context; openai-codex/gpt-6.1-sol using selected private local login. Disposable case/profile/database/project volumes. No AWS or native COM deployment.",
+  "commands": [
+    "npm run lint (exact staged pre-commit gate)",
+    "npm run test:all (exact staged pre-commit gate including all automated feature cases, Python and pinned Hermes integrations)",
+    "node scripts/build-docker.mjs --tag ned-minimal-evals:committed-v27 --context colima-min --platform linux/arm64",
+    "npm run eval -- --skill write-prd --case offline-tool --image sha256:5a44ed9259c285efec0667a204cb6d3be8711929228a97025e19532a8baccef4 --context colima-min --provider openai-codex --model gpt-6.1-sol --credential-file <private-access-file> --output-root <private-output-root>"
+  ],
+  "observations": "The clean final candidate integrates main through PR382 (7a3453a), passes the complete exact staged lint/test gate (314 Python passes, nine existing platform skips, all automated feature cases and ten pinned real Hermes integrations), and builds with a known SHA/version. Root independently verified1399 source files and877 selected image files in a zero-model network-none audit, accounting only for the declared git-archive export-subst in src/version.js. The fresh normal-route offline PRD eval passed on this exact committed image in386.177 core /393.742 whole-case seconds. Its prompt, current expectations, package/source hashes, model/image identity, frozen prd-reviewer rubric and structured result/receipt agree. The complete captured PRD text matches its original artifact hash. Cleanup receipts and live absence of all four owned case resources were verified. Prior source checkpoints remain separate: full v22 cohort124cases=114PASS/10FAIL; all ten failed families received passing scoped follow-ups, and current discovery is125cases/52skills. V25 exact-image task/timing/workflow five-case smoke passed; its delegated completion observed one done goal, two done tasks, two distinct succeeded task-bound workers and saved exact outputs. V26 integration had4PASS/1genuine offline-learning FAIL. Write-prd0.1.1 then passed its canonical, alternate and three adjacents with actual saved documents. A no-target rawPASS still omitted the learning plan; that raw verdict was preserved. Exactly one offline semantic criterion was clarified without changing user prompts/fixtures/helpers/rubric. Four judge-only reassessments accepted the two complete candidate plans and rejected predecessor/no-target plans under a common current-profile judge; these are not new task executions, and common-profile differences are disclosed. A fresh normal corrected-criterion case passed before final commit, followed by this exact-commit image smoke. No single green125 all-current-source full run, universal skill reliability, live user testing or production release is claimed. CI, merge and local delivery are subsequent records in PR381.",
+  "image": "sha256:5a44ed9259c285efec0667a204cb6d3be8711929228a97025e19532a8baccef4",
+  "selected_cases": [
+    {
+      "skill": "write-prd",
+      "case": "offline-tool",
+      "elapsed_core_seconds": 386.177011288004,
+      "elapsed_whole_seconds": 393.742,
+      "result_sha256": "f04c1d4c311fa197efb0be2bb6f611f433b495938c5ecc8384badde8cf4b19e7",
+      "receipt_sha256": "9b362b93261d2a02774326ebfd052b9ce72bf735c2153bff9b395af89a47f13f",
+      "package_sha256": "ef13d4a1d1c4f316786994ec2a6c79c0512fa66ddf6f1822509f832ae2e4be67",
+      "guide_sha256": "7fd34372254246246473349f557a5a6d7433856ba82b4c3a6796fe7e1daa2c2b",
+      "eval_sha256": "06cea63a052f4a74bf3134da3bf9a6423e0dbbdbd7a36e08b6f35d2cfdd26b63",
+      "rubric": {
+        "name": "prd-reviewer",
+        "sha256": "d4ccb40ebde2edfe1b109747414e0cc87b8d1d77040d9e9a71f7352b76c3fac3"
+      },
+      "original_artifact_sha256": "c8befc2c91295110d42dc6e4cc3fb43b6261a9ac42063c1a9fd4b930cf58d6df",
+      "captured_text_sha256": "c8befc2c91295110d42dc6e4cc3fb43b6261a9ac42063c1a9fd4b930cf58d6df",
+      "capture_hash_equal": true,
+      "passed": true,
+      "cleanup_verified": true
+    }
+  ],
+  "source_image_audit": {
+    "source_files": 1399,
+    "image_files": 877,
+    "network": "none",
+    "model_calls": 0,
+    "cleanup_verified": true,
+    "archive_substitution": {
+      "path": "src/version.js",
+      "source_sha256": "31d7400926f8cd4b83787de402ef4518587c490668479a88aa07160f3933caf0",
+      "archive_sha256": "5b5ad383ed9789b0055b8137e11bc3208b37918f95b01b006b70f8e1d2960056",
+      "revision": "a49553e17f14585c9deaeb553a98d271e0f5a58c"
+    }
+  },
+  "prior_qualification": {
+    "full_v22": {
+      "cases": 124,
+      "passed": 114,
+      "failed": 10
+    },
+    "current_inventory": {
+      "skills": 52,
+      "cases": 125
+    },
+    "v25_committed_source": "1c79199f2e892e1fdb7413c1a97257f53ee68c2f",
+    "v25_fresh_cases_passed": 5,
+    "v26_integration_source": "a98f1550ae5749ab706d5afd3ddae464e915fcef",
+    "v26_raw_passed": 4,
+    "v26_raw_failed": 1,
+    "trained_prd_positive_executions": 5,
+    "prd_semantic_reassessments": 4,
+    "prd_semantic_candidate_passes": 2,
+    "prd_semantic_missing_learning_rejections": 2,
+    "fresh_corrected_criterion_pass_before_commit": true
+  },
+  "limitations": [
+    "One final exact-commit model smoke; earlier family runs retain their own inputs/images.",
+    "Raw failures, false-passing controls and infrastructure attempts were preserved; reassessments never relabel original results.",
+    "Classic skill activation is unobserved; actual saved artifacts and trusted capture establish output quality.",
+    "Unattended finalization#368, retired acceptance mapping#375 and conservative public-text redaction#376 remain separate.",
+    "Private credential/output paths omitted; no real credentials or raw runtime logs are stored here."
+  ]
+}
