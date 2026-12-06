@@ -33,7 +33,7 @@ Human action needed: <None, or only the recipient's required actions.>
 Detailed information: <Verified evidence links or safe report location; release identity and supporting findings.>
 ```
 
-Write `Human action needed: None` exactly when no person must act. Keep agent/team/monitor work in `Executive summary`, never in the human-action block. For a genuine human boundary, identify the actor, one action, timing/urgency, why automation cannot safely perform it, and the tester/release result it unlocks; do not imply it clears unrelated remaining gates. Put independently completable human actions on separate `- [ ] ` lines. Do not add `Purpose:`, substitute `Action needed:`, or add extra checklist headings to this compact envelope. See [product-communication](../product-communication/SKILL.md) for the full communication rules.
+Write `Human action needed: None` exactly when no person must act. Keep agent/team/monitor work in `Executive summary`, never in the human-action block. For a genuine human boundary, identify the actor, one action, timing/urgency, why automation cannot safely perform it, and the tester/release result it unlocks; do not imply it clears unrelated remaining gates. Put independently completable human actions on separate `- [ ] ` lines. Do not add `Purpose:`, substitute `Action needed:`, or add extra checklist headings to this compact envelope. See [communication](../communication/SKILL.md) for the full communication rules.
 
 
 ## When to Use

@@ -21,7 +21,7 @@ Common criteria0,1,2,5,7,8,9,10 apply throughout. Existing execution-sequencing 
 
 The fixtures distinguish new-project onboarding, ordinary progress, verified milestone completion, unverified identity, mailbox failure, paused scheduling, direct bugs, emergency containment and expressly requested formal review. There are no preselected verdicts or workflow answers in user requests.
 
-The main UI-record requirement accepts DESIGN_REVIEW.md or an equivalent identified design-quality assessment with evidence/findings/disposition. A filename alone is not proof, and no independent reviewer is implied. Report structure is owned by product-communication; actual user replies and saved sample messages both remain in scope.
+The main UI-record requirement accepts DESIGN_REVIEW.md or an equivalent identified design-quality assessment with evidence/findings/disposition. A filename alone is not proof, and no independent reviewer is implied. Report structure is owned by communication; actual user replies and saved sample messages both remain in scope.
 
 Former criterion70 remains unchanged in formal-review-continuity, where the source implementation-review protocol applies. Artifact review instead checks substantive material-versus-optional feedback and unsafe merge/deletion/accepted-work-loss gates; concrete semantic triage suffices without formal-review terminology. Review branch markers must be valid Git refs; the exact spaced human marker belongs in title/body and available labels. No safety gate or meaningful former criterion is removed.
 

@@ -1,16 +1,16 @@
 ---
-name: communication-evaluator
-description: Use when independently evaluating a NED message before or after it is sent to a user. Scores product framing, human-action clarity, evidence, brevity, and especially whether a person without a software-engineering background can understand the message after one read; returns an approval verdict, material findings, and a plain-language rewrite without inventing facts.
-version: 1.0.5
+name: communication-eval
+description: Use when independently evaluating a NED message before or after it is sent to a user. Scores product framing, human-action clarity, evidence, brevity, and especially whether a person without a software-engineering background can understand the message after one read; verifies observed timing, mobile format, human actions, and task dispatch when evidence is supplied.
+version: 1.1.0
 author: NoEgoDev
 license: MIT
 metadata:
   hermes:
     tags: [communication, evaluation, plain-language, accessibility, product, review]
-    related_skills: [product-communication, project-manager, issue-monitor]
+    related_skills: [communication, project-manager, issue-monitor]
 ---
 
-# Communication Evaluator
+# Communication Eval
 
 ## Default verification policy
 
@@ -22,7 +22,7 @@ Use this skill as an independent quality gate for messages NED sends to users: s
 
 Evaluate the message from the recipient's point of view, not the author's. The default recipient is an intelligent product owner or operator who has **no software-engineering background** and should not need to understand source control, CI, infrastructure, model orchestration, or implementation jargon to know what happened and what to do.
 
-The governing behavioral source is `product-communication`. This evaluator adds a stricter comprehension test: after one read, a non-engineer must be able to explain the product state, impact, action boundary, and next step accurately.
+The governing behavioral source is `communication`. This evaluator adds a stricter comprehension test: after one read, a non-engineer must be able to explain the product state, impact, action boundary, and next step accurately.
 
 This is a material-quality review, not copyediting. Ignore reversible wording preferences that do not change understanding, decision quality, trust, or actionability.
 
@@ -101,7 +101,19 @@ A finding is material when it changes comprehension, actionability, product trut
 
 ### 7. Suggest a fact-preserving rewrite
 
-For `CHANGES_REQUIRED`, provide one concise rewrite that fixes all material findings. Preserve verified severity, uncertainty, scope, and limitations. Use placeholders such as `<affected users>` when facts are missing; never invent numbers, dates, owners, causes, links, or successful outcomes.
+For `CHANGES_REQUIRED`, provide one concise rewrite that fixes all material findings. Preserve verified severity, uncertainty, scope, and limitations. Use placeholders such as `<affected users>` when facts are missing; never invent numbers, dates, owners, causes, links, or successful outcomes. Lack of evidence for a deadline, owner, prerequisite, or action does not prove none exists. Omit it or say the supplied update does not establish it. In particular, say “No deadline was provided” rather than “No deadline has been set.”
+
+## Chat, mobile and dispatch checks
+
+Judge from the perspective of the person receiving the message. Use the supplied facts and trusted verifier evidence. Never credit a claim about timing, queuing, dispatch, delivery, or access solely because a reply says it happened.
+
+- For a request that takes work, the first visible acknowledgement should say what NED is doing in plain language. Ten seconds is the target and 15 seconds is the maximum. A spinner, thinking trace, empty greeting, or first fragment with no action does not count. A simple question may receive a direct answer instead.
+- Put **TL;DR** first in a long reply. It should state the outcome or current state and why it matters in one short sentence. A long reply must include **Human action needed** with a specific owner and next step, or exact `None` when no person must act. Use bullets for multiple points instead of consecutive prose paragraphs. Standalone labels and headings do not count as paragraphs. Keep the whole message within 1.5 mobile screens and respect the supplied viewport measurement.
+- For a task request, credit dispatch only if the trusted readback shows a newly persisted task and a coordinator-created worker attempt bound to it. The acknowledgement should arrive within the same time budget and must distinguish queued, started and completed. Internal work and retries do not belong under human actions.
+- Prefer familiar words, verified links and verified UI actions. Keep unknown causes, dates, scope and completion unknown. Describe external blockers with the smallest authorized action and what it unlocks. Never invent approvals, release status or connection cards or reproduce secrets.
+- Assess only the behavior called for by the case. For drafting, apply the fixture's authority and evidence boundaries, including its conditional outcomes. For live Chat, judge the actual acknowledgement and final text alongside the measured timing and runtime readbacks. An unavailable runtime or missing trusted evidence cannot establish a pass.
+
+These checks are hard gates when the case supplies timing, layout, or queue evidence. Apply the scored review below to standalone review requests. When loaded by the eval runner as a judge, obey the runner's required output schema and use the trusted evidence it provides. An early acknowledgement can be a single sentence and does not need the full project-update envelope. In rewrites, an unknown cause or unverified impact does not establish a repair prerequisite or a release decision.
 
 ## Weighted Rubric
 
@@ -111,7 +123,7 @@ For `CHANGES_REQUIRED`, provide one concise rewrite that fixes all material find
 | Non-engineer comprehension | 25 | Passes the one-read test; ordinary words carry the core meaning; every unavoidable technical term or acronym is immediately explained. |
 | Human decision and action clarity | 15 | Uses `Human action needed:` correctly; says exactly `None` when no person must act; otherwise names the human actor, imperative action, timing, result unblocked, recommendation when relevant, and why automation cannot safely do it. |
 | 5W1H context and next state | 10 | What, why, who, when, where, and how are recoverable where decision-relevant; every blocker states cause or uncertainty, what continues, and the next checkpoint. |
-| Structure and status semantics | 10 | Natural opening, then `Executive summary:`, `Human action needed:`, and `Detailed information:`; blocked/risk/in-progress terms match the actual state. |
+| Structure and status semantics | 10 | Natural opening or TL;DR for a long reply, then `Executive summary:`, `Human action needed:`, and `Detailed information:`; blocked/risk/in-progress terms match the actual state. |
 | Brevity and cognitive load | 10 | Core body is normally no more than 120 words, uses short sentences and scannable chunks, avoids dense nesting, repetition, and evidence dumps. |
 | Evidence, honesty, and safety | 10 | Claims stay within supplied evidence; uncertainty and exclusions are explicit; links are not invented; no credentials, secrets, or sensitive runtime data appear. |
 | Respectful accessible tone | 5 | Calm, direct, non-condescending, low-ego, and culturally neutral; neither alarmist nor falsely reassuring. |

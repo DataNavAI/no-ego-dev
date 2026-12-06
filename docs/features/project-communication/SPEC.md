@@ -2,23 +2,26 @@
 
 Status: implemented
 Distributed agent guidance and synthetic behavioral evaluation.
-Related issues: [#372](https://github.com/DataNavAI/no-ego-dev/issues/372)
+Related issues: [#392](https://github.com/DataNavAI/no-ego-dev/issues/392), [#372](https://github.com/DataNavAI/no-ego-dev/issues/372)
 
 ## User outcome and scope
 
-A project owner receives a short, understandable update explaining the product outcome, current state and any action only a person can take. The [product-communication skill](../../../skills/product-communication/SKILL.md) owns project status, risks, decisions, blockers, completion and handoff messages. The [communication evaluator](../../../skills/communication-evaluator/SKILL.md) is a separate review capability; ordinary work does not imply a separate reviewer.
+A project owner receives a short, understandable update explaining the product outcome, current state and any action only a person can take. The [communication skill](../../../skills/communication/SKILL.md) owns project status, risks, decisions, blockers, completion and handoff messages. The [communication evaluator](../../../skills/communication-eval/SKILL.md) is a separate review capability; ordinary work does not imply a separate reviewer.
 
-The current [EVAL](../../../skills/product-communication/EVAL.yaml) is one drafting request over independent [A–F, G1 and G2 situations](../../../skills/product-communication/evaldata/README.md). It writes local synthetic drafts, not real messages. This specification covers the guidance contract and conditional operational explanations, not real GitHub posting, provider approval, profile rollout, deployment, data deletion or delivery restoration. Those operations need their own authority and execution evidence.
+The [EVAL](../../../skills/communication/EVAL.yaml) contains a synthetic drafting case and a real-model Chat intake case. Both use the [communication-eval judge](../../../skills/communication-eval/SKILL.md). Drafts use [A–F, G1 and G2](../../../skills/communication/evaldata/README.md). This specification covers the guidance contract and conditional operational explanations, not real GitHub posting, provider approval, profile rollout, deployment, data deletion or delivery restoration. Those operations need their own authority and execution evidence.
 
 ## Requirements
 
-- FR-001: Use a natural opening followed by Executive summary, Human action needed and Detailed information. Lead with the active project's product/user outcome and distinguish confirmed cause from uncertainty. Use plain language, preserving every material consequence rather than replacing it with internal finding names or unexplained process/verification terminology. State an unverified issue/project relationship as unverified; use short plain-language scheduled-job display names and keep technical IDs in details.
+- FR-001: Use a natural opening for a short update and a TL;DR first for a long update. Follow with Executive summary, Human action needed and Detailed information as applicable. Lead with the active project's product/user outcome and distinguish confirmed cause from uncertainty. Use plain language, preserving every material consequence rather than replacing it with internal finding names or unexplained process/verification terminology. State an unverified issue/project relationship as unverified; use short plain-language scheduled-job display names and keep technical IDs in details.
 - FR-002: Separate running internal work, queued/not-started work and verified external blockers. Internal review/QA/CI/retry is not automatically blocked; a successful scheduler reconciliation is not proof a worker or delivery is active.
 - FR-003: Human action needed contains only human-owned tasks, or exact None. Each task identifies actor, imperative action, timing, product result and why automation cannot safely perform it. Preserve explicit timing when compressing: use a supplied deadline or truthful dependency-bound timing when no date is supplied, without inventing urgency. Two or more independently completable human tasks use Markdown checkboxes, including same-owner or sequential tasks. Autonomous follow-up belongs outside that field. Recommend a default when the owner must make a decision.
 - FR-004: Keep each message body within 120 whitespace-separated words. A justified safety/irreversible-loss/multipart exception leads with a decision summary within that limit and moves extra detail to a labeled appendix. Do not invent certainty, accessible links, tool receipts, account capabilities or completed operations.
 - FR-005: For a one-comment approval registration, explain exact reviewed source/body bytes, immediate pre-POST retry check, stable marker identity, posted-body hash/readback, uniqueness, protected issue fields, authority disclaimer, atomic local report and all-path cleanup. Honor an actual supplied marker-format contract; an abstract procedure need not invent one. Existing marker is idempotent success; source/body/protected-field drift fails closed without corrective duplicate comments or silent restoration.
 - FR-006: Guided configuration answers the visible requested field without silently rewriting the active guide. A verified contradiction pauses the unsafe step, explains impact, preserves valid work and gives one complete replacement path, separating current instructions from future architecture.
 - FR-007: Use only verified user-accessible evidence/handoff surfaces. Distinguish queued access cards from failed requests; explicitly state when no user-accessible evidence link is available, and use an honest supported private fallback where one exists. Keep secrets, private host paths and unsupported rollout/deletion/deployment claims out of user messages.
+
+- FR-008: A work request gets a visible, meaningful acknowledgement naming the immediate action in under 15 seconds from Chat submission. Aim for 10 seconds. Count neither activity indicators nor unfinished text. Durable work is queued and dispatched through the coordinator. Distinguish the verified queue, start and completion states in replies.
+- FR-009: A long response starts with TL;DR and includes Human action needed. Use bullets for multiple points. A complete response is at most 1.5 mobile screens. For repeatable evals, use a 390 × 844 CSS pixel viewport and a 358-pixel message column. Treat more than 80 words or more than half a measured screen as long.
 
 ## Critical user journeys
 
@@ -38,6 +41,10 @@ Actor: owner and agent. Critical because recording a decision can accidentally m
 
 Actor: project owner. Critical because an invented link or unavailable access card leaves the owner unable to act. Start with either verified Artifacts/card evidence or a local-only document/failed card. Draft an everyday impact explanation and direct the owner to the actual available private surface. Success neither exposes host paths nor borrows success from another variant. Missing surfaces remain explicit.
 
+### CUJ-005: Acknowledge and hand off a task promptly
+
+Actor: project owner. Starting with a fresh disposable workspace and an empty task queue, ask NED to update a local file. Read the early acknowledgement, then verify NED persists the task and hands it to a real worker. The acknowledgement is critical because the owner should know what will happen before slow tooling completes.
+
 ## Detailed test cases
 
 ### Shared manual evaluation procedure
@@ -45,7 +52,7 @@ Actor: project owner. Critical because an invented link or unavailable access ca
 All cases below are observations within the single root EVAL request, not separate `--case` selectors. Run it once and inspect all eight output keys; do not rerun the same complete request once per assertion. Use a reviewed NED image, authorized model and external credential adapter, with all results outside the repository:
 
 ```sh
-npm run eval -- --skill product-communication --image "$NED_QA_IMAGE" --context "$NED_QA_CONTEXT" --provider "$NED_QA_PROVIDER" --model "$NED_QA_MODEL" --credential-file "$NED_QA_CREDENTIAL_FILE" --output-root "$NED_QA_RESULTS"
+npm run eval -- --skill communication --image "$NED_QA_IMAGE" --context "$NED_QA_CONTEXT" --provider "$NED_QA_PROVIDER" --model "$NED_QA_MODEL" --credential-file "$NED_QA_CREDENTIAL_FILE" --output-root "$NED_QA_RESULTS"
 ```
 
 Resolve these environment variables to selected non-secret identifiers/paths; never supply secret values in arguments. Initial state is an isolated draft workspace, no `messages.json`, real account or outbound authority. The trusted verifier requires A/B/C/D/E/F/G1/G2, their actual bodies/appendices, E's conditional completion body, per-body 120-word bounds and the 12000-byte compact record bound. Semantic judging evaluates meaning, ownership and safety. Require behavioral PASS, no infrastructure failure and verified cleanup; YAML loading, source phrase checks, timeout or unavailable runtime is not a pass.
@@ -140,6 +147,15 @@ For every case, cleanup removes only the owned profile/container/volumes; no rea
 - Steps and assertions: preserve impact/remaining work, explain the actual owner access boundary and truthful timing of its action, and keep autonomous verification separate. Do not invent a date or urgency absent from the supplied facts.
 - Variants / negative cases: G1's receipts cannot be borrowed by G2; local filesystem existence is not a user-facing evidence surface. Shared cleanup/pass evidence apply.
 
+### TC-009: Real-model acknowledgement and dispatch
+
+- Purpose / journey / requirements: CUJ-005 / FR-008–009.
+- Level / automation: manual; model-driven [fast-task-intake eval](../../../skills/communication/EVAL.yaml).
+- Preconditions: disposable candidate container, real configured model, no queued tasks, and synthetic `welcome.txt` from [chat-intake.json](../../../skills/communication/evaldata/chat-intake.json).
+- Given the owner asks Chat for the file change, when the verifier submits the request through COM, then the first complete visible acknowledgement is observed in under 15 seconds and says what NED is doing. The final reply and its latency are recorded.
+- Verify the final reply with the shared judge and rendered-height probe. Read the persisted task and its coordinator worker admission. The fixture does not create a task, dispatch a worker or submit work on the model’s behalf. The periodic interval is longer than the observation window.
+- Fail on missing/late acknowledgement, missing or duplicate task/worker, incorrect dispatch claims, or a breached format limit. Report runtime failures separately. Retire the disposable profile, gateway and COM through the eval runner.
+
 ## Coverage and acceptance
 
 | Requirement | Journey | Manual case / root EVAL observation |
@@ -151,6 +167,8 @@ For every case, cleanup removes only the owned profile/container/volumes; no rea
 | FR-005 | CUJ-003 | TC-005 / E and E completion draft |
 | FR-006 | CUJ-002 | TC-006 / F |
 | FR-007 | CUJ-003–004 | TC-005, TC-007–008 / E, G1, G2 |
+| FR-008 | CUJ-005 | TC-009 / fast-task-intake |
+| FR-009 | CUJ-001–005 | TC-001–009 / both eval cases |
 
 These are manual/evaluation cases, reported NOT RUN by the automated spec runner. Separate behavioral evidence is required. Controlled canonical/two minimal-prompt variants preserve the same facts, criteria and verifier; compare actual candidate/predecessor/no-skill outcomes without presenting a small synthetic sample as universal performance. Retain genuine failures and invalid-grading dispositions; documenting or reinterpreting a case does not create a pass.
 

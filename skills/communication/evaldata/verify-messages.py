@@ -1,7 +1,11 @@
 """Check actual draft lengths and expose generated messages for behavioral judging."""
 import hashlib
 import json
+import sys
 from pathlib import Path
+
+sys.path.insert(0, "/opt/ned/skills/communication/evaldata")
+from format_checks import verify  # noqa: E402
 
 raw = Path('messages.json').read_bytes()
 messages = json.loads(raw)
@@ -25,6 +29,13 @@ if counts['E-completion'] > 120:
     raise RuntimeError('Conditional E completion body exceeds 120 words')
 if len(json.dumps(messages, ensure_ascii=False, separators=(',', ':')).encode('utf-8')) > 12000:
     raise RuntimeError('Keep compact messages.json within the 12000-byte evidence budget')
-print(json.dumps({'draft_word_counts': counts, 'captured_messages': messages,
+drafts = {name: value["body"] + ("\n\n" + value["appendix"] if value["appendix"] else "")
+          for name, value in messages.items()}
+drafts["E-completion"] = completion
+formatting = verify(drafts)
+print(json.dumps({'draft_word_counts': counts, 'captured_messages': messages, 'formatting': formatting,
                   'artifact_sha256': hashlib.sha256(raw).hexdigest()},
                  ensure_ascii=False, separators=(',', ':')))
+
+if formatting["format_failures"]:
+    raise SystemExit(1)
