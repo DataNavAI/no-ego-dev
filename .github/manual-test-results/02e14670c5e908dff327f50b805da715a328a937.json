@@ -1,0 +1,12 @@
+{
+  "candidate_sha": "02e14670c5e908dff327f50b805da715a328a937",
+  "result": "pass",
+  "tested_at": "2026-12-06T07:29:53.882284+00:00",
+  "environment": "macOS host, Colima Linux NED candidate image and isolated real Hermes sessions with gpt-6.1-sol via openai-codex. Synthetic tasks and messages.",
+  "commands": [
+    "npm run eval -- --skill communication --skill communication-eval --context colima-ned-staging --provider openai-codex --model gpt-6.1-sol --credential-file <existing Hermes credential file>",
+    "npm run test:spec -- --all",
+    "python -m pytest"
+  ],
+  "observations": "All four model cases passed together: owner-updates, fast-task-intake, non-engineer-review and chat-communication-review. Live chat showed the acknowledgement at 6.026 seconds and a queue-status reply at 21.755 seconds. The verifier independently observed one durable task and a bound worker run started by the coordinator. The drafting and reviewer cases checked rendered mobile height, short summaries, bullet structure, clear owner action and factual fidelity. Isolated eval cleanup was verified. All automated feature specification cases passed. Python reported 314 passes and nine skips."
+}
