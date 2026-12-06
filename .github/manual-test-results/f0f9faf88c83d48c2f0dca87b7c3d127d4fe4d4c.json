@@ -1,0 +1,11 @@
+{
+  "candidate_sha": "f0f9faf88c83d48c2f0dca87b7c3d127d4fe4d4c",
+  "result": "pass",
+  "tested_at": "2026-12-06T09:52:38.485546+00:00",
+  "environment": "Synthetic updater test and owned Mac staging Docker credential preflight",
+  "commands": [
+    "npm run test:spec -- --feature standalone-container --case TC-011",
+    "verify_hub_account against the configured staging credential mount"
+  ],
+  "observations": "The live running configuration mismatched the requested registration. The staging credential readback verified Andrew\u2019s exact email without emitting its value. Synthetic tests verified same-revision drift, rejection before maintenance, and unchanged correct configuration."
+}

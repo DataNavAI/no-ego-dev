@@ -1,0 +1,88 @@
+import importlib.util
+from pathlib import Path
+import subprocess
+import tempfile
+import unittest
+from unittest.mock import patch
+
+spec = importlib.util.spec_from_file_location(
+    "local_updater", Path(__file__).resolve().parents[4] / "scripts/update-local-ned-container.py")
+updater = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(updater)
+
+
+class LocalIdentity(unittest.TestCase):
+    def test_same_revision_correct_identity_skips_and_drift_takes_verified_path(self):
+        for drift in ("none", "name", "origin", "volume", "writable"):
+            with self.subTest(drift=drift):
+                current = {
+                    "Image": "sha256:current",
+                    "State": {"Running": True},
+                    "Config": {"Labels": {updater.REVISION: "revision", updater.INSTANCE: "id",
+                                          updater.GENERATION: "7"}, "Env": [
+                        "NED_INSTANCE_NAME=" + ("moonk-local-ned" if drift == "name" else "andrew-local-ned"),
+                        "NED_HUB_URL=" + ("https://example.com" if drift == "origin" else "https://staging.ned.datanav.app"),
+                        "NED_HUB_TOKEN_FILE=/run/ned-hub/token",
+                    ]},
+                    "Mounts": [{"Destination": "/run/ned-hub", "Type": "volume",
+                                "Name": "legacy" if drift == "volume" else "ned-local-mac-hub-andrew",
+                                "RW": drift == "writable"}],
+                }
+                with (patch.object(updater, "settle"), patch.object(updater, "inspect", return_value=current),
+                      patch.object(updater, "verified_revision", return_value="revision"),
+                      patch.object(updater, "build") as build, patch.object(updater, "verify_hub_account") as verify,
+                      patch.object(updater, "lease", return_value={"ready": False, "reason": "busy"}) as lease):
+                    if drift == "none":
+                        updater.update(".")
+                        verify.assert_not_called()
+                        lease.assert_not_called()
+                    else:
+                        verify.side_effect = RuntimeError("wrong Hub account")
+                        with self.assertRaisesRegex(RuntimeError, "wrong Hub account"):
+                            updater.update(".")
+                        lease.assert_not_called()
+                        verify.side_effect = None
+                        updater.update(".")
+                        self.assertEqual(verify.call_args.args, ("sha256:current",))
+                        self.assertEqual(lease.call_args.args[1], "prepare")
+                    build.assert_not_called()
+
+    def test_wrong_account_blocks_without_exposing_the_upstream_error(self):
+        with patch.object(updater, "docker", side_effect=["", subprocess.CalledProcessError(1, ["docker"])]) as docker:
+            with self.assertRaisesRegex(RuntimeError, "Could not verify the staging Hub credential"):
+                updater.verify_hub_account("sha256:fixture")
+        self.assertEqual(docker.call_args_list[0].args, ("volume", "inspect", "ned-local-mac-hub-andrew"))
+        self.assertIn("andrew.knoom@gmail.com", docker.call_args.args)
+
+    def test_token_custody_is_checked_before_fetching(self):
+        with patch.object(updater, "docker") as docker:
+            updater.verify_hub_account("sha256:fixture")
+        args = docker.call_args.args
+        script = args[args.index("-e") + 1]
+        script = """
+globalThis.fetch = async () => {
+  console.log('identity requested');
+  return {ok:true, json:async () => ({account:{email:'andrew.knoom@gmail.com'}})};
+};
+""" + script
+        with tempfile.TemporaryDirectory() as directory:
+            token = Path(directory) / "token"
+            token.write_text("synthetic credential")
+            link = Path(directory) / "link"
+            link.symlink_to(token)
+            for name, candidate, mode, allowed in (
+                ("symlink", link, 0o600, False),
+                ("public mode", token, 0o644, False),
+                ("private file", token, 0o600, True),
+            ):
+                with self.subTest(name=name):
+                    token.chmod(mode)
+                    result = subprocess.run(
+                        ["node", "-e", script, "https://example.test", str(candidate), updater.HUB_ACCOUNT],
+                        capture_output=True, text=True, check=False, timeout=5)
+                    self.assertEqual(result.returncode, 0 if allowed else 1)
+                    self.assertEqual(result.stdout.strip(), "identity requested" if allowed else "")
+
+
+if __name__ == "__main__":
+    unittest.main(verbosity=2)

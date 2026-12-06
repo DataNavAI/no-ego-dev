@@ -19,6 +19,12 @@ LABEL = "org.no-ego-dev.local-owner"
 REVISION = "org.opencontainers.image.revision"
 GENERATION = "org.no-ego-dev.local-generation"
 INSTANCE = "org.no-ego-dev.local-instance"
+HUB_ORIGIN = "https://staging.ned.datanav.app"
+HUB_NAME = "andrew-local-ned"
+HUB_ACCOUNT = "andrew.knoom@gmail.com"
+HUB_VOLUME = "ned-local-mac-hub-andrew"
+HUB_MOUNT = "/run/ned-hub"
+HUB_TOKEN = HUB_MOUNT + "/token"
 DATA = ("/opt/data", "/var/lib/ned", "/projects")
 JOURNAL = ROOT / "promotion.json"
 MAINTENANCE = "/opt/ned/scripts/container/local-maintenance.mjs"
@@ -123,15 +129,64 @@ def build(repo, revision):
     return image["Id"]
 
 
+def hub_configuration_matches(container):
+    env = dict(entry.split("=", 1) for entry in container["Config"].get("Env", []) if "=" in entry)
+    return (env.get("NED_INSTANCE_NAME") == HUB_NAME
+            and env.get("NED_HUB_URL") == HUB_ORIGIN
+            and env.get("NED_HUB_TOKEN_FILE") == HUB_TOKEN
+            and any(item["Destination"] == HUB_MOUNT and item["Type"] == "volume"
+                    and item.get("Name") == HUB_VOLUME and item["RW"] is False
+                    for item in container["Mounts"]))
+
+
+def verify_hub_account(image):
+    check = """
+const {constants, openSync, fstatSync, readSync, closeSync} = require('node:fs');
+const [origin, tokenPath, account] = process.argv.slice(1);
+async function verify() {
+  const fd = openSync(tokenPath, constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK);
+  let token;
+  try {
+    const info = fstatSync(fd);
+    if (!info.isFile() || info.uid !== process.getuid() || (info.mode & 0o077) || info.size > 520)
+      throw new Error();
+    const buffer = Buffer.alloc(521);
+    const count = readSync(fd, buffer, 0, buffer.length, 0);
+    if (count > 520) throw new Error();
+    token = buffer.subarray(0, count).toString('utf8').trim();
+    if (!token) throw new Error();
+  } finally {
+    closeSync(fd);
+  }
+  const response = await fetch(new URL('/api/oauth/token', origin), {
+    headers: {Authorization: 'Bearer ' + token},
+    redirect: 'error',
+    signal: AbortSignal.timeout(10000),
+  });
+  if (!response.ok || (await response.json()).account?.email?.toLowerCase() !== account)
+    throw new Error();
+}
+verify().catch(() => { process.exitCode = 1; });
+"""
+    # Docker can initialize a named volume implicitly. Verify custody before mounting it.
+    try:
+        docker("volume", "inspect", HUB_VOLUME)
+        docker("run", "--rm", "--user", "hermes", "--entrypoint", "node",
+               "--mount", f"type=volume,source={HUB_VOLUME},target={HUB_MOUNT},readonly,volume-nocopy",
+               image, "-e", check, HUB_ORIGIN, HUB_TOKEN, HUB_ACCOUNT, timeout=30)
+    except subprocess.SubprocessError:
+        raise RuntimeError(f"Could not verify the staging Hub credential for {HUB_ACCOUNT}") from None
+
+
 def run(revision, image, instance, generation, volumes):
     args = ["run", "-d", "--name", CONTAINER, "--restart", "unless-stopped", "--stop-timeout", "30",
             "--label", f"{LABEL}={CONTAINER}", "--label", f"{REVISION}={revision}",
             "--label", f"{GENERATION}={generation}", "--label", f"{INSTANCE}={instance}",
             "--env-file", str(ROOT / "runtime.env"), "--publish", "127.0.0.1:18793:8787",
             "--env", "NED_LOCAL_MAINTENANCE=1", "--env", f"NED_MANAGED_INSTANCE_ID={instance}",
-            "--env", f"NED_MANAGED_GENERATION={generation}", "--env", "NED_HUB_TOKEN_FILE=/run/ned-hub/token",
-            "--env", "NED_HUB_URL=https://staging.ned.datanav.app", "--env", "NED_INSTANCE_NAME=moonk-local-ned",
-            "--volume", "ned-local-mac-hub:/run/ned-hub:ro"]
+            "--env", f"NED_MANAGED_GENERATION={generation}", "--env", f"NED_HUB_TOKEN_FILE={HUB_TOKEN}",
+            "--env", f"NED_HUB_URL={HUB_ORIGIN}", "--env", f"NED_INSTANCE_NAME={HUB_NAME}",
+            "--volume", f"{HUB_VOLUME}:{HUB_MOUNT}:ro"]
     for origin, destination in zip(volumes, DATA, strict=True):
         args.extend(["--volume", f"{origin}:{destination}"])
     docker(*args, image)
@@ -157,7 +212,7 @@ def copy_volumes(old, image, generation, suffix):
 def ready():
     for _ in range(60):
         current = inspect(CONTAINER)
-        if current and current["State"]["Health"]["Status"] == "healthy":
+        if current and hub_configuration_matches(current) and current["State"]["Health"]["Status"] == "healthy":
             lines = docker("logs", "--since", current["State"]["StartedAt"], CONTAINER).splitlines()
             states = [line for line in lines if line.startswith("NED Hub: ")]
             if states and states[-1] == "NED Hub: online":
@@ -175,12 +230,13 @@ def update(repo):
     revision = verified_revision(repo)
     if not revision:
         return print("Deferred: current main still needs successful CI")
-    if revision == labels[REVISION]:
+    if revision == labels[REVISION] and hub_configuration_matches(current):
         return print("Unchanged: " + revision)
     if not labels.get(INSTANCE) or not labels.get(GENERATION):
         return print("Deferred: the running container predates local maintenance")
     generation = int(labels[GENERATION])
-    image = build(repo, revision)
+    image = current["Image"] if revision == labels[REVISION] else build(repo, revision)
+    verify_hub_account(image)
     if verified_revision(repo) != revision:
         return print("Deferred: main changed during the build")
     request = {"requestId": str(uuid.uuid4()), "instanceId": labels[INSTANCE], "generation": generation,
