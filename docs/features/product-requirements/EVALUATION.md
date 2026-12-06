@@ -75,3 +75,28 @@ or a statistical performance claim. Provider: openai-codex; model: gpt-6.1-sol.
 Synthetic current engine coverage: 276 passed and 9 pre-existing environment skips;
 commit gates separately verify the final candidate. Existing redaction processing
 of long unbroken text is tracked separately in #379; no protections were weakened.
+
+## Paired name migration (#393)
+Historical runs above used the name and digest recorded at execution. The current
+canonical reviewer is `write-prd-eval`, paired with `write-prd`; `prd-reviewer` is
+its former name and the proposed `prd-eval` label is superseded. Only package
+identity, related-skill metadata and active routing change; the rubric, scenarios
+and neutral fixtures are retained. Fresh naming/discovery qualification is recorded
+separately on #393 and must not be inferred from historical runs.
+
+Rename qualification passed on the frozen candidate: the reviewer default case
+completed in 117.0 seconds, with a matched actual skill_view request/result for
+`write-prd-eval`. The writer existing-admin case passed with matching renamed
+judge metadata/digest in both result and host receipt. Image:
+`sha256:333ba46c7df09504de29ce8dc55f1a107cf49dcbee0062b50d2e4c3eba6afc76`; provider openai-codex, model gpt-6.1-sol.
+Both accepted attempts verified cleanup. Initial reviewer and writer attempts
+ended with gateway-disconnection infrastructure failures; they remain recorded
+separately and are not passes. Each received one fresh isolated retry with the
+same image, inputs and expectations. The pre-existing pnpm warning also appears
+in older successful runs and was not treated as the cause or changed.
+
+A disposable profile rehearsal verified fresh paired-name discovery/load and
+source equality, both known aliases archived to private backups, unrelated skill
+preservation, held-lock rejection, and rejection of custom/symlinked aliases
+without moves. This is migration evidence, not a substitute for model behavior.
+Actual merged-profile delivery remains recorded separately on #393.

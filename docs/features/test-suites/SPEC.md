@@ -353,7 +353,7 @@ source, the evidence and case criteria; the author prompt omits the rubric. Run
 Fixtures and output are temporary and cleanup uses pytest tmp_path. Malformed names,
 missing packages, identity mismatch and symlinks reject before commands run.
 Behavioral acceptance separately runs write-prd's four actual cases (TC-010) with
-prd-reviewer judging; synthetic commands establish wiring only, not PRD quality.
+write-prd-eval judging; synthetic commands establish wiring only, not PRD quality.
 
 FR-011, FR-019 / CUJ-004 / TC-004: a case capturing a complete document plus its planning
 record may declare `verification_output_limit_bytes` (integer 1..65536, requires a

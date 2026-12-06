@@ -318,3 +318,6 @@ The user subsequently requested removing the existing task-management scenarios.
 The product-dashboard-dev/evaluator rows above are historical consolidation/evaluation evidence, not active packages. PRD/operator requirements now belong to [write-prd](../../../skills/write-prd/EVAL.yaml) and product-manager. Existing dashboard runtime/transport tests remain active.
 
 PRD authoring extraction #373: the former product-manager authoring scenario, prompt and expectations are retained under write-prd `launchpad-core`; product-manager now evaluates product decisions and the write-prd handoff. New write-prd cases cover service admin requirements, existing-admin reuse and offline non-applicability.
+
+Naming follow-up: #393 pairs `write-prd` with `write-prd-eval`. The historical
+`prd-reviewer` row above retains the name used for that recorded evaluation.

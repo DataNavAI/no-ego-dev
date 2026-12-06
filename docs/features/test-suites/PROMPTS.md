@@ -63,7 +63,7 @@ Two cases enter through NED Chat: their root `Ready.` text only launches the har
 | play-store-cli / default | Set up a repeatable CLI workflow for internal-testing uploads of our Expo Android app. Compare fastlane and EAS Submit. | `--skill play-store-cli` |
 | play-store-publisher / main | Review our first Android internal-testing release attempt and tell me what remains. | `--skill play-store-publisher --case main` |
 | play-store-publisher / daily-closed-testing | Plan daily Android uploads to qa-closed. Stay silent without releasable changes and never publish to production. | `--skill play-store-publisher --case daily-closed-testing` |
-| prd-reviewer / default | Review this PRD and tell me what needs to change before we proceed. | `--skill prd-reviewer` |
+| write-prd-eval / default | Review this PRD and tell me what needs to change before we proceed. | `--skill write-prd-eval` |
 | product-bootstrap / main | Build a small dog-walker intake prototype from this starter so we can test the main flow. | `--skill product-bootstrap --case main` |
 | product-bootstrap / preview-reuse | Can we reuse our GitHub preview setup for a new prototype? | `--skill product-bootstrap --case preview-reuse` |
 | product-bootstrap / clean-host-readiness | Can we offer one setup command on a clean laptop that creates a hosted workspace? | `--skill product-bootstrap --case clean-host-readiness` |

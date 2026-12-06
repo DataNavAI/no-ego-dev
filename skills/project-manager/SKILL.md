@@ -375,7 +375,7 @@ The project manager orchestrates; it does not personally perform every specialis
 
 Always spawn focused subagents for directly asked actionable tasks and for tasks that require any major NoEgoDev skill/domain. Create/update the linked issue first, then include that issue path/ID in the subagent prompt:
 
-- Product management / PRD / user story / scope decisions → spawn an authoring subagent instructed to use `product-manager`. Self-review the resulting artifact and verify its acceptance checks. Use `prd-reviewer` only when the user explicitly requests a separate review.
+- Product management / PRD / user story / scope decisions → spawn an authoring subagent instructed to use `product-manager`. Self-review the resulting artifact and verify its acceptance checks. Use `write-prd-eval` only when the user explicitly requests a separate review.
 - Marketing / launch planning / channel strategy / sincere outreach / app-store listing copy, ASO, localization, or ads → spawn a subagent instructed to use `marketer`.
 - Website SEO strategy, technical SEO, organic keyword research, keyword-to-page mapping, on-page implementation, rank monitoring, or iterative organic-search growth → spawn a subagent instructed to use `seo-growth`; coordinate code and deployment work with `coder`, `qa`, and `devops` rather than reducing SEO to generic launch copy.
 - Agent/project identity, Gmail/Google account setup, OAuth/delegated access, signed-in browser SSO, or email identity for communications → spawn a subagent instructed to use `agent-identity-and-access`.

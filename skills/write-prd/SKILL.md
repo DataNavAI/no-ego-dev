@@ -66,7 +66,7 @@ A paid landing-page smoke may use 2–4 query-informed, message-matched variants
 
 ## PRD verification and freeze
 
-Self-review the exact draft against the request, existing product contracts and acceptance criteria. Keep draft, selected and frozen revisions distinct; do not invent owner choices or imply implementation/release. Use the existing [prd-reviewer](../prd-reviewer/SKILL.md) only when separate evaluation is explicitly requested; formal review rounds require an explicit request. Existing product/provider/publication permissions remain authoritative.
+Self-review the exact draft against the request, existing product contracts and acceptance criteria. Keep draft, selected and frozen revisions distinct; do not invent owner choices or imply implementation/release. Use the existing [write-prd-eval](../write-prd-eval/SKILL.md) only when separate evaluation is explicitly requested; formal review rounds require an explicit request. Existing product/provider/publication permissions remain authoritative.
 
 ## Prototype vs MVP Rules
 
