@@ -164,6 +164,18 @@ Actor: developer. Critical because Docker context excludes `.git` and a bare Doc
 - Cleanup: test teardown removes only synthetic repos/temp data; the helper removes its snapshot in finally. Never touch real host profiles or Docker contexts.
 - Pass evidence: automated named assertions. Actual-image supplement: run the npm command in `colima-eval` on working source and again on the clean committed candidate using unique test tags; inspect image build-info and `ned --version`, require matching known SHA/time/dirty label and no `unknown`, then remove only owned verification containers/images. TC-009 also rejects null embedded metadata despite a correct revision label. Native ARM64 local execution is not an AMD64 execution claim; native image CI remains FR-008.
 
+### TC-011: Local promotion preserves Andrew’s staging Hub identity
+
+- Journey / requirements: CUJ-002 / FR-013.
+- Level / automation: integration; [tests/TC-011.test.js](tests/TC-011.test.js).
+- Preconditions / fixtures: synthetic Docker inventory with current source revision, legacy and corrected registration, and synthetic account verification outcomes.
+- Given: a running owned container with a current revision.
+- When: run `npm run test:spec -- --feature standalone-container --case TC-011`.
+- Then: the correct registration is unchanged, identity drift is eligible for promotion, and a wrong account blocks before maintenance or downtime.
+- Variants / negative cases: incorrect name, origin, token mount, or writable token mount. Missing token or unavailable Hub blocks the credential preflight.
+- Cleanup: no live registry, credentials, container, or volumes are changed in the automated case.
+- Pass evidence: passing named cases and a local Hub token readback before rollout.
+
 ## Coverage and acceptance
 | Requirement | Journey | Test cases | Automated test / manual procedure |
 | --- | --- | --- | --- |
@@ -179,7 +191,7 @@ Actor: developer. Critical because Docker context excludes `.git` and a bare Doc
 
 | FR-009 | CUJ-004 | TC-005 | Runtime-only token export and bounded real provider query |
 | FR-010 | CUJ-001 | TC-003 | Actual image redirect/query/auth assertions and first-login browser procedure |
-| FR-012, FR-013 | CUJ-002 | TC-006, TC-007 | Staging registration adapter and local promotion admission |
+| FR-012, FR-013 | CUJ-002 | TC-006, TC-007, TC-011 | Staging registration adapter and local promotion admission |
 | FR-011 | CUJ-001, CUJ-002 | TC-006, TC-003, TC-004 | Real HTTP health integration and default/custom image origins |
 
 | FR-016 | CUJ-005 | TC-009 | Offline image tool suite; native AMD64/ARM64 CI |
@@ -191,7 +203,7 @@ Linux arm64 Docker build/run and HTTP acceptance passed; see [acceptance](ACCEPT
 
 - FR-012: A standalone container can opt in to staging Hub registration with a dedicated private Hub token file and a stable instance name. The authenticated outbound tunnel and direct loopback UI use the same COM server. Ordinary standalone containers without registration settings continue to start independently of Hub.
 - TC-006 also exercises opt-in registration wiring using a synthetic token and connector, including shared COM identity and connector shutdown.
-- FR-013: The opt-in Mac updater follows current main only after native CLI and smoke CI pass for that exact commit. It uses one local update process, builds before downtime, and takes a Core maintenance lease before replacing an already-running container. Working agent sessions or unavailable live activity evidence defer updates. In-flight admissions are fenced against replacement. Replacement boots on copies of all three volumes. Failed readiness restores the previous container and its original volumes.
+- FR-013: The opt-in Mac updater follows current main only after native CLI and smoke CI pass for that exact commit. It uses one local update process, builds before downtime, and takes a Core maintenance lease before replacing an already-running container. Working agent sessions or unavailable live activity evidence defer updates. In-flight admissions are fenced against replacement. Replacement boots on copies of all three volumes. Failed readiness restores the previous container and its original volumes. The Mac target registers as `andrew-local-ned` with Andrew’s staging Hub account. The updater verifies credential ownership before maintenance and reconciles a wrong Hub name, origin, or credential mount even at the current revision.
 - TC-007 covers the lease admission and protected local control boundary. The live updater setup, registration, and stopped-volume copy/rollback are verified separately with the [runbook](RUNBOOK.md).
 
 - FR-014: Publish one public standalone GitHub Container Registry image with native AMD64 and ARM64 variants for Linux-container Docker. A single `docker run` command pulls it anonymously, starts the local container, and registers it using the operator’s private staging Hub token. Named volumes persist runtime data. Published COM ports bind to loopback.
