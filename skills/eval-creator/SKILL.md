@@ -76,8 +76,7 @@ and delivers its package to an isolated container. Missing or invalid packages
 fail preflight. The specialist rubric supplements every case expectation and
 trusted captured artifact; it never replaces them. Judge the requested artifact's
 type and draft stage, without treating pending owner choices as release approval.
-For write-prd use the canonical PRD review skill (currently `prd-reviewer`; update
-the dependency together with its tracked rename). A separate reviewer skill's
+For write-prd use its paired `write-prd-eval` review skill. A separate reviewer skill's
 own EVAL verifies reviewer behavior; this setting uses that reviewer to judge the
 authoring skill's actual outputs. Record real model-backed evidence separately
 from synthetic engine wiring tests.

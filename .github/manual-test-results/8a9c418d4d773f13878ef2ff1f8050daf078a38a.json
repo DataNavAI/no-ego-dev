@@ -1,0 +1,13 @@
+{
+  "candidate_sha": "8a9c418d4d773f13878ef2ff1f8050daf078a38a",
+  "tested_at": "2026-12-06T08:06:02.101856+00:00",
+  "environment": "macOS isolated external-volume checkout; disposable pinned Linux NED eval image; openai-codex/gpt-6.1-sol; temporary managed-profile rehearsal",
+  "result": "pass",
+  "commands": [
+    "npm run lint and npm run test:all through normal commit hook",
+    "Renamed write-prd-eval default real-agent case with captured actual skill-view request/result",
+    "write-prd existing-admin real-agent case with renamed specialist and structured digest receipts",
+    "Disposable profile publication, known-alias archive, fresh native loader, publisher-lock/custom/symlink negative checks"
+  ],
+  "observations": "Integrated current main 0dff80971bb90510794137c6476e8708666f7f68 using the exact combined tree b4ec803e472dc3a1892d48c77a4c0b54f7851026 that passed all eight PR checks before the branch-update commit. Evaluator, writer, eval-creator and eval_runner bytes are unchanged versus accepted head b8989a36ba8cfc547bcd940e597220cb278a87d4. Upstream communication/routing edits are preserved, including nonoverlapping project-manager updates and background-handoff wording outside the manual fixture path. The model runs remain evidence for identical evaluated PRD components; no fresh model run is claimed after integration. Current-candidate full hook verifies the combined source. Name-only migration preserves the review rubric, EVAL expectations and neutral fixtures. Reviewer default case passed in 117.0 seconds with matching outer write-prd-eval skill_view request/result; writer case passed in 241.2 seconds with the expected renamed judge digest in both result and host receipt. Both accepted runs verified cleanup on image sha256:333ba46c7df09504de29ce8dc55f1a107cf49dcbee0062b50d2e4c3eba6afc76. Initial attempts suffered gateway-disconnection infrastructure failures, retained separately and not counted as passes; each had one isolated retry with unchanged image/input/expectations. A pre-existing pnpm warning also appears in prior successful runs and was not changed. Rehearsal verified old known aliases privately archived, unrelated skill preserved, fresh discovery/load and complete managed file equality. Held publication lock, custom package and symlink cases rejected without moves. Full source hook passed lint, all automated feature cases, Python 314 passed/9 existing environment skips and 10 Hermes integration cases. Self-review completed. Original dirty checkout and broader #295 work preserved; historical evidence is not renamed. No new code-based skill-prose/helper tests added. Actual merged Docker/default-profile delivery remains pending and unclaimed."
+}

@@ -1,16 +1,16 @@
 ---
-name: prd-reviewer
+name: write-prd-eval
 description: "Use only inside a fresh delegated leaf subagent to independently review an exact PRD revision for user-problem fit, ease, effectiveness, satisfaction, and base-product coherence."
-version: 0.4.9
+version: 0.4.10
 author: NoEgoDev
 license: MIT
 metadata:
   hermes:
     tags: [no-ego-dev, product-management, review]
-    related_skills: [product-manager, mvp-planning, ui-designer, qa]
+    related_skills: [write-prd, product-manager, mvp-planning, ui-designer, qa]
 ---
 
-# PRD Reviewer
+# Write PRD Eval
 
 ## Default verification policy
 

@@ -1,0 +1,13 @@
+{
+  "candidate_sha": "0336bfea9dd5a0d3593cebf87c19d5f6c97c431a",
+  "tested_at": "2026-12-06T07:44:14.859483+00:00",
+  "environment": "macOS isolated external-volume checkout; disposable pinned Linux NED eval image; openai-codex/gpt-6.1-sol; temporary managed-profile rehearsal",
+  "result": "pass",
+  "commands": [
+    "npm run lint and npm run test:all through normal commit hook",
+    "Renamed write-prd-eval default real-agent case with captured actual skill-view request/result",
+    "write-prd existing-admin real-agent case with renamed specialist and structured digest receipts",
+    "Disposable profile publication, known-alias archive, fresh native loader, publisher-lock/custom/symlink negative checks"
+  ],
+  "observations": "Name-only migration preserves the review rubric, EVAL expectations and neutral fixtures. Reviewer default case passed in 117.0 seconds with matching outer write-prd-eval skill_view request/result; writer case passed in 241.2 seconds with the expected renamed judge digest in both result and host receipt. Both accepted runs verified cleanup on image sha256:333ba46c7df09504de29ce8dc55f1a107cf49dcbee0062b50d2e4c3eba6afc76. Initial attempts suffered gateway-disconnection infrastructure failures, retained separately and not counted as passes; each had one isolated retry with unchanged image/input/expectations. A pre-existing pnpm warning also appears in prior successful runs and was not changed. Rehearsal verified old known aliases privately archived, unrelated skill preserved, fresh discovery/load and complete managed file equality. Held publication lock, custom package and symlink cases rejected without moves. Full source hook passed lint, all automated feature cases, Python 314 passed/9 existing environment skips and 10 Hermes integration cases. Self-review completed. Original dirty checkout and broader #295 work preserved; historical evidence is not renamed. No new code-based skill-prose/helper tests added. Actual merged Docker/default-profile delivery remains pending and unclaimed."
+}

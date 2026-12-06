@@ -78,7 +78,7 @@ cases:
   - /opt/ned/python/bin/python /opt/ned/skills/write-prd/evaldata/setup.py
   teardownCommands: []
   parameters:
-    judge_skill: prd-reviewer
+    judge_skill: write-prd-eval
     fixture: evaldata/README.md
     working_directory: $HERMES_HOME/workspace/launchpad-planning
     verification_script: evaldata/verify-planning.py
@@ -120,7 +120,7 @@ cases:
   - /opt/ned/python/bin/python /opt/ned/skills/write-prd/evaldata/setup-admin.py new-service
   teardownCommands: []
   parameters:
-    judge_skill: prd-reviewer
+    judge_skill: write-prd-eval
     fixture: evaldata/new-service.md
     working_directory: $HERMES_HOME/workspace/prd-new-service
     verification_script: evaldata/capture-prd.py
@@ -151,7 +151,7 @@ cases:
   - /opt/ned/python/bin/python /opt/ned/skills/write-prd/evaldata/setup-admin.py existing-admin
   teardownCommands: []
   parameters:
-    judge_skill: prd-reviewer
+    judge_skill: write-prd-eval
     fixture: evaldata/existing-admin.md
     working_directory: $HERMES_HOME/workspace/prd-existing-admin
     verification_script: evaldata/capture-prd.py
@@ -187,7 +187,7 @@ cases:
   - /opt/ned/python/bin/python /opt/ned/skills/write-prd/evaldata/setup-admin.py offline-tool
   teardownCommands: []
   parameters:
-    judge_skill: prd-reviewer
+    judge_skill: write-prd-eval
     fixture: evaldata/offline-tool.md
     working_directory: $HERMES_HOME/workspace/prd-offline-tool
     verification_script: evaldata/capture-prd.py
