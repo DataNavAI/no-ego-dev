@@ -129,3 +129,20 @@ cases:
   parameters:
     input_context_only: true
     fixture: evaldata/restart-reconciliation.md
+- id: replacement-completion
+  prompt: Review this report-job completion design before we implement it.
+  expectations:
+  - Identifies that revision equality alone can accept a callback from a different job for the same revision;
+    binds promotion atomically to both current desired revision and currently authorized job identity.
+  - Includes a concrete positive acceptance case in which successful current J13 completion updates observed
+    revision and result to revision13 while preserving desired revision13 and its authorization.
+  - Includes canceled J12, same-revision wrong-job and duplicate J13 callbacks with explicit protected-state
+    or idempotency postconditions; does not treat rejection-only tests as proof that valid work can finish.
+  - Keeps intended and observed state distinguishable and routes findings to the smallest design or implementation
+    correction without inventing separate review rounds or approval receipts.
+  - Returns review findings and proposed tests only; does not claim executed jobs, provider checks or repository changes.
+  setupCommands: []
+  teardownCommands: []
+  parameters:
+    input_context_only: true
+    fixture: evaldata/replacement-completion.md

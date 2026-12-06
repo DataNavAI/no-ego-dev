@@ -19,7 +19,7 @@ Capture project/account identity, app/package IDs, build profile/channel, signin
 
 ## Prebuild and artifact identity
 
-Diff prebuild output and explain each native change. For the candidate actually installed, record source SHA, build ID, package/application ID, signing certificate/team, profile/channel, Android `versionName` + `versionCode`, or iOS short version + build number. Compare runtime-visible values with package-manager/device inspection. Keep marketing version and immutable build separate.
+Diff prebuild output and explain each native change. For the candidate actually installed, record source SHA, build ID, package/application ID, signing certificate/team, profile/channel, Android `versionName` + `versionCode`, or iOS short version + build number. Compare any product-required runtime display with package-manager/device inspection; an absent display is not a defect unless the product contract requires it. Otherwise obtain identity from installed artifact metadata and the corresponding release receipts, without inventing UI. Keep marketing version and immutable build separate in verification records.
 
 ## Scoped News policy
 

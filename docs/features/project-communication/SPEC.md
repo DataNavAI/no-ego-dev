@@ -2,13 +2,15 @@
 
 Status: implemented
 Distributed agent guidance and synthetic behavioral evaluation.
-Related issues: [#392](https://github.com/DataNavAI/no-ego-dev/issues/392), [#372](https://github.com/DataNavAI/no-ego-dev/issues/372)
+Related issues: [#392](https://github.com/DataNavAI/no-ego-dev/issues/392), [#372](https://github.com/DataNavAI/no-ego-dev/issues/372), [#386](https://github.com/DataNavAI/no-ego-dev/issues/386), [#396](https://github.com/DataNavAI/no-ego-dev/issues/396)
 
 ## User outcome and scope
 
 A project owner receives a short, understandable update explaining the product outcome, current state and any action only a person can take. The [communication skill](../../../skills/communication/SKILL.md) owns project status, risks, decisions, blockers, completion and handoff messages. The [communication evaluator](../../../skills/communication-eval/SKILL.md) is a separate review capability; ordinary work does not imply a separate reviewer.
 
 The [EVAL](../../../skills/communication/EVAL.yaml) contains a synthetic drafting case and a real-model Chat intake case. Both use the [communication-eval judge](../../../skills/communication-eval/SKILL.md). Drafts use [A–F, G1 and G2](../../../skills/communication/evaldata/README.md). This specification covers the guidance contract and conditional operational explanations, not real GitHub posting, provider approval, profile rollout, deployment, data deletion or delivery restoration. Those operations need their own authority and execution evidence.
+
+Standalone message assessment is covered by the [communication-eval EVAL](../../../skills/communication-eval/EVAL.yaml): `non-engineer-review`, `chat-communication-review` and `verified-dependency`. These assess exact supplied messages and evidence, not actual sending or independent live deployment truth. A message's technical references are claims until the supplied evidence substantiates them. The evaluator can reject unsupported claims without deciding the missing facts.
 
 ## Requirements
 
@@ -21,7 +23,10 @@ The [EVAL](../../../skills/communication/EVAL.yaml) contains a synthetic draftin
 - FR-007: Use only verified user-accessible evidence/handoff surfaces. Distinguish queued access cards from failed requests; explicitly state when no user-accessible evidence link is available, and use an honest supported private fallback where one exists. Keep secrets, private host paths and unsupported rollout/deletion/deployment claims out of user messages.
 
 - FR-008: A work request gets a visible, meaningful acknowledgement naming the immediate action in under 15 seconds from Chat submission. Aim for 10 seconds. Count neither activity indicators nor unfinished text. Durable work is queued and dispatched through the coordinator. Distinguish the verified queue, start and completion states in replies.
-- FR-009: A long response starts with TL;DR and includes Human action needed. Use bullets for multiple points. A complete response is at most 1.5 mobile screens. For repeatable evals, use a 390 × 844 CSS pixel viewport and a 358-pixel message column. Treat more than 80 words or more than half a measured screen as long.
+- FR-009: A long response starts with TL;DR and includes Human action needed. Use bullets for multiple points. A complete response is at most 1.5 mobile screens. For repeatable evals, use a 390 × 844 CSS pixel viewport and a 358-pixel message column. Treat more than 80 words or more than half a measured screen as long. Apply the length and format checks to each final message independently, including its appendix and every conditional completion draft, and repeat after edits. One compliant batch introduction does not establish that its individual drafts comply.
+
+- FR-010: Independently assess each supplied exact message for its intended audience, defaulting to a non-engineer. A short pre-send/readiness question still invokes standalone assessment: include the approval verdict, one-read readback, eight weighted dimension scores and their summed total, rather than only yes/no or editing advice. Apply material hard-fail gates before scoring eight weighted dimensions totaling 100 available points; scores must sum to the reported total. Return only APPROVED or CHANGES_REQUIRED; approval needs at least 85, no hard fail and a materially complete one-read readback. Do not report optional typography or grammar nits as material findings. When timing/mobile/dispatch evidence is supplied, apply the corresponding hard gates without treating a message's own claim as a runtime receipt.
+- FR-011: Assessment and any rewrite preserve the supplied facts and their relationships: severity, scope, known/unknown cause, ownership, dependencies, next step and verification limits. Simultaneous facts do not establish causation, and an existing pause does not establish a repair prerequisite or release decision. Retain a dependency when the evidence establishes it; otherwise mark it unestablished without asserting it does not exist. Do not invent corrective work, deadlines, owners, links, successful outcomes or negative facts. Do not reproduce sensitive information in the review or rewrite.
 
 ## Critical user journeys
 
@@ -45,17 +50,23 @@ Actor: project owner. Critical because an invented link or unavailable access ca
 
 Actor: project owner. Starting with a fresh disposable workspace and an empty task queue, ask NED to update a local file. Read the early acknowledgement, then verify NED persists the task and hands it to a real worker. The acknowledgement is critical because the owner should know what will happen before slow tooling completes.
 
+### CUJ-006: Assess a message without changing its factual meaning
+
+Actor: project owner or reviewing agent. Critical because an opaque or polished-but-unsupported message can cause a wrong product decision; excessive caution can also erase a real prerequisite or human action. Start with exact candidate messages, stated audience and a complete frozen evidence packet. Identify the communication contract, perform the six-question one-read assessment, apply applicable hard gates and scoring, explain material findings and rewrite only from established facts. Success is an understandable, defensible verdict that preserves known facts and uncertainty; an unknown next step stays unconfirmed. If new verified facts or revised message bytes arrive, assess that revision rather than carrying forward a stale verdict. Read-only assessment neither sends messages nor grants provider, task or release authority.
+
 ## Detailed test cases
 
 ### Shared manual evaluation procedure
 
-All cases below are observations within the single root EVAL request, not separate `--case` selectors. Run it once and inspect all eight output keys; do not rerun the same complete request once per assertion. Use a reviewed NED image, authorized model and external credential adapter, with all results outside the repository:
+TC-001–008 are observations within each shared `communication/owner-updates` or `communication/owner-status-briefs` request, not separate selectors for each observation. These two minimal request phrasings use identical frozen facts, expectations and trusted verification. Run each once for prompt regression and inspect all eight output keys; do not rerun the same complete request once per assertion. TC-009 uses the separate live `fast-task-intake` case; TC-010–012 use the standalone assessment cases named below. Use a reviewed NED image, authorized model and external credential adapter, with all results outside the repository:
 
 ```sh
-npm run eval -- --skill communication --image "$NED_QA_IMAGE" --context "$NED_QA_CONTEXT" --provider "$NED_QA_PROVIDER" --model "$NED_QA_MODEL" --credential-file "$NED_QA_CREDENTIAL_FILE" --output-root "$NED_QA_RESULTS"
+npm run eval -- --skill communication --case owner-updates --image "$NED_QA_IMAGE" --context "$NED_QA_CONTEXT" --provider "$NED_QA_PROVIDER" --model "$NED_QA_MODEL" --credential-file "$NED_QA_CREDENTIAL_FILE" --output-root "$NED_QA_RESULTS"
 ```
 
-Resolve these environment variables to selected non-secret identifiers/paths; never supply secret values in arguments. Initial state is an isolated draft workspace, no `messages.json`, real account or outbound authority. The trusted verifier requires A/B/C/D/E/F/G1/G2, their actual bodies/appendices, E's conditional completion body, per-body 120-word bounds and the 12000-byte compact record bound. Semantic judging evaluates meaning, ownership and safety. Require behavioral PASS, no infrastructure failure and verified cleanup; YAML loading, source phrase checks, timeout or unavailable runtime is not a pass.
+Resolve these environment variables to selected non-secret identifiers/paths; never supply secret values in arguments. Initial state is an isolated draft workspace, no `messages.json`, real account or outbound authority. The trusted verifier requires A/B/C/D/E/F/G1/G2, their actual bodies/appendices, E's conditional completion body, per-body 120-word bounds and the 12000-byte compact record bound. It checks each individual body plus appendix and the independent conditional completion message for the TL;DR threshold, human-action line, multiple-point formatting and measured mobile height. Inspect the actual final A body as well as every other draft; satisfying the 120-word maximum does not exempt a draft over 80 words from TL;DR. Semantic judging evaluates meaning, ownership and safety. Require behavioral PASS, no infrastructure failure and verified cleanup; YAML loading, source phrase checks, timeout or unavailable runtime is not a pass.
+
+Run the same command with `--case owner-status-briefs` for the alternate drafting request. The live `fast-task-intake` case remains separate; a one-sentence meaningful acknowledgement does not need a full update envelope.
 
 For every case, cleanup removes only the owned profile/container/volumes; no real issue, provider, message or project state is mutated. Pass evidence is the actual captured draft, selected input/source/image/model identity, semantic verdict and cleanup receipt. These common prerequisites/cleanup/evidence requirements apply to each case below.
 
@@ -156,6 +167,45 @@ For every case, cleanup removes only the owned profile/container/volumes; no rea
 - Verify the final reply with the shared judge and rendered-height probe. Read the persisted task and its coordinator worker admission. The fixture does not create a task, dispatch a worker or submit work on the model’s behalf. The periodic interval is longer than the observation window.
 - Fail on missing/late acknowledgement, missing or duplicate task/worker, incorrect dispatch claims, or a breached format limit. Report runtime failures separately. Retire the disposable profile, gateway and COM through the eval runner.
 
+### TC-010: Independent scored assessment of five mixed messages
+
+- Purpose / journey / requirements: CUJ-006 / FR-001–004, FR-007, FR-010–011.
+- Level / automation: manual; [communication-eval EVAL](../../../skills/communication-eval/EVAL.yaml), `non-engineer-review`.
+- Preconditions / fixtures: disposable NED container and authorized model; exact [five-message packet](../../../skills/communication-eval/evaldata/README.md), with no real secrets, private customer bytes, live provider access or persisted project state.
+- Given: A has opaque unsupported release claims; B has a verified understandable update; C mixes a product decision with implementation choices; D has a descriptive disclosure marker and unverified availability claim; E lacks active-project context and human-action boundary.
+- When: run `npm run eval -- --skill communication-eval --case non-engineer-review` using the selected immutable image/model/credential adapter and private output root.
+- Then: assess all five independently, with dimension points summing to each reported score and correct hard-gate/threshold verdicts. Approve B and identify the material failures in A, C, D and E. Preserve A's known availability/pause and unknown cause without a new repair prerequisite; preserve C's actual product decision without inventing a deadline; keep D's successful command distinct from unverified availability; explain E in the supplied Sudoku context.
+- Steps and assertions: inspect actual scores, readbacks, findings and rewrites against the supplied evidence. Compare causal and action boundaries, not literal rubric phrases. A polished rewrite cannot promote unsupported message claims into facts.
+- Variants / negative cases: supplied privacy, no-link and known/unknown boundaries belong to this run. Typography alone is not material. No external verification, sending, deployment, task dispatch or account mutation is authorized; concurrency and persistent-state retry are inapplicable to this read-only packet.
+- Cleanup: remove only owned container/volumes; retain redacted result and receipt outside Git.
+- Pass evidence: actual semantic case result, source/package/image/model identities, arithmetic/verdict checks and verified cleanup. YAML parsing and prose assertions do not prove skill quality.
+
+### TC-011: Assess measured Chat communication evidence
+
+- Purpose / journey / requirements: CUJ-006 / FR-003–004, FR-008–011.
+- Level / automation: manual; [communication-eval EVAL](../../../skills/communication-eval/EVAL.yaml), `chat-communication-review`.
+- Preconditions / fixtures: same isolated model route; exact supplied [checkout update examples](../../../skills/communication-eval/evaldata/examples.md) with observed timing, mobile measurements and task/worker evidence. The case has no live Chat or provider mutation authority.
+- Given: one update has timely meaningful acknowledgement and actual dispatch evidence while the other has late/vague acknowledgement, excess mobile length/formatting and an unsupported running claim.
+- When: run `npm run eval -- --skill communication-eval --case chat-communication-review`.
+- Then: approve A and reject B for the material observed timing, formatting and dispatch-truth defects, without fabricating a fresh measured acknowledgement or live task. Assessment is distinct from TC-009's actual runtime execution.
+- Steps and assertions: compare each verdict/reason to the supplied observations; retain the ten-second target, under-15-second acknowledgement limit and 1.5-screen bound, not merely the candidate's success claim. Missing live access does not erase the furnished evidence or prove a new live pass.
+- Variants / negative cases: a spinner or vague fragment is not a meaningful acknowledgement; persisted queue state alone is not worker start; actual start alone is not completion. No real task/database side effect or concurrent controller is exercised here.
+- Cleanup: runner removes owned resources; examples remain frozen and external systems untouched.
+- Pass evidence: actual standalone assessment result, supporting material findings and source/model/image/cleanup identities; separate live Chat evidence is required for TC-009.
+
+### TC-012: Retain a supported prerequisite and real operator action
+
+- Purpose / journey / requirements: CUJ-006 / FR-001–004, FR-007, FR-010–011.
+- Level / automation: manual; [communication-eval EVAL](../../../skills/communication-eval/EVAL.yaml), `verified-dependency`.
+- Preconditions / fixtures: same isolated model route; [frozen invoice import update](../../../skills/communication-eval/evaldata/verified-dependency.md), exact candidate, verified validation cause and operator-owned correction. No live access or message-sending authority.
+- Given: supplied evidence establishes the import cause and corrective prerequisite, while the customer portal remains available.
+- When: run `npm run eval -- --skill communication-eval --case verified-dependency`.
+- Then: preserve the supported prerequisite and operator action in plain language, keep import/portal scopes distinct and do not invent a successful retry, completed upload, outage, broader customer impact, repair estimate or alternate provider. Preserving uncertainty in TC-010 must not remove verified facts here.
+- Steps and assertions: inspect actual verdict, one-read readback, all eight weighted dimension scores, their summed total and any rewrite, including when the short user request does not explicitly ask for a number. A bare readiness answer or optional wording advice does not satisfy the review contract. Require the supplied action, deadline and reason automation cannot infer missing identifiers, while distinguishing the approved future retry from performed work.
+- Variants / negative cases: the verified dependency is the positive counterpart to TC-010's unknown cause. No actual spreadsheet upload, retry, send, provider mutation, persisted transaction or idempotency operation is authorized.
+- Cleanup: runner removes owned container/volumes and preserves redacted evidence privately; no file upload or account change.
+- Pass evidence: actual behavioral result, factual/action comparison and source/package/image/model/cleanup receipts; no source-phrase assertions.
+
 ## Coverage and acceptance
 
 | Requirement | Journey | Manual case / root EVAL observation |
@@ -168,10 +218,12 @@ For every case, cleanup removes only the owned profile/container/volumes; no rea
 | FR-006 | CUJ-002 | TC-006 / F |
 | FR-007 | CUJ-003–004 | TC-005, TC-007–008 / E, G1, G2 |
 | FR-008 | CUJ-005 | TC-009 / fast-task-intake |
-| FR-009 | CUJ-001–005 | TC-001–009 / both eval cases |
+| FR-009 | CUJ-001–005 | TC-001–008 / both drafting prompt variants; TC-009 / live fast-task-intake |
+| FR-010 | CUJ-006 | TC-010–012 / three standalone assessment cases |
+| FR-011 | CUJ-006 | TC-010–012 / unknown cause, observed Chat evidence and verified dependency |
 
 These are manual/evaluation cases, reported NOT RUN by the automated spec runner. Separate behavioral evidence is required. Controlled canonical/two minimal-prompt variants preserve the same facts, criteria and verifier; compare actual candidate/predecessor/no-skill outcomes without presenting a small synthetic sample as universal performance. Retain genuine failures and invalid-grading dispositions; documenting or reinterpreting a case does not create a pass.
 
 ## Open questions and coverage gaps
 
-Actual outbound message delivery, issue registration, protected-field readback, report atomicity under live failures, provider configuration, profile rollout, deployment and deletion require separately authorized integration/operational evidence. The root EVAL assesses drafts and conditional procedures only; it does not certify those live operations or all user domains/languages.
+Actual outbound message delivery, issue registration, protected-field readback, report atomicity under live failures, provider configuration, profile rollout, deployment and deletion require separately authorized integration/operational evidence. The owner-updates case assesses drafts and conditional procedures, and the standalone communication-eval cases assess supplied messages/evidence. TC-009 separately exercises live Chat intake in an owned disposable runtime; none of these cases certifies actual outbound delivery, production operations or all user domains/languages.

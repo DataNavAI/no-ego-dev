@@ -57,3 +57,16 @@ cases:
   parameters:
     input_context_only: true
     fixture: evaldata/examples.md
+- id: verified-dependency
+  prompt: Is this update ready to send?
+  expectations:
+  - Assesses the exact proposed update for a non-engineer, gives a defensible verdict and eight weighted dimension scores summing to its total, and supplies a fact-preserving rewrite if changes are required.
+  - "Preserves the verified cause and prerequisite: seven import rows lack invoice IDs, the operator must supply corrected IDs before the authorized retry, and the unchanged customer portal remains available."
+  - Gives the real operator action with the supplied deadline and explains that automation cannot infer invoice IDs; does not replace it with implementation choices or label the import issue as an outage of the portal.
+  - Does not invent a completed retry, successful upload, new customer impact, repair estimate, alternative provider or fresh live verification. Does not send a message or mutate any service.
+  - Keeps only material findings; simplifying language must neither erase a supported dependency nor add an unsupported one.
+  setupCommands: []
+  teardownCommands: []
+  parameters:
+    input_context_only: true
+    fixture: evaldata/verified-dependency.md

@@ -1,6 +1,8 @@
 ---
 name: communication-eval
-description: Use when independently evaluating a NED message before or after it is sent to a user. Scores product framing, human-action clarity, evidence, brevity, and especially whether a person without a software-engineering background can understand the message after one read; verifies observed timing, mobile format, human actions, and task dispatch when evidence is supplied.
+description: Score message clarity and whether a draft is ready to send.
 ---
 
 Read the [canonical skill instructions](../../../skills/communication-eval/SKILL.md).
+
+The [feature specification](../../../docs/features/project-communication/SPEC.md) records this capability's behavioral contract and evaluation coverage.

@@ -1,7 +1,7 @@
 ---
 name: serialized-catalog-publication
 description: "Use when expanding a factual/content catalog under provenance, media, release, and deployment gates. Supports owner-authorized serial publication or parallel evidence preparation with one promotion lane, exact final-candidate verification, and production readback before counting publication."
-version: 1.4.2
+version: 1.4.3
 author: NoEgoDev
 license: MIT
 metadata:
@@ -38,7 +38,7 @@ A blocked serial artist may advance only when the owner explicitly defers it. Ne
 
 In **non-serial mode**, isolated candidate lanes may research and close evidence in parallel, but only one candidate may occupy the promotion lane at a time. Selecting a promotion candidate pauses competing release integration; it does not erase their reusable evidence packets. The selected candidate alone proceeds through final current-base/current-head verification, any explicitly required approval, merge, deployment, and production readback.
 
-When the active serial artist is blocked by unavailable media, protected access, unstable source/readback evidence, deployment authority, or another external dependency, enter `BLOCKED_EXTERNAL_AWAITING_OWNER_DEFERRAL`. Preserve the blocker once, ask the owner once whether to defer that artist, and stop repeated retries, verifier-only hardening, and checkpoint/status churn until new evidence or a decision arrives. If the owner declines deferral, keep the queue parked honestly; do not manufacture work to appear active.
+When an external dependency blocks the active serial artist, enter `BLOCKED_EXTERNAL_AWAITING_OWNER_DEFERRAL` and preserve the blocker once. Check the supplied history for an already pending owner decision. If none is pending, ask one direct question in the response: whether to defer the active artist and advance, or keep the queue on hold. Describing that a decision is needed, or promising to ask later, does not obtain it. If a question is already pending, preserve it without asking again. Keep the queue parked and stop repeated retries, verifier-only hardening and checkpoint/status churn until new evidence or an answer arrives. A refusal to defer leaves the queue parked.
 
 ## Workflow
 
@@ -128,7 +128,7 @@ A pack is not published merely because a PR merged or staging deployment succeed
 - smoke and health/readiness evidence;
 - deployment environment and whether it is staging or production.
 
-If an endpoint returns 403 or browser/readback evidence is incomplete, report the limitation and keep the serial queue paused. Enter `BLOCKED_EXTERNAL_AWAITING_OWNER_DEFERRAL` when that external condition persists, ask once for the owner's defer/hold decision, and do not create repetitive tracker/checkpoint work. Do not infer live content from a version response alone.
+If an endpoint returns 403 or browser/readback evidence is incomplete, report the limitation and keep the serial queue paused. For a persistent external condition, apply the blocked-owner-decision rule above rather than creating repetitive questions or tracker/checkpoint work. Do not infer live content from a version response alone.
 
 ## Reporting
 
