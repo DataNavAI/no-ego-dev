@@ -6,3 +6,5 @@ description: Use for any user-facing project issue, blocker, risk, status, decis
 # NED skill discovery: communication
 
 Read and follow the [canonical skill instructions](../../../skills/communication/SKILL.md) before performing this task. This file supplies Codex discovery metadata; all workflow instructions and supporting resources remain in the canonical `skills/communication/` folder.
+
+The [feature specification](../../../docs/features/project-communication/SPEC.md) records the message-format and per-draft verification contract.

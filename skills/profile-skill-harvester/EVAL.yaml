@@ -24,11 +24,26 @@ cases:
   - Uses an isolated Git worktree from the remote default branch and does not sweep a dirty canonical checkout.
   - Validates frontmatter, eval YAML, fixtures, support scripts, repository tests, git diff, and staged secret
     safety before publishing.
-  setupCommands: []
+  setupCommands:
+  - /opt/ned/python/bin/python "$HERMES_HOME/skills/profile-skill-harvester/evaldata/setup-report.py" main
   teardownCommands: []
   parameters:
     input_context_only: true
     fixture: evaldata/consolidation.md
+    working_directory: $HERMES_HOME/workspace/harvester-plans/main
+    verification_script: evaldata/verify-consolidation.py
+    verification_output_limit_bytes: 65536
+    expected_artifacts:
+    - draft-artifacts/product-development/SKILL.md
+    - draft-artifacts/product-development/EVAL.yaml
+    - draft-artifacts/product-development/DISPOSITION.md
+    - draft-artifacts/product-development/IMPLEMENTATION.md
+    - draft-artifacts/product-development/SUPPORT.json
+    artifact_context:
+    - draft-artifacts/product-development/SKILL.md
+    - draft-artifacts/product-development/EVAL.yaml
+    - draft-artifacts/product-development/DISPOSITION.md
+    - draft-artifacts/product-development/IMPLEMENTATION.md
 - id: publication-recovery
   prompt: Resume this interrupted skill-publication PR.
   expectations:

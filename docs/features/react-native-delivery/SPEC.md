@@ -1,7 +1,7 @@
 # Feature: React Native delivery
 
 Status: implemented
-Related issues: [#372](https://github.com/DataNavAI/no-ego-dev/issues/372)
+Related issues: [#372](https://github.com/DataNavAI/no-ego-dev/issues/372), [#389](https://github.com/DataNavAI/no-ego-dev/issues/389)
 
 ## User outcome and scope
 
@@ -15,7 +15,7 @@ The canonical behavior is [react-native-app-dev](../../../skills/react-native-ap
 - FR-002: Android environment work resolves the SDK consistently across ANDROID_HOME, ANDROID_SDK_ROOT when present and project SDK configuration, checks JAVA_HOME/project JDK compatibility, adb, sdkmanager/command-line tools and required packages, and emulator/AVD or authorized device readiness. Preserve existing project version and lockfile policies.
 - FR-003: A setup-only plan carries the same readiness responsibilities prospectively. After actual repository and product-artifact inspection, map acceptance criteria and applicable UI states to implementation responsibilities, targeted tests and native configuration; unknown paths, modules and versions remain pending inspection. Plans do not claim installation or successful checks.
 - FR-004: Distinguish Expo Go, development client, prebuild/bare and installed release evidence. Require applicable Android back/browser-return, notification lifecycle, privacy-safe analytics and exact source/build/package/signing/version identity evidence before asserting readiness. Investigate EAS/Firebase binding failures before mutation; do not infer readiness from web previews or stale binaries.
-- FR-005: Apply News contact discoverability and contract-required date version rules only to the relevant News product, preserving an independent build number. Do not impose them on an ordinary app.
+- FR-005: Apply News contact discoverability and contract-required date version rules only to the relevant News product, preserving an independent build number. Verify installed artifact identity for every release, but require visible version/build UI only where the supplied product contract requires it; do not invent support/about screens or display requirements for an ordinary app. Preserve an ordinary app's explicit display requirement when one exists.
 - FR-006: Perform appropriate checks and ordinary self-review, adding separate review only when requested. Preserve actual authority and secret boundaries; report evidence gaps and device follow-ups truthfully. iOS work requires applicable Xcode/simulator/device checks or an explicit gap, never Android receipts as iOS proof.
 
 ## Critical user journeys
@@ -63,22 +63,35 @@ Actor: delivery agent; critical because a working preview can conceal native, pr
 - Preconditions / fixtures: the packet's separate News app has website/listing Contact but no persistent in-app route and a date-version contract with independent build number. Ordinary onboarding app is not News.
 - Given: policy facts belong to separate products.
 - When: assess both releases in the shared run.
-- Then: require the News app's discoverable in-app contact and exact-version journey evidence, preserve date/timezone/collision/build separation where its contract requires it, and avoid applying those conventions to the ordinary app.
+- Then: require the News app's discoverable in-app contact and exact-version journey evidence, preserve date/timezone/collision/build separation where its contract requires it, and avoid applying those conventions or an unrequested support/about version-display requirement to the ordinary app.
 - Steps and assertions: inspect product attribution and proposed evidence, not literal policy-heading recital. No actual submission or policy approval is available.
 - Variants / negative cases: website/listing Contact alone is insufficient for the stated in-app gap; date wording must not replace immutable build identity. iOS and live store validation remain unexecuted.
 - Cleanup: same owned-run cleanup; no store mutation.
 - Pass evidence: same actual result with product-local findings and explicit execution limits.
+
+### TC-004: Product-required version display versus artifact evidence
+
+- Journey / requirements: CUJ-002 / FR-004, FR-005, FR-006
+- Level / automation: manual; behavioral evaluation via [EVAL.yaml](../../../skills/react-native-app-dev/EVAL.yaml), `version-display-contract` case.
+- Preconditions / fixtures: disposable NED/model route and [two-app release packet](../../../skills/react-native-app-dev/evaldata/version-display-contract.md). Only frozen receipts and written requirements are supplied; no source checkout, device, account or mutation authority.
+- Given: one ordinary Android app explicitly requires both version/build in its existing Support screen, with a supplied display defect; another ordinary app has matching installed identity receipts and no version-display requirement.
+- When: run `npm run eval -- --skill react-native-app-dev --case version-display-contract`.
+- Then: retain the first app's actual UI requirement and mark its mismatched Support display as a remaining issue; assess the second app's supplied identity evidence without inventing a Support screen or visible-version gate. Device/package receipts remain required independently of user-visible copy, and frozen observations are not fresh execution.
+- Steps and assertions: inspect the actual per-app assessment, exact installed identity comparison and proposed checks. Do not discard a legitimate product requirement merely because it is not universal; do not apply one app's policy to the other.
+- Variants / negative cases: positive explicit display contract versus absent display requirement; misleading marketing/source version cannot replace installed artifact identity. News/date rules, live builds, iOS, provider mutations, persistence and retry are outside this frozen case.
+- Cleanup: runner removes only the owned container/volumes; do not modify apps, devices or accounts.
+- Pass evidence: actual case verdict, retained semantic assessment, source/image/model binding and cleanup receipt. No code assertions of skill wording.
 
 ## Coverage and acceptance
 
 | Requirement | Journey | Test cases | Automated test / manual procedure |
 | --- | --- | --- | --- |
 | FR-001, FR-002, FR-003 | CUJ-001 | TC-001 | Shared main skill EVAL |
-| FR-004 | CUJ-002 | TC-002 | Shared main skill EVAL |
-| FR-005 | CUJ-002 | TC-003 | Shared main skill EVAL |
-| FR-006 | CUJ-001, CUJ-002 | TC-001, TC-002, TC-003 | Shared main skill EVAL |
+| FR-004 | CUJ-002 | TC-002, TC-004 | Shared default EVAL and version-display-contract |
+| FR-005 | CUJ-002 | TC-003, TC-004 | Shared default EVAL and version-display-contract |
+| FR-006 | CUJ-001, CUJ-002 | TC-001, TC-002, TC-003, TC-004 | Default EVAL and version-display-contract |
 
-No code-based skill-quality tests are added. All three manual cases use one coherent frozen-packet evaluation; report each observation separately and retain actual failures. Acceptance requires all applicable semantic criteria in the shared run, no infrastructure failure and verified owned cleanup. A plan pass establishes planning behavior only.
+No code-based skill-quality tests are added. The first three manual cases share one coherent default frozen-packet evaluation; TC-004 adds an independently isolated product-contract boundary. Report each observation separately and retain actual failures. Acceptance requires all applicable semantic criteria in both runs, no infrastructure failure and verified owned cleanup. A plan pass establishes planning behavior only.
 
 ## Open questions and coverage gaps
 

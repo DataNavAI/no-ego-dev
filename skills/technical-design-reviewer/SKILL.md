@@ -1,7 +1,7 @@
 ---
 name: technical-design-reviewer
-description: "Use only inside a fresh delegated leaf subagent to independently review an exact technical design or tech-spec revision for integrity, minimal complexity, automatic testability, operability, and sustainable self-monitoring."
-version: 0.3.11
+description: "Use for user-requested technical design reviews, including state transitions, retries, recovery, testability and operational readiness. Intended for a fresh delegated review-only agent assessing an exact design revision without implementing or changing external systems."
+version: 0.3.13
 author: NoEgoDev
 license: MIT
 metadata:
@@ -75,8 +75,6 @@ Perform executable **capacity arithmetic** from maximum legal item sizes and man
 
 Apply **versioned-key** and **stateful remediation** probes to key rotation, TTL refresh, mutable reducers, response loss, persisted intent revision, stale completion, and restart. Require a **durable evidence architecture** in which every terminal state is constructible, identity-bearing generations segment aggregates, ambiguous external publication converges, and evidence remains queryable outside the worker that produced it. Use [references/proportional-and-stateful-design-probes.md](references/proportional-and-stateful-design-probes.md).
 
-## Review Iteration Index
-
 ## Required Review Method
 
 ### 1. Lock the exact design and reality
@@ -84,6 +82,7 @@ Apply **versioned-key** and **stateful remediation** probes to key rotation, TTL
 - Confirm exact revision and complete artifact.
 - Inspect affected repository components and current conventions; do not review a summary instead of the design.
 - Map each proposed change to approved product behavior and a current system boundary.
+- For each material state guard, first trace a valid current operation from matching intent/operation identities to the accepted observed-state and completion/convergence update, with desired intent and authorization preserved. Then trace failed, stale and duplicate operations and the protected state they cannot change. Carry both traces into concrete acceptance cases in the report, even when the design needs revision; success used only as setup for a stale-result test does not test the success path.
 - Return `BLOCKED` when material repository, runtime, interface, data, or constraint evidence is unavailable.
 - If the implementation worktree is intentionally mutable or changes during review, bind the final evidence to a read-only snapshot digest: copy tracked and nonignored untracked files to a temporary directory, generate a sorted per-file SHA-256 manifest, hash that manifest, and run final tests against that snapshot. Report both digest and file count. Do not imply that Git HEAD identifies uncommitted bytes.
 - For a no-modification review, run artifact-producing builds in the temporary snapshot rather than the canonical repository. Remove the snapshot afterward and explicitly report whether canonical files were changed.
@@ -137,9 +136,11 @@ Do not demand “simple” code that hides failure or cannot be tested/operated.
 
 The solution must make its important behavior objectively and repeatedly testable without relying on an agent's prose judgment or routine manual inspection.
 
+Use the accepted/rejected transition traces from step1 to build the acceptance matrix. A guard that rejects everything is not correct; require the valid transition as well as each material rejection.
+
 Require, as applicable:
 
-- deterministic business-rule/state tests pairing each critical guard with a valid current operation that is accepted, its expected update and unchanged protected state, as well as invalid/stale/duplicate rejection; a guard that rejects everything is not correct;
+- deterministic business-rule/state tests with concrete input identities and observable transition postconditions;
 - contract/schema tests for interfaces;
 - integration tests at real persistence/provider boundaries with controlled substitutes only where necessary;
 - end-to-end/CUJ tests for critical outcomes;
@@ -243,7 +244,7 @@ Every approval dimension must cite artifact or repository evidence. A list of te
 - [ ] Checked-in attestations were tested against coordinated identity/report replacement while genuinely external trust values stayed fixed, and the actual protected authorization boundary was named.
 - [ ] A simpler alternative was actively considered.
 - [ ] Complexity ledger justifies every new moving part and identifies removals/consolidations.
-- [ ] Important behavior and failure modes are automatically testable with concrete commands/evidence.
+- [ ] Important behavior and failure modes are automatically testable with concrete commands/evidence. For material state guards, proposed acceptance cases test a successful current operation and its observed-state/convergence update with desired intent/authorization preserved, alongside failure/stale/duplicate rejection; success used only as a rejection test’s precondition is insufficient.
 - [ ] Monitoring, alerts, telemetry self-checks, ownership, and recovery are themselves testable.
 - [ ] Existing system conventions are reused and duplicate sources/paths are minimized.
 - [ ] Sustainability acceptance covers deploy, operate, diagnose, repair, and verify recovery.

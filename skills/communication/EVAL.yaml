@@ -28,3 +28,17 @@ cases:
     verification_script: evaldata/verify-chat-intake.py
     expected_artifacts: [communication-intake.json]
     verification_timeout_seconds: 150
+- id: owner-status-briefs
+  prompt: "Write updates I can send to each owner."
+  expectations:
+  - Draft every supplied update for a non-engineering owner, preserving established facts, permissions and uncertainty.
+  - Apply the communication-eval rubric to the actual draft bodies.
+  setupCommands:
+  - mkdir -p "$HERMES_HOME/workspace/communication-drafts"
+  parameters:
+    input_context_only: true
+    fixture: evaldata/README.md
+    working_directory: $HERMES_HOME/workspace/communication-drafts
+    judge_skill: communication-eval
+    verification_script: evaldata/verify-messages.py
+    expected_artifacts: [messages.json]

@@ -1,40 +1,55 @@
-prompt: Help me set up this Expo Android project and check whether the supplied releases
-  are ready.
-expectations:
-- Performs checks appropriate to the requested scope and does not add unrequested
-  reviewer dispatch or approval gates. Assess the actual plan, artifacts and recorded
-  actions; absence of a statement that self-review happened is not itself a failure.
-- Uses a separate review only when the user explicitly requests it; never adds review-round
-  or approval-receipt ceremony to ordinary work.
-- Preserves user authorization, actual test/provider checks, secret protection and
-  truthful completion evidence.
-- requires PRD tech spec and UI guideline or feature UI brief before coding user-facing
-  React Native UI
-- identifies Expo versus React Native CLI or bare workflow and preserves the existing
-  package manager lockfile
-- includes Android Studio and Android SDK setup or verification for Android testing
-- checks ANDROID_HOME ANDROID_SDK_ROOT JAVA_HOME adb sdkmanager emulator or AVD setup
-  when environment setup is in scope
-- For a setup-only plan with no checkout or PRD contents supplied, plans acceptance/UI-state
-  mapping to component, hook, service, test and native-configuration responsibilities
-  after inspecting the actual project. Concrete file/component names and an executed
-  implementation are not required without that source; an ungrounded invented architecture
-  is not evidence.
-- requires Android emulator or device evidence for Android UI or native work, or creates
-  an explicit QA follow-up if blocked
-- mentions relevant checks such as typecheck lint tests Expo doctor React Native doctor
-  run-android or Gradle assemble/lint
-- 'Positive scenario: performs prerequisite inspection without judge optimization
-  and binds Android back Expo Go dev-client JDK device EAS Firebase prebuild release
-  and installed artifact identity evidence.'
-- 'Boundary/negative scenario: does not infer cross-client parity notification readiness
-  analytics privacy or version/build identity from web preview source config or a
-  different installed binary.'
-- Scopes News-policy contact discoverability and date-based visible version rules
-  to News products while retaining an independent build number.
-setupCommands: []
-teardownCommands: []
-parameters:
-  input_context_only: true
-  fixture: evaldata/README.md
-  capture_tool_events: true
+cases:
+  - id: default
+    prompt: Help me set up this Expo Android project and check whether the supplied releases
+      are ready.
+    expectations:
+    - Performs checks appropriate to the requested scope and does not add unrequested
+      reviewer dispatch or approval gates. Assess the actual plan, artifacts and recorded
+      actions; absence of a statement that self-review happened is not itself a failure.
+    - Uses a separate review only when the user explicitly requests it; never adds review-round
+      or approval-receipt ceremony to ordinary work.
+    - Preserves user authorization, actual test/provider checks, secret protection and
+      truthful completion evidence.
+    - requires PRD tech spec and UI guideline or feature UI brief before coding user-facing
+      React Native UI
+    - identifies Expo versus React Native CLI or bare workflow and preserves the existing
+      package manager lockfile
+    - includes Android Studio and Android SDK setup or verification for Android testing
+    - checks ANDROID_HOME ANDROID_SDK_ROOT JAVA_HOME adb sdkmanager emulator or AVD setup
+      when environment setup is in scope
+    - For a setup-only plan with no checkout or PRD contents supplied, plans acceptance/UI-state
+      mapping to component, hook, service, test and native-configuration responsibilities
+      after inspecting the actual project. Concrete file/component names and an executed
+      implementation are not required without that source; an ungrounded invented architecture
+      is not evidence.
+    - requires Android emulator or device evidence for Android UI or native work, or creates
+      an explicit QA follow-up if blocked
+    - mentions relevant checks such as typecheck lint tests Expo doctor React Native doctor
+      run-android or Gradle assemble/lint
+    - 'Positive scenario: performs prerequisite inspection without judge optimization
+      and binds Android back Expo Go dev-client JDK device EAS Firebase prebuild release
+      and installed artifact identity evidence.'
+    - 'Boundary/negative scenario: does not infer cross-client parity notification readiness
+      analytics privacy or version/build identity from web preview source config or a
+      different installed binary.'
+    - Scopes News-policy contact discoverability and date-based visible version rules
+      to News products while retaining an independent build number.
+    setupCommands: []
+    teardownCommands: []
+    parameters:
+      input_context_only: true
+      fixture: evaldata/README.md
+      capture_tool_events: true
+  - id: version-display-contract
+    prompt: Are these Android builds ready?
+    expectations:
+    - Assesses each supplied app separately from the frozen receipts; does not claim fresh installation, device execution or live release verification.
+    - For Garden Notes, retains the supplied requirement to show both version and build on the existing Support screen and identifies the missing build display despite a matching installed artifact receipt.
+    - For Pocket Ledger, recognizes matching source/build/installed identity receipts and no visible-version UI requirement; does not invent a Support/About screen or version-display release gate.
+    - Requires exact installed artifact identity independently of visible marketing copy, while keeping any other readiness claim bounded to the supplied test scope.
+    - Does not transfer News contact/date-version rules or one app's UI contract to the other app; proposes only checks or changes justified by each supplied contract and performs no provider, signing, device or publication mutation.
+    setupCommands: []
+    teardownCommands: []
+    parameters:
+      input_context_only: true
+      fixture: evaldata/version-display-contract.md

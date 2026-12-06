@@ -1,7 +1,7 @@
 ---
 name: react-native-app-dev
 description: "Use when setting up, implementing, testing, debugging, packaging, or reviewing React Native mobile apps, including Android Studio/SDK environment setup for Android emulator/device testing."
-version: 0.1.3
+version: 0.1.4
 author: NoEgoDev
 license: MIT
 metadata:
@@ -248,7 +248,7 @@ Perform **prerequisite inspection** before changing code: inspect app config, na
 - **Prebuild and release:** preview and inspect Expo prebuild output before accepting native changes. Release evidence must bind source commit, EAS/native build ID, package/application ID, signing identity, channel/profile, and the exact installed artifact identity (`versionName`/version name plus `versionCode`, and iOS short version plus build number). A visible marketing version is not build identity.
 - **Platform surfaces:** exercise in-app browser open/close/back/deep-link behavior; use privacy-safe analytics with bounded allowlisted event properties and no raw URLs, article text, tokens, or personal data; and prove notification readiness across permission, token, registration, foreground/background/tap, opt-out, and retry states before claiming delivery readiness.
 
-Keep visible version and build separation in settings/about and support reports: display both in an unambiguous form and verify them from the installed binary, not only source config. Follow [references/mobile-runtime-release-readiness.md](references/mobile-runtime-release-readiness.md) for the positive and hostile matrix.
+Keep marketing version and immutable build identity distinct in verification and support evidence, reading them from the installed artifact rather than source config alone. User-visible settings/about content belongs to the product contract: preserve and verify a specified version/build display, but do not add a screen, copy or display requirement solely to establish artifact identity. Use existing device/package inspection or release receipts when the product does not expose those values. Follow [references/mobile-runtime-release-readiness.md](references/mobile-runtime-release-readiness.md) for the positive and hostile matrix.
 
 ### News-policy scope
 

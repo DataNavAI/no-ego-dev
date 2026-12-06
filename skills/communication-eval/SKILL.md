@@ -1,7 +1,7 @@
 ---
 name: communication-eval
-description: Use when independently evaluating a NED message before or after it is sent to a user. Scores product framing, human-action clarity, evidence, brevity, and especially whether a person without a software-engineering background can understand the message after one read; verifies observed timing, mobile format, human actions, and task dispatch when evidence is supplied.
-version: 1.1.0
+description: Score message clarity and whether a draft is ready to send.
+version: 1.1.3
 author: NoEgoDev
 license: MIT
 metadata:
@@ -25,6 +25,12 @@ Evaluate the message from the recipient's point of view, not the author's. The d
 The governing behavioral source is `communication`. This evaluator adds a stricter comprehension test: after one read, a non-engineer must be able to explain the product state, impact, action boundary, and next step accurately.
 
 This is a material-quality review, not copyediting. Ignore reversible wording preferences that do not change understanding, decision quality, trust, or actionability.
+
+### Select the review output contract
+
+A pre-send, approval or readiness check on a supplied draft is a standalone review even when the request and message are short. Return the per-message scorecard below: verdict, hard gates, one-read readback, all eight weighted scores and their sum, with material findings or a rewrite only when needed. A bare yes/no or wording suggestion leaves the basis for approval unexamined. Keep the scorecard compact by shortening explanations, not dropping dimensions. Do not invent a material nit to justify editing an otherwise acceptable message.
+
+This applies when asked to assess a message; it does not add a reviewer or approval step to ordinary drafting. When the eval runner loads this skill as its judge, follow the runner's required response schema instead of emitting the standalone scorecard. In either mode, assess the supplied artifact and evidence without claiming to send it or perform an unobserved action.
 
 ## When to Use
 
@@ -93,7 +99,7 @@ Evaluate hard gates before calculating the score. A hard fail always yields `CHA
 
 ### 5. Score the weighted rubric
 
-Score each dimension using evidence from the exact message. Do not give credit for facts available only in external context unless the intended recipient will receive that context too.
+Score each dimension using evidence from the exact message and include all eight point values with their summed total in the standalone result, even when the request does not explicitly ask for a number. Do not give credit for facts available only in external context unless the intended recipient will receive that context too.
 
 ### 6. Return only material findings
 
@@ -101,7 +107,7 @@ A finding is material when it changes comprehension, actionability, product trut
 
 ### 7. Suggest a fact-preserving rewrite
 
-For `CHANGES_REQUIRED`, provide one concise rewrite that fixes all material findings. Preserve verified severity, uncertainty, scope, and limitations. Use placeholders such as `<affected users>` when facts are missing; never invent numbers, dates, owners, causes, links, or successful outcomes. Lack of evidence for a deadline, owner, prerequisite, or action does not prove none exists. Omit it or say the supplied update does not establish it. In particular, say “No deadline was provided” rather than “No deadline has been set.”
+For `CHANGES_REQUIRED`, provide one concise rewrite that fixes all material findings. Preserve verified severity, uncertainty, scope, and limitations. Check each factual statement and relationship against the supplied evidence: a condition occurring beside a pause does not establish why work paused, what must change before it resumes, or who will decide. Preserve an established cause or prerequisite when the evidence actually supplies it; otherwise keep it unknown. Do not turn a status into a new release gate or fill a missing next step with an assumed repair. Use explicit uncertainty or placeholders such as `<affected users>` or `<next confirmed step>` for missing facts; never invent numbers, dates, owners, causes, links, or successful outcomes. Lack of evidence for a deadline, owner, prerequisite, or action does not prove none exists. Omit it or say the supplied update does not establish it. In particular, say “No deadline was provided” rather than “No deadline has been set.”
 
 ## Chat, mobile and dispatch checks
 
@@ -240,9 +246,7 @@ Use `scripts/score_evaluation.py` to total dimension scores and apply the 85-poi
 
 > The canary is blocked because the OTel exporter exceeded cardinality limits. CI is green but the promotion job is paused pending schema remediation.
 
-Material problem: a non-engineer cannot tell which product capability or users are affected. A better summary is:
-
-> The release is paused because the monitoring system cannot reliably record whether the service is healthy. Customers are still using the current version; no user action is needed while the team repairs the measurements and reruns the release checks.
+Material problem: a non-engineer cannot tell which product capability or users are affected, and the candidate's causal claims need evidence. Translate the verified state, not the jargon's implied explanation. If the supplied facts establish a hold and a measurement issue but no causal or resumption decision, retain those as separate observations and mark the cause and next checkpoint unknown. If the evidence instead establishes a specific prerequisite, preserve it in ordinary language. Clearer writing must not decide whether a release can proceed.
 
 ### Clear completion
 

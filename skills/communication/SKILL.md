@@ -1,7 +1,7 @@
 ---
 name: communication
 description: Use for any user-facing project issue, blocker, risk, status, decision request, completion report, or handoff. Translates technical conditions into product impact, separates human-owned tasks from autonomous next steps, requires an explicit Human action needed field (including None), and asks users for product-requirement decisions rather than implementation choices.
-version: 1.5.0
+version: 1.5.1
 author: NoEgoDev
 license: MIT
 created_by: NoEgoDev
@@ -76,13 +76,13 @@ Use this skill for every user-facing:
 
 For a work request, send a short user-visible acknowledgement naming what you are doing before long tool work. Aim for 10 seconds and keep it under 15 seconds. This acknowledgement can be one sentence. A simple question can be answered directly. For a task request, create the task in the durable queue and use the normal coordinator handoff described by `task-management`. Even a one-file change belongs in the task queue and must be carried out by a coordinator-started worker, rather than edited by the Chat intake agent. State the tool-verified status and handoff in one or two lines as soon as the durable task exists. For an authorized background handoff, end that turn promptly. When the owner requests supervised completion, send the quick update as commentary and continue through the managed execution and verification workflow. For a simple background handoff, use one sentence with the verified state and the task name under Goals. Omit a separate navigation paragraph and do not repeat requested file details in an acknowledgement. When extra points are needed, start each with a literal Markdown `- ` bullet. Keep any task reference within the status sentence or relevant bullet. On a separate line write `Human action needed: None` when there is no action for the user. A queued task is not yet running, and a started worker does not mean the task is done.
 
-Use the compact envelope for substantive project updates. Start any multi-point or roughly 80-word response with a literal **TL;DR** line and include an explicit **Human action needed** field. TL;DR replaces the separate opening sentence. If unsure whether the message is long, include it. Put multiple points in bullets instead of stacking paragraphs. Keep the whole message within about 1.5 mobile screens, including any appendix. Keep action steps on separate list lines. If a procedure is long, give only its decisive safety checks as short numbered points. If it still exceeds the budget, link to a verified accessible artifact or offer the remaining detail in a separate reply. A link must already exist; never invent it.
+Use the compact envelope for substantive project updates. Start a multi-point update, or any message over 80 words or half a measured mobile screen, with a literal **TL;DR** line and include an explicit **Human action needed** field. TL;DR replaces the separate opening sentence. The 120-word ceiling does not exempt an 81–120-word message from TL;DR; if uncertain about height, include it. Put multiple points in bullets instead of stacking paragraphs. Keep the whole message within about 1.5 mobile screens, including any appendix. Keep action steps on separate list lines. If a procedure is long, give only its decisive safety checks as short numbered points. If it still exceeds the budget, link to a verified accessible artifact or offer the remaining detail in a separate reply. A link must already exist; never invent it.
 
 ## Mandatory Communication Envelope
 
 Each substantive project update uses this four-part structure in this order. Keep the initial acknowledgement short and separate:
 
-1. **Natural opening sentence or TL;DR for longer updates:** State why the message is arriving now—status, decision, blocker, risk, completion, or handoff—as a short human sentence. Do **not** prefix it with `Purpose:` or turn it into a metadata label. Prefer active phrasing such as `Reporting the production-release blocker.` over `Purpose: Report the production-release blocker.`
+1. **TL;DR for a multi-point or long update; natural opening only for a short single-point update:** State why the message is arriving now—status, decision, blocker, risk, completion, or handoff—as a short human sentence. Apply the length rule to the final message before choosing its opener. Do **not** prefix it with `Purpose:` or turn it into a metadata label.
 2. **`Executive summary:`** Product before→after change, affected scope, current consequence, and the team's next product step in plain language. Keep it concise enough to understand without opening links. Do not summarize the agent's effort, implementation chronology, or routine verification counts.
 3. **`Human action needed:`** Render the human-owned actions using the Human-Action Rules below. Use the literal line `Human action needed: None` with no period or extra text when there are no such actions; keep autonomous/team next steps in `Executive summary`.
 4. **`Detailed information:`** Verified links to canonical status, PRs, issues, specifications, decision records, incidents, dashboards, evidence, or immutable revisions.
@@ -150,11 +150,11 @@ Before using `blocked`, state who/what external actor must move, why the team ca
 
 Default to **120 words or fewer** for the four-part message body, excluding the `Detailed information` link list. This is a hard drafting mechanism, not a request to drop essential facts:
 
-1. Draft for correctness.
-2. Run the 5W1H clarity gate.
-3. Check the draft against the supplied facts before compressing: every material impact, limitation and human-owned action must still be represented. Merge repeated wording, not distinct consequences. Move implementation detail and evidence to verified links or an appendix.
-4. Remove chronology, repetition, hedging, and background that do not change the decision.
-5. Count words before sending and compress again if over 120.
+1. Draft for correctness and run the 5W1H clarity gate.
+2. Check the draft against the supplied facts before compressing: every material impact, limitation and human-owned action must still be represented. Merge repeated wording, not distinct consequences. Move implementation detail and evidence to verified links or a compact appendix.
+3. Count the final body; compress again if over 120 words. Then classify the complete visible message, including any appendix: multiple points, more than 80 words or more than half a mobile screen requires TL;DR as the first visible line. Length below 120 alone is insufficient.
+4. Check bullets, the entire Human action needed block and the complete rendered height. An appendix remains part of that message and cannot bypass the 1.5-screen bound.
+5. Repeat these checks on every actual output message after its last edit or serialization. In a batch, check each draft rather than only the batch introduction; a conditional completion draft is a separate message with its own opener, actions and length. Recheck when compression or additions change the final body.
 
 When safety, legal/compliance, irreversible loss, or a genuinely multi-part decision needs detail, lead with a decision summary within 120 words. A compact labeled appendix may follow within the same mobile-height budget; move anything beyond it to a verified artifact or a separate reply.
 
@@ -306,10 +306,12 @@ For verified-running versus queued work, unchanged-worker silence, stale approva
 
 ## Compact Templates
 
+These are substantive-update templates, not acknowledgement templates. Their TL;DR opener is safe for both short and long updates; use a natural opener only when the final message is genuinely short and single-point. A quick acknowledgement remains one meaningful action sentence, with verified state and the applicable human-action line.
+
 ### No action required
 
 ```markdown
-**<Product behavior or operating condition> now <meaningful before→after change>.**
+**TL;DR: <Product behavior or operating condition> now <meaningful before→after change>.**
 
 **Executive summary:** <who is affected, what they can now do or what risk changed, any remaining limitation, and the autonomous/team next product step>
 
@@ -322,7 +324,7 @@ For verified-running versus queued work, unchanged-worker silence, stale approva
 ### Product decision required
 
 ```markdown
-**A decision is needed to <product outcome>.**
+**TL;DR: A decision is needed to <product outcome>.**
 
 **Executive summary:** <affected users/behavior, current evidence, consequence of delay>
 
@@ -335,7 +337,7 @@ For verified-running versus queued work, unchanged-worker silence, stale approva
 ### External operational action required
 
 ```markdown
-**The <review/release/rollout/customer outcome> needs your help to continue.**
+**TL;DR: The <review/release/rollout/customer outcome> needs your help to continue.**
 
 **Executive summary:** <what cannot complete, product consequence, work already completed>
 
@@ -375,4 +377,4 @@ Audit the actual outgoing body or saved message artifact, not an earlier draft:
 - [ ] **Human-action block:** Read the entire block between its label and the next field. It is exact `None` or human-owned tasks only. Two or more tasks use literal `- [ ] ` lines. Each names owner, imperative action, urgency, why automation cannot safely do it and the outcome it unlocks. Autonomous follow-up belongs in the executive summary. A product decision includes a recommended default rather than an implementation poll.
 - [ ] **Truthful boundaries:** State what continues or pauses and which later gates remain after the immediate action. Running/queued, authority, authentication and completion claims stop at the furthest verified state. Profile-rollout claims name included targets and exclusions; `all profiles` requires inventory, canonical-byte and fresh-runtime evidence.
 - [ ] **Evidence and privacy:** Verify every link and its stated artifact/revision; disclose unavailable evidence rather than invent it. Exclude credentials/private artifacts. For a one-comment registration, apply the linked exact-byte, idempotency, protected-field and authority checks before claiming success.
-- [ ] **Length without loss:** Count the final four-part body. Keep it within 120 words, or use a ≤120-word decision summary plus a justified safety/legal/irreversibility appendix. Before sending, scan from the top for TL;DR, bullets and Human action needed. Count the entire message, including any appendix, against the mobile budget. Recheck coverage and the human-action block after compression.
+- [ ] **Length without loss, per final message:** Apply the five-step final-body check to every outgoing or saved draft, including batch members and conditional completions. Keep the body within 120 words; apply TL;DR using the full visible-message length and multiple-point rule, then verify bullets, human actions and complete mobile height. Recheck after the last edit; a compliant earlier draft, batch introduction or different message is not evidence for this one.
