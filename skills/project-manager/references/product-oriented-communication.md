@@ -72,7 +72,7 @@ When a decision is required, offer a product-framed recommendation and compact o
 
 ## Canonical communication owner
 
-Read and apply [product-communication](../../product-communication/SKILL.md) for the current user-message structure, human-owned action boundary and verified-link rules. These examples teach product consequence and decision framing; they do not define another envelope. Apply the canonical contract to the actual final reply as well as any saved sample, and state when no user action is needed without mixing in automated work.
+Read and apply [communication](../../communication/SKILL.md) for the current user-message structure, human-owned action boundary and verified-link rules. These examples teach product consequence and decision framing; they do not define another envelope. Apply the canonical contract to the actual final reply as well as any saved sample, and state when no user action is needed without mixing in automated work.
 
 Keep the affected journey/promise, user-visible consequence, scope/urgency and response/checkpoint understandable in plain language. Verified links carry deeper implementation evidence; unavailable access must be stated rather than replaced with an invented URL.
 

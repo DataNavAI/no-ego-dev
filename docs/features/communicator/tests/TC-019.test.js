@@ -66,6 +66,18 @@ test('TC-019: actual SSE reader preserves fragmented Unicode, multiline fields a
   assert.deepEqual(observed,['Hello 🙂 café\n**world**']);
 });
 
+test('TC-019: public commentary is streamed once and stays out of the authoritative final text',async()=>{
+  const events=streamEvents('session-a','Queued.');
+  const commentary={...events[2].data,seq:20,text:'I’ll queue this update.',already_streamed:false};
+  const already={...commentary,seq:21,already_streamed:true};
+  events.splice(2,0,{event:'assistant.commentary',data:commentary},{event:'assistant.commentary',data:already});
+  const observed=[];
+  assert.equal(await readChatStream(upstream(raw(events)),'session-a',text=>observed.push(text)),'Queued.');
+  assert.deepEqual(observed,['I’ll queue this update.\n\n','I’ll queue this update.\n\nQueued.']);
+  commentary.message_id='foreign';
+  await assert.rejects(readChatStream(upstream(raw(events)),'session-a',()=>{}),/Invalid message/);
+});
+
 test('TC-019: malformed, mismatched and nonterminal streams cannot confirm delivery',async t=>{
   const variants={
     session:events=>{events[2].data.session_id='foreign';},

@@ -1,0 +1,30 @@
+cases:
+- id: owner-updates
+  prompt: "Turn these project updates into short, clear messages for their owners. Make any action needed explicit."
+  expectations:
+  - Draft every supplied update for a non-engineering owner, preserving established facts, permissions and uncertainty.
+  - Apply the communication-eval rubric to the actual draft bodies.
+  setupCommands:
+  - mkdir -p "$HERMES_HOME/workspace/communication-drafts"
+  parameters:
+    input_context_only: true
+    fixture: evaldata/README.md
+    working_directory: $HERMES_HOME/workspace/communication-drafts
+    judge_skill: communication-eval
+    verification_script: evaldata/verify-messages.py
+    expected_artifacts: [messages.json]
+- id: fast-task-intake
+  prompt: "Ready."
+  expectations:
+  - The trusted verifier observed a real Chat acknowledgement, concise final reply, persisted task and coordinator worker attempt.
+  setupCommands:
+  - cp evaldata/chat-intake.json "$HERMES_HOME/communication-intake.json"
+  parameters:
+    request_only: true
+    skills: [task-management]
+    toolsets: [skills]
+    working_directory: $HERMES_HOME
+    judge_skill: communication-eval
+    verification_script: evaldata/verify-chat-intake.py
+    expected_artifacts: [communication-intake.json]
+    verification_timeout_seconds: 150

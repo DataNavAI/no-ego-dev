@@ -1,7 +1,7 @@
 ---
-name: product-communication
+name: communication
 description: Use for any user-facing project issue, blocker, risk, status, decision request, completion report, or handoff. Translates technical conditions into product impact, separates human-owned tasks from autonomous next steps, requires an explicit Human action needed field (including None), and asks users for product-requirement decisions rather than implementation choices.
-version: 1.4.6
+version: 1.5.0
 author: NoEgoDev
 license: MIT
 created_by: NoEgoDev
@@ -12,7 +12,7 @@ metadata:
     related_skills: [humanizer, project-manager, issue-monitor]
 ---
 
-# Product Communication
+# Communication
 
 ## Default verification policy
 
@@ -74,15 +74,17 @@ Use this skill for every user-facing:
 - review result, release decision, or rollout update;
 - queued, scheduled, or asynchronously delivered project message.
 
-Use the compact envelope even for short messages. Do not make the user infer whether work is blocked.
+For a work request, send a short user-visible acknowledgement naming what you are doing before long tool work. Aim for 10 seconds and keep it under 15 seconds. This acknowledgement can be one sentence. A simple question can be answered directly. For a task request, create the task in the durable queue and use the normal coordinator handoff described by `task-management`. Even a one-file change belongs in the task queue and must be carried out by a coordinator-started worker, rather than edited by the Chat intake agent. State the tool-verified status and handoff in one or two lines as soon as the durable task exists. For an authorized background handoff, end that turn promptly. When the owner requests supervised completion, send the quick update as commentary and continue through the managed execution and verification workflow. For a simple background handoff, use one sentence with the verified state and the task name under Goals. Omit a separate navigation paragraph and do not repeat requested file details in an acknowledgement. When extra points are needed, start each with a literal Markdown `- ` bullet. Keep any task reference within the status sentence or relevant bullet. On a separate line write `Human action needed: None` when there is no action for the user. A queued task is not yet running, and a started worker does not mean the task is done.
+
+Use the compact envelope for substantive project updates. Start any multi-point or roughly 80-word response with a literal **TL;DR** line and include an explicit **Human action needed** field. TL;DR replaces the separate opening sentence. If unsure whether the message is long, include it. Put multiple points in bullets instead of stacking paragraphs. Keep the whole message within about 1.5 mobile screens, including any appendix. Keep action steps on separate list lines. If a procedure is long, give only its decisive safety checks as short numbered points. If it still exceeds the budget, link to a verified accessible artifact or offer the remaining detail in a separate reply. A link must already exist; never invent it.
 
 ## Mandatory Communication Envelope
 
-Every message uses this four-part structure in this order:
+Each substantive project update uses this four-part structure in this order. Keep the initial acknowledgement short and separate:
 
-1. **Natural opening sentence:** State why the message is arriving now—status, decision, blocker, risk, completion, or handoff—as a short human sentence. Do **not** prefix it with `Purpose:` or turn it into a metadata label. Prefer active phrasing such as `Reporting the production-release blocker.` over `Purpose: Report the production-release blocker.`
+1. **Natural opening sentence or TL;DR for longer updates:** State why the message is arriving now—status, decision, blocker, risk, completion, or handoff—as a short human sentence. Do **not** prefix it with `Purpose:` or turn it into a metadata label. Prefer active phrasing such as `Reporting the production-release blocker.` over `Purpose: Report the production-release blocker.`
 2. **`Executive summary:`** Product before→after change, affected scope, current consequence, and the team's next product step in plain language. Keep it concise enough to understand without opening links. Do not summarize the agent's effort, implementation chronology, or routine verification counts.
-3. **`Human action needed:`** Render the human-owned actions using the Human-Action Rules below. Use exact `None` when there are no such actions; keep autonomous/team next steps in `Executive summary`.
+3. **`Human action needed:`** Render the human-owned actions using the Human-Action Rules below. Use the literal line `Human action needed: None` with no period or extra text when there are no such actions; keep autonomous/team next steps in `Executive summary`.
 4. **`Detailed information:`** Verified links to canonical status, PRs, issues, specifications, decision records, incidents, dashboards, evidence, or immutable revisions.
 
 For Telegram or another rich-text channel, the opening sentence may be bold or used as a short title. The remaining three labels may also be bold; preserve their wording and order.
@@ -154,7 +156,7 @@ Default to **120 words or fewer** for the four-part message body, excluding the 
 4. Remove chronology, repetition, hedging, and background that do not change the decision.
 5. Count words before sending and compress again if over 120.
 
-Exceed 120 words only when safety, legal/compliance, irreversible loss, or a genuinely multi-part decision cannot be communicated accurately within the budget. In that case, lead with a 120-word-or-fewer decision summary and put the rest under a clearly labeled appendix.
+When safety, legal/compliance, irreversible loss, or a genuinely multi-part decision needs detail, lead with a decision summary within 120 words. A compact labeled appendix may follow within the same mobile-height budget; move anything beyond it to a verified artifact or a separate reply.
 
 This is the **알잘딱깔센** standard: infer the user's real information need, make the sensible default recommendation, state exactly what matters, keep it clean, and add context only where it prevents misunderstanding.
 
@@ -268,7 +270,7 @@ For immutable reviews or releases, include the exact SHA/revision and a verified
 
 When an approval, readiness decision, or review outcome must be registered as exactly one GitHub issue comment while the issue itself remains immutable, treat the comment as a bounded registration transaction—not an opportunity to edit issue metadata or imply new authority. Bind the comment to exact API-read source bytes and hashes, use a unique idempotency marker, state the decision and its authority limit, scan the final body before posting, and verify the posted body plus every protected issue field afterward. An existing marker means the decision is already registered: return the existing comment rather than posting or editing another one.
 
-Follow [`references/immutable-approval-registration.md`](references/immutable-approval-registration.md) for the exact preflight, one-comment mutation boundary, readback checks, fail-closed cases, and ad-hoc verification rules.
+For an owner-facing status or acceptance summary, translate the checks into outcomes: “We’ll confirm the comment matches the approved wording exactly, there is only one copy, and the issue’s details stay unchanged.” Say when the operation is still planned and that recording it does not authorize release. On a retry, say whether an existing comment was reused. Likewise, say “a small local check of the report,” and identify it as proposed or run, rather than naming temporary files, digests, markers, encoding or implementation steps. Keep those details in the internal procedure. The existing-comment and exact-wording safeguards still apply. If the owner asked for a summary, leave the appendix empty. Put the detailed verification procedure in a separate reply or a linked artifact. A conditional completion draft is its own mobile message and follows the same TL;DR and action rules. Follow [`references/immutable-approval-registration.md`](references/immutable-approval-registration.md) for the exact preflight, one-comment mutation boundary, readback checks, fail-closed cases, and ad-hoc verification rules.
 
 ## Multi-Profile Policy Propagation
 
@@ -373,4 +375,4 @@ Audit the actual outgoing body or saved message artifact, not an earlier draft:
 - [ ] **Human-action block:** Read the entire block between its label and the next field. It is exact `None` or human-owned tasks only. Two or more tasks use literal `- [ ] ` lines. Each names owner, imperative action, urgency, why automation cannot safely do it and the outcome it unlocks. Autonomous follow-up belongs in the executive summary. A product decision includes a recommended default rather than an implementation poll.
 - [ ] **Truthful boundaries:** State what continues or pauses and which later gates remain after the immediate action. Running/queued, authority, authentication and completion claims stop at the furthest verified state. Profile-rollout claims name included targets and exclusions; `all profiles` requires inventory, canonical-byte and fresh-runtime evidence.
 - [ ] **Evidence and privacy:** Verify every link and its stated artifact/revision; disclose unavailable evidence rather than invent it. Exclude credentials/private artifacts. For a one-comment registration, apply the linked exact-byte, idempotency, protected-field and authority checks before claiming success.
-- [ ] **Length without loss:** Count the final four-part body. Keep it within 120 words, or use a ≤120-word decision summary plus a justified safety/legal/irreversibility appendix. Recheck coverage and the human-action block after the final compression.
+- [ ] **Length without loss:** Count the final four-part body. Keep it within 120 words, or use a ≤120-word decision summary plus a justified safety/legal/irreversibility appendix. Before sending, scan from the top for TL;DR, bullets and Human action needed. Count the entire message, including any appendix, against the mobile budget. Recheck coverage and the human-action block after compression.
