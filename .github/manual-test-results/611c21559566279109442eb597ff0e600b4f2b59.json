@@ -1,0 +1,15 @@
+{
+  "candidate_sha": "611c21559566279109442eb597ff0e600b4f2b59",
+  "tested_at": "2026-12-06T11:39:02.665374+00:00",
+  "environment": "macOS arm64 host; Linux arm64 NED container in colima-eval; clean runtime image sha256:0ae6c634a2c560c2fc9958234e23e316bffb3651d5418d019d6c878e4f5a6d76 built from d1f1fb5, with candidate skill packages supplied by the canonical runner; openai-codex/gpt-6.1-sol.",
+  "result": "pass",
+  "commands": [
+    "npm run lint",
+    "npm run test",
+    "npm run test:spec -- --all",
+    "python -m pytest",
+    "npm run eval -- --skill communication-eval --case verified-dependency --image sha256:0ae6c634a2c560c2fc9958234e23e316bffb3651d5418d019d6c878e4f5a6d76 --context colima-eval --provider openai-codex --model gpt-6.1-sol --credential-file \"$NED_EVAL_CREDENTIAL_FILE\" --output-root \"$NED_EVAL_RESULTS\"",
+    "npm run eval -- --skill technical-design-reviewer --case restart-reconciliation --image sha256:0ae6c634a2c560c2fc9958234e23e316bffb3651d5418d019d6c878e4f5a6d76 --context colima-eval --provider openai-codex --model gpt-6.1-sol --credential-file \"$NED_EVAL_CREDENTIAL_FILE\" --output-root \"$NED_EVAL_RESULTS\""
+  ],
+  "observations": "The clean combined current-main candidate passed readiness scoring and recovery-review checks: https://github.com/DataNavAI/no-ego-dev/actions/runs/47645181074. The 34-case affected qualification passed: https://github.com/DataNavAI/no-ego-dev/actions/runs/47639317086. All affected skill packages, judge inputs, evaluation-engine files, runtime applications and profile inputs match the qualified immutable snapshot. The only additional code changes are six reviewed staging-identity files from main PR #397; those match upstream exactly and pass the complete repository gate, including the new identity cases. Prior acceptance metadata is retained. Reports were downloaded and checked against local metadata and 90-day retention. All 72 owned eval containers and their volumes were confirmed absent. On 12 matched cases, previous guides passed 6/failed 6 and no-skill passed 4/failed 8; all no-skill cases have before/after actual-resolver absence proofs hidden from judge inputs. These are bounded comparisons, not universal performance claims. Lint, test, full automated feature-spec and Python gates passed; Python 314 passed/9 existing platform skips, Hermes integration 10 passed. The full 133-case inventory was not rerun. Credential/result paths are redacted placeholders; raw evidence remains outside Git. Merge and skills delivery remain separate completion steps."
+}
