@@ -99,7 +99,12 @@ ordinary background scheduling waits for Chat to return.
 For a user-authorized background handoff rather than supervised completion:
 queue **new approved execution tasks** with `ned task
 queue` (including `--goal` for a multi-task outcome). Core claims and starts the
-separate task worker. Report only confirmed IDs and state. For an existing task,
+separate task worker. Report only confirmed IDs and state. Apply the
+[communication skill](../communication/SKILL.md) to the handoff. For small handoffs, put the verified state and
+task name in one short sentence, for example: “The welcome update is queued
+under ‘Update welcome text’ in Goals.” Follow with `Human action needed: None`
+when applicable. If more than one point is needed, use literal Markdown bullets.
+Avoid an extra navigation or status paragraph. For an existing task,
 inspect the supported execution lifecycle before dispatch; `queue` creates a new
 record and is not a resume or enrollment command. Do not duplicate work to make
 it dispatchable. Outside interactive NED Chat, a manually assigned worker may claim and finish

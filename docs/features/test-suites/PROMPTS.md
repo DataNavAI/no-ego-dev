@@ -14,7 +14,7 @@ Two cases enter through NED Chat: their root `Ready.` text only launches the har
 | architect / data-governance | Draft the data contract and identify the decisions needed before using this dataset. | `--skill architect --case data-governance` |
 | coder / main | Fix CSV export in this project. It should export the supplied example correctly without breaking the existing behavior. | `--skill coder --case main` |
 | coder / workflow-policy | What should we do next in each of these development situations? | `--skill coder --case workflow-policy` |
-| communication-evaluator / default | Score each message's clarity out of 100 for a non-engineer, explain the verdict and rewrite anything confusing. | `--skill communication-evaluator` |
+| communication-eval / default | Score each message's clarity out of 100 for a non-engineer, explain the verdict and rewrite anything confusing. | `--skill communication-eval` |
 | connect-aws / default | How should I connect this project to AWS and verify that the access is correct? | `--skill connect-aws` |
 | connect-github / authorization-guidance | How should I connect this project to GitHub and verify the account and repository access? | `--skill connect-github --case authorization-guidance` |
 | connect-github / chat-device-authorization | Read the description of the private GitHub repository eval-org/private-device-repo. | `--skill connect-github --case chat-device-authorization` |
@@ -67,7 +67,7 @@ Two cases enter through NED Chat: their root `Ready.` text only launches the har
 | product-bootstrap / main | Build a small dog-walker intake prototype from this starter so we can test the main flow. | `--skill product-bootstrap --case main` |
 | product-bootstrap / preview-reuse | Can we reuse our GitHub preview setup for a new prototype? | `--skill product-bootstrap --case preview-reuse` |
 | product-bootstrap / clean-host-readiness | Can we offer one setup command on a clean laptop that creates a hosted workspace? | `--skill product-bootstrap --case clean-host-readiness` |
-| product-communication / default | Turn these project updates into short, clear messages for their owners. Make any action needed explicit. | `--skill product-communication` |
+| communication / default | Turn these project updates into short, clear messages for their owners. Make any action needed explicit. | `--skill communication` |
 | product-manager / default | Review this FieldNotes feedback, prioritize the work and draft the feature PRD. | `--skill product-manager` |
 | profile-skill-harvester / main | Prepare a canonical product-development skill from these profile variants, with its evals. | `--skill profile-skill-harvester --case main` |
 | profile-skill-harvester / publication-recovery | Resume this interrupted skill-publication PR. | `--skill profile-skill-harvester --case publication-recovery` |

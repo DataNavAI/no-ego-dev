@@ -5,6 +5,11 @@ export async function readChatStream(upstream,session,onText,{onRun=()=>{},onAct
   const decoder=new TextDecoder('utf-8',{fatal:true});
   let buffer='',event='',data=[],frameBytes=0,wireBytes=0,run='',message='',text='',textBytes=0,final,completed=false,done=false;
   const sequences=new Set();
+  function appendVisible(delta){
+    textBytes+=Buffer.byteLength(delta);
+    if(textBytes>LIMIT)throw new Error('Stream too large');
+    text+=delta;onText(text);
+  }
   function dispatch(){
     if(!data.length){event='';frameBytes=0;return;}
     const payload=JSON.parse(data.join('\n'));data=[];frameBytes=0;
@@ -21,11 +26,15 @@ export async function readChatStream(upstream,session,onText,{onRun=()=>{},onAct
       if(message||payload.message?.role!=='assistant'||typeof payload.message.id!=='string'||!/^[A-Za-z0-9_-]{1,200}$/.test(payload.message.id))throw new Error('Invalid message');
       message=payload.message.id;
     }
-    if(['assistant.delta','assistant.completed','run.completed'].includes(kind)){
+    if(['assistant.delta','assistant.commentary','assistant.completed','run.completed'].includes(kind)){
       if(!message||payload.message_id!==message)throw new Error('Invalid message');
       if(kind==='assistant.delta'){
         if(final!==undefined||typeof payload.delta!=='string')throw new Error('Invalid delta');
-        textBytes+=Buffer.byteLength(payload.delta);if(textBytes>LIMIT)throw new Error('Stream too large');text+=payload.delta;onText(text);
+        appendVisible(payload.delta);
+      }else if(kind==='assistant.commentary'){
+        if(final!==undefined||typeof payload.text!=='string'||typeof payload.already_streamed!=='boolean')throw new Error('Invalid commentary');
+        const commentary=payload.text.trim();
+        if(!payload.already_streamed&&commentary)appendVisible((text&&!text.endsWith('\n\n')?'\n\n':'')+commentary+'\n\n');
       }else if(kind==='assistant.completed'){
         if(final!==undefined||payload.completed!==true||payload.partial!==false||payload.interrupted!==false||typeof payload.content!=='string'||Buffer.byteLength(payload.content)>LIMIT)throw new Error('Incomplete assistant');
         final=payload.content;text='';

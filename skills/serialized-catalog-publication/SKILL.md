@@ -7,7 +7,7 @@ license: MIT
 metadata:
   hermes:
     tags: [catalog, content, provenance, release, exact-sha, kpop, multilingual, serial-workflow]
-    related_skills: [github-auth, github-pr-workflow, project-manager, product-communication]
+    related_skills: [github-auth, github-pr-workflow, project-manager, communication]
 ---
 
 # Serialized Catalog Publication

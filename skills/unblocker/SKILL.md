@@ -8,7 +8,7 @@ platforms: [linux, macos, windows]
 metadata:
   hermes:
     tags: [unblocker, blockers, recovery, retries, locks, evidence]
-    related_skills: [project-manager, issue-monitor, product-communication, systematic-debugging, requesting-code-review]
+    related_skills: [project-manager, issue-monitor, communication, systematic-debugging, requesting-code-review]
 ---
 
 # Unblocker

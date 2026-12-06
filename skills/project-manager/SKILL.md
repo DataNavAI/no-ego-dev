@@ -7,7 +7,7 @@ license: MIT
 metadata:
   hermes:
     tags: [no-ego-dev, software-development, artifact-review]
-    related_skills: [github-issues, github-pr-workflow, reviewable-artifacts, seo-growth, product-communication]
+    related_skills: [github-issues, github-pr-workflow, reviewable-artifacts, seo-growth, communication]
 ---
 
 # Project Manager
@@ -93,7 +93,7 @@ After confirmation, keep the dependency-safe queue moving automatically across p
 
 **Implementation choices stay with the delivery team.** Do not ask the user to select frameworks, libraries, schemas, cache/queue policies, retry algorithms, code structure, or deployment wiring unless they explicitly own technical direction or that choice itself changes a product promise. Translate any unavoidable technical constraint back into its product consequence before requesting a decision.
 
-Before preparing any user-facing report, progress/blocker update or final handoff, read and apply [product-communication](../product-communication/SKILL.md). It owns the current communication envelope, natural opening, human-only action boundary and evidence/link rules, including an explicit no-human-action state. Apply it to both the saved report's sample messages and the actual chat/email handoff; putting the right message only inside an artifact does not replace the final user update.
+Before preparing any user-facing report, progress/blocker update or final handoff, read and apply [communication](../communication/SKILL.md). It owns the current communication envelope, natural opening, human-only action boundary and evidence/link rules, including an explicit no-human-action state. Apply it to both the saved report's sample messages and the actual chat/email handoff; putting the right message only inside an artifact does not replace the final user update.
 
 This skill owns the project facts, update timing and delivery gates, not a second reporting template. Keep autonomous next steps separate from recipient-owned actions. Use [project-oriented communication examples](references/product-oriented-communication.md) for consequence/decision translation, subject to the canonical communication contract.
 
@@ -210,7 +210,7 @@ Send a concise progress update:
 - Before spawning a batch of subagents, including what each subagent will own.
 - After subagents return, summarizing evidence, gaps, and the next phase.
 
-Use product-communication for the message structure. Supply the phase's verified product outcome, work that can continue, material blockers, next owner/checkpoint and verified evidence; do not turn that information into another envelope or routine approval request.
+Use communication for the message structure. Supply the phase's verified product outcome, work that can continue, material blockers, next owner/checkpoint and verified evidence; do not turn that information into another envelope or routine approval request.
 
 ## Repository STATUS.md Contract
 
@@ -270,7 +270,7 @@ After a big task or milestone is verified:
 
 For the evidence-first milestone-counting, private-link, exact-head/blob, scope-isolation, and mergeability procedure, use [`references/status-snapshot-pr-verification.md`](references/status-snapshot-pr-verification.md).
 
-For completion, use product-communication and put the verified outcome, current limitation and next product step up front. Its evidence section must include the checked project-status handoff and applicable PR/commit/test/QA/deploy evidence. Preserve the project-specific link contract: `Project status: [STATUS.md](<verified user-accessible URL>)`, or the verified exact repo-relative and absolute paths for a local-only repository. Missing status/access/revision proof keeps completion open; a polished message is not a substitute.
+For completion, use communication and put the verified outcome, current limitation and next product step up front. Its evidence section must include the checked project-status handoff and applicable PR/commit/test/QA/deploy evidence. Preserve the project-specific link contract: `Project status: [STATUS.md](<verified user-accessible URL>)`, or the verified exact repo-relative and absolute paths for a local-only repository. Missing status/access/revision proof keeps completion open; a polished message is not a substitute.
 
 ## Workspace and Documentation Source-of-Truth Rules
 
@@ -541,7 +541,7 @@ If a project lacks instrumentation for one of these classes, the checkup should 
 
 ### Checkup output format
 
-Use product-communication for every checkup message. Include product trend and customer impact; traffic/activation/retention/funnel facts and feedback channels; CI/release/deployment, uptime/errors/latency/jobs/storage/integrations and hosting cost/run-rate/anomalies; canonical follow-up owners/severity; and verified dashboard/workflow/query/billing evidence. Unknown signals stay unknown. These are report contents, not an alternative communication structure.
+Use communication for every checkup message. Include product trend and customer impact; traffic/activation/retention/funnel facts and feedback channels; CI/release/deployment, uptime/errors/latency/jobs/storage/integrations and hosting cost/run-rate/anomalies; canonical follow-up owners/severity; and verified dashboard/workflow/query/billing evidence. Unknown signals stay unknown. These are report contents, not an alternative communication structure.
 
 ### Email status report format
 
@@ -553,7 +553,7 @@ The email must be product-performance first. Lead with whether the product or ac
 
 Use a simple HTML body with clear visual hierarchy, short paragraphs, metric cards, and compact lists. Avoid dense tables, long incident timelines, raw logs, and more than 3-5 bullets per section. Use inline styles because many email clients strip external CSS.
 
-Render the canonical product-communication envelope as an inline-styled HTML body, with a descriptive subject/preheader and reporting period. Keep its human-action section limited to recipient-owned actions; autonomous/team next steps belong in the summary or supporting detail.
+Render the canonical communication envelope as an inline-styled HTML body, with a descriptive subject/preheader and reporting period. Keep its human-action section limited to recipient-owned actions; autonomous/team next steps belong in the summary or supporting detail.
 
 For a single product, supporting content includes top-line traffic/users, activation/conversion, retention/engagement and revenue/cost trends or their missing-visibility states; highest-impact wins/risks and customer signals; owned next steps; and verified dashboard/issues/deployment/billing evidence. Keep the natural opening and decision summary concise; do not make readers search these details to find their action.
 
@@ -592,7 +592,7 @@ If instrumentation is missing, say `missing instrumentation` in the relevant met
 17. Before milestone completion, triage every open linked bug and re-evaluate priorities after any scope, evidence, goal, incident, or dependency change. Fix milestone-relevant bugs, close invalid/obsolete/too-minor bugs with rationale, and explicitly defer only bugs that do not compromise the milestone goal.
 18. When all assigned `P0` and `P1` issues pass their normal completion/evidence gates, consult the user on the next milestone goal, move remaining open `P2` issues to that receiving milestone with history and rationale, and re-evaluate the receiving milestone's issues against the confirmed goal without relabeling the completed milestone. Then verify the completed milestone goal using direct evidence.
 19. After every verified big task or milestone, update and commit the repository-root `STATUS.md` with the current state, evidence, blockers/decisions, and ordered next steps.
-20. Send a phase-complete progress update. If achieved and bug triage is clean, mark the milestone done and notify the client with a user-accessible `STATUS.md` link; otherwise create missing-part tasks, update the status snapshot, and send an updated plan. Before sending the final handoff, check the actual reply against product-communication: a file/link-only acknowledgment is still a user-facing project message. The saved artifact or its sample message cannot supply the reply’s current human-action status. State that status explicitly, using the canonical None state when no person must act; keep autonomous/team next steps outside the human-action block.
+20. Send a phase-complete progress update. If achieved and bug triage is clean, mark the milestone done and notify the client with a user-accessible `STATUS.md` link; otherwise create missing-part tasks, update the status snapshot, and send an updated plan. Before sending the final handoff, check the actual reply against communication: a file/link-only acknowledgment is still a user-facing project message. The saved artifact or its sample message cannot supply the reply’s current human-action status. State that status explicitly, using the canonical None state when no person must act; keep autonomous/team next steps outside the human-action block.
 
 ## Verification Checklist
 

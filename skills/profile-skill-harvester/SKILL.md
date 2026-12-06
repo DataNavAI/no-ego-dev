@@ -426,7 +426,7 @@ Report only material outcomes:
 - commit SHA, PR URL, and merge status;
 - whether state advanced.
 
-For a controller/gateway restart boundary, the user-facing report must name the active harvest/publication outcome and distinguish the **first failed preflight** from the **full remaining publication path**. Explain why runtime adoption is unproved, why the owning request cannot safely restart itself, exactly which gate an external restart clears, and which known conflict-resolution, validation, exact-SHA review, evidence, CI, merge, rollout, and fresh-load gates still remain. Never imply that restart alone publishes or deploys the skill set. Keep PIDs, timestamps, timeout keys, lock mechanics, and marker paths secondary unless needed as evidence. Apply the `product-communication` envelope even when that skill is not separately attached to the cron job.
+For a controller/gateway restart boundary, the user-facing report must name the active harvest/publication outcome and distinguish the **first failed preflight** from the **full remaining publication path**. Explain why runtime adoption is unproved, why the owning request cannot safely restart itself, exactly which gate an external restart clears, and which known conflict-resolution, validation, exact-SHA review, evidence, CI, merge, rollout, and fresh-load gates still remain. Never imply that restart alone publishes or deploys the skill set. Keep PIDs, timestamps, timeout keys, lock mechanics, and marker paths secondary unless needed as evidence. Apply the `communication` envelope even when that skill is not separately attached to the cron job.
 
 If there are no new differences and no blocker requiring attention, return `[SILENT]`.
 
