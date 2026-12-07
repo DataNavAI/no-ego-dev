@@ -1,0 +1,11 @@
+{
+  "candidate_sha": "4da5b9de9f2dfd5e139fc9c480da15a8d52bd47e",
+  "result": "pass",
+  "tested_at": "2026-12-07T20:27:00.172200+00:00",
+  "environment": "Isolated model-driven drafting case using the canonical skill and synthetic Atlas screenshot fixture",
+  "commands": [
+    "Manual model run of communication/ui-demo-screenshot",
+    "npm run eval -- --skill communication --case ui-demo-screenshot --list"
+  ],
+  "observations": "Independent model produced all three drafts. Goals embeds the opened, real synthetic screenshot with the staging label. Production background retry has no screenshot. Settings names the capture limitation without an invented link. Each draft says Human action needed: None. No external delivery."
+}
