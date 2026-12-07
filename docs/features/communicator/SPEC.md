@@ -1319,12 +1319,12 @@ Coverage: FR-125 → CUJ-048 → TC-070, TC-071 and TC-072.
 ## Recover a disabled composer and report a UI bug
 
 - FR-126: A nonempty draft with Send disabled shows the reason and, when chat delivery needs reconciliation, offers Reload chat without clearing the draft. Reload reconciles the current turn before another send. An earlier-history error does not take priority over reconciliation.
-- FR-127: Signed-in users can open Report a bug from NED navigation on desktop and mobile. NED automatically captures the visible app with conversation, draft, task and authentication content masked. The user can preview the screenshot and remove it before choosing to publish. Reporting works independently of Hermes chat.
+- FR-127: Signed-in users can open Report a bug from NED navigation on desktop and mobile. NED automatically captures the visible app with conversation, draft, task and authentication content masked. The form stacks labeled inputs at narrow widths. After the user enters a title, one submit action publishes the report when configured. The description is optional. The user can preview the screenshot and remove it before choosing to publish. Reporting works independently of Hermes chat.
 - FR-128: A configured instance creates a public issue in DataNavAI/no-ego-dev and links the approved screenshot from the configured GitHub release. GitHub credentials stay on the server. When automatic filing is unavailable, the dialog offers GitHub's issue form and a screenshot download.
 
 ### CUJ-049: Recover sending or report an issue
 
-A signed-in user with a disabled composer reads the reason and reloads chat if needed. If they want to report the problem, they open Report a bug, review the screenshot, enter a title and description, and publish. They receive the issue link or see how to submit manually if filing is unavailable.
+A signed-in user with a disabled composer reads the reason and reloads chat if needed. If they want to report the problem, they open Report a bug, review the screenshot, enter a title and optional description, and publish. They receive the issue link or see how to submit manually if filing is unavailable.
 
 ### TC-073: Composer recovery and in-app bug reporting
 
@@ -1334,7 +1334,7 @@ A signed-in user with a disabled composer reads the reason and reloads chat if n
 - Given: An authenticated browser with a draft or a visible chat surface.
 - When: Chat requires reconciliation or the user opens and submits the bug dialog.
 - Then: Recovery preserves the draft and confirms chat before resending. The dialog previews a screenshot before sending and exposes the resulting issue link. Unconfigured filing offers the manual path.
-- Steps and assertions: Run `npm run test:spec -- --feature communicator --case TC-073`. Assert the relevant navigation and recovery controls and the authenticated report route's outgoing requests.
+- Steps and assertions: Run `npm run test:spec -- --feature communicator --case TC-073`. Assert the relevant navigation and recovery controls, vertically stacked form fields at phone widths, title-only submission, and the authenticated report route’s outgoing requests.
 - Variants / negative cases: Authenticated versus unauthorized requests, screenshot omitted or attached, unavailable GitHub, and unknown issue creation outcome.
 - Cleanup: Dispose of the browser, database and mock transport. Automated tests create no real issues, release assets or credentials.
 - Pass evidence: Named browser and API assertions. Live filing requires a dedicated GitHub credential and screenshot release.

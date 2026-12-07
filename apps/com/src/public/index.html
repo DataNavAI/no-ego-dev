@@ -88,16 +88,16 @@
 
 
 <dialog id="bug-report" class="private-manager" aria-labelledby="bug-report-title">
-  <header><h2 id="bug-report-title">Report a bug</h2><button id="bug-report-close" type="button">Close</button></header>
+  <header><h2 id="bug-report-title" tabindex="-1">Report a bug</h2><button id="bug-report-close" type="button">Close</button></header>
   <p>Your report and any attached screenshot will be public on GitHub.</p>
   <form id="bug-report-form">
-    <label for="bug-report-summary">Title</label><input id="bug-report-summary" maxlength="120" required>
-    <label for="bug-report-details">What happened?</label><textarea id="bug-report-details" rows="3" maxlength="4000" required></textarea>
+    <label class="bug-report-field">Title<input id="bug-report-summary" maxlength="120" required></label>
+    <label class="bug-report-field">What happened? <span>(optional)</span><textarea id="bug-report-details" rows="3" maxlength="4000"></textarea></label>
     <label id="bug-report-attachment" hidden><input id="bug-report-include" type="checkbox" checked> Include screenshot</label>
     <img id="bug-report-preview" alt="Screenshot of NED with private content hidden" hidden>
     <p id="bug-report-capture" role="status"></p>
     <p id="bug-report-status" role="status"></p>
-    <div class="bug-report-actions"><button id="bug-report-send" type="submit" disabled>Post GitHub issue</button><a id="bug-report-link" target="_blank" rel="noopener noreferrer" hidden>Open GitHub issue</a><a id="bug-report-download" download="ned-screenshot.png" hidden>Download screenshot</a></div>
+    <div class="bug-report-actions"><button id="bug-report-send" class="bug-report-primary" type="submit" disabled>Post GitHub issue</button><a id="bug-report-link" class="bug-report-primary" target="_blank" rel="noopener noreferrer" hidden>Open GitHub issue</a><a id="bug-report-download" download="ned-screenshot.png" hidden>Download screenshot</a></div>
   </form>
 </dialog>
 <dialog id="provider-manager" class="private-manager" aria-labelledby="provider-manager-title" hidden><header><h2 id="provider-manager-title">Connections</h2><button type="button" data-close-manager>Close</button></header><p id="provider-manager-note" role="status" hidden></p>    <section id="provider-connections" aria-labelledby="provider-heading" hidden>

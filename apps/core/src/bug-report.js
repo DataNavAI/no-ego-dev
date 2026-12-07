@@ -42,10 +42,10 @@ async function readReport(req){
     chunks.push(part);
   }
   const form=await new Response(Buffer.concat(chunks),{headers:{'Content-Type':contentType}}).formData();
-  const title=form.get('title'),details=form.get('details'),image=form.get('screenshot');
+  const title=form.get('title'),details=form.get('details')??'',image=form.get('screenshot');
   if(new Set(form.keys()).size!==[...form.keys()].length||[...form.keys()].some(key=>!['title','details','screenshot'].includes(key)))return null;
   if(typeof title!=='string'||!title.trim()||title.length>120||/[\r\n]/.test(title)||
-      typeof details!=='string'||!details.trim()||details.length>4000)return null;
+      typeof details!=='string'||details.length>4000)return null;
   if(image===null)return {title,details};
   if(typeof image==='string'||image.type!=='image/png'||!image.size||image.size>imageLimit)return null;
   const source=sharp(Buffer.from(await image.arrayBuffer()),{limitInputPixels:2560000,failOn:'warning'});
@@ -79,7 +79,7 @@ export function createBugReport({env=process.env,request=globalThis.fetch}={}){
     };
     try{
       const input=await readReport(req).catch(()=>null);
-      if(!input)return error(400,'invalid_report','Enter a title and description and attach a valid PNG under 1 MB.');
+      if(!input)return error(400,'invalid_report','Enter a title and use a valid PNG under 1 MB if attaching a screenshot.');
       if(!stillAuthorized())return error(401,'unauthorized','Access changed. Reconnect to NED.');
       let attachment='';
       if(input.screenshot){
@@ -105,7 +105,7 @@ export function createBugReport({env=process.env,request=globalThis.fetch}={}){
       }
       issueAttempted=true;
       const response=await github(api+'/issues',{body:JSON.stringify({
-        title:input.title.trim(),body:input.details.trim()+'\n\nNED version: '+nedVersion()+attachment,
+        title:input.title.trim(),body:(input.details.trim()?input.details.trim()+'\n\n':'')+'NED version: '+nedVersion()+attachment,
       })});
       if(!response.ok){
         await response.body?.cancel();

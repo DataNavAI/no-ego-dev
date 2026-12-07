@@ -292,7 +292,23 @@
 
 #chat-send-status{margin:0 0 8px;font-size:12px;color:var(--muted)}
 #chat-send-status:empty{display:none}
-#bug-report-preview{max-width:100%;max-height:26dvh;object-fit:contain;border:1px solid var(--border);border-radius:8px}
-#bug-report textarea{width:100%;resize:vertical}
-#bug-report #bug-report-include{width:auto}
-.bug-report-actions{display:flex;flex-wrap:wrap;align-items:center;gap:12px}
+
+#bug-report{box-sizing:border-box;width:min(460px,calc(100vw - 24px));max-height:calc(100dvh - 24px);padding:clamp(14px,4vw,22px)}
+#bug-report header{align-items:center;margin-bottom:10px}
+#bug-report h2{font-size:1.2rem}
+#bug-report>p,#bug-report-capture,#bug-report-status{margin:0;color:var(--muted);font-size:.875rem}
+#bug-report-form{display:grid;gap:12px;margin-top:16px}
+.bug-report-field{display:grid;grid-template-columns:auto 1fr;align-items:baseline;gap:4px 6px;font-weight:600}
+.bug-report-field span{color:var(--muted);font-size:.875rem;font-weight:400}
+.bug-report-field :is(input,textarea){grid-column:1/-1;box-sizing:border-box;width:100%;min-width:0;min-height:44px;padding:10px 12px;border:1px solid var(--border);border-radius:9px;background:var(--base-background);color:var(--text);font:400 16px/1.4 system-ui}
+#bug-report textarea{resize:vertical}
+#bug-report-attachment{display:flex;align-items:center;gap:8px;min-height:36px}
+#bug-report-include{width:18px;height:18px;margin:0;accent-color:var(--base-content)}
+#bug-report-preview{display:block;max-width:100%;max-height:min(27dvh,190px);width:auto;height:auto;object-fit:contain;border:1px solid var(--border);border-radius:8px}
+#bug-report :is(#bug-report-capture,#bug-report-status):empty{display:none}
+.bug-report-actions{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px}
+#bug-report :is(.bug-report-primary,#bug-report-close){display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:8px 12px;border:1px solid var(--border);border-radius:9px;text-decoration:none}
+#bug-report .bug-report-primary{background:var(--base-content);border-color:var(--base-content);color:var(--base-background)}
+#bug-report .bug-report-primary:disabled{opacity:.55}
+#bug-report-download{display:inline-flex;align-items:center;min-height:44px;color:var(--text)}
+@media(max-width:480px){#bug-report .bug-report-primary{flex:1 0 100%}}
