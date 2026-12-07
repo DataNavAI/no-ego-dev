@@ -1,0 +1,10 @@
+{
+  "candidate_sha": "7eb7db4704de9921775314654a872fb839c86909",
+  "result": "pass",
+  "tested_at": "2026-12-07T18:42:25.387335+00:00",
+  "environment": "Chromium desktop/mobile and authenticated disposable COM with mocked GitHub",
+  "commands": [
+    "npm run test:spec -- --feature communicator --case TC-073"
+  ],
+  "observations": "Verified composer recovery preserves an unsent draft; mobile captures a masked screenshot and posts the approved image with the issue; desktop offers GitHub and download when server credentials are absent. Exercised definite provider rejection and ambiguous issue creation with mocked GitHub."
+}
