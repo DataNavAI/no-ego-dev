@@ -19,6 +19,7 @@ async function capture(document){
     logging:false,imageTimeout:2000,ignoreElements:element=>element.matches(excluded),
     onclone:clone=>{
       for(const element of clone.querySelectorAll(privateContent))element.style.visibility='hidden';
+      if(width<768)clone.querySelector('#mobile-navigation .navigation-choices')?.style.setProperty('visibility','hidden');
     },
   });
   const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/png'));
@@ -33,7 +34,8 @@ export function mountBugReport(document){
   const submit=get('-send'),link=get('-link'),download=get('-download');
   let url,blob,generation=0,configured=false,capturing=false,sending=false,settled=false;
   function update(){
-    submit.disabled=!configured||capturing||sending||settled;
+    submit.hidden=settled||(!configured&&!link.hidden);
+    submit.disabled=capturing||sending||settled||!title.value.trim();
     image.hidden=!url||!include.checked;
     download.hidden=!url;
   }
@@ -44,7 +46,7 @@ export function mountBugReport(document){
     link.hidden=false;
   }
   include.addEventListener('change',update);
-  form.addEventListener('input',()=>{if(!configured||link.href.startsWith(github+'/new?'))manual();});
+  form.addEventListener('input',()=>{if(!capturing&&(!configured||link.href.startsWith(github+'/new?')))manual();update();});
   open.addEventListener('click',async()=>{
     const current=++generation;
     open.closest('details').open=false;
@@ -53,7 +55,7 @@ export function mountBugReport(document){
     const screenshot=capture(document);
     const configuration=apiFetch(endpoint,{signal:AbortSignal.timeout(8000)})
       .then(response=>response.ok?response.json():null).catch(()=>null);
-    dialog.showModal();title.focus();
+    dialog.showModal();get('-title').focus();
     try{
       const result=await screenshot;
       if(current!==generation)return;
@@ -63,7 +65,7 @@ export function mountBugReport(document){
     const result=await configuration;
     if(current!==generation)return;
     capturing=false;configured=result?.configured===true;
-    if(!configured){status.textContent='Automatic filing is unavailable on this instance. You can report it on GitHub.';manual();}
+    if(!configured){status.textContent='Automatic filing needs a GitHub reporting credential on this instance.';manual();}
     update();
   });
   close.addEventListener('click',()=>dialog.close());
@@ -77,7 +79,7 @@ export function mountBugReport(document){
   document.addEventListener('ned-auth-lost',()=>{if(dialog.open)dialog.close();});
   form.addEventListener('submit',async event=>{
     event.preventDefault();
-    if(submit.disabled||!title.value.trim()||!details.value.trim())return;
+    if(submit.disabled||!configured)return;
     const current=generation;
     sending=true;close.disabled=true;status.textContent='Posting to GitHub…';update();
     try{
@@ -87,7 +89,7 @@ export function mountBugReport(document){
       const response=await apiFetch(endpoint,{method:'POST',body,signal:AbortSignal.timeout(45000)});
       const result=await response.json();
       if(current!==generation)return;
-      if(response.status===503){configured=false;status.textContent='Automatic filing is unavailable. You can report it on GitHub.';manual();return;}
+      if(response.status===503){configured=false;status.textContent='GitHub filing is unavailable. Use the issue form to send your report.';manual();return;}
       if(!response.ok){
         if(response.status===502)throw new Error();
         status.textContent=result.error?.message??'GitHub did not accept the report. Try again.';

@@ -69,8 +69,19 @@ test('TC-073: mobile captures NED, previews a masked screenshot and posts it via
   assert.equal(requests.length,0);
   const rejected=await page.request.post(new URL('/api/v1/bug-report',page.url()).href);
   assert.equal(rejected.status(),401);
-  await page.getByLabel('Title',{exact:true}).fill('Chat send issue');
-  await page.getByLabel('What happened?').fill('Send appears disabled.');
+  const summary=page.getByLabel('Title',{exact:true}),details=page.getByLabel('What happened?');
+  const titleRect=await summary.boundingBox(),detailsRect=await details.boundingBox();
+  assert.ok(detailsRect.y>=titleRect.y+titleRect.height);
+  assert.equal(detailsRect.width,titleRect.width);
+  assert.ok(titleRect.height>=44&&detailsRect.height>=44);
+  const publish=page.getByRole('button',{name:'Post GitHub issue'});
+  await expect(publish).toBeDisabled();
+  await summary.fill('Chat send issue');
+  await expect(publish).toBeEnabled();
+  if(process.env.NED_UI_EVIDENCE_DIR){
+    await page.locator('#transcript').evaluate(node=>node.style.removeProperty('background-color'));
+    await page.screenshot({path:join(process.env.NED_UI_EVIDENCE_DIR,'bug-report-mobile.png')});
+  }
   await page.getByRole('button',{name:'Post GitHub issue'}).click();
   await expect(page.getByRole('link',{name:'View GitHub issue'})).toHaveAttribute('href','https://github.com/DataNavAI/no-ego-dev/issues/42',{timeout:12000});
   assert.equal(requests.length,2);
@@ -87,7 +98,7 @@ test('TC-073: mobile captures NED, previews a masked screenshot and posts it via
   assert.equal(visibleColor,true);
   const issue=JSON.parse(requests[1].body);
   assert.equal(issue.title,'Chat send issue');
-  assert.match(issue.body,/Send appears disabled\.[\s\S]*report-images\//);
+  assert.match(issue.body,/^NED version:[\s\S]*report-images\//);
   assert.doesNotMatch(issue.body,/Private (chat|draft)/);
   assert.deepEqual(fixture.errors,[]);
 });
@@ -98,7 +109,7 @@ test('TC-073: desktop offers a screenshot download and the GitHub form without c
   const {page}=fixture;
   await page.getByRole('button',{name:'Report a bug'}).click();
   await expect(page.getByRole('link',{name:'Download screenshot'})).toBeVisible();
-  await expect(page.getByRole('button',{name:'Post GitHub issue'})).toBeDisabled();
+  await expect(page.getByRole('button',{name:'Post GitHub issue'})).toBeHidden();
   await page.getByLabel('Title',{exact:true}).fill('Desktop bug');
   const form=page.getByRole('link',{name:'Open issue form on GitHub'});
   await expect(form).toHaveAttribute('href',/\/issues\/new\?title=Desktop\+bug/);
@@ -136,7 +147,7 @@ test('TC-073: definite GitHub rejection cleans up the screenshot and ambiguous i
   assert.equal((await post('https://untrusted.example')).status,403);
   assert.equal(traffic.length,0);
   const invalid=new FormData();
-  invalid.set('title','Missing details');
+  invalid.set('details','Missing title');
   assert.equal((await post(origin,invalid)).status,400);
   assert.equal(traffic.length,0);
   assert.equal((await post()).status,503);
