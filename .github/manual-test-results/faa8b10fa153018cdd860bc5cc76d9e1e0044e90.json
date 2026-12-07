@@ -1,0 +1,10 @@
+{
+  "candidate_sha": "faa8b10fa153018cdd860bc5cc76d9e1e0044e90",
+  "result": "pass",
+  "tested_at": "2026-12-07T16:54:43.999680+00:00",
+  "environment": "Isolated Chromium and synthetic Hermes SSE",
+  "commands": [
+    "node --test --test-concurrency=1 docs/features/communicator/tests/{TC-040,TC-047}.test.js"
+  ],
+  "observations": "The working status renders immediately. Verified web search, browsing, file search, file reading and updates replace it when those tools run. Older clients receive compatible activity categories. Unknown and failed tools return to working. Verified private metadata remains hidden and terminal reply clears progress. Reload passed at desktop and mobile widths."
+}

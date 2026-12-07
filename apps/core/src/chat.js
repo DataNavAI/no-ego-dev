@@ -114,7 +114,7 @@ export function createChatGateway(options = {}) {
       }
       if(match[4]){
         if(wait||offset>(turn.text?.length ?? 0))return send(400,{error:{code:'invalid_input',message:'Invalid chat request.'}});
-        if(!writeTurnEvents(turn,res,offset,{admit:()=>{if(turn.listeners.size>=4||subscribers>=64)return false;subscribers++;return true;},release:()=>subscribers--}))return send(429,{error:{code:'stream_limit',message:'Too many chat streams.'}});
+        if(!writeTurnEvents(turn,res,offset,{detailedActivity:req.headers['x-ned-activity-version']==='2',admit:()=>{if(turn.listeners.size>=4||subscribers>=64)return false;subscribers++;return true;},release:()=>subscribers--}))return send(429,{error:{code:'stream_limit',message:'Too many chat streams.'}});
         return;
       }
       if(offset>(turn.text?.length ?? 0)&&(turn.status==='pending'||wait&&turn.status==='completed'))return send(400,{error:{code:'invalid_input',message:'Invalid chat request.'}});

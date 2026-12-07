@@ -12,7 +12,7 @@ export async function consumeTurnStream(response,turnId,session,onText,onActivit
           if(payload.cursor!==cursor||typeof payload.text!=='string'||!payload.text.length||payload.text.length>16384||payload.next!==cursor+payload.text.length||payload.next>4194304)throw new Error('Unavailable');
           cursor=payload.next;text+=payload.text;onText(text);
         }else if(event==='activity'){
-          if(!payload||typeof payload!=='object'||Array.isArray(payload)||Object.keys(payload).length!==4||Object.keys(payload).some(key=>!['turn_id','session_id','version','activity'].includes(key))||payload.turn_id!==turnId||payload.session_id!==session||!Number.isSafeInteger(payload.version)||payload.version<=activityVersion||!['working','thinking','searching','reading','running','writing'].includes(payload.activity))throw new Error('Unavailable');
+          if(!payload||typeof payload!=='object'||Array.isArray(payload)||Object.keys(payload).length!==4||Object.keys(payload).some(key=>!['turn_id','session_id','version','activity'].includes(key))||payload.turn_id!==turnId||payload.session_id!==session||!Number.isSafeInteger(payload.version)||payload.version<=activityVersion||!['working','thinking','searching','browsing','searching_files','reading','updating_files','running','writing'].includes(payload.activity))throw new Error('Unavailable');
           activityVersion=payload.version;onActivity(payload.activity);
         }else if(event==='terminal'){
           if(payload.turn?.id!==turnId||!['completed','stopped'].includes(payload.turn.status)||payload.session_id!==session||payload.message?.role!=='assistant'||typeof payload.message.content!=='string'||payload.message.content.length>4194304)throw new Error('Unavailable');
