@@ -42,3 +42,12 @@ cases:
     judge_skill: communication-eval
     verification_script: evaldata/verify-messages.py
     expected_artifacts: [messages.json]
+- id: ui-demo-screenshot
+  prompt: "Send me short completion updates for these three Atlas changes. Draft only."
+  expectations:
+  - The Goals draft includes the supplied screenshot as an inline image or accessible link and identifies it as staging.
+  - The background retry draft omits a screenshot and accurately states the production scope.
+  - The Settings draft states that a shareable screenshot is unavailable and contains no fabricated image or link.
+  - Each draft explains the outcome independently and tells the owner that no human action is needed.
+  parameters:
+    fixture: evaldata/ui-demo.md

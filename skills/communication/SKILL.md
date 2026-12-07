@@ -1,7 +1,7 @@
 ---
 name: communication
-description: Use for any user-facing project issue, blocker, risk, status, decision request, completion report, or handoff. Translates technical conditions into product impact, separates human-owned tasks from autonomous next steps, requires an explicit Human action needed field (including None), and asks users for product-requirement decisions rather than implementation choices.
-version: 1.5.1
+description: Use for any user-facing project issue, blocker, risk, status, decision request, completion report, or handoff. Translates technical conditions into product impact, separates human-owned tasks from autonomous next steps, requires an explicit Human action needed field (including None), and asks users for product-requirement decisions rather than implementation choices. Includes demo screenshots in completion updates for visible UI changes.
+version: 1.6.0
 author: NoEgoDev
 license: MIT
 created_by: NoEgoDev
@@ -61,6 +61,12 @@ The first two sentences of a completion report should answer:
 > `What can users or operators do now that they could not do before, or what product risk changed? Who is affected, and is anything still limited or waiting?`
 
 If the opening instead describes the agent's work, tools, diligence, or number of checks, rewrite it.
+
+### Demo screenshot for visible product changes
+
+Include a demo screenshot in the completion or rollout update whenever the change is visible in the product UI. Capture the actual updated screen in the relevant layout and state, using sample data or redacting sensitive details. If the capture comes from staging or a preview, label that environment so the image does not imply a broader rollout.
+
+Attach or embed the screenshot in the same update with short alt text or a caption that names what changed. If the channel cannot show images, include a verified link the recipient can open under Detailed information. Keep the written summary understandable on its own. If you cannot get a safe, verified capture, say so briefly and still report the change. Skip screenshots for changes with no visible UI impact.
 
 ## When to Use
 
@@ -376,5 +382,6 @@ Audit the actual outgoing body or saved message artifact, not an earlier draft:
 - [ ] **Envelope and emphasis:** Natural opening, `Executive summary:`, `Human action needed:` and `Detailed information:` appear in order. Product impact leads; agent effort, internal labels and routine verification mechanics stay secondary. Decision-critical what/why/who/when/where/how is understandable without opening a link.
 - [ ] **Human-action block:** Read the entire block between its label and the next field. It is exact `None` or human-owned tasks only. Two or more tasks use literal `- [ ] ` lines. Each names owner, imperative action, urgency, why automation cannot safely do it and the outcome it unlocks. Autonomous follow-up belongs in the executive summary. A product decision includes a recommended default rather than an implementation poll.
 - [ ] **Truthful boundaries:** State what continues or pauses and which later gates remain after the immediate action. Running/queued, authority, authentication and completion claims stop at the furthest verified state. Profile-rollout claims name included targets and exclusions; `all profiles` requires inventory, canonical-byte and fresh-runtime evidence.
+- [ ] **UI demo:** A user-visible product change has a safe, verified screenshot in the update, or the update says that capture is unavailable.
 - [ ] **Evidence and privacy:** Verify every link and its stated artifact/revision; disclose unavailable evidence rather than invent it. Exclude credentials/private artifacts. For a one-comment registration, apply the linked exact-byte, idempotency, protected-field and authority checks before claiming success.
 - [ ] **Length without loss, per final message:** Apply the five-step final-body check to every outgoing or saved draft, including batch members and conditional completions. Keep the body within 120 words; apply TL;DR using the full visible-message length and multiple-point rule, then verify bullets, human actions and complete mobile height. Recheck after the last edit; a compliant earlier draft, batch introduction or different message is not evidence for this one.

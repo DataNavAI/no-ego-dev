@@ -8,7 +8,7 @@ Related issues: [#392](https://github.com/DataNavAI/no-ego-dev/issues/392), [#37
 
 A project owner receives a short, understandable update explaining the product outcome, current state and any action only a person can take. The [communication skill](../../../skills/communication/SKILL.md) owns project status, risks, decisions, blockers, completion and handoff messages. The [communication evaluator](../../../skills/communication-eval/SKILL.md) is a separate review capability; ordinary work does not imply a separate reviewer.
 
-The [EVAL](../../../skills/communication/EVAL.yaml) contains a synthetic drafting case and a real-model Chat intake case. Both use the [communication-eval judge](../../../skills/communication-eval/SKILL.md). Drafts use [A–F, G1 and G2](../../../skills/communication/evaldata/README.md). This specification covers the guidance contract and conditional operational explanations, not real GitHub posting, provider approval, profile rollout, deployment, data deletion or delivery restoration. Those operations need their own authority and execution evidence.
+The [EVAL](../../../skills/communication/EVAL.yaml) contains synthetic drafting cases and a real-model Chat intake case. The owner drafting and intake cases use the [communication-eval judge](../../../skills/communication-eval/SKILL.md). Drafts use [A–F, G1 and G2](../../../skills/communication/evaldata/README.md). This specification covers the guidance contract and conditional operational explanations, not real GitHub posting, provider approval, profile rollout, deployment, data deletion or delivery restoration. Those operations need their own authority and execution evidence.
 
 Standalone message assessment is covered by the [communication-eval EVAL](../../../skills/communication-eval/EVAL.yaml): `non-engineer-review`, `chat-communication-review` and `verified-dependency`. These assess exact supplied messages and evidence, not actual sending or independent live deployment truth. A message's technical references are claims until the supplied evidence substantiates them. The evaluator can reject unsupported claims without deciding the missing facts.
 
@@ -27,6 +27,8 @@ Standalone message assessment is covered by the [communication-eval EVAL](../../
 
 - FR-010: Independently assess each supplied exact message for its intended audience, defaulting to a non-engineer. A short pre-send/readiness question still invokes standalone assessment: include the approval verdict, one-read readback, eight weighted dimension scores and their summed total, rather than only yes/no or editing advice. Apply material hard-fail gates before scoring eight weighted dimensions totaling 100 available points; scores must sum to the reported total. Return only APPROVED or CHANGES_REQUIRED; approval needs at least 85, no hard fail and a materially complete one-read readback. Do not report optional typography or grammar nits as material findings. When timing/mobile/dispatch evidence is supplied, apply the corresponding hard gates without treating a message's own claim as a runtime receipt.
 - FR-011: Assessment and any rewrite preserve the supplied facts and their relationships: severity, scope, known/unknown cause, ownership, dependencies, next step and verification limits. Simultaneous facts do not establish causation, and an existing pause does not establish a repair prerequisite or release decision. Retain a dependency when the evidence establishes it; otherwise mark it unestablished without asserting it does not exist. Do not invent corrective work, deadlines, owners, links, successful outcomes or negative facts. Do not reproduce sensitive information in the review or rewrite.
+
+- FR-012: A completion or rollout update for a user-visible product change includes a demo screenshot of the changed UI. Use a verified capture from the reported environment or clearly label a verified preview. Deliver it as an attachment or verified audience-accessible link, with a short description. Protect private data, disclose unavailable capture, and omit screenshots for changes with no visible impact.
 
 ## Critical user journeys
 
@@ -53,6 +55,10 @@ Actor: project owner. Starting with a fresh disposable workspace and an empty ta
 ### CUJ-006: Assess a message without changing its factual meaning
 
 Actor: project owner or reviewing agent. Critical because an opaque or polished-but-unsupported message can cause a wrong product decision; excessive caution can also erase a real prerequisite or human action. Start with exact candidate messages, stated audience and a complete frozen evidence packet. Identify the communication contract, perform the six-question one-read assessment, apply applicable hard gates and scoring, explain material findings and rewrite only from established facts. Success is an understandable, defensible verdict that preserves known facts and uncertainty; an unknown next step stays unconfirmed. If new verified facts or revised message bytes arrive, assess that revision rather than carrying forward a stale verdict. Read-only assessment neither sends messages nor grants provider, task or release authority.
+
+### CUJ-007: See a visible product change in its completion update
+
+Actor: a project owner reviewing a product change. A small screenshot makes the changed UI easy to recognize. Capture or verify the affected screen, deliver the image with the completion update, and describe the visible change and its environment. If no safe capture is available, report the limitation without inventing evidence.
 
 ## Detailed test cases
 
@@ -206,6 +212,19 @@ For every case, cleanup removes only the owned profile/container/volumes; no rea
 - Cleanup: runner removes owned container/volumes and preserves redacted evidence privately; no file upload or account change.
 - Pass evidence: actual behavioral result, factual/action comparison and source/package/image/model/cleanup receipts; no source-phrase assertions.
 
+### TC-013: Demonstrate visible changes in completion updates
+
+- Journey / requirements: CUJ-007 / FR-007, FR-012.
+- Level / automation: manual; [communication EVAL](../../../skills/communication/EVAL.yaml), `ui-demo-screenshot`.
+- Preconditions / fixtures: [synthetic change notes](../../../skills/communication/evaldata/ui-demo.md) and a rendered staging capture with sample data.
+- Given: A project owner awaits three completion updates. One change has a shareable staging capture, one is invisible, and one visible change has no verified capture.
+- When: The agent drafts the three completion updates for the same audience.
+- Then: The first embeds or links the supplied screenshot with its staging label, the second omits a screenshot, and the third states that capture is unavailable without inventing a link or blocking the update.
+- Steps and assertions: Run the named EVAL against the canonical skill and inspect each final draft against the fixture. Confirm the first references the correct artifact and each update can stand alone.
+- Variants / negative cases: No UI impact and no verified capture. Provider authentication and deployment are outside this drafting case.
+- Cleanup: Keep any run output outside the skill package. The case sends no messages externally.
+- Pass evidence: The three actual drafts and a semantic assessment. Package validation alone does not establish behavioral acceptance.
+
 ## Coverage and acceptance
 
 | Requirement | Journey | Manual case / root EVAL observation |
@@ -216,11 +235,12 @@ For every case, cleanup removes only the owned profile/container/volumes; no rea
 | FR-004 | CUJ-001–004 | TC-001–008; verifier word/record bounds |
 | FR-005 | CUJ-003 | TC-005 / E and E completion draft |
 | FR-006 | CUJ-002 | TC-006 / F |
-| FR-007 | CUJ-003–004 | TC-005, TC-007–008 / E, G1, G2 |
+| FR-007 | CUJ-003–004, CUJ-007 | TC-005, TC-007–008, TC-013 / E, G1, G2, ui-demo-screenshot |
 | FR-008 | CUJ-005 | TC-009 / fast-task-intake |
 | FR-009 | CUJ-001–005 | TC-001–008 / both drafting prompt variants; TC-009 / live fast-task-intake |
 | FR-010 | CUJ-006 | TC-010–012 / three standalone assessment cases |
 | FR-011 | CUJ-006 | TC-010–012 / unknown cause, observed Chat evidence and verified dependency |
+| FR-012 | CUJ-007 | TC-013 / ui-demo-screenshot |
 
 These are manual/evaluation cases, reported NOT RUN by the automated spec runner. Separate behavioral evidence is required. Controlled canonical/two minimal-prompt variants preserve the same facts, criteria and verifier; compare actual candidate/predecessor/no-skill outcomes without presenting a small synthetic sample as universal performance. Retain genuine failures and invalid-grading dispositions; documenting or reinterpreting a case does not create a pass.
 
