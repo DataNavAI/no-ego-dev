@@ -36,7 +36,9 @@ assets.set('/activity-ui.js',['activity-ui.js','text/javascript']);
 assets.set('/message-reaction.js',['message-reaction.js','text/javascript']);
 assets.set('/conversation.css',['conversation.css','text/css']);
 for(const [name,type] of [['webawesome.js','text/javascript'],['webawesome-theme.css','text/css'],['webawesome-LICENSE.txt','text/plain'],['wa-check.svg','image/svg+xml'],['wa-chevron.svg','image/svg+xml']])assets.set('/vendor/'+name,['vendor/'+name,type]);
+assets.set('/bug-report.js',['bug-report.js','text/javascript']);
 const vendorAssets=new Map([
+  ['/vendor/html2canvas.js',new URL('./html2canvas.esm.js',import.meta.resolve('html2canvas')).href],
   ['/vendor/marked.js',import.meta.resolve('marked')],
   ['/vendor/dompurify.js',new URL('./purify.es.mjs',import.meta.resolve('dompurify')).href],
 ]);
@@ -44,11 +46,11 @@ const policy = "default-src 'none'; script-src 'self'; style-src 'self'; connect
 
 const protocolAssets=new Map([['/reaction-emoji.js','reaction-emoji.js'],['/history.js','history.js'],['/request-diagnostic.js','request-diagnostic.js'],['/secret-events.js','secret-events.js']]);
 for(const [name,type] of [['api-client.js','text/javascript'],['auth-entry.js','text/javascript'],['auth.css','text/css']])assets.set('/'+name,[name,type]);
-export function createCommunicatorServer({host='127.0.0.1',port=0,databasePath,home,env=process.env,gateway,logger,secretsEnabled=true,initializeDatabase=false,basicCredentials,modelSetup,maintenance,identityOptions,identityEnabled=true,hubAwsIdentity=false,localAppOrigin,blockedAppPorts=[]}={}){
+export function createCommunicatorServer({host='127.0.0.1',port=0,databasePath,home,env=process.env,gateway,logger,bugReportRequest,secretsEnabled=true,initializeDatabase=false,basicCredentials,modelSetup,maintenance,identityOptions,identityEnabled=true,hubAwsIdentity=false,localAppOrigin,blockedAppPorts=[]}={}){
   if(host!=='127.0.0.1'||!Number.isInteger(port)||port<0||port>65535)throw new Error('Invalid NEDCOM address.');
   databasePath??=resolveDatabasePath({home,env});
   let url=null;
-  const api=createNedApiHandler({databasePath,home,env,chatGateway:gateway,modelSetup,maintenance,identityOptions,identityEnabled,hubAwsIdentity,logger,secretsEnabled,basicCredentials,boundOrigin:()=>url,localAppOrigin,blockedAppPorts,legacyInvalidStatus:404,previewDelivery:true});
+  const api=createNedApiHandler({databasePath,home,env,chatGateway:gateway,modelSetup,maintenance,identityOptions,identityEnabled,hubAwsIdentity,logger,bugReportRequest,secretsEnabled,basicCredentials,boundOrigin:()=>url,localAppOrigin,blockedAppPorts,legacyInvalidStatus:404,previewDelivery:true});
   const server=http.createServer(async(req,res)=>{
     const send=(status,type,body,extra={})=>{res.writeHead(status,{'content-type':type+'; charset=utf-8','cache-control':'no-store','x-content-type-options':'nosniff','content-security-policy':policy,'referrer-policy':'origin',...extra});res.end(req.method==='HEAD'?undefined:body);};
     const error=(status,code,message,extra)=>send(status,'application/json',JSON.stringify({error:{code,message}}),extra);

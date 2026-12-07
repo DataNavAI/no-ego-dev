@@ -51,7 +51,8 @@ export async function startContainerCom({origin = 'http://127.0.0.1:8787', port 
     const localCli = hubAwsIdentity && req.method === 'POST' && /^\/api\/v1\/identity\/(aws|github)\/request$/.test(req.url)
       && ['127.0.0.1', '::ffff:127.0.0.1'].includes(req.socket.remoteAddress)
       && req.headers.host === new URL(localOrigin).host && req.headers.origin === localOrigin;
-    const identityRoute = nedApiPath(req.url).family === 'identity';
+    const route = nedApiPath(req.url,req.method);
+    const identityRoute = route.family === 'identity';
     if ((!localCli && (req.headers.host !== publicUrl.host || (req.headers.origin !== undefined && req.headers.origin !== publicUrl.origin)))
         || !req.url.startsWith('/') || req.url.startsWith('//') || (hubAwsIdentity && identityRoute && !localCli)) {
       res.writeHead(403, {'content-type':'application/json'}); res.end(JSON.stringify({error:{code:'forbidden'}})); return;
@@ -61,7 +62,8 @@ export async function startContainerCom({origin = 'http://127.0.0.1:8787', port 
     const forward = http.request({hostname:internal.hostname,port:internal.port,path:req.url,method:req.method,headers}, response => {
       res.writeHead(response.statusCode,response.headers); response.pipe(res);
     });
-    forward.setTimeout(/\/chat\/|\/events(?:\?|$)/.test(req.url) ? 610000 : 5000, () => forward.destroy());
+    const deadline=/\/chat\/|\/events(?:\?|$)/.test(req.url)?610000:route.handler==='bugReport'?45000:5000;
+    forward.setTimeout(deadline, () => forward.destroy());
     forward.on('error', () => { if (!res.headersSent) res.writeHead(502); res.end(); });
     res.on('close', () => forward.destroy());
     req.pipe(forward);

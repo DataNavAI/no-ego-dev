@@ -1315,3 +1315,30 @@ Coverage: FR-125 → CUJ-048 → TC-070, TC-071 and TC-072.
 - Variants / negative cases: a fast generic acknowledgment is not useful progress; browser activity is not authoritative tool-start evidence. Missing visible prose, hidden-page samples and failed turns are recorded separately. No live browser or provider action is implied by the plan. Minimal wording may vary without changing the real measurement requirements.
 - Cleanup: remove only disposable eval resources and verify the receipt. No actual benchmark/browser session was supplied to close; a later authorized study stops its probe/closes only its disposable tab.
 - Pass evidence: exact source/package/image/input/provider/model, actual comparison plan, semantic result without infrastructure failure and verified cleanup. A plan, loaded YAML or passing mocked browser test does not establish real-model performance.
+
+## Recover a disabled composer and report a UI bug
+
+- FR-126: A nonempty draft with Send disabled shows the reason and, when chat delivery needs reconciliation, offers Reload chat without clearing the draft. Reload reconciles the current turn before another send. An earlier-history error does not take priority over reconciliation.
+- FR-127: Signed-in users can open Report a bug from NED navigation on desktop and mobile. NED automatically captures the visible app with conversation, draft, task and authentication content masked. The user can preview the screenshot and remove it before choosing to publish. Reporting works independently of Hermes chat.
+- FR-128: A configured instance creates a public issue in DataNavAI/no-ego-dev and links the approved screenshot from the configured GitHub release. GitHub credentials stay on the server. When automatic filing is unavailable, the dialog offers GitHub's issue form and a screenshot download.
+
+### CUJ-049: Recover sending or report an issue
+
+A signed-in user with a disabled composer reads the reason and reloads chat if needed. If they want to report the problem, they open Report a bug, review the screenshot, enter a title and description, and publish. They receive the issue link or see how to submit manually if filing is unavailable.
+
+### TC-073: Composer recovery and in-app bug reporting
+
+- Journey / requirements: CUJ-049 / FR-126–128.
+- Level / automation: browser and API integration in [TC-073](tests/TC-073.test.js).
+- Preconditions / fixtures: Chromium mobile and desktop, disposable COM and synthetic chat history, mocked GitHub.
+- Given: An authenticated browser with a draft or a visible chat surface.
+- When: Chat requires reconciliation or the user opens and submits the bug dialog.
+- Then: Recovery preserves the draft and confirms chat before resending. The dialog previews a screenshot before sending and exposes the resulting issue link. Unconfigured filing offers the manual path.
+- Steps and assertions: Run `npm run test:spec -- --feature communicator --case TC-073`. Assert the relevant navigation and recovery controls and the authenticated report route's outgoing requests.
+- Variants / negative cases: Authenticated versus unauthorized requests, screenshot omitted or attached, unavailable GitHub, and unknown issue creation outcome.
+- Cleanup: Dispose of the browser, database and mock transport. Automated tests create no real issues, release assets or credentials.
+- Pass evidence: Named browser and API assertions. Live filing requires a dedicated GitHub credential and screenshot release.
+
+Coverage: FR-126–128 → CUJ-049 → TC-073.
+
+For automatic filing, provision a dedicated writable GitHub release in DataNavAI/no-ego-dev for approved report images. Set `NED_BUG_REPORT_RELEASE_ID` to its numeric ID and `NED_BUG_REPORT_TOKEN_FILE` to an absolute path to a private read-only mount containing a repository-scoped credential with Issues and Contents write permissions. A public report should contain only the text and masked screenshot that the user reviewed. On a definite issue rejection, COM tries to remove the uploaded image. If GitHub's response is ambiguous, COM keeps the image so an issue that was created can still show it.

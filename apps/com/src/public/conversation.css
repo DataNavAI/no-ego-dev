@@ -289,3 +289,10 @@
 #chat-queue-send:hover:not(:disabled){background:#333}
 #chat-queue-send:disabled{opacity:.55}
 .chat-pane .compose-dock #chat-form:has(#chat-queue-send:not([hidden])) #chat-send[data-state="stop"]{background:var(--surface);color:#2166a5;border:1px solid var(--border)}
+
+#chat-send-status{margin:0 0 8px;font-size:12px;color:var(--muted)}
+#chat-send-status:empty{display:none}
+#bug-report-preview{max-width:100%;max-height:26dvh;object-fit:contain;border:1px solid var(--border);border-radius:8px}
+#bug-report textarea{width:100%;resize:vertical}
+#bug-report #bug-report-include{width:auto}
+.bug-report-actions{display:flex;flex-wrap:wrap;align-items:center;gap:12px}
