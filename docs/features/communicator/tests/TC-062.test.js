@@ -11,7 +11,9 @@ test('TC-062: Goals shows active work, blocker dependencies and a bound session 
   const items=[
     {id:'goal',title:'Release',status:'planned',type:'goal',parentId:null,dependsOn:[]},
     {...row('Build','working'),assignee:'agent:builder',sessions:[{sessionId:'build-session',attemptId:'attempt-one',role:'worker',startedAt}]},
-    row('Review','blocked',['Build']),row('Publish','blocked',['Review']),row('Backlog','ready'),row('Archive','done'),
+    {id:'milestone',title:'Approval milestone',status:'planned',type:'subgoal',parentId:'goal',dependsOn:[]},
+    row('Review','blocked',['Build','Backlog','Archive','milestone']),row('Publish','blocked',['Review']),row('Backlog','ready'),row('Archive','done'),
+    {...row('Approve','blocked'),blocker:{reason:'Approve the staging deployment in GitHub.',requiresUserAction:true}},
   ];
   let unavailable=false,reads=0;
   const {page,draft,ready,turns}=await browserChat(t,{
@@ -35,6 +37,10 @@ test('TC-062: Goals shows active work, blocker dependencies and a bound session 
   const build=goals.locator('article').filter({has:page.locator('h4').getByText('Build',{exact:true})});
   const review=build.locator('.delivery-blocked article').filter({has:page.locator('h4').getByText('Review',{exact:true})});
   await expect(review.locator('.delivery-blocked').getByRole('heading',{name:'Publish'})).toBeVisible();
+  await expect(review.locator(':scope > .delivery-unblock li')).toHaveText(['Finish “Build”','Finish “Backlog”','Finish “Approval milestone”']);
+  const approval=goals.locator('article').filter({has:page.getByRole('heading',{name:'Approve',exact:true})});
+  await expect(approval.locator(':scope > .delivery-unblock')).toHaveText('Your action neededApprove the staging deployment in GitHub.');
+
   await expect(goals.getByRole('heading',{name:'Review',exact:true})).toHaveCount(1);
   await expect(goals.getByRole('heading',{name:'Backlog',exact:true})).toBeVisible();
   const link=goals.getByRole('link',{name:'build-session'});
@@ -111,7 +117,9 @@ test('TC-062: unfinished tasks are ordered and goal counts stay visible on deskt
     for(const title of titles)await expect(goals.getByRole('heading',{name:title,exact:true})).toBeVisible();
     await expect(goals.locator('.delivery-goal > h3').first()).toHaveText('Ready goal');
     await expect(readyGoal.locator('article h4')).toHaveText(taskNames);
-    await expect(goals.getByRole('heading',{name:'Blocked task',exact:true})).toBeVisible();
+    const blocked=goals.locator('article').filter({has:page.getByRole('heading',{name:'Blocked task',exact:true})});
+    await expect(blocked.locator(':scope > .delivery-unblock')).toHaveText('No next step has been recorded.');
+
     await expect(goals.getByRole('heading',{name:'Finished goal',exact:true})).toHaveCount(0);
     const completed=goals.locator('.delivery-completed').filter({hasText:'Completed task'});
     await expect(completed.locator('article')).toBeHidden();
@@ -130,4 +138,19 @@ test('TC-062: unfinished tasks are ordered and goal counts stay visible on deskt
     if(evidence)await page.screenshot({path:join(evidence,`goals-priority-${width}.png`)});
 
   }
+});
+
+test('TC-062: work projection returns recorded blocker guidance only for blocked tasks',async t=>{
+  const {core,task,projectId,databasePath}=await domainFixture(t);
+  const item=await core.createTask(projectId,{title:'Approve release'},'approval');
+  await task.blockTask(item.id,{reason:'Approve the release in GitHub.',service:'github'});
+  const current=()=>readProjectWork(databasePath,projectId).items.find(row=>row.id===item.id);
+  assert.equal(current().status,'blocked');
+  assert.deepEqual(current().blocker,{reason:'Approve the release in GitHub.',requiresUserAction:true});
+  await task.unblockTask(item.id);
+  assert.equal(current().blocker,undefined);
+  core.store.sql.prepare('UPDATE ned_work_items SET blocker=? WHERE project_id=? AND id=?')
+    .run('{',projectId,item.id);
+  assert.equal(current().status,'blocked');
+  assert.equal(current().blocker,undefined);
 });

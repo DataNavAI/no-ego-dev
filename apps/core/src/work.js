@@ -33,6 +33,16 @@ export function readWorkspaceRunBindings(databasePath,projects){
       .map(binding=>({projectId:id,...binding})));
   }finally{db.close();}
 }
+function blockerGuidance(value){
+  try{
+    const blocker=JSON.parse(value);
+    if(typeof blocker?.reason==='string'&&blocker.reason.length<=20000&&blocker.reason.trim()){
+      return {reason:blocker.reason.trim(),requiresUserAction:blocker.requiresUserAction===true};
+    }
+  }catch{/* Older or malformed records still render as blocked. */}
+  return null;
+}
+
 export function readProjectWork(databasePath=resolveDatabasePath(),projectId,{includeRunBindings=false}={}){
   let db;
   try{
@@ -42,7 +52,11 @@ export function readProjectWork(databasePath=resolveDatabasePath(),projectId,{in
       EXISTS(SELECT 1 FROM ned_dependencies d JOIN ned_work_items p ON p.project_id=d.project_id AND p.id=d.depends_on_id WHERE d.project_id=w.project_id AND d.item_id=w.id AND p.state<>'done') AS dependencyBlocked
       FROM ned_work_items w WHERE w.project_id=? ORDER BY w.created_at,w.id LIMIT 5001`).all(projectId);
     if(rows.length>5000)throw new Error('Too many items');
-    const items=rows.map(row=>({id:row.id,parentId:row.parentId,type:row.type,title:row.title,assignee:row.assignee,priority:row.priority,createdAt:row.createdAt,dependsOn:db.prepare('SELECT depends_on_id AS id FROM ned_dependencies WHERE project_id=? AND item_id=? ORDER BY depends_on_id').all(projectId,row.id).map(dependency=>dependency.id),status:row.state==='done'?'done':row.blocker||row.dependencyBlocked?'blocked':row.state==='working'?'working':row.type==='goal'||row.type==='subgoal'?'planned':'ready'}));
+    const items=rows.map(row=>{
+      const item={id:row.id,parentId:row.parentId,type:row.type,title:row.title,assignee:row.assignee,priority:row.priority,createdAt:row.createdAt,dependsOn:db.prepare('SELECT depends_on_id AS id FROM ned_dependencies WHERE project_id=? AND item_id=? ORDER BY depends_on_id').all(projectId,row.id).map(dependency=>dependency.id),status:row.state==='done'?'done':row.blocker||row.dependencyBlocked?'blocked':row.state==='working'?'working':row.type==='goal'||row.type==='subgoal'?'planned':'ready'};
+      const blocker=item.status==='blocked'&&row.blocker?blockerGuidance(row.blocker):null;
+      return blocker?{...item,blocker}:item;
+    });
     const timestamp=Date.now();
     const timing=db.prepare('SELECT item_id,type,value,created_at FROM ned_task_events WHERE project_id=? ORDER BY sequence').all(projectId);
     const histories=new Map();for(const event of timing){const list=histories.get(event.item_id)||[];list.push(event);histories.set(event.item_id,list);}
