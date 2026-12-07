@@ -27,13 +27,13 @@ test('TC-047: reload reconnects to the same generation',async t=>{
     await fixture.ready();
     await draft.fill('Keep going after reload');
     await draft.press('Enter');
-    await expect(progress).toHaveText('NED is preparing a reply…');
+    await expect(progress).toHaveText('NED is working…');
     await expect(page.locator('.assistant-message[data-state="waiting"] > strong')).toHaveText('NED');
     await expect.poll(()=>turns.length).toBe(1);
     fixture.setHistoryFailure(true);
     resumeFailures=2;
     await page.reload();
-    await expect(progress).toHaveText(/NED is preparing a reply|Reconnecting to the reply/);
+    await expect(progress).toHaveText(/NED is working|Reconnecting to the reply/);
     assert.equal(await progress.evaluate(label=>label.ownerDocument.defaultView.getComputedStyle(label,'::before').animationName),width===390?'none':'reply-pulse');
     await expect(send).toBeEnabled();
     await expect(send).toHaveAttribute('aria-label','Stop response');

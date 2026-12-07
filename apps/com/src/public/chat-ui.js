@@ -48,8 +48,9 @@ export function mountChat(libraries) {
     transcript.replaceChildren(...nodes);
   }
   const activityLabels={
-    reconnecting:'Reconnecting to the reply…',working:'NED is preparing a reply…',thinking:'NED is thinking…',
-    searching:'NED is searching the web…',reading:'NED is reading files…',
+    reconnecting:'Reconnecting to the reply…',working:'NED is working…',thinking:'NED is thinking…',
+    searching:'NED is searching the web…',browsing:'NED is browsing the web…',
+    searching_files:'NED is searching files…',reading:'NED is reading files…',updating_files:'NED is updating files…',
     running:'NED is running a command…',writing:'NED is writing a reply…',
   };
   function showActivity(activity){
@@ -329,7 +330,7 @@ export function mountChat(libraries) {
     for(let attempt=0;;attempt++){
       try{
         let response;
-        try{response=await fetch(`/api/v1/chat/sessions${path}/turns/${id}/events`,{headers:{Accept:'text/event-stream'},signal:AbortSignal.timeout(610000)});}
+        try{response=await fetch(`/api/v1/chat/sessions${path}/turns/${id}/events`,{headers:{Accept:'text/event-stream','X-NED-Activity-Version':'2'},signal:AbortSignal.timeout(610000)});}
         catch(error){
           if(error.name==='TypeError')error.code='stream_disconnected';
           throw error;
