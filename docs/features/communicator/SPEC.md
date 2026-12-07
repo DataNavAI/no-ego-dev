@@ -1109,14 +1109,14 @@ Traceability: provisional report-guidance FR-106/CUJ-037/TC-059 were remapped to
 Coverage: FR-109/110 → CUJ-039 → TC-061.
 
 ## Active Goals work and agent sessions
-- FR-111: Goals shows every unfinished task and incomplete goal. Goals with verified working tasks appear first. Within each goal, sibling tasks are ordered working first, then by ascending numeric priority, creation time and ID. A blocked task appears once under an unfinished prerequisite in the same project if available. Tasks with no available prerequisite remain in their goal. Each goal shows working and unfinished counts even when collapsed. Completed tasks remain in a disclosure and completed goals without unfinished tasks are hidden.
+- FR-111: Goals shows every unfinished task and incomplete goal. Goals with verified working tasks appear first. Within each goal, sibling tasks are ordered working first, then by ascending numeric priority, creation time and ID. A blocked task appears once under an unfinished prerequisite in the same project if available. Tasks with no available prerequisite remain in their goal. A blocked card shows its recorded blocker as plain text and names each unfinished prerequisite in the same project. When the recorded blocker requires user action, label that action explicitly. If neither source gives guidance, say the next step has not been recorded. Each goal shows working and unfinished counts even when collapsed. Completed tasks remain in a disclosure and completed goals without unfinished tasks are hidden.
 - FR-112: Working tasks show the running or stopping Core sessions NED has bound to the task. Show each session ID, recorded start and elapsed time. Unknown timestamps are labeled. A working task without an observable binding displays that status.
 - FR-113: A session link opens the bound transcript inside Chat with a banner naming the agent and a return to main control. Refresh the latest session messages while this view is open. The active worker retains execution ownership. The main transcript and draft stay mounted, and returning restores their view. A missing or revoked binding is unavailable.
 
 ### CUJ-040: Follow active work from Goals
 An operator opens Goals, sees the working tasks, and opens a bound session to see its latest messages. They return to main chat without losing their draft. They can immediately inspect the unfinished queue and dependency blockers.
 
-### TC-062: Goals priority, blocker nesting and session navigation
+### TC-062: Goals priority, blocker guidance, nesting and session navigation
 - Journey / requirements: CUJ-040 / FR-111–113.
 - Level / automation: browser integration; [TC-062](tests/TC-062.test.js).
 - Preconditions: isolated browser, working and blocked synthetic tasks, bound agent messages and an unsent main draft.
@@ -1124,6 +1124,7 @@ An operator opens Goals, sees the working tasks, and opens a bound session to se
 - Then: unfinished tasks are shown by default in priority order with working tasks first, blocked work appears under its prerequisite, session metadata and transcript display, and the main draft and transcript remain intact. An unavailable session reports an error with a working return control.
 - Variants: use empty, ready-only, nested, completed-task-only incomplete goals and a completed-only goal. Assert all incomplete goals and unfinished tasks are visible on desktop and mobile, working rows lead higher-priority waiting rows, priority and ties determine sibling order, and counts stay visible when collapsed. Verify the completed disclosure and no inactive-task checkbox.
 - Cleanup / evidence: close the test browser and synthetic server. Existing TC-042 verifies the persisted project/attempt/session authorization boundary.
+- Blocker variants: verify recorded action, multiple unfinished prerequisites, omission of completed prerequisites, and clear fallback for missing guidance. Verify the API projection excludes extra fields and stale or malformed reasons.
 
 Coverage: FR-111–113 → CUJ-040 → TC-062; TC-054 verifies registered inactive work by default. TC-041/042 and TC-057 retain their navigation and project coverage.
 

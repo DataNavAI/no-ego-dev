@@ -127,10 +127,13 @@ export function mountGoalTasks({document,fetch}){
     const groups=goalGroups(snapshot.items).filter(({goal,tasks})=>(goal&&goal.status!=='done')||tasks.some(item=>item.status!=='done'));
     if(!groups.length){panel.append(node('p','No unfinished goals or tasks.','delivery-muted'));return;}
     const tasks=new Map(groups.flatMap(group=>group.tasks.map(item=>[item.id,item])));
-    const blockers=new Map();
+    const workItems=new Map(snapshot.items.map(item=>[item.id,item]));
+    const blockers=new Map(),prerequisites=new Map();
     for(const item of tasks.values()){
       if(item.status!=='blocked')continue;
-      const blocker=item.dependsOn?.map(id=>tasks.get(id)).find(parent=>parent&&parent.status!=='done'&&parent.id!==item.id&&parent.projectId===item.projectId);
+      const waiting=(item.dependsOn??[]).map(id=>workItems.get(id)).filter(parent=>parent&&parent.status!=='done'&&parent.id!==item.id&&parent.projectId===item.projectId);
+      prerequisites.set(item.id,waiting);
+      const blocker=waiting.find(parent=>tasks.has(parent.id));
       if(!blocker)continue;
       let cursor=blocker.id;
       while(cursor&&cursor!==item.id)cursor=blockers.get(cursor);
@@ -181,6 +184,20 @@ export function mountGoalTasks({document,fetch}){
         const card=node('article',undefined,'delivery-task');card.dataset.status=item.status;
         const title=node('h4'),reference=button(item.title,()=>document.dispatchEvent(new CustomEvent('ned-reference-work',{detail:{projectId:item.projectId??projectId,itemId:item.sourceId??item.id,title:item.title,projectName:item.projectName}})));reference.className='delivery-task-title';reference.setAttribute('aria-label',`Reference task: ${item.title}`);title.setAttribute('aria-label',item.title);title.append(reference);const status=node('span',states[item.status]||item.status,'delivery-status');
         card.append(title,status);
+        if(item.status==='blocked'){
+          const guidance=node('div',undefined,'delivery-unblock');
+          const waiting=prerequisites.get(item.id);
+          if(item.blocker||waiting.length){
+            guidance.append(node('strong',item.blocker?.requiresUserAction?'Your action needed':'To unblock'));
+            if(item.blocker)guidance.append(node('p',item.blocker.reason));
+            if(waiting.length){
+              const list=node('ul');
+              for(const task of waiting)list.append(node('li',`Finish “${task.title}”`));
+              guidance.append(list);
+            }
+          }else guidance.append(node('p','No next step has been recorded.'));
+          card.append(guidance);
+        }
         if(item.status==='claimed'&&inactiveExecution[item.executionState])card.append(node('p',inactiveExecution[item.executionState],'delivery-muted'));
         if(!group.goal&&item.projectName) card.append(node('p',item.projectName,'delivery-muted'));
         const delivery=item.delivery||{};
