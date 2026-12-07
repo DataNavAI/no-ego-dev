@@ -1,0 +1,10 @@
+{
+  "candidate_sha": "04e90d9af3f59f3749fa8feaf47c68c7471cef45",
+  "result": "pass",
+  "tested_at": "2026-12-07T17:50:31.253330+00:00",
+  "environment": "Chromium desktop/mobile Goals and disposable task database",
+  "commands": [
+    "node --test docs/features/communicator/tests/TC-062.test.js"
+  ],
+  "observations": "Checked visible recorded user action, multiple unfinished dependencies, completed prerequisite omission and fallback on a blocked card with no guidance. Verified blocker fields are projected only while blocked and malformed stored guidance is ignored."
+}
