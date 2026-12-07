@@ -8,6 +8,7 @@ import {createDashboardHandler} from './dashboards.js';
 import {createPreviewHandler} from './preview.js';
 import {nedApiPath} from './api-paths.js';
 import {resolveDatabasePath} from '../../../src/database.js';
+import {createBugReport} from './bug-report.js';
 import {createBrowserApi} from './browser-api.js';
 import {createCoreService} from './runtime-service.js';
 import {createCoreHandler} from './http.js';
@@ -30,6 +31,7 @@ export function createNedApiHandler({boundOrigin,operatorService,operatorCredent
   const touchDelivery=()=>{if(previewDelivery&&existsSync(options.databasePath))try{preview.service.delivery(deliveryOwner,remotePreview);}catch{/* failed health expires closed */}};
   const startPreview=()=>{if(!deliveryTimer&&previewDelivery){touchDelivery();deliveryTimer=setInterval(touchDelivery,2000);deliveryTimer.unref();}};
   const browser=browserEnabled?createBrowserApi({...options,apiAuthenticated,onChatSettled:()=> (operatorService??ownedService)?.runtime?.wakeDispatch?.()}):null;
+  const bugReport=browserEnabled?createBugReport({env:options.env,request:options.bugReportRequest}):null;
   options.chatBusy=()=>browser?.chatBusy?.()===true;
   const operator=()=>operatorPending??=(async()=>{
     const service=operatorService??await createCoreService(options);
@@ -70,6 +72,10 @@ export function createNedApiHandler({boundOrigin,operatorService,operatorCredent
       return true;
     }
     if(!['GET','HEAD','OPTIONS'].includes(req.method))release=maintenance.enter('request');
+    if(route.handler==='bugReport'){
+      if(!bugReport)return error(404,'not_found','Not found.'),true;
+      await bugReport(req,send,origin,()=>!closing&&!res.destroyed&&apiAuthenticated(req));return true;
+    }
     if(route.handler==='dashboards'){await dashboards(req,res,send,origin,()=>!closing&&apiAuthenticated(req));return true;}
     if(route.handler==='preview'&&previewDelivery){startPreview();touchDelivery();}
     if(route.handler==='preview'&&req.url==='/api/v1/preview/access'){

@@ -136,6 +136,18 @@ export function mountChat(libraries) {
     const send=element('chat-send'),sending=Boolean(activeTurn);
     const hasContent=draft.value.trim()||media.ready()||references.ready();
     send.disabled=sending ? activeTurn.stopRequested||!ownsTurn(activeTurn) : busy||queued.length>0||!composerAvailable()||!hasContent;
+    const blocked=element('chat-send-status');
+    const reason=!sending&&hasContent&&send.disabled&&(
+      authLost?'Reconnect to NED to send.':
+      authReconnecting?'Reconnecting chat…':
+      uncertain?'Reload chat to check the last message before sending again.':
+      !historyReady||busy?'Loading chat…':
+      !modelSetup.ready()?'Connect a model to send.':
+      loadingOlder?'Loading earlier messages…':
+      media.pending()?'Preparing attachments…':
+      queued.length?(queuePaused?'Resume or clear the message queue to send.':'Sending queued messages…'):''
+    );
+    if(blocked&&blocked.textContent!==(reason||''))blocked.textContent=reason||'';
     send.dataset.state=sending?(activeTurn.stopRequested?'stopping':'stop'):'send';
     send.setAttribute('aria-label',sending?(activeTurn.stopRequested?'Stopping response':'Stop response'):'Send message');
     const queueSend=element('chat-queue-send');
@@ -178,6 +190,7 @@ export function mountChat(libraries) {
     resume.hidden=!queuePaused;
     resume.disabled=busy||!chatAvailable();
   }
+  globalThis.addEventListener?.('pageshow',()=>{fitDraft();renderSend();});
   draft.addEventListener('input',()=>{fitDraft();renderSend();});
   function render() {
     for (const id of controls) if(element(id))element(id).disabled = busy;
@@ -525,6 +538,7 @@ export function mountChat(libraries) {
     if(activeTurn){
       bottom();renderLatest();return;
     }
+    if(uncertain){void action(initialize);return;}
     void action(async()=>{await history();await fillUnderfilled();bottom();});
   });
   document.addEventListener('ned-provider-chat-changed',()=>{
@@ -535,7 +549,7 @@ export function mountChat(libraries) {
     if(historyReady&&followLatest)bottom();
     render();
   });
-  element('chat-retry').addEventListener('click',()=>{if(olderFailed&&!refreshNeeded){olderFailed=false;olderNotice='';element('chat-retry').hidden=true;void loadOlder();}else void action(initialize);});
+  element('chat-retry').addEventListener('click',()=>{if(!uncertain&&olderFailed&&!refreshNeeded){olderFailed=false;olderNotice='';element('chat-retry').hidden=true;void loadOlder();}else void action(initialize);});
   transcript.addEventListener('scroll',()=>{renderLatest();if(!followingLatest()&&transcript.scrollTop<=80)void loadOlder();});
   transcript.addEventListener('wheel',event=>{if(event.deltaY<0&&transcript.scrollTop<=80)void loadOlder();},{passive:true});
   transcript.addEventListener('keydown',event=>{if(['PageUp','Home','ArrowUp'].includes(event.key)&&transcript.scrollTop<=80)void loadOlder();});

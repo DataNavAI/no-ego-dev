@@ -11,6 +11,7 @@
     <details id="mobile-navigation" class="mobile-navigation">
       <summary id="navigation-toggle" aria-label="More"><svg aria-hidden="true" viewBox="0 0 20 20"><path d="M3 5h14M3 10h14M3 15h14"/></svg><span class="mobile-nav-label">More</span></summary>
       <nav class="navigation-choices" aria-label="Workspace"><span class="rail-mark" aria-hidden="true">N</span><button id="left-toggle" type="button" aria-label="Chat" title="Chat" aria-controls="left-pane" aria-pressed="true"><svg aria-hidden="true" viewBox="0 0 20 20"><path d="M17 12a7 7 0 0 1-9 5l-5 1 1-5a7 7 0 1 1 13-1Z"/></svg><span class="nav-caption">Chat</span></button><button id="preview-toggle" type="button" aria-label="Project" title="Project" aria-controls="preview" aria-expanded="true"><svg aria-hidden="true" viewBox="0 0 20 20"><rect x="3" y="4" width="14" height="12" rx="2"/><path d="M12 4v12"/></svg><span class="nav-caption">Project</span></button><button id="goals-shortcut" type="button" aria-label="Goals" title="Goals" aria-controls="goals-panel"><svg aria-hidden="true" viewBox="0 0 20 20"><rect x="4" y="3" width="12" height="14" rx="2"/><path d="m7 10 2 2 4-5"/></svg><span class="nav-caption">Goals</span></button><button id="preview-shortcut" type="button" aria-label="Preview" title="Preview" aria-controls="preview-panel"><svg aria-hidden="true" viewBox="0 0 20 20"><rect x="2" y="3" width="16" height="12" rx="2"/><path d="M7 18h6M10 15v3"/></svg><span class="nav-caption">Preview</span></button><button id="dashboard-shortcut" type="button" aria-label="Dashboard" title="Dashboard" aria-controls="dashboard"><svg aria-hidden="true" viewBox="0 0 20 20"><path d="M3 17h14M5 14V9M10 14V4M15 14V7"/></svg><span class="nav-caption">Dashboard</span></button><button id="artifacts-shortcut" type="button" aria-label="Artifacts" aria-controls="artifacts-panel"><svg aria-hidden="true" viewBox="0 0 20 20"><path d="M4 3h8l4 4v10H4Z M12 3v5h4"/></svg><span class="nav-caption">Artifacts</span></button>
+      <button id="bug-report-open" type="button" aria-label="Report a bug" title="Report a bug"><svg aria-hidden="true" viewBox="0 0 20 20"><rect x="5" y="4" width="10" height="12" rx="4"/><path d="M10 9v7M5 8 2 6m3 5H2m4 3-3 2m12-8 3-2m-3 5h3m-4 3 3 2"/></svg><span class="nav-caption">Report a bug</span></button>
       <button id="context-toggle" type="button" aria-label="Hide project panel" title="Hide project panel" aria-controls="preview" aria-expanded="true"><svg aria-hidden="true" viewBox="0 0 20 20"><rect x="3" y="4" width="14" height="12" rx="2"/><path d="M12 4v12"/></svg><span class="nav-caption">Toggle project panel</span></button>
 
       </nav>
@@ -30,6 +31,7 @@
       <button id="older" hidden aria-hidden="true" tabindex="-1"></button><button id="newer" hidden aria-hidden="true" tabindex="-1"></button>
       <button id="latest" type="button" hidden>Jump to latest</button>
       <p id="chat-status" role="status" aria-live="polite">Loading chat…</p>
+      <p id="chat-send-status" role="status"></p>
       <button id="chat-retry">Reload</button>
 
       <section id="chat-queue" aria-label="Message queue" hidden>
@@ -43,7 +45,7 @@
         <div class="attachment-toolbar" id="chat-tools" role="group" aria-label="Message options" hidden><button id="chat-attach" type="button"><svg aria-hidden="true" viewBox="0 0 20 20"><path d="m7 11 5-5a2 2 0 0 1 3 3l-6 6a3.5 3.5 0 0 1-5-5l7-7"/></svg><span>Attach file</span></button><button id="chat-add-link" type="button"><svg aria-hidden="true" viewBox="0 0 20 20"><path d="m8 7 2-2a3.5 3.5 0 0 1 5 5l-2 2M12 13l-2 2a3.5 3.5 0 0 1-5-5l2-2m0 5 6-6"/></svg><span>Add link</span></button><button id="chat-connect-aws" type="button" hidden>Connect AWS</button><button id="chat-connect-github" type="button" hidden>Connect GitHub</button><button id="chat-file-help" type="button" aria-label="Supported files" title="Supported files" aria-controls="chat-supported-files" aria-expanded="false"><svg aria-hidden="true" viewBox="0 0 20 20"><circle cx="10" cy="10" r="7"/><path d="M10 9v5M10 6v.5"/></svg></button><button id="connections-toggle" type="button" aria-controls="provider-manager">Connections</button><button id="secrets-toggle" type="button" aria-controls="secret-manager">Secrets</button><button id="model-setup-toggle" type="button" aria-controls="model-setup" aria-expanded="false">Model provider</button></div>
         <label class="sr-only" for="chat-message">Message</label>
         <textarea id="chat-message" autocomplete="off" rows="1" maxlength="8000" placeholder="Ask anything"></textarea>
-        <button id="chat-send" type="submit" aria-label="Send message"><svg aria-hidden="true" viewBox="0 0 16 16"><path d="m4 8 4-4 4 4M8 4v8"/></svg></button>
+        <button id="chat-send" type="submit" aria-describedby="chat-send-status" aria-label="Send message"><svg aria-hidden="true" viewBox="0 0 16 16"><path d="m4 8 4-4 4 4M8 4v8"/></svg></button>
         <button id="chat-queue-send" type="submit" aria-label="Queue message" title="Queue message" hidden><svg aria-hidden="true" viewBox="0 0 16 16"><path d="m4 8 4-4 4 4M8 4v8"/></svg></button>
         <div class="composer-context">
         <ul id="chat-attachments" class="attachment-list" aria-label="Attached files"></ul>
@@ -85,6 +87,19 @@
 </div>
 
 
+<dialog id="bug-report" class="private-manager" aria-labelledby="bug-report-title">
+  <header><h2 id="bug-report-title">Report a bug</h2><button id="bug-report-close" type="button">Close</button></header>
+  <p>Your report and any attached screenshot will be public on GitHub.</p>
+  <form id="bug-report-form">
+    <label for="bug-report-summary">Title</label><input id="bug-report-summary" maxlength="120" required>
+    <label for="bug-report-details">What happened?</label><textarea id="bug-report-details" rows="3" maxlength="4000" required></textarea>
+    <label id="bug-report-attachment" hidden><input id="bug-report-include" type="checkbox" checked> Include screenshot</label>
+    <img id="bug-report-preview" alt="Screenshot of NED with private content hidden" hidden>
+    <p id="bug-report-capture" role="status"></p>
+    <p id="bug-report-status" role="status"></p>
+    <div class="bug-report-actions"><button id="bug-report-send" type="submit" disabled>Post GitHub issue</button><a id="bug-report-link" target="_blank" rel="noopener noreferrer" hidden>Open GitHub issue</a><a id="bug-report-download" download="ned-screenshot.png" hidden>Download screenshot</a></div>
+  </form>
+</dialog>
 <dialog id="provider-manager" class="private-manager" aria-labelledby="provider-manager-title" hidden><header><h2 id="provider-manager-title">Connections</h2><button type="button" data-close-manager>Close</button></header><p id="provider-manager-note" role="status" hidden></p>    <section id="provider-connections" aria-labelledby="provider-heading" hidden>
       <h3 id="provider-heading">Provider connections</h3>
       <p id="provider-status" role="status" aria-live="polite"></p>

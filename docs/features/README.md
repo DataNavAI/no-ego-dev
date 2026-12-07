@@ -146,3 +146,5 @@ Consistent Chat/Goals status #340: [FR-122 / CUJ-046 / TC-068](communicator/SPEC
 
 
 `write-prd`: [instructions](../../skills/write-prd/SKILL.md), [behavioral evaluation](../../skills/write-prd/EVAL.yaml). Five real-agent cases and the installation rehearsal passed: [evidence](product-requirements/EVALUATION.md). Actual merged-profile retirement is tracked in #373.
+
+Communicator composer recovery and bug reporting: [FR-126–128 / CUJ-049 / TC-073](communicator/SPEC.md#recover-a-disabled-composer-and-report-a-ui-bug). Automatic GitHub filing requires an instance credential and screenshot release.
