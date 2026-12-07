@@ -1,0 +1,10 @@
+{
+  "candidate_sha": "9ac6cbe4a65def6b9e91c781d647a20d66354c98",
+  "result": "pass",
+  "tested_at": "2026-12-07T21:46:14.852471+00:00",
+  "environment": "390px Chromium through the actual container COM proxy with disposable GitHub mocks; desktop fallback",
+  "commands": [
+    "npm run test:spec -- --feature communicator --case TC-073"
+  ],
+  "observations": "Inspected rendered mobile screenshot. Fields are stacked and have touch-friendly dimensions. A title plus the automatically captured screenshot posts with one submit and no description. Unconfigured reports use the GitHub form as primary action with screenshot download. No live issue was created by the tests."
+}
