@@ -1,0 +1,13 @@
+{
+  "candidate_sha": "53d66871ea988a50ff0fb4f8d9c5584eb91b1ee6",
+  "result": "pass",
+  "tested_at": "2026-12-10T17:24:47.527455+00:00",
+  "environment": "Colima ARM64 disposable candidate images, headless Chromium, and real Hermes with gpt-6.1-sol. Synthetic provider authorization only.",
+  "commands": [
+    "npm run eval -- --skill connect-aws --skill connect-github --skill communication --case chat-console-authorization --case chat-device-authorization --case fast-task-intake --context colima-ned-staging --provider openai-codex --model gpt-6.1-sol --credential-file <private model credential file>",
+    "npm run test:container -- --context colima-ned-staging",
+    "npm run lint",
+    "npm run test:all"
+  ],
+  "observations": "All three model cases passed and verified cleanup. AWS and GitHub Chat each requested a native connection and used a mock provider CLI for an authenticated read. No real AWS or GitHub approval took place. The communication case displayed a 7.609 second acknowledgement, and the verifier observed a durable task and bound worker. Native ARM64 container acceptance and the normal pre-commit checks passed. Live AWS approval is deferred to the selected manual QA plan."
+}
