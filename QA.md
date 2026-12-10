@@ -19,6 +19,14 @@ Use a clean checkout of the exact candidate and isolated test-owned HOME, projec
 
 Remove only test-owned artifacts after recording redacted evidence. A missing dependency, failing check or unfinished manual case is a blocker or coverage gap, never a pass. Follow [the manual release gate](docs/MANUAL_TEST_GATE.md) for exact-candidate evidence and evidence-only follow-up commits.
 
+## Live provider QA
+
+### AWS Connect
+
+- Scope: scheduled manual QA on an exact release candidate when live AWS verification is selected. Routine AWS Connect changes use the [mock AWS CLI eval](skills/connect-aws/EVAL.yaml) and automated browser coverage.
+- Prerequisites: a private disposable NED instance or an owner-authorized Hub instance with a disposable credential store, and an existing AWS test identity the operator authorizes. Use only the Console or IAM Identity Center paths that identity supports. No new AWS account is required.
+- Procedure and evidence: follow [provider identity TC-013](docs/features/provider-identity/SPEC.md#tc-013-live-aws-console-and-identity-center-acceptance). Verify the provider handoff, approval, expected identity, a read-only caller identity check, and disconnect. Record the candidate, tested path, and redacted results. Keep AWS credentials and codes out of artifacts, logs, and evals.
+
 ## Retired hosted QA
 
 The former live hosted-workspace/Telegram QA procedure is discontinued with [issue #127](https://github.com/DataNavAI/no-ego-dev/issues/127). Do not run removed commands to clean up historical resources. This retirement has no provider side effects and requires no live credentials.

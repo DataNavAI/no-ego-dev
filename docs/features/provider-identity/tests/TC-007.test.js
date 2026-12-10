@@ -56,8 +56,9 @@ test('TC-007: the registered Hermes tool produces a structured card and a reques
   const trigger=card.getByRole('button',{name:'Connect',exact:true});
   await trigger.click();
   const modal=page.getByRole('dialog',{name:'Connect AWS'});
-  await expect(modal.getByLabel('AWS access portal URL')).toBeVisible();
-  await expect(modal.getByLabel('AWS access portal URL')).toBeFocused();
+  await expect(modal.getByRole('button',{name:'Continue to AWS'})).toBeFocused();
+  await expect(modal.getByLabel('AWS access portal URL')).toBeHidden();
+  await expect(modal.getByRole('button',{name:'Continue to AWS'})).toBeFocused();
   await page.keyboard.press('Escape');
   await expect(modal).toBeHidden();
   await expect(trigger).toBeFocused();
@@ -84,7 +85,8 @@ test('TC-007: mobile cards use current request status and keep idle connection e
     await page.route('**/api/v1/identity/aws/*',route=>{posts++;return route.fulfill({status:409,json:{error:{message:'No duplicate request'}}});});
   }});await f.ready();const {page}=f;
   const card=page.locator('.provider-auth-card');await expect(card).toHaveCount(1);
-  await card.getByRole('button',{name:'Connect',exact:true}).click();const modal=page.getByRole('dialog',{name:'Connect AWS'});await expect(modal.getByLabel('AWS access portal URL')).toBeVisible();
+  await card.getByRole('button',{name:'Connect',exact:true}).click();const modal=page.getByRole('dialog',{name:'Connect AWS'});await expect(modal.getByRole('button',{name:'Continue to AWS'})).toBeFocused();
+  await expect(modal.getByLabel('AWS access portal URL')).toBeHidden();
   unavailable=true;await page.evaluate(()=>globalThis.dispatchEvent(new Event('ned-chat-settled')));await expect(modal).toContainText('Authorization status is unavailable');await expect(modal.locator('input')).toHaveCount(0);await modal.getByRole('button',{name:'Close',exact:true}).click();await expect(card.getByRole('button',{name:'Check again'})).toBeFocused();
   unavailable=false;connection=signIn;await card.getByRole('button',{name:'Check again'}).click();
   await expect(card.getByRole('link',{name:'Open AWS sign-in'})).toHaveAttribute('href',url);
@@ -129,7 +131,8 @@ for(const provider of ['aws','github','godaddy']){
     await card.getByRole('button',{name:'Connect',exact:true}).click();
     const modal=f.page.getByRole('dialog');
     if(provider!=='github'){
-      await expect(modal.locator('input').first()).toBeVisible();
+      if (provider === 'aws') await expect(modal.getByRole('button',{name:'Continue to AWS'})).toBeVisible();
+      else await expect(modal.locator('input').first()).toBeVisible();
       pending=null;
       await f.page.evaluate(()=>{
         const now=Date.now;
@@ -170,4 +173,43 @@ test('TC-007: unavailable GitHub request stays GitHub and retries without AWS fa
   await expect(f.page.locator('#chat-provider-requests')).toBeHidden();await f.draft.fill('Keep this draft');
   if(process.env.NED_UI_EVIDENCE_DIR)await f.page.screenshot({path:join(process.env.NED_UI_EVIDENCE_DIR,'github-unavailable-mixed-providers.png')});
   await card.getByRole('button',{name:'Try GitHub again'}).click();await expect.poll(()=>f.turns.length).toBe(2);assert.equal(f.turns[1].input,'Start a new GitHub sign-in.');await expect(f.draft).toHaveValue('Keep this draft');await card.getByRole('button',{name:'Try GitHub again'}).click();await expect(card).toContainText('Wait until chat is ready, then try again.');assert.equal(f.turns.length,2);f.turns[1].finish();await expect(f.page.getByRole('button',{name:'Send message',exact:true})).toBeVisible();assert.equal(posts,0);assert.deepEqual(f.errors,[]);
+});
+
+test('TC-007: AWS Console opens the provider before requesting a one-time code', async t => {
+  const requestId='b7b3af88-fcc4-4fa9-b424-6f3de0c2fad8';
+  const expiresAt=Date.now()+600000;
+  const receipt={success:true,action:'request_provider_auth',provider:'aws',request_id:requestId,expires_at:new Date(expiresAt).toISOString()};
+  const url='https://us-east-1.signin.aws.amazon.com/v1/authorize?synthetic=1';
+  let connection={provider:'aws',status:'disconnected',request:{id:requestId,state:'requested',expiresAt}};
+  const f=await browserChat(t,{existing:true,viewport:{width:390,height:844},
+    rows:[{id:'console-card',role:'tool',tool_name:'ned',content:JSON.stringify(receipt)}],
+    async preparePage(page){
+      await page.context().route(url,route=>route.fulfill({body:'AWS provider sign-in'}));
+      await page.route('**/api/v1/identity',route=>route.fulfill({json:{connections:[connection]}}));
+      await page.route('**/api/v1/identity/aws/start',route=>{
+        assert.deepEqual(route.request().postDataJSON(),{mode:'console'});
+        connection={...connection,request:{id:requestId,state:'console_code',expiresAt,url}};
+        return route.fulfill({json:connection});
+      });
+      await page.route('**/api/v1/identity/aws/complete',route=>{
+        assert.deepEqual(route.request().postDataJSON(),{code:'synthetic-code'});
+        connection={...connection,status:'connected',request:null,identity:{account:'123456789012',role:'Observer',region:'us-east-1'}};
+        return route.fulfill({json:connection});
+      });
+    }});
+  await f.ready();
+  const {page}=f;
+  await page.locator('.provider-auth-card').getByRole('button',{name:'Connect',exact:true}).click();
+  const dialog=page.getByRole('dialog',{name:'Connect AWS',exact:true});
+  await expect(dialog.locator('input:visible')).toHaveCount(0);
+  if(process.env.NED_UI_EVIDENCE_DIR)await page.screenshot({path:join(process.env.NED_UI_EVIDENCE_DIR,'mobile-aws-connect.png')});
+  const opened=page.context().waitForEvent('page');
+  await dialog.getByRole('button',{name:'Continue to AWS'}).click();
+  const provider=await opened;
+  await expect(provider.getByText('AWS provider sign-in')).toBeVisible();
+  await provider.close();
+  await dialog.getByLabel('Authorization code from AWS').fill('synthetic-code');
+  await dialog.getByRole('button',{name:'Connect AWS',exact:true}).click();
+  await expect(page.getByRole('dialog',{name:'AWS connected'})).toContainText('Observer');
+  await expect(page.getByText('synthetic-code')).toHaveCount(0);
 });

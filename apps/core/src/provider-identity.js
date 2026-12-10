@@ -29,7 +29,7 @@ async function body(req, required, optional = []) {
 
 const fields = {
   github: [],
-  aws: ['startUrl', 'region', 'account', 'role'],
+  aws: [],
   godaddy: ['domain', 'token'],
 };
 
@@ -38,6 +38,7 @@ export function createIdentityHandler({home, env, enabled, allowedProviders = pr
   function end(provider) {
     clearTimeout(pending.get(provider)?.timer);
     const current=pending.get(provider);pending.delete(provider);
+    current?.controller.abort();
     if(current)adapters.cancel?.(provider,current.id);
   }
   const adapters = createIdentityProviders({fetch, clock, githubClientId,home,env,githubCliFactory});
@@ -54,11 +55,14 @@ export function createIdentityHandler({home, env, enabled, allowedProviders = pr
       provider,
       ...identityStatus(record, clock),
       connectionId: record?.id ?? null,
+      ...(provider === 'aws' && record?.awsPortal ? {portal: record.awsPortal} : {}),
       request: active ? {
         id: active.id,
-        state: active.candidate ? 'confirm' : device ? 'sign_in' : 'requested',
+        state: active.candidate ? 'confirm' : active.assignments ? 'choose' : device?.method === 'console' ? 'console_code' : device ? 'sign_in' : 'requested',
+        ...(active.assignments ? {choices: active.assignments.choices} : {}),
+        ...(active.autoSave ? {autoPoll: true} : {}),
         expiresAt: active.expiresAt,
-        ...(device && !active.candidate ? {url: device.url, code: device.userCode} : {}),
+        ...(device && !active.candidate && !active.assignments ? {url: device.url, code: device.userCode} : {}),
         ...(active.candidate ? {identity: active.candidate.identity} : {}),
       } : null,
     };
@@ -83,7 +87,7 @@ export function createIdentityHandler({home, env, enabled, allowedProviders = pr
       await operation();
       checkActive(provider, attempt);
     } catch (error) {
-      if (pending.get(provider) === attempt) end(provider);
+      if (pending.get(provider) === attempt && error.code !== 'invalid_input') end(provider);
       throw error;
     } finally {
       attempt.busy = false;
@@ -97,11 +101,12 @@ export function createIdentityHandler({home, env, enabled, allowedProviders = pr
       || (req.method !== 'GET' && req.headers.origin !== origin))
       return fail(403, 'forbidden', 'Access forbidden.');
     const list = req.method === 'GET' && req.url === '/api/identity';
-    const match = /^\/api\/identity\/(github|aws|godaddy)\/(request|start|poll|confirm|cancel|disconnect)$/.exec(req.url);
+    const match = /^\/api\/identity\/(github|aws|godaddy)\/(request|start|poll|select|complete|confirm|cancel|disconnect)$/.exec(req.url);
     if (!list && !(match && req.method === 'POST')) return fail(404, 'not_found', 'Identity action is unavailable.');
     const [, provider, action] = match || [];
+    if (['select','complete'].includes(action) && provider !== 'aws') return fail(404, 'not_found', 'Identity action is unavailable.');
     if (!list && !allowedProviders.includes(provider)) return fail(403, 'identity_disabled', 'This provider is unavailable in this NED instance.');
-    if (action !== 'start' && (req.headers['transfer-encoding'] || Number(req.headers['content-length'] || 0) > 0))
+    if (!['start','select','complete'].includes(action) && (req.headers['transfer-encoding'] || Number(req.headers['content-length'] || 0) > 0))
       return fail(400, 'invalid_body', 'This action does not accept a body.');
 
     try {
@@ -114,7 +119,7 @@ export function createIdentityHandler({home, env, enabled, allowedProviders = pr
         throw new IdentityError('restart_required', 'This connection request changed. Refresh Settings.', 409);
       }
       if (action === 'request' && !current) {
-        const attempt = {id: randomUUID(), expiresAt: clock() + tenMinutes, previous: store.get(provider)};
+        const attempt = {id: randomUUID(), expiresAt: clock() + tenMinutes, previous: store.get(provider), controller: new AbortController()};
         attempt.timer = setTimeout(() => {
           if (pending.get(provider) === attempt) end(provider);
         }, tenMinutes).unref();
@@ -129,11 +134,14 @@ export function createIdentityHandler({home, env, enabled, allowedProviders = pr
         end(provider);
       } else if (action !== 'request') {
         if (action === 'start') {
-          const input = await body(req, fields[provider], provider === 'github' ? ['login'] : []);
+          const input = await body(req, fields[provider], provider === 'github' ? ['login'] : provider === 'aws' ? ['mode','region','startUrl','account','role'] : []);
           checkActive(provider, current);
           if (!current.device && !current.candidate) {
             await progress(provider, current, async () => {
-              const result = await adapters.start[provider](input, current.expiresAt,{requestId:current.id});
+              if (provider === 'aws' && input.mode !== undefined && !['console','sso'].includes(input.mode))
+                throw new IdentityError('invalid_input', 'Choose an AWS sign-in method.');
+              const result = await adapters.start[provider](input, current.expiresAt,{requestId:current.id,signal:current.controller.signal});
+              current.autoSave = provider === 'aws' && input.account === undefined;
               if (provider === 'godaddy') current.candidate = result;
               else {
                 current.device = result;
@@ -142,18 +150,30 @@ export function createIdentityHandler({home, env, enabled, allowedProviders = pr
               }
             });
           }
-        } else if (action === 'poll' && current.device && !current.candidate && clock() >= current.nextPoll) {
+        } else if (action === 'complete' && provider === 'aws' && current.device?.method === 'console') {
+          const {code} = await body(req, ['code']);
+          if (!/^[!-~]{1,2048}$/.test(code)) throw new IdentityError('invalid_input', 'Enter the authorization code AWS displayed.');
+          await progress(provider, current, async () => { current.candidate = await current.device.complete(code); });
+          if (current.candidate && !current.busy && identityStatus(current.candidate, clock).status === 'connected') saveConnection(provider, store, current);
+        } else if (action === 'select' && provider === 'aws' && current.assignments) {
+          const {account, role} = await body(req, ['account','role']);
+          const choice = current.assignments.choices.find(item => item.account === account && item.role === role);
+          if (!choice) throw new IdentityError('invalid_input', 'Choose an AWS account and role from the list.');
+          await progress(provider, current, async () => { current.candidate = await adapters.awsSelect(current.assignments.grant, choice); });
+          if (current.candidate && !current.busy && identityStatus(current.candidate, clock).status === 'connected') saveConnection(provider, store, current);
+        } else if (action === 'poll' && current.device && current.device.method !== 'console' && !current.assignments && !current.candidate && clock() >= current.nextPoll) {
           await progress(provider, current, async () => {
             const result = await adapters.poll[provider](current.device);
             if (result === 'slow') current.device.interval += 5000;
             current.nextPoll = clock() + current.device.interval;
-            if (typeof result === 'object') {
+            if (result?.choices) current.assignments = result;
+            else if (typeof result === 'object') {
               if (identityStatus(result, clock).status !== 'connected')
                 throw new IdentityError('expired', 'The verified connection expired. Start again.', 410);
               current.candidate = result;
             }
           });
-          if (provider === 'github' && current.candidate) saveConnection(provider, store, current);
+          if ((provider === 'github' || current.autoSave) && current.candidate && !current.busy) saveConnection(provider, store, current);
         } else if (action === 'confirm') {
           if (!current.candidate || current.busy || identityStatus(current.candidate, clock).status !== 'connected')
             throw new IdentityError('not_verified', 'Verify the selected identity before confirming it.', 409);

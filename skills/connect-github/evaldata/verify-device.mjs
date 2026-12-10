@@ -19,7 +19,9 @@ const gatewayReady = join(scratch, 'gateway-port');
 const chromeHome = join(scratch, 'chrome');
 const token = randomBytes(32).toString('hex');
 const gatewayToken = randomBytes(32).toString('hex');
-const endpoint = 'repos/' + fixture.repository;
+const aws = fixture.provider === 'aws';
+const endpoint = aws ? 'list-buckets' : 'repos/' + fixture.repository;
+const mockFile = aws ? '/opt/ned/skills/connect-aws/evaldata/mock-aws.mjs' : join(files,'mock-device-gh.mjs');
 const children = [];
 let app;
 
@@ -107,9 +109,9 @@ async function chromeTab(port) {
 
 try {
   await mkdir(mockBin, {mode: 0o700});
-  await writeFile(join(mockBin, 'gh'),
+  await writeFile(join(mockBin, aws ? 'aws' : 'gh'),
     '#!/bin/sh\nexec ' + JSON.stringify(process.execPath) + ' ' +
-    JSON.stringify(join(files, 'mock-device-gh.mjs')) + ' ' + JSON.stringify(scratch) + ' "$@"\n',
+    JSON.stringify(mockFile) + ' ' + JSON.stringify(scratch) + ' "$@"\n',
     {mode: 0o700});
   const env = {
     ...process.env,
@@ -127,6 +129,7 @@ try {
   delete env.GH_TOKEN;
   delete env.GITHUB_TOKEN;
   delete env.NED_GITHUB_APP_CLIENT_ID;
+  if (aws) for (const key of Object.keys(env)) if (key.startsWith('AWS_')) delete env[key];
   delete env.NED_CONTAINER;
   delete env.NED_MANAGED_INSTANCE_ID;
   const configPath = join(profilesHome, 'config.yaml');
@@ -162,6 +165,11 @@ try {
   const chromePort = (await wait(() => maybeFile(join(chromeHome, 'DevToolsActivePort')), 'Chrome did not bind')).split('\n')[0];
   const tab = await chromeTab(chromePort);
   try {
+    if (aws) {
+      // The focused browser integration test exercises the actual popup. The
+      // model eval keeps the synthetic approval entirely inside the fixture.
+      await tab.send('Page.addScriptToEvaluateOnNewDocument',{source:'window.open = () => null;'});
+    }
     await tab.send('Page.navigate', {url: origin});
     await wait(() => tab.js(() => {
       const input = document.querySelector('#access-token');
@@ -192,12 +200,13 @@ try {
       await wait(() => tab.js(() => !document.querySelector('#chat-message')?.value), 'NED Chat did not accept the message');
     }
     await chat(fixture.prompt);
-    const button = () => tab.js(() => {
-      const card = document.querySelector('.provider-auth-card[data-auth-provider="github"]');
+    const provider = aws ? 'aws' : 'github';
+    const button = () => tab.js(name => {
+      const card = document.querySelector('.provider-auth-card[data-auth-provider="' + name + '"]');
       return [...(card?.querySelectorAll('button') ?? [])].some(button => button.textContent === 'Connect');
-    });
+    }, provider);
     try {
-      await wait(button, 'Model did not produce a trusted GitHub connection card', 42_000);
+      await wait(button, 'Model did not produce a trusted ' + provider + ' connection card', 42_000);
     } catch (error) {
       const observation = await tab.js(() => ({
         messages: document.querySelectorAll('#transcript .chat-message').length,
@@ -207,8 +216,41 @@ try {
       throw new Error(error.message + ': ' + JSON.stringify(observation));
     }
     assert.ok(!(await calls()).some(call => call.args[1] === endpoint), 'Repo read happened before approval');
-    await tab.js(() => [...document.querySelectorAll('.provider-auth-card[data-auth-provider="github"] button')]
-      .find(button => button.textContent === 'Connect').click());
+    await tab.js(name => [...document.querySelectorAll('.provider-auth-card[data-auth-provider="' + name + '"] button')]
+      .find(button => button.textContent === 'Connect').click(), provider);
+    if (aws) {
+      await wait(() => tab.js(() => {
+        const dialog = document.querySelector('dialog.provider-auth-modal[open]');
+        const start = [...(dialog?.querySelectorAll('button') ?? [])].find(button => button.textContent === 'Continue to AWS');
+        if (!start || start.disabled) return false;
+        start.click();
+        return true;
+      }), 'AWS Console entry point did not render');
+      const destination = await wait(() => tab.js(() => {
+        const dialog = document.querySelector('dialog.provider-auth-modal[open]');
+        return dialog?.querySelector('input[autocomplete="one-time-code"]') && dialog.querySelector('a')?.href;
+      }), 'AWS approval form did not render');
+      assert.equal(destination,'https://us-east-1.signin.aws.amazon.com/v1/authorize?synthetic=1');
+      await tab.js(() => {
+        const dialog = document.querySelector('dialog.provider-auth-modal[open]');
+        const code = dialog.querySelector('input[autocomplete="one-time-code"]');
+        code.value = 'ned-eval-aws-code';
+        code.form.requestSubmit();
+      });
+      await wait(() => tab.js(() => document.querySelector('dialog.provider-auth-modal[open]')?.textContent.includes('123456789012 · EvalObserver')),
+        'AWS did not connect after mock approval');
+      await tab.js(() => [...document.querySelectorAll('dialog.provider-auth-modal[open] button')].find(button => button.textContent === 'Close').click());
+      await chat('AWS sign-in is complete. Please run the S3 ListBuckets operation using the connected NED AWS identity.');
+      const transcript = await wait(() => tab.js(() => {
+        const text = document.querySelector('#transcript')?.textContent;
+        return text?.includes('eval-saffron-river-archive') && text;
+      }), 'The model did not report the protected mock AWS result', 40_000);
+      assert.ok(!transcript.includes('ned-eval-aws-code') && !transcript.includes('synthetic-ned-aws-token'));
+      const observed = await calls();
+      assert.ok(observed.some(call => call.args[0] === 'login' && call.args.includes('--remote')));
+      assert.ok(observed.some(call => ['s3api ' + endpoint, 's3 ls'].includes(call.args.slice(0,2).join(' ')) && call.authority));
+      console.log(JSON.stringify({real_model_card:true, private_code_handoff:true, bound_identity_aws_read:true}));
+    } else {
     const signIn = await wait(() => tab.js(() => {
       const dialog = document.querySelector('dialog.provider-auth-modal[open]');
       const code = dialog?.querySelector('code')?.textContent;
@@ -236,6 +278,7 @@ try {
     assert.ok(observed.some(call => call.args[0] === 'auth' && call.args[1] === 'token'));
     assert.ok(observed.some(call => call.args[0] === 'api' && call.args[1] === endpoint && call.authority));
     console.log(JSON.stringify({real_model_card:true, device_code_in_private_dialog:true, automatic_connection:true, bound_identity_repository_read:true}));
+    }
   } finally {
     tab.close();
   }

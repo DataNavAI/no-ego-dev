@@ -29,6 +29,7 @@ Standalone message assessment is covered by the [communication-eval EVAL](../../
 - FR-011: Assessment and any rewrite preserve the supplied facts and their relationships: severity, scope, known/unknown cause, ownership, dependencies, next step and verification limits. Simultaneous facts do not establish causation, and an existing pause does not establish a repair prerequisite or release decision. Retain a dependency when the evidence establishes it; otherwise mark it unestablished without asserting it does not exist. Do not invent corrective work, deadlines, owners, links, successful outcomes or negative facts. Do not reproduce sensitive information in the review or rewrite.
 
 - FR-012: A completion or rollout update for a user-visible product change includes a demo screenshot of the changed UI. Use a verified capture from the reported environment or clearly label a verified preview. Deliver it as an attachment or verified audience-accessible link, with a short description. Protect private data, disclose unavailable capture, and omit screenshots for changes with no visible impact.
+- FR-013: [SOUL.md](../../../SOUL.md#readable-chat-responses) applies the communication skill to every user-facing message, including brief answers and progress commentary. Apply the embedded guidance immediately when opening the skill would delay the first acknowledgement. Load the skill for subsequent messages. Existing communication evals sample both early acknowledgements and final replies.
 
 ## Critical user journeys
 

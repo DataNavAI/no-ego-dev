@@ -1,19 +1,19 @@
 # Feature: Provider identity
 
 Status: implemented
-Related issues: [#212](https://github.com/DataNavAI/no-ego-dev/issues/212), [#367](https://github.com/DataNavAI/no-ego-dev/issues/367)
+Related issues: [#249](https://github.com/DataNavAI/no-ego-dev/issues/249), [#212](https://github.com/DataNavAI/no-ego-dev/issues/212), [#367](https://github.com/DataNavAI/no-ego-dev/issues/367)
 Operator setup: [Usage](USAGE.md)
 
 ## User outcome and scope
 
 A NED operator can choose which GitHub account, AWS role, or GoDaddy account NED uses. A skill requests a connection through the CLI, and the operator completes it in a private COM connection dialog. This initial release targets native NEDCOM on macOS/Linux. It does not configure commit authorship, change global provider CLI sessions, provision provider accounts, or copy existing IFA grants. Existing profiles that require guarded IFA retain that policy. A Hub-registered standalone container also supports GitHub and AWS for its authenticated Hub owner. Public tunnels, hosted COM, and other container providers remain outside scope.
 
-GitHub defaults to NED’s isolated official gh CLI login; no separate App/client ID is needed. An explicitly configured legacy GitHub App remains compatible. Repository permission is verified separately from login. AWS uses IAM Identity Center in the commercial AWS partition with an AWS access portal URL, Identity Center region and explicitly selected assigned account/role. GoDaddy Domains v3 uses a scoped PAT and verifies access to an operator-selected domain through the registered domain detail endpoint. Verification probes do not certify write authority.
+GitHub defaults to NED’s isolated official gh CLI login; no separate App/client ID is needed. An explicitly configured legacy GitHub App remains compatible. Repository permission is verified separately from login. AWS supports existing AWS Console sessions and IAM Identity Center in the commercial AWS partition. GoDaddy Domains v3 uses a scoped PAT and verifies access to an operator-selected domain through the registered domain detail endpoint. Verification probes do not certify write authority.
 
 ## Requirements
 
 - FR-001. `ned identity connect <github|aws|godaddy> --url <private-loopback-COM-origin>` creates an expiring, repeatable request and outputs only a status and COM location. The Settings panel can also request a connection. Exact-origin browser writes and a purpose-specific header are required; public, isolated staging, and hosted modes reject all routes except the owner-only standalone GitHub/AWS paths in FR-006. Local COM trusts its OS account like existing local Settings.
-- FR-002. GitHub and AWS use official provider device authorization, honor polling intervals, and validate the returned identity through read-only provider calls. AWS proves the requested account and role are assigned by obtaining temporary role credentials. GoDaddy accepts only a PAT in the private Settings password input and verifies the exact domain. GitHub approval saves the verified login automatically. AWS and GoDaddy show the verified identity and require explicit confirmation before replacing an existing connection.
+- FR-002. GitHub and AWS use official provider device authorization, honor polling intervals, and validate the returned identity through read-only provider calls. AWS proves the requested account and role are assigned by obtaining temporary role credentials. GoDaddy accepts only a PAT in the private Settings password input and verifies the exact domain. GitHub approval saves the verified login automatically. GoDaddy and the legacy AWS account-and-role route require explicit confirmation. AWS provider-first flows save after provider approval and identity verification.
 - FR-003. Pending requests expire within ten minutes and disappear on restart. Opaque request IDs bind each approval to the reviewed attempt. Polling, cancel, expiry, stale controls and overlapping requests cannot overwrite an existing connection. Confirmed records use the encrypted vault in a separate namespace inaccessible through generic Secrets API or CLI. Status exposes only provider identity and connection metadata. Disconnect deletes the local connection and identifies the provider as the owner of upstream revocation.
 - FR-004. `ned identity exec github -- gh api <relative-endpoint> …` and `ned identity exec aws -- aws …` use the selected connection in an isolated provider CLI environment. `ned identity domain` performs the scoped GoDaddy domain read without exporting a PAT. Unavailable or expired connection fails closed without ambient fallback. GitHub access expires per provider and can be reconnected. AWS can mint short-lived credentials for its stored role while the portal token is valid, and requires reconnection when it expires. No token values appear in NED status, browser responses, process arguments, or logs. An operator invoking a provider CLI remains responsible for the effects of that command.
 
@@ -21,7 +21,7 @@ GitHub defaults to NED’s isolated official gh CLI login; no separate App/clien
 
 - FR-006. A Hub-registered standalone container can queue GitHub or AWS through its local agent CLI. Only the owner-authorized Hub browser transport can view, complete, or disconnect this enrollment. The container provides its own gh and AWS CLI. GoDaddy, unauthenticated requests, direct browser transport, and the public tunnel cannot use this route.
 
-- FR-007. In owner-authenticated Hub Chat, Message options offers Connect AWS and Connect GitHub when the respective provider needs a connection. Opening Chat alone does not queue a request. Each shortcut queues only its named provider; GitHub opens the existing private GitHub modal directly, while AWS retains its existing private Settings flow. Existing pending requests are reused and connected controls hide. A failed GitHub shortcut reports a GitHub-specific unavailable state.
+- FR-007. In owner-authenticated Hub Chat, Message options offers Connect AWS and Connect GitHub when the respective provider needs a connection. Opening Chat alone does not queue a request. Each shortcut queues only its named provider; Both shortcuts open their provider’s private modal directly. Existing pending requests are reused and connected controls hide. A failed GitHub shortcut reports a GitHub-specific unavailable state.
 
 
 - FR-008. The Hermes `ned` tool action `request_provider_auth` queues a provider request and returns a non-secret request receipt. NED renders a conversation card only for a validated native tool result. The card opens an accessible modal after checking that its request still matches the authenticated instance. Stale cards never act on newer requests. Manual Settings remains available.
@@ -30,7 +30,7 @@ GitHub defaults to NED’s isolated official gh CLI login; no separate App/clien
 
 ### CUJ-001: Connect and use a chosen identity
 
-From a private native COM instance, a skill invokes the CLI. The operator opens the provider card from Chat or uses Chat → Message options → Connections, completes the provider-specific flow and checks the displayed identity. GitHub saves after provider approval. AWS and GoDaddy ask the operator to confirm in NED. A subsequent explicit call uses that connection. If provider setup, credentials or account access fails, the previous connection stays usable. This is critical because existing shell accounts may be owned by a different person.
+From a private native COM instance, a skill invokes the CLI. The operator opens the provider card from Chat or uses Chat → Message options → Connections, completes the provider-specific flow and checks the displayed identity. GitHub saves after provider approval. AWS displays the verified identity when connected. GoDaddy asks the operator to confirm in NED. A subsequent explicit call uses that connection. If provider setup, credentials or account access fails, the previous connection stays usable. This is critical because existing shell accounts may be owned by a different person.
 
 ### CUJ-002: Decline, retry and disconnect
 
@@ -132,7 +132,7 @@ Starting from a pending request or a connected account, the operator can cancel 
 Hosted ownership and rollout, live consent, upstream revocation, provider-side permissions, and handling of organizations that do not use IAM Identity Center need separate acceptance. No privilege elevation, global credential import or AWS permanent-key fallback is introduced.
 
 ## Mobile authorization presentation (#256/257)
-Communicator FR-091/092 and [mobile design](../communicator/design/mobile-organization/README.md) govern the presentation. Idle AWS initiation is in Message options and Settings, not an unrequested transcript item. Trusted receipt cards are hydrated from authenticated identity status; ordinary prose cannot supply a trusted card. Match the exact current request ID before showing its code/link; ended/expired/unavailable requests hide stale code/actions and offer review/status recovery. Connected identity is shown only from the API. Copy reports actual clipboard success/failure. Keep explicit identity confirmation and cancellation. AWS CLI console-login execution remains owned by #249.
+Communicator FR-091/092 and [mobile design](../communicator/design/mobile-organization/README.md) govern the presentation. Idle AWS initiation is in Message options and Settings, not an unrequested transcript item. Trusted receipt cards are hydrated from authenticated identity status; ordinary prose cannot supply a trusted card. Match the exact current request ID before showing its code/link; ended/expired/unavailable requests hide stale code/actions and offer review/status recovery. Connected identity is shown only from the API. Copy reports actual clipboard success/failure. Keep explicit identity confirmation and cancellation. See FR-019 for Console sign-in.
 
 TC-007 additionally uses a synthetic browser-routed identity response and canonical tool receipt: pending sign-in → unavailable → expired → connected. Assert exact link/code, truthful Copy, hidden stale actions, one card without a duplicate global prompt, idle initiation in options, and zero POST mutations merely from refresh/navigation. Cleanup is the existing temporary browser/server/home fixture; no real grant or model calls. Existing TC-006 continues to verify the real protected API/Hub/confirmation flow.
 
@@ -223,3 +223,28 @@ Coverage: FR-001–005 and FR-014–017 → CUJ-001/002 → TC-011. A successful
 - When: run `npm run eval -- --skill connect-github --case chat-device-authorization` with the runner’s private credential source and Docker context. The verifier opens the model-requested card, approves the code through the mock, and sends the read request again.
 - Then: the model queues a trusted GitHub card, the private dialog shows the code and official destination, approval automatically connects the expected account, and the model reports the repository description from the credential-gated subprocess. Before approval there is no repository subprocess invocation. Code and token stay out of chat.
 - Cleanup / pass evidence: the verifier stops the case’s Chrome, gateway and COM and removes the mock directory. The eval runner removes its disposable profile and container. Pass requires verifier evidence and the eval verdict. GitHub itself is outside this case.
+
+## AWS provider-first connection
+
+- FR-019. Chat and Settings offer AWS Console sign-in first, with a separate work or school AWS option. Console sign-in uses the provider's remote authorization flow, displays its one-time code input only after launch, and verifies the resulting AWS identity before saving. Identity Center asks for the organization's portal and region only when needed. After approval it reads AWS-assigned accounts and roles, connects automatically for a single assignment, and requires a selection when more than one is available. The existing account/role API inputs remain compatible. Both new paths preserve previous connections until successful verification.
+### CUJ-003: Sign in with an existing AWS browser session
+
+The Hub owner opens the private AWS dialog, chooses a sign-in method, approves in AWS, and sees the verified identity in NED. A canceled or expired attempt leaves the previous identity available. The flow keeps AWS approval in the browser and avoids requiring users to locate account IDs or role names.
+
+### TC-013: Live AWS Console and Identity Center acceptance
+
+- Journey / requirements: CUJ-003 / FR-019.
+- Level / automation: manual; scheduled [live provider QA](../../../QA.md#aws-connect).
+- Given: a disposable private or owner-authorized Hub instance and an existing AWS test identity authorized by the operator.
+- When: open Connect AWS on mobile and approve in the AWS browser session. For Console, enter the returned code in the private dialog. For Identity Center, select the intended assigned account and role if prompted. Where supported by the available identity, exercise one and multiple assignments, cancellation, and expiry.
+- Then: the initial dialog opens without a keyboard or account and role fields. The connected identity matches the intended account and role, and `ned identity exec aws -- aws sts get-caller-identity` agrees. A canceled or expired replacement preserves the existing connection.
+- Cleanup / evidence: disconnect and verify the disposable instance can no longer run the scoped call. Record the build, paths exercised, redacted identity match, and cleanup. Mark unavailable variants NOT RUN. Do not retain credentials or approval codes. [TC-001](tests/TC-001.test.js) and [TC-006](tests/TC-006.test.js) cover synthetic CLI and browser checks independently.
+
+### TC-014: Real-model AWS Connect with a mock AWS CLI
+
+- Journey / requirements: CUJ-003 / FR-019.
+- Level / automation: manual; [connect-aws eval](../../../skills/connect-aws/EVAL.yaml), case `chat-console-authorization`.
+- Given: an isolated NED eval container, a configured model, and a mock AWS executable scoped to that eval's process and terminal.
+- When: ask Chat to list S3 buckets, open the trusted AWS connection card, submit the fixture code in the private dialog, and repeat the original request.
+- Then: the mock denies unapproved reads, NED shows the verified synthetic account and role after approval, and the real model reports a bucket returned by an independently observed authenticated mock call. The transcript omits the code and credential.
+- Cleanup: stop the disposable browser, COM and gateway, and remove the isolated profile, executable and synthetic evidence. Live AWS consent remains covered by TC-013.

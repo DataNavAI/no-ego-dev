@@ -12,7 +12,7 @@ Replace the example port with the actual port. A queued request also shows a pro
 | Provider | What to prepare | What NED verifies |
 | --- | --- | --- |
 | GitHub | Install gh (the NED container includes it). NED wraps gh auth login with isolated per-request configuration; no separate GitHub App setup is needed. An explicitly configured legacy `NED_GITHUB_APP_CLIENT_ID` remains supported. | NED checks the login returned by gh api user and then saves that connection. Repository permissions and organization SSO approval remain separate. |
-| AWS | An official IAM Identity Center access portal, its commercial AWS region, and an account ID and role assigned to the sign-in identity. | The selected account/role actually issues temporary role credentials. Configure the target service region on the AWS command if it differs from the Identity Center region. |
+| AWS | An existing AWS Console sign-in, or your organization’s AWS access portal and its region for work or school sign-in. | AWS confirms the Console session’s identity or issues temporary credentials for the selected work or school role. Configure the target service region on the AWS command if it differs from the Identity Center region. |
 | GoDaddy | A scoped Domains v3 PAT and the exact managed domain. The domain read requires `domains.domain:read`. | The provider returns the requested registered domain to the supplied PAT. NED does not infer broader domain permissions from this check. |
 
 Provider references: [GitHub App device flow](https://docs.github.com/en/apps/creating-github-apps/authenticating-with-a-github-app/generating-a-user-access-token-for-a-github-app#using-the-device-flow-to-generate-a-user-access-token), [AWS Identity Center](https://docs.aws.amazon.com/singlesignon/latest/OIDCAPIReference/API_StartDeviceAuthorization.html), [GoDaddy authentication](https://developer.godaddy.com/en/docs/api-users/auth).
@@ -33,8 +33,7 @@ Native provider connections are bound to the selected OS runtime home. The Hub-c
 
 From Chat on your instance in NED Hub, ask NED to use AWS. The instance runs
 `ned identity connect aws` locally. **Connect AWS** is available in Chat when AWS needs a connection. Select it and follow the
-AWS IAM Identity Center sign-in in the private connection form. Confirm the displayed role and retry
-the original request. The container includes AWS CLI; the selected identity
+sign-in in your browser. With **Continue to AWS**, choose your existing Console session and enter the authorization code from AWS in the private NED dialog. With **Use work or school AWS**, open the saved portal or enter your organization’s portal details once, approve in AWS, and choose an account and role if AWS returns more than one. NED displays the verified connection. Retry the original request. The container includes AWS CLI; the selected identity
 applies through `ned identity exec aws -- aws …`.
 
 If an upgrade retains a previously seeded container profile, synchronize the provider identity skill from the new image before starting a fresh chat. Preserve operator-edited skill files.
@@ -58,3 +57,5 @@ Ask NED to connect GitHub, or open Message options → Connect GitHub on your Hu
 NED does not adopt ambient gh logins or copy another profile’s tokens. Each attempt uses private temporary CLI configuration; the verified token is imported into NED’s encrypted provider vault after approval and identity verification, and temporary CLI files are removed. Existing connected identity remains until a verified replacement is saved. Cancel/expiry/shutdown terminates the owned login. Default CLI credentials may remain valid until revoked at GitHub; failures require reconnecting, not ambient fallback. Disconnect clears NED’s local identity; revoke the upstream grant in GitHub when needed.
 
 Use `ned identity exec github -- gh api user` and an authorized relative repository API endpoint to check access. Identity verification alone does not prove private-repository or organization SSO access. Native gh must be installed; the image pins official gh2.88.1 with AMD64/ARM64 release archive checksums. Keep provider prompts and tokens out of chat/logs. [Official CLI login](https://cli.github.com/manual/gh_auth_login).
+
+Console connections use the remote sign-in command from AWS CLI 2.32.0 or later. NED stores the verified temporary credential until it expires and removes temporary CLI login files after the attempt. [AWS Console CLI sign-in](https://docs.aws.amazon.com/cli/latest/userguide/cli-configure-sign-in.html)
