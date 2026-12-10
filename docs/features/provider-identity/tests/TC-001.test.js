@@ -1,11 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {mkdtemp, rm} from 'node:fs/promises';
+import {chmod, copyFile, mkdtemp, rm} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {EventEmitter} from 'node:events';
 import {createCommunicatorServer, fetch as authenticatedFetch} from '../../ned-api/tests/auth-client.js';
 import {exposeNedApiPath} from '../../../../apps/core/src/api-paths.js';
+import {startAwsConsole} from '../../../../src/aws-console-auth.js';
 import {runCli} from '../../../../src/cli.js';
 
 const secrets = ['mock-gh-credential', 'mock-private-device', 'mock-aws-session', 'mock-role-secret', 'mock-godaddy-token'];
@@ -241,4 +242,21 @@ test('TC-001: a stale tab or a second COM process cannot replace or disconnect a
   assert.notEqual(replacement.body.connectionId, saved.body.connectionId);
   assert.equal((await f.api('/godaddy/disconnect')).status, 409);
   assert.equal((await f.cli(['domain'])).code, 0);
+});
+
+
+test('TC-001: AWS Console remote login verifies the returned credential without passing code in arguments', async t => {
+  const bin = await mkdtemp(join(tmpdir(), 'ned-test-aws-bin-'));
+  t.after(() => rm(bin,{recursive:true,force:true}));
+  const executable = join(bin,'aws');
+  await copyFile(new URL('./fake-aws-console.sh',import.meta.url),executable);
+  await chmod(executable,0o700);
+  const controller = new AbortController();
+  t.after(() => controller.abort());
+  const login = await startAwsConsole({region:'us-east-1',env:{PATH:bin,AWS_ACCESS_KEY_ID:'ambient'},signal:controller.signal,expiresAt:Date.now()+60_000});
+  assert.equal(login.url,'https://us-east-1.signin.aws.amazon.com/v1/authorize?synthetic=1');
+  assert.equal(login.userCode,undefined);
+  const record = await login.complete('synthetic-code');
+  assert.deepEqual(record.identity,{account:'123456789012',role:'Observer',region:'us-east-1'});
+  assert.equal(record.credentials.AWS_SESSION_TOKEN,'mock-console-session');
 });

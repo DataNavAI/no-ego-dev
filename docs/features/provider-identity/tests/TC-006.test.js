@@ -103,6 +103,8 @@ test('TC-006: an owner using Hub Chat can authorize AWS for a standalone instanc
         ? Response.json({accessToken:portalToken,expiresIn:400})
         : Response.json({error:'authorization_pending'},{status:400});
       assert.equal(options.headers['x-amz-sso_bearer_token'],portalToken);
+      if (url.includes('/assignment/accounts')) return Response.json({accountList:[{accountId:identity.account,accountName:'Sandbox'}]});
+      if (url.includes('/assignment/roles')) return Response.json({roleList:[{roleName:identity.role},{roleName:'OtherRole'}]});
       assert.equal(new URL(url).searchParams.get('account_id'),identity.account);
       assert.equal(new URL(url).searchParams.get('role_name'),identity.role);
       return Response.json({roleCredentials:{accessKeyId:'mock-access',secretAccessKey:'mock-secret',sessionToken:roleToken,expiration:now+60_000}});
@@ -173,32 +175,34 @@ test('TC-006: an owner using Hub Chat can authorize AWS for a standalone instanc
   const evidence = process.env.NED_UI_EVIDENCE_DIR;
   if(evidence)await page.screenshot({path:join(evidence,'mobile-aws-message.png')});
   await shortcut.click();
-  await expect(settings.locator('[name=startUrl]')).toBeVisible();
+  await expect(settings.getByRole('button',{name:'Continue to AWS'})).toBeFocused();
+  await expect(settings.locator('input:visible')).toHaveCount(0);
   await settings.getByRole('button',{name:'Cancel connection'}).click();
   await expect(settings).toBeHidden();
   await send(2);
   if(await shortcut.isHidden())await page.locator('#chat-tools-toggle').click();
   await shortcut.click();
+  await settings.getByRole('button',{name:'Use work or school AWS'}).click();
   await settings.locator('[name=startUrl]').fill('https://example.awsapps.com/start');
-  for(const [name,value] of Object.entries(identity))await settings.locator('[name='+name+']').fill(value);
-  await settings.getByRole('button',{name:'Get sign-in code'}).click();
-  await expect(settings).toContainText('ABCD-EFGH');
+  await settings.locator('[name=region]').fill(identity.region);
+  await expect(settings.locator('[name=account],[name=role]')).toHaveCount(0);
   await page.context().route('https://device.sso.us-west-2.amazonaws.com/',route=>
     route.fulfill({status:302,headers:{location:resource+'/approve'}}));
   const popup=page.context().waitForEvent('page');
-  await settings.getByRole('link',{name:'Open AWS sign-in'}).click();
+  await settings.getByRole('button',{name:'Continue to work or school sign-in'}).click();
+  await expect(settings).toContainText('ABCD-EFGH');
   const approval=await popup;
   await approval.getByRole('button',{name:'Allow AWS access'}).click();
   await expect(approval.getByText('Authorization approved')).toBeVisible();
   await approval.close();
   now+=6000;
-  await settings.getByRole('button',{name:'Check approval'}).click();
-  await expect(settings).toContainText('Verified');
+  await expect(settings).toContainText('Choose an AWS account and role');
   assert.equal(await runCli(['identity','exec','aws','--','aws','sts','get-caller-identity'],
     {log(){},error(){}},{home:fixture.home,env,identityOptions}),1);
   assert.deepEqual(protectedReads,[]);
-  await settings.getByRole('button',{name:'Confirm connection'}).click();
-  await expect(settings).toBeHidden();
+  await settings.getByRole('button',{name:new RegExp('Sandbox.*'+identity.role)}).click();
+  await expect(page.getByRole('dialog',{name:'AWS connected'})).toBeVisible();
+  await page.getByRole('dialog',{name:'AWS connected'}).getByRole('button',{name:'Close',exact:true}).click();
   await expect(shortcut).toBeHidden();
   await send(3);
   await expect(page.getByRole('region',{name:'Conversation'})).toContainText('Protected AWS resource read.');

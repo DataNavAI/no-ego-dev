@@ -312,3 +312,5 @@
 #bug-report .bug-report-primary:disabled{opacity:.55}
 #bug-report-download{display:inline-flex;align-items:center;min-height:44px;color:var(--text)}
 @media(max-width:480px){#bug-report .bug-report-primary{flex:1 0 100%}}
+
+.provider-connection form[hidden] { display: none; }

@@ -1,9 +1,9 @@
+import {startAwsConsole, validAwsRegion} from './aws-console-auth.js';
 import {IdentityError} from './identity-errors.js';
 import {createGithubCliAuth} from './github-cli-auth.js';
 import {resolveRuntimeHome} from './runtime-home.js';
 export {IdentityError} from './identity-errors.js';
 const deviceGrant = 'urn:ietf:params:oauth:grant-type:device_code';
-const awsRegion = /^[a-z]{2}(?:-[a-z]+)+-[1-9][0-9]?$/;
 const awsPortals = [
   /^https:\/\/[a-z0-9-]{1,63}\.awsapps\.com\/start\/?$/,
   /^https:\/\/ssoins-[a-z0-9]{1,48}\.portal\.[a-z0-9-]{1,30}\.app\.aws\/?$/,
@@ -42,13 +42,13 @@ function tokenString(value) {
 export function createIdentityProviders({fetch: request = fetch, clock = Date.now, githubClientId = process.env.NED_GITHUB_APP_CLIENT_ID,home,env=process.env,githubCliFactory=createGithubCliAuth} = {}) {
   let githubCli;
   const cli=()=>githubCli??=githubCliFactory({home:resolveRuntimeHome({home,env}),env,clock});
-  async function json(url, {headers, body, form} = {}) {
+  async function json(url, {headers, body, form, signal} = {}) {
     const response = await request(url, {
       method: body || form ? 'POST' : 'GET',
       headers: {Accept: 'application/json', ...(body && {'Content-Type': 'application/json'}), ...headers},
       body: body ? JSON.stringify(body) : form ? new URLSearchParams(form) : undefined,
       redirect: 'error',
-      signal: AbortSignal.timeout(4000),
+      signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(4000)]) : AbortSignal.timeout(4000),
     });
     const data = await response.json();
     return {ok: response.ok, data};
@@ -109,13 +109,15 @@ export function createIdentityProviders({fetch: request = fetch, clock = Date.no
     return {oidc: `https://oidc.${region}.amazonaws.com`, portal: `https://portal.sso.${region}.amazonaws.com`};
   }
 
-  async function awsStart(input, limit) {
-    const {region, startUrl, account, role} = input;
-    requireInput(typeof region === 'string' && awsRegion.test(region) && !region.startsWith('cn-')
-      && !region.startsWith('us-gov-') && !region.startsWith('us-iso'), 'Enter the commercial AWS Identity Center region.');
+  async function awsStart(input, limit, {signal} = {}) {
+    if (input.mode === 'console') return startAwsConsole({region:input.region || 'us-east-1', env, signal, clock, expiresAt:limit});
+    const {account, role} = input;
+    const startUrl = input.startUrl?.trim().replace(/[#?].*$/, '');
+    const region = input.region?.trim() || startUrl?.match(/\.portal\.([a-z0-9-]+)\.app\.aws\/?$|\.([a-z0-9-]+)\.portal\.amazonaws\.com\/?$/)?.slice(1).find(Boolean);
+    requireInput(validAwsRegion(region), 'Enter the commercial AWS Identity Center region.');
     requireInput(typeof startUrl === 'string' && awsPortals.some(pattern => pattern.test(startUrl)),
       'Enter the official AWS IAM Identity Center access portal URL.');
-    requireInput(typeof account === 'string' && /^\d{12}$/.test(account)
+    requireInput((account === undefined && role === undefined) || typeof account === 'string' && /^\d{12}$/.test(account)
       && typeof role === 'string' && /^[A-Za-z0-9_+=,.@-]{1,64}$/.test(role), 'Enter the assigned AWS account ID and role name.');
     const {oidc} = awsHosts(region);
     const registration = await json(oidc + '/client/register', {body: {
@@ -128,14 +130,24 @@ export function createIdentityProviders({fetch: request = fetch, clock = Date.no
     const allowed = url => typeof url === 'string' && [
       `https://device.sso.${region}.amazonaws.com`, `https://device.sso.${region}.api.aws`, startUrl.replace(/\/$/, ''),
     ].includes(url.replace(/\/$/, ''));
+    const state = device({url: data.verificationUri, userCode: data.userCode, deviceCode: data.deviceCode,
+      interval: data.interval, expiresIn: data.expiresIn}, allowed, limit);
+    if (typeof data.verificationUriComplete === 'string' && data.verificationUriComplete.length < 4096) {
+      try {
+        const complete = new URL(data.verificationUriComplete);
+        const base = new URL(state.url);
+        if (complete.origin === base.origin && !complete.username && !complete.password
+          && complete.pathname.replace(/\/$/, '') === base.pathname.replace(/\/$/, '')) state.url = complete.href;
+      } catch { /* The base URL and visible code remain usable. */ }
+    }
     return {
-      ...device({url: data.verificationUri, userCode: data.userCode, deviceCode: data.deviceCode,
-        interval: data.interval, expiresIn: data.expiresIn}, allowed, limit),
-      clientId, clientSecret, region, account, role,
+      ...state,
+      clientId, clientSecret, region, account, role, startUrl,
     };
   }
 
-  async function awsCredentials({token, identity: {account, role, region}}) {
+  async function awsCredentials({method, credentials, token, identity: {account, role, region}}) {
+    if (method === 'console') return {...credentials, AWS_REGION:region, AWS_DEFAULT_REGION:region};
     const url = awsHosts(region).portal + '/federation/credentials?' + new URLSearchParams({account_id: account, role_name: role});
     const {ok, data} = await json(url, {headers: {'x-amz-sso_bearer_token': token}});
     const c = data.roleCredentials;
@@ -151,7 +163,47 @@ export function createIdentityProviders({fetch: request = fetch, clock = Date.no
     const pending = wait(data);
     if (pending) return pending;
     verified(ok && tokenString(data.accessToken));
+    if (account === undefined) {
+      const grant = {token: data.accessToken, expiresAt: providerExpiry(data.expiresIn, clock), region, startUrl: state.startUrl};
+      const deadline = AbortSignal.timeout(9000);
+      const accounts = await awsAssignments(grant, '/assignment/accounts', 'accountList', {}, deadline);
+      const choices = [];
+      for (const {accountId, accountName} of accounts) {
+        verified(typeof accountId === 'string' && /^\d{12}$/.test(accountId));
+        const roles = await awsAssignments(grant, '/assignment/roles', 'roleList', {account_id: accountId}, deadline);
+        for (const {roleName} of roles) {
+          verified(typeof roleName === 'string' && /^[A-Za-z0-9_+=,.@-]{1,64}$/.test(roleName));
+          verified(choices.length < 100);
+          choices.push({account: accountId, label: typeof accountName === 'string' ? accountName.slice(0, 120) : accountId, role: roleName});
+        }
+      }
+      if (!choices.length) throw new IdentityError('no_assignments', 'AWS did not assign any accounts and roles to this sign-in.', 422);
+      if (choices.length === 1) return awsSelect(grant, choices[0]);
+      return {grant, choices};
+    }
     const connection = {identity: {account, role, region}, expiresAt: providerExpiry(data.expiresIn, clock), token: data.accessToken};
+    await awsCredentials(connection);
+    return connection;
+  }
+
+  async function awsAssignments(grant, path, field, params, signal) {
+    const assignments = [];
+    let next;
+    do {
+      const query = new URLSearchParams({...params, ...(next && {next_token: next})});
+      const result = await json(awsHosts(grant.region).portal + path + '?' + query, {headers: {'x-amz-sso_bearer_token': grant.token}, signal});
+      verified(result.ok && Array.isArray(result.data[field]));
+      assignments.push(...result.data[field]);
+      verified(assignments.length <= 100);
+      next = result.data.nextToken;
+      verified(next === undefined || tokenString(next) && result.data[field].length > 0);
+    } while (next);
+    return assignments;
+  }
+
+  async function awsSelect(grant, {account, role}) {
+    const {region, startUrl, ...access} = grant;
+    const connection = {...access, identity: {account, role, region}, awsPortal: {startUrl, region}};
     await awsCredentials(connection);
     return connection;
   }
@@ -171,5 +223,5 @@ export function createIdentityProviders({fetch: request = fetch, clock = Date.no
     return connection;
   }
 
-  return {start: {github: githubStart, aws: awsStart, godaddy}, poll: {github: githubPoll, aws: awsPoll}, awsCredentials, domain,cancel:(provider,id)=>{if(provider==='github')githubCli?.cancel(id);},isBusy:()=>githubCli?.isBusy()===true,initialize:()=>!githubClientId?cli().initialize():Promise.resolve(),close:()=>githubCli?.close()};
+  return {start: {github: githubStart, aws: awsStart, godaddy}, poll: {github: githubPoll, aws: awsPoll}, awsCredentials, awsSelect, domain,cancel:(provider,id)=>{if(provider==='github')githubCli?.cancel(id);},isBusy:()=>githubCli?.isBusy()===true,initialize:()=>!githubClientId?cli().initialize():Promise.resolve(),close:()=>githubCli?.close()};
 }

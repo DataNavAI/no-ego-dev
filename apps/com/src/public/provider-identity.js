@@ -2,8 +2,7 @@ import {apiFetch} from './api-client.js';
 
 const names = {github: 'GitHub', aws: 'AWS', godaddy: 'GoDaddy'};
 const fields = {
-  aws: [['startUrl', 'AWS access portal URL'], ['region', 'Identity Center region'],
-    ['account', 'AWS account ID'], ['role', 'Assigned role name']],
+  aws: [['startUrl', 'AWS access portal URL'], ['region', 'Identity Center region (if your portal URL doesn’t include it)']],
   godaddy: [['domain', 'Managed domain'], ['token', 'GoDaddy personal access token', 'password']],
 };
 
@@ -217,7 +216,7 @@ export function mountProviderIdentity({document, fetch: request = apiFetch} = {}
     modalState='active';
     modalStatus.textContent='';
     modalBody.replaceChildren(render(connection,{current:()=>modalGeneration,statusNode:modalStatus,prefix:'modal-provider',done:()=>modal.close(),startGitHub:true}));
-    modalBody.querySelector('input, button, a')?.focus();
+    modalBody.querySelector('button, a, input:not([type=password])')?.focus();
   }
 
   async function openModal(receipt, trigger) {
@@ -252,20 +251,20 @@ export function mountProviderIdentity({document, fetch: request = apiFetch} = {}
     const heading = node('h4', names[provider]);
     heading.tabIndex = -1;
     if(done)heading.className='sr-only';
-    section.append(heading, node('p', pending ? pending.state==='sign_in'?'Waiting for approval':pending.state==='confirm'?'Approval received. Confirm this connection.':'Connection details required' : identity ? `${status === 'expired' ? 'Expired' : 'Connected'} as ${summary(identity)}` : 'Disconnected'));
+    section.append(heading, node('p', pending ? pending.state==='sign_in'?'Waiting for approval':pending.state==='confirm'?'Approval received. Confirm this connection.':pending.state==='choose'?'Choose an AWS account and role':pending.state==='console_code'?'Finish sign-in on AWS':provider==='aws'?'Use your existing AWS sign-in.':'Connection details required' : identity ? `${status === 'expired' ? 'Expired' : 'Connected'} as ${summary(identity)}` : 'Disconnected'));
     const localGeneration = current();
     let busy = false,pollButton;
     let pollTimer;
     const isCurrent = () => section.isConnected && localGeneration === current();
-    function scheduleGitHubPoll() {
+    function scheduleApprovalPoll() {
       clearTimeout(pollTimer);
       pollTimer = setTimeout(async () => {
         if (!isCurrent()) return;
         await action('poll', undefined, {automatic:true});
-        if (isCurrent()) scheduleGitHubPoll();
+        if (isCurrent()) scheduleApprovalPoll();
       }, 2000);
     }
-    async function action(name, body, {automatic=false} = {}) {
+    async function action(name, body, {automatic=false, providerTab} = {}) {
       if (busy) return;
       if (!automatic) busy = true;
       if (!automatic) section.setAttribute('aria-busy', 'true');
@@ -276,16 +275,19 @@ export function mountProviderIdentity({document, fetch: request = apiFetch} = {}
       try {
         const result = await api(`/${provider}/${name}`, 'POST', body, name === 'disconnect' ? connection.connectionId : pending?.id);
         if (!isCurrent() || automatic && busy) return;
+        if (providerTab && result.request?.url && !providerTab.closed) {
+          try { providerTab.location.replace(result.request.url); providerTab = undefined; } catch { /* The sign-in link remains available. */ }
+        }
         if (JSON.stringify(result) === JSON.stringify(connection)) {
           if (automatic) refreshCards = false;
           else statusNode.textContent = 'Still waiting for provider approval.';
           return;
         }
         if (done && !result.request) {
-          if (automatic && result.status === 'connected') {
+          if ((provider === 'aws' && name !== 'confirm' || automatic) && result.status === 'connected') {
             modalGeneration++;
             modalState = 'connected';
-            title.textContent = 'GitHub connected';
+            title.textContent = names[provider] + ' connected';
             modalStatus.textContent = 'Connected as ' + summary(result.identity) + '.';
             modalBody.replaceChildren();
             close.focus();
@@ -310,6 +312,7 @@ export function mountProviderIdentity({document, fetch: request = apiFetch} = {}
           else section.replaceChildren(node('h4',names[provider]),node('p','Request expired'));
           return;
         }
+        if (error.code === 'invalid_input') { statusNode.textContent = error.message; return; }
         try {
           const {connections} = await api('');
           if (!isCurrent() || automatic && busy) return;
@@ -323,7 +326,7 @@ export function mountProviderIdentity({document, fetch: request = apiFetch} = {}
             return;
           }
           if (automatic && JSON.stringify(latest) === JSON.stringify(connection)) {
-            statusNode.textContent = 'Could not check GitHub approval. Retrying…';
+            statusNode.textContent = 'Could not check provider approval. Retrying…';
             refreshCards = false;
             return;
           }
@@ -333,6 +336,7 @@ export function mountProviderIdentity({document, fetch: request = apiFetch} = {}
         } catch { /* Keep the current controls available when readback fails. */ }
         if (localGeneration === current()) statusNode.textContent = error.message;
       } finally {
+        providerTab?.close();
         if (!automatic) {
           busy = false;
           section.removeAttribute('aria-busy');
@@ -359,6 +363,65 @@ export function mountProviderIdentity({document, fetch: request = apiFetch} = {}
       if (context.startGitHub) queueMicrotask(() => {
         if (isCurrent()) void action('start', {});
       });
+    } else if (provider === 'aws' && pending.state === 'requested') {
+      function launch(values) {
+        const providerTab = globalThis.open?.('about:blank','_blank');
+        if (providerTab) providerTab.opener = null;
+        void action('start',values,{providerTab});
+      }
+      const connect = button('Continue to AWS', () => launch({mode:'console'}));
+      connect.className = 'provider-primary';
+      const work = button('Use work or school AWS', () => {
+        if (connection.portal) launch({mode:'sso',...connection.portal});
+        else { form.hidden = false; work.hidden = true; form.querySelector('input').focus(); }
+      });
+      const form = node('form');
+      form.hidden = true;
+      for (const [name,label] of fields.aws) {
+        const input = node('input');
+        input.name = name;
+        input.id = `${prefix}-aws-${name}`;
+        input.required = name === 'startUrl';
+        input.maxLength = 253;
+        input.autocapitalize = 'none';
+        const field = node('label',label);
+        field.htmlFor = input.id;
+        form.append(field,input);
+      }
+      const submit = node('button','Continue to work or school sign-in');
+      submit.type = 'submit';
+      form.append(submit);
+      form.addEventListener('submit', event => {
+        event.preventDefault();
+        launch({mode:'sso',...Object.fromEntries(new FormData(form))});
+      });
+      section.append(connect,work,form);
+    } else if (provider === 'aws' && pending.state === 'console_code') {
+      section.append(link(pending.url,'Open AWS sign-in'));
+      const form = node('form');
+      const input = node('input');
+      input.type = 'password';
+      input.autocomplete = 'one-time-code';
+      input.id = `${prefix}-aws-code`;
+      input.required = true;
+      input.maxLength = 2048;
+      const label = node('label','Authorization code from AWS');
+      label.htmlFor = input.id;
+      const submit = node('button','Connect AWS');
+      submit.className = 'provider-primary';
+      submit.type = 'submit';
+      form.append(label,input,submit);
+      form.addEventListener('submit', event => {
+        event.preventDefault();
+        const code = input.value.trim();
+        input.value = '';
+        void action('complete',{code});
+      });
+      section.append(form);
+    } else if (provider === 'aws' && pending.state === 'choose') {
+      for (const {account,label,role} of pending.choices) {
+        section.append(button(`${label} · ${account} · ${role}`, () => action('select',{account,role})));
+      }
     } else if (pending.state === 'requested') {
       const form = node('form');
       form.autocomplete = 'off';
@@ -398,8 +461,8 @@ export function mountProviderIdentity({document, fetch: request = apiFetch} = {}
       }
       const approval=link(pending.url, `Open ${names[provider]}`);approval.setAttribute('aria-label',`Open ${names[provider]} sign-in`);approval.className='provider-sign-in';
       section.append(approval);
-      if (provider === 'github') {
-        scheduleGitHubPoll();
+      if (provider === 'github' || pending.autoPoll) {
+        scheduleApprovalPoll();
       } else {
         pollButton=button('Check approval',()=>action('poll'));section.append(pollButton);
       }
