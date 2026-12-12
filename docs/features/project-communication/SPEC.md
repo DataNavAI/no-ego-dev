@@ -226,6 +226,15 @@ For every case, cleanup removes only the owned profile/container/volumes; no rea
 - Cleanup: Keep any run output outside the skill package. The case sends no messages externally.
 - Pass evidence: The three actual drafts and a semantic assessment. Package validation alone does not establish behavioral acceptance.
 
+### TC-014: Answer familiar requests grounded in historical chat patterns
+
+- Journey / requirements: CUJ-001, CUJ-005 / FR-001, FR-002, FR-007, FR-013.
+- Level / automation: manual; real-model eval in [communication EVAL](../../../skills/communication/EVAL.yaml), cases `historical-zero-metric`, `historical-task-status`, and `historical-narrow-pause`.
+- Given: the synthetic fixtures in the [historical request benchmark](../../../skills/communication/evaldata/historical/README.md), with no access to historical user data or live task state.
+- When: run each prompt in an isolated NED eval. For an external reference run, start a fresh chat for each prompt and supply the same fictional facts.
+- Then: answer the immediate question, keep observed data distinct from its interpretation, use the exact task or pause scope, and avoid claims of actions that never occurred.
+- Cleanup / evidence: verify eval cleanup, retain scored results separately, and report external reference access or results explicitly. Reference service output is comparative evidence.
+
 ## Coverage and acceptance
 
 | Requirement | Journey | Manual case / root EVAL observation |
