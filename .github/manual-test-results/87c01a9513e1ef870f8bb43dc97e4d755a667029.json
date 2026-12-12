@@ -1,0 +1,12 @@
+{
+  "candidate_sha": "87c01a9513e1ef870f8bb43dc97e4d755a667029",
+  "result": "pass",
+  "tested_at": "2026-12-12T16:59:13.530195+00:00",
+  "environment": "Signed-in Muse web side chats with synthetic prompts, and disposable Colima NED evals using real Hermes and gpt-6.1-sol.",
+  "commands": [
+    "npm run eval -- --skill communication --case historical-zero-metric --case historical-task-status --case historical-narrow-pause --context colima --provider openai-codex --model gpt-6.1-sol --credential-file <private model credential file>",
+    "npm run lint",
+    "npm run test:all"
+  ],
+  "observations": "Three final NED cases passed with verified cleanup. Muse web output was observed for the same synthetic scenarios and summarized in the historical fixture README. No private historical messages, accounts, or identifiers were sent. The run uses an explicitly loaded skill to compare guidance and does not measure automatic loading, response latency, or overall superiority. The separate real-model fast-task-intake regression passed before the main-branch refresh with a 6.747 second visible acknowledgement. Normal pre-commit lint and test checks passed."
+}
