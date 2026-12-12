@@ -182,8 +182,9 @@ test('TC-019: shipped controller opens one HTTP stream and consumes a fast termi
 });
 test('TC-019: shipped controller updates one literal bubble before completion without stealing a scrolled reader',async()=>{
   const harness=await initialized(50);const {elements,requests}=harness;
-  const transcript=elements.get('transcript');transcript.scrollTop=100;
+  const transcript=elements.get('transcript');
   elements.get('chat-message').value='Keep draft until confirmed';elements.get('chat-form').dispatch('submit');
+  transcript.scrollTop=100;
   const turn={id:'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa',status:'pending'};
   await harness.respond({turn});
   await harness.respond({turn,stream:{cursor:0,next:8,text:'<script>'}});
@@ -217,8 +218,8 @@ test('TC-019: a 200-row historical window reserves a live slot without dropping 
   const page=start=>Array.from({length:50},(_,index)=>({id:String(start+index),role:'assistant',content:`Historical ${start+index}`}));
   for(const start of [-50,-100,-150]){elements.get('older').dispatch('click');await harness.respond({data:page(start)});await harness.respond({data:page(0)});}
   const transcript=elements.get('transcript');assert.equal(transcript.children.length,200);
-  transcript.scrollTop=200;const anchor=transcript.children[2];const before=anchor.getBoundingClientRect().top;
   elements.get('chat-message').value='One response';elements.get('chat-form').dispatch('submit');
+  transcript.scrollTop=200;const anchor=transcript.children[2];const before=anchor.getBoundingClientRect().top;
   const turn={id:'cccccccc-cccc-cccc-cccc-cccccccccccc',status:'pending'};
   await harness.respond({turn});await harness.respond({turn,stream:{cursor:0,next:5,text:'Early'}});
   assert.equal(transcript.children.length,200);assert.equal(transcript.children[2],anchor);assert.equal(anchor.getBoundingClientRect().top,before);

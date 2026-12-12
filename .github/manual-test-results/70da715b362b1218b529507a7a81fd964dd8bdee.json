@@ -1,0 +1,11 @@
+{
+  "candidate_sha": "70da715b362b1218b529507a7a81fd964dd8bdee",
+  "result": "pass",
+  "tested_at": "2026-12-12T17:37:09.142161+00:00",
+  "environment": "Desktop and phone-width Chromium with a mocked streaming model; held HTTP admission",
+  "commands": [
+    "node --test docs/features/communicator/tests/TC-051.test.js",
+    "node --test docs/features/communicator/tests/TC-019.test.js"
+  ],
+  "observations": "Send immediately reveals the pending message and hides Jump to latest with the admission request held. Queuing returns to the active reply and hides Jump to latest without starting another request. Scrolling up after a send pauses following, including during completion and on mobile with a keyboard-sized viewport."
+}
