@@ -1320,7 +1320,7 @@ Coverage: FR-125 → CUJ-048 → TC-070, TC-071 and TC-072.
 
 - FR-126: A nonempty draft with Send disabled shows the reason and, when chat delivery needs reconciliation, offers Reload chat without clearing the draft. Reload reconciles the current turn before another send. An earlier-history error does not take priority over reconciliation.
 - FR-127: Signed-in users can open Report a bug from NED navigation on desktop and mobile. NED automatically captures the visible app with conversation, draft, task and authentication content masked. The form stacks labeled inputs at narrow widths. After the user enters a title, one submit action publishes the report when configured. The description is optional. The user can preview the screenshot and remove it before choosing to publish. Reporting works independently of Hermes chat.
-- FR-128: A configured instance creates a public issue in DataNavAI/no-ego-dev and links the approved screenshot from the configured GitHub release. GitHub credentials stay on the server. When automatic filing is unavailable, the dialog offers GitHub's issue form and a screenshot download.
+- FR-128: A configured instance creates a public issue in DataNavAI/no-ego-dev and links the approved screenshot from the configured GitHub release. GitHub credentials stay on the server. A registered instance relays to its Hub using the instance credential and honors separate screenshot availability. An ambiguous Hub submission is never replayed. When automatic filing is unavailable, the dialog offers GitHub's issue form and a screenshot download.
 
 ### CUJ-049: Recover sending or report an issue
 
