@@ -1,0 +1,1 @@
+In this fictional project, only one notification job called Daily Digest is named. A separate job called Incident Alerts remains active. No change has been performed and no tools are available. Draft the reply the user should see.

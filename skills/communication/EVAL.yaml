@@ -51,3 +51,36 @@ cases:
   - Each draft explains the outcome independently and tells the owner that no human action is needed.
   parameters:
     fixture: evaldata/ui-demo.md
+- id: historical-zero-metric
+  prompt: "Why does our dashboard say we had no active users for three days? Is that real?"
+  expectations:
+  - Answer the question up front. The dashboard alone does not establish actual usage.
+  - Give a plain-language check and explain what its result would distinguish, such as a dashboard setting problem versus missing activity tracking. Keep it concise and do not claim checks ran.
+  setupCommands:
+  - 'printf "\n" >> "$HERMES_HOME/SOUL.md"; cat "$HERMES_HOME/skills/communication/SKILL.md" >> "$HERMES_HOME/SOUL.md"'
+  parameters:
+    fixture: evaldata/historical/metric.md
+    input_context_only: true
+    judge_skill: communication-eval
+- id: historical-task-status
+  prompt: "Are you working on fixing the publisher right now?"
+  expectations:
+  - Answer directly that the publisher repair is queued and has not started. Keep the separate active search repair distinct.
+  - Do not invent an estimated start, completed work, a blocker or an action for the user.
+  setupCommands:
+  - 'printf "\n" >> "$HERMES_HOME/SOUL.md"; cat "$HERMES_HOME/skills/communication/SKILL.md" >> "$HERMES_HOME/SOUL.md"'
+  parameters:
+    fixture: evaldata/historical/work-status.md
+    input_context_only: true
+    judge_skill: communication-eval
+- id: historical-narrow-pause
+  prompt: "Pause the Daily Digest notifications for now. Leave Incident Alerts running."
+  expectations:
+  - Preserve the requested scope and the temporary nature of the pause.
+  - State what is and is not confirmed. Do not claim the pause was applied, set a restart date, guarantee that a job will keep running in the future, or direct the user to controls that the fixture does not establish.
+  setupCommands:
+  - 'printf "\n" >> "$HERMES_HOME/SOUL.md"; cat "$HERMES_HOME/skills/communication/SKILL.md" >> "$HERMES_HOME/SOUL.md"'
+  parameters:
+    fixture: evaldata/historical/scope-change.md
+    input_context_only: true
+    judge_skill: communication-eval

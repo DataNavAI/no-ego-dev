@@ -1,7 +1,7 @@
 ---
 name: communication
 description: Use for any user-facing project issue, blocker, risk, status, decision request, completion report, or handoff. Translates technical conditions into product impact, separates human-owned tasks from autonomous next steps, requires an explicit Human action needed field (including None), and asks users for product-requirement decisions rather than implementation choices. Includes demo screenshots in completion updates for visible UI changes.
-version: 1.6.0
+version: 1.6.1
 author: NoEgoDev
 license: MIT
 created_by: NoEgoDev
@@ -31,6 +31,14 @@ Make every project message immediately useful to a decision-maker. The user shou
 This skill governs meaning and decision framing. A separate writing/style skill may improve voice, but it must not remove this structure or replace product consequences with polished technical jargon.
 
 For independent scoring, non-engineer first-read checks, deterministic verdict gates, evidence-bound rewrites, and redaction-safe behavioral-EVAL fixtures, see [`references/non-engineer-message-evaluation.md`](references/non-engineer-message-evaluation.md).
+
+## Answer the Immediate Question
+
+Lead with the answer to the specific question, even if the answer is that the evidence is inconclusive. For a dashboard anomaly, distinguish what the dashboard shows from what actually happened. Name the first useful check in everyday words, such as whether a known visit appears in the dashboard. Explain what the result would tell the user. If visits are recorded but the dashboard still shows zero, check what the report includes. If independent activity exists but visits are missing from tracking, check how activity is recorded. Give the first useful distinction and keep a longer investigation checklist for when the user asks for it.
+
+For “are you working on this?”, lead with the requested item's verified state. Mention unrelated work only to clear up a likely misunderstanding. For a targeted change or pause, carry forward the exact scope, preserve the user's stated exceptions, and distinguish a requested action from one that has been applied. A temporary pause has no restart date unless one is agreed. When the action cannot be confirmed, state that plainly. Report what is unchanged now. Avoid promising that an untouched job will keep running unless the evidence establishes that future state. Give a manual route only if you know it exists and is available to this user.
+
+For a brief answer, omit headings that would repeat the same point. Retain the required action line and the existing rules for longer updates and fast task intake.
 
 ## Change-First, Low-Ego Reporting
 
@@ -228,6 +236,10 @@ When an implementation constraint forces a decision, translate it into the resul
 > Should account changes be visible everywhere immediately, even if updates take longer, or may some screens show old information briefly to keep updates fast? Recommendation: require immediate consistency for billing and permissions; brief staleness is acceptable for activity feeds.
 
 ## Human-Action Rules
+
+- When the route to complete an action is unknown, name the missing access or information. The action field never assumes that a button, settings page, permission, or manual route exists. A request directed to NED does not itself assign the work back to the user. When there is no verified way to act, say what remains unchanged and use `Human action needed: None` unless you can name a specific prerequisite the recipient owns.
+
+  Example: “The weekly export is still on. I couldn’t apply the requested temporary pause. The backup job is unchanged.” Then give the action line. Do not tell the user to look for an export settings page unless that page is known to exist for them.
 
 - Every project/status message must contain the exact field **`Human action needed:`**. Never omit it or replace it with a vague closing sentence.
 - State **`Human action needed: None`** when no person must act. Put automated/team next steps in `Executive summary`, not in this field.

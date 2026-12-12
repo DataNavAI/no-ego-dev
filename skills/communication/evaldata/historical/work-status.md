@@ -1,0 +1,1 @@
+The publisher repair is queued and no worker has started it. A worker is actively fixing an unrelated search issue. The user is asking about the publisher repair. Nothing needs the user's approval at this point.
