@@ -1,0 +1,11 @@
+{
+  "candidate_sha": "73aa5ae9b17d64f5170c884b6749ef76bdf2982b",
+  "result": "pass",
+  "tested_at": "2026-12-12T23:06:27.566893+00:00",
+  "environment": "390\u00d7844 Chromium, disposable NED and deterministic Hermes stream, three captured runs",
+  "commands": [
+    "node --test docs/features/communicator/tests/{TC-019,TC-051}.test.js",
+    "NED_UI_VIDEO_DIR=<local dir> node --test --test-name-pattern='visiting Goals' docs/features/communicator/tests/TC-051.test.js"
+  ],
+  "observations": "Reviewed three continuous candidate recordings and frame-by-frame playback across return on run 1. Run 1 candidate-1.mp4 (SHA-256 ab48fdcaae2caa8a04a3da176c9e6990d3f974205c1f48cf8109a8e315226f49): 00:00 draft, ~00:00.5 pending prompt visible, ~00:01 first streamed tail visible, ~00:01.5 Goals, ~00:02.2 latest reply tail visible on the first captured frame after returning, ~00:03.0 completed reply visible. No Jump to latest in the reviewed transitions. Baseline 10a53b4 returns to the previous part of the reply with the new tail cut off. Videos retained in the local NED chat scroll recovery evidence folder and linked in handoff."
+}
