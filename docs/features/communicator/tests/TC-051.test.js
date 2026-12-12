@@ -248,3 +248,48 @@ test('TC-051: mobile composer remains in a keyboard-sized visual viewport',async
   await expect(send).toHaveAttribute('aria-label','Send message');
   await expect(transcript.locator(':scope > :last-child')).toContainText('Completed reply 1');
 });
+
+for(const [layout,viewport] of Object.entries({desktop:{width:1280,height:900},mobile:{width:390,height:650}})){
+  test(`TC-051: sending and queuing from history immediately follow latest on ${layout}`,async t=>{
+    const rows=Array.from({length:30},(_,index)=>({id:`prior-${index}`,role:'assistant',content:`Prior reply ${index}`}));
+    const {page,draft,ready,turns}=await browserChat(t,{existing:true,rows,viewport});
+    const transcript=page.locator('#transcript');
+    const latest=page.getByRole('button',{name:'Jump to latest'});
+    const tailGap=()=>transcript.evaluate(node=>node.scrollHeight-node.clientHeight-node.scrollTop);
+    const scrollAway=async()=>{
+      await transcript.evaluate(node=>node.scrollBy({top:-240,behavior:'instant'}));
+      await expect(latest).toBeVisible();
+    };
+    await ready();
+    await draft.fill('Send from earlier in chat.');
+    await scrollAway();
+    let release,requested=false;
+    const hold=new Promise(resolve=>{release=resolve;});
+    try{
+      await page.route('**/api/v1/chat/sessions/nedcom-main/chat',async route=>{
+        requested=true;await hold;await route.continue();
+      },{times:1});
+      await page.getByRole('button',{name:'Send message',exact:true}).click();
+      await expect.poll(()=>requested).toBe(true);
+      await expect(transcript.getByText('Send from earlier in chat.')).toBeInViewport({ratio:1});
+      await expect.poll(tailGap).toBeLessThanOrEqual(2);
+      await expect(latest).toBeHidden();
+    }finally{release();}
+    await expect.poll(()=>turns.length).toBe(1);
+    turns[0].partial('An active reply.');
+    await expect(transcript.getByText('An active reply.')).toBeInViewport();
+    await draft.fill('Queue from earlier in chat.');
+    await scrollAway();
+    await draft.press('Enter');
+    await expect(page.getByText('1 message queued')).toBeVisible();
+    await expect.poll(tailGap).toBeLessThanOrEqual(2);
+    await expect(latest).toBeHidden();
+    assert.equal(turns.length,1);
+    const evidence=process.env.NED_UI_EVIDENCE_DIR;
+    if(evidence)await page.screenshot({path:join(evidence,`send-follows-latest-${layout}.png`)});
+    turns[0].finish();
+    await expect.poll(()=>turns.length).toBe(2);
+    turns[1].finish();
+    await expect(transcript.getByText('Completed reply 2')).toBeInViewport();
+  });
+}

@@ -118,7 +118,7 @@ export function mountChat(libraries) {
   function renderLatest(){
     const latest=element('latest');
     const away=!followingLatest();
-    latest.hidden=!historyReady||!sessionId||(!away&&!refreshNeeded&&offset===0);
+    latest.hidden=!historyReady||!sessionId||(!away&&(activeTurn||!refreshNeeded&&offset===0));
     latest.disabled=busy&&!activeTurn;
   }
   if(typeof ResizeObserver!=='undefined'){
@@ -588,6 +588,7 @@ export function mountChat(libraries) {
       queued.push(entry);
       render();
     }else runTurn(entry);
+    if(fromComposer){bottom();renderLatest();}
     return true;
   }
   function runTurn(entry, fromQueue=false){
