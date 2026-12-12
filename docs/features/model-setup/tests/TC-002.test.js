@@ -36,7 +36,12 @@ test('TC-002: hosted setup offers instance configuration and optional account in
   const models=createModelSetup({modelCatalog,home:root,env:{HERMES_HOME:path.join(root,'profile')},fetch:async()=>Response.json({configured,connection:configured?connection:null,baseUrl:origin+'/api/models/instances/'+id+'/v1'})});
   await models.register({origin,id,token,kind:'hosted'});
   const chat=await browserChat(t,{modelSetup:models});await chat.ready();await expect(chat.page.locator('#model-setup')).toBeVisible();await expect(chat.page.locator('#model-setup-form')).toBeVisible();await expect(chat.page.getByRole('link',{name:'Set up in NED Hub'})).toHaveCount(0);
-  configured=true;await chat.page.getByRole('button',{name:'Check connection'}).click();await expect(chat.page.locator('#model-setup')).toBeHidden();await chat.draft.fill('Ready after setup');await expect(chat.page.locator('#chat-send')).toBeEnabled();
+  const check=chat.page.getByRole('button',{name:'Check connection'});
+  const missing=chat.page.waitForResponse(response=>response.request().method()==='POST'&&response.url().endsWith('/api/v1/model-setup')&&response.status()===409);
+  await check.click();await missing;
+  await expect(chat.page.locator('#model-setup-status')).toHaveText('Model provider is required before chatting.');
+  await expect(chat.page.locator('#model-connect')).toBeEnabled();
+  configured=true;await check.click();await expect(chat.page.locator('#model-setup')).toBeHidden();await chat.draft.fill('Ready after setup');await expect(chat.page.locator('#chat-send')).toBeEnabled();
   const profile=await readFile(path.join(root,'profile/config.yaml'),'utf8');assert(profile.includes(token));assert(!profile.includes('synthetic-local-provider-key'));await chat.send('Hosted inherited connection');assert.deepEqual(chat.errors,[]);
 });
 

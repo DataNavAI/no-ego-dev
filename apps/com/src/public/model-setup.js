@@ -99,6 +99,14 @@ export function mountModelSetup({document,request=globalThis.fetch,changed=()=>{
     try{
       const response=await request('/api/v1/model-setup',{method:'POST',headers:{'Content-Type':'application/json','X-NED-Models':'1'},body:JSON.stringify(body),signal:AbortSignal.timeout(20000)});
       if(closed||current!==version)return;
+      if(body.action==='inherit'&&response.status===409){
+        const failure=await response.json();
+        if(failure.error?.code==='model_setup_required'){
+          if(closed||current!==version)return;
+          await refresh();
+          return;
+        }
+      }
       if(!response.ok)throw new Error('Rejected');
       if(response.status===202){const data=await response.json();login=data.login;schedulePoll();status.textContent='Waiting for provider sign-in…';return;}
       const data=await read();if(closed||current!==version)return;
