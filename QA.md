@@ -6,6 +6,40 @@ Run `npm run lint` and `npm test` for NED runtime, packaging and evaluation-engi
 
 Read [test-writing](skills/test-writing/SKILL.md) before adding or pruning tests. Prefer one strong contract check per distinct risk, retaining unique assertions when consolidating. The distribution packaging contract is covered by task-management TC-011; launcher behavior is covered by process tests rather than source phrase checks.
 
+## Demo video acceptance
+
+For each implemented issue, the agent verifying acceptance records and watches
+a demo of the exact candidate. Use a screen recording of the relevant UI,
+or show the caller-visible CLI/API result when that is the affected interface.
+Use synthetic or authorized redacted data and keep raw recordings outside Git.
+
+1. Start with the issue's reported environment and starting state. Capture the
+   affected device or viewport and the actual input method when they can affect
+   the result. For a bug, reproduce and record the failure on the baseline when
+   possible. If it cannot be reproduced, record what was tried and report the
+   missing reproduction as a verification gap. A different fixture that passes
+   cannot by itself establish that the reported bug is fixed.
+2. On the exact candidate, record the interaction continuously from the initial
+   state through the trigger, intermediate transitions, and final outcome.
+   Exercise each materially different affected path and repeat intermittent
+   interactions enough to show the conditions actually exercised. For Chat
+   scrolling, show the transcript and composer together before Send, immediately
+   after Send, during streaming, and on completion. Watch whether the latest
+   message remains visible and whether Jump to latest appears at any point it
+   should be hidden.
+3. Play back the recording before claiming acceptance, including at reduced
+   speed or frame by frame when animation, timing, or scroll is the issue.
+   Compare what is visible with the issue's expected behavior. A screenshot,
+   green tests, or a recording that was never watched cannot satisfy this gate.
+   If playback is missing, redacted beyond usefulness, or inconclusive, keep
+   the issue open and record what remains unverified.
+4. Put the candidate SHA, environment, observed timestamps and verdict, and an
+   accessible link to the reviewed recording in the PR or its linked acceptance
+   record. Recheck access without publishing private data. If the implementation
+   candidate SHA changes, record and watch the new candidate. An evidence-only
+   follow-up commit does not change the implementation candidate. Link the demo
+   in the handoff so the reported outcome can be checked directly.
+
 ## Local release acceptance
 
 Use a clean checkout of the exact candidate and isolated test-owned HOME, project directories, SQLite database and package prefix outside the repository. Record candidate SHA, Node/Python versions and actual command results. Run `npm ci`, lint, Node/spec and Python suites, and `npm audit --omit=dev` without suppressing findings.
