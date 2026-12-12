@@ -1,3 +1,4 @@
+import {hubRegistration} from "./hub-registration.js";
 import {existsSync} from 'node:fs';
 import {readActiveAgentSessions} from './active-agent-sessions.js';
 import {createHermesGateway} from './hermes.js';
@@ -125,7 +126,11 @@ export function createNedApiHandler({boundOrigin,operatorService,operatorCredent
   handler.startPreview=startPreview;
   handler.privateApp=async(req,res,head)=>{if(options.localAppOrigin&&previewDelivery?.matches(req)){await previewDelivery.handle(req,res,head);return true;}return dashboards.privateApp(req,res,head);};
   handler.preview={remote:value=>{remotePreview=value===true;touchDelivery();},snapshot:()=>preview.service.snapshot(),relay:(...args)=>previewDelivery?.relay(...args)};
-  handler.setHubRegistration=input=>browser?.setHubRegistration(input);
+  handler.setHubRegistration=input=>{
+    if(!browser)return;
+    bugReport.register(hubRegistration(input));
+    return browser.setHubRegistration(input);
+  };
   handler.credential=credential;
   handler.authenticated=req=>authenticated(req.headers.authorization,credential(),options.basicCredentials);
   handler.close=()=>closePromise??=(async()=>{closing=true;await agentGateway.close();clearInterval(deliveryTimer);if(previewDelivery&&existsSync(options.databasePath))try{preview.service.delivery(deliveryOwner,false,true);}catch{/* expiry also revokes */}await dashboards.close();await previewDelivery?.close();preview.close();await browser?.close();operatorHandler?.close();await operatorPending?.catch(()=>{});operatorHandler?.close();await ownedService?.close();})().finally(()=>{if(ownMaintenance)maintenance.close();});

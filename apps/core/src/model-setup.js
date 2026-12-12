@@ -1,3 +1,4 @@
+import {hubRegistration} from "./hub-registration.js";
 import {cleanModelCatalog} from './model-catalog.js';
 import {constants} from 'node:fs';
 import {open,mkdir,lstat,rename,unlink} from 'node:fs/promises';
@@ -234,9 +235,7 @@ export function createModelSetup({home=homedir(),env=process.env,fetch:request=g
     async cancelLogin(id){const j=logins.get(id);if(!j)throw new ModelSetupError(404,'model_login_missing');if(j.state==='authorizing')throw new ModelSetupError(409,'model_login_committing');endLogin(j,'cancelled');await j.task;return publicLogin(j);},
     async register(input){
       if(closed)throw new ModelSetupError();
-      const url=new URL(input.origin);
-      if(url.origin!==input.origin||url.protocol!=='https:'&&!(url.protocol==='http:'&&['127.0.0.1','localhost','[::1]'].includes(url.hostname))||!/^[a-f0-9-]{36}$/.test(input.id)||!/^ned_[A-Za-z0-9_-]{20,252}$/.test(input.token)||!['hosted','cli'].includes(input.kind))throw new ModelSetupError();
-      hub={...input};
+      try{hub=hubRegistration(input);}catch{throw new ModelSetupError();}
       try{if(enabled)await prepare();}catch{/* Missing provider must not prevent registration/COM health. UI status remains truthful. */}
     },
     async configure(input,authorize=()=>true){

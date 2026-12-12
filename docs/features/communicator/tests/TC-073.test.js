@@ -159,3 +159,69 @@ test('TC-073: definite GitHub rejection cleans up the screenshot and ambiguous i
   assert.equal(traffic.length,2);
   assert.ok(traffic.every(entry=>entry.startsWith('POST:')));
 });
+
+test('TC-073: registered COM sends approved reports only through its Hub',{timeout:10000},async t=>{
+  const home=await mkdtemp(join(tmpdir(),'ned-hub-report-'));
+  t.after(()=>rm(home,{recursive:true,force:true}));
+  const calls=[];
+  let failure=false;
+  const app=createCommunicatorServer({home,bugReportRequest:async(url,request)=>{
+    calls.push({url:String(url),...request});
+    if(request.method==='GET')return Response.json({configured:true,screenshots:true});
+    if(failure)return Response.json({error:'report_unconfirmed'},{status:502});
+    return Response.json({number:34},{status:201});
+  }});
+  t.after(()=>app.close());
+  const origin=await app.listen(),route=origin+'/api/v1/bug-report';
+  const hub='https://hub.example.test',id='5ea0a7d1-1029-4326-914c-09264fbfb238';
+  const token='ned_synthetic_registration_token';
+  await app.setHubRegistration({origin:hub,id,kind:'cli',token});
+  const headers={Authorization:'Bearer '+app.apiCredential,Origin:origin};
+  assert.deepEqual(await (await fetch(route,{headers})).json(),{configured:true,screenshots:true});
+  const form=new FormData();
+  form.set('title','Synthetic report');
+  const image=await sharp({create:{width:2,height:2,channels:3,background:'white'}}).png().toBuffer();
+  form.set('screenshot',new Blob([image],{type:'image/png'}),'capture.png');
+  const result=await fetch(route,{method:'POST',headers,body:form});
+  assert.equal(result.status,201);
+  assert.deepEqual(await result.json(),{number:34});
+  assert.equal(calls.length,2);
+  for(const call of calls){
+    assert.equal(call.url,hub+'/api/bug-reports/instances/'+id);
+    assert.equal(call.headers.Authorization,'Bearer '+token);
+    assert.equal(call.redirect,'error');
+  }
+  const report=JSON.parse(calls[1].body);
+  assert.equal(report.title,'Synthetic report');
+  assert.equal((await sharp(Buffer.from(report.screenshot,'base64')).metadata()).width,2);
+  failure=true;
+  const uncertain=await fetch(route,{method:'POST',headers,body:form});
+  assert.equal(uncertain.status,502);
+  assert.equal((await uncertain.json()).error.code,'report_unconfirmed');
+  assert.equal(calls.length,3);
+});
+
+test('TC-073: Hub text-only filing leaves the captured screenshot available for download',{timeout:20000},async t=>{
+  const calls=[];
+  const fixture=await browserChat(t,{startApp:async options=>{
+    const app=createCommunicatorServer({...options,bugReportRequest:async(_url,request)=>{
+      if(request.method==='GET')return Response.json({configured:true,screenshots:false});
+      calls.push(JSON.parse(request.body));
+      return Response.json({number:36},{status:201});
+    }});
+    await app.listen();
+    await app.setHubRegistration({origin:'https://hub.example.test',id:'5ea0a7d1-1029-4326-914c-09264fbfb238',token:'ned_synthetic_registration_token',kind:'cli'});
+    return app;
+  }});
+  await fixture.ready();
+  const {page}=fixture;
+  await page.getByRole('button',{name:'Report a bug'}).click();
+  await expect(page.getByLabel('Include screenshot')).toBeDisabled();
+  await expect(page.getByLabel('Include screenshot')).not.toBeChecked();
+  await expect(page.getByRole('link',{name:'Download screenshot'})).toBeVisible();
+  await page.getByLabel('Title',{exact:true}).fill('Hub text-only report');
+  if(process.env.NED_UI_EVIDENCE_DIR)await page.screenshot({path:join(process.env.NED_UI_EVIDENCE_DIR,'hub-report-text-only.png')});
+  await page.getByRole('button',{name:'Post GitHub issue'}).click();
+  await expect(page.getByRole('link',{name:'View GitHub issue'})).toHaveAttribute('href','https://github.com/DataNavAI/no-ego-dev/issues/36');
+  assert.deepEqual(calls,[{title:'Hub text-only report',details:''}]);
+});

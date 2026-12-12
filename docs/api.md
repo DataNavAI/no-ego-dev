@@ -585,3 +585,13 @@ Each selected-home instance has an independent dashboard per project, max32 acti
 Hub connector negotiates `ready.capabilities.appManifest:1`. New controls send `{type:"apps",version:1,apps:[{kind:"preview",id,revision}|{kind:"dashboard",projectId,id,revision}]}` (one preview plus32 dashboards). Targets carry the matching kind/project/app/revision. Existing generation-specific private origins and grant/cookie protocol remain; unchanged entries retain their routes. Older Hubs continue ordinary Preview and report dashboards unsupported remotely. Hosted release evidence is separate from candidate implementation. See [dashboard specification](features/product-dashboards/SPEC.md).
 
 Container-local private app delivery uses the configured loopback COM port with exact generation-specific `pv-<id>.localhost` hosts. The container adapter dispatches private HTTP/WS before control Host/Origin rewriting; grants and ready messages bind the configured external loopback COM origin. No app scripts are served on the control origin and no additional app port is published.
+
+### Bug report delivery
+
+Browser clients use the authenticated, same-origin `GET /api/v1/bug-report`
+and `POST /api/v1/bug-report` endpoints. COM forwards reports from connected
+instances to Hub using the current server-side registration. The multipart
+form may include a previewed and approved PNG screenshot. Hub capability
+controls screenshot submission independently from text-only reporting.
+Standalone installations can retain the local GitHub configuration and
+manual filing fallback. An ambiguous POST result is never retried by COM.

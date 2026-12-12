@@ -56,11 +56,36 @@ async function readReport(req){
 }
 
 export function createBugReport({env=process.env,request=globalThis.fetch}={}){
-  let active=false,lastPosted=0;
-  return async function report(req,send,origin,stillAuthorized){
+  let active=false,lastPosted=0,hub;
+  const handler=async function report(req,send,origin,stillAuthorized){
     const error=(status,code,message)=>send(status,{error:{code,message}});
     if(!['GET','POST'].includes(req.method))return error(405,'method_not_allowed','Method not allowed.');
     if(req.method==='POST'&&req.headers.origin!==origin)return error(403,'forbidden','Access forbidden.');
+    const registration=hub;
+    if(registration){
+      const input=req.method==='POST'?await readReport(req).catch(()=>null):null;
+      if(req.method==='POST'&&!input)return error(400,'invalid_report','Enter a title and use a valid PNG under 1 MB if attaching a screenshot.');
+      if(!stillAuthorized()||registration!==hub)return error(401,'unauthorized','Access changed. Reconnect to NED.');
+      try{
+        const response=await request(new URL('/api/bug-reports/instances/'+registration.id,registration.origin),{
+          method:req.method,redirect:'error',signal:AbortSignal.timeout(input?40000:6000),
+          headers:{Authorization:'Bearer '+registration.token,...(input&&{'Content-Type':'application/json'})},
+          body:input?JSON.stringify({title:input.title,details:input.details,...(input.screenshot&&{screenshot:input.screenshot.toString('base64')})}):undefined,
+        });
+        const result=await response.json();
+        if(req.method==='GET')return send(200,{configured:response.ok&&result.configured===true,screenshots:response.ok&&result.screenshots===true});
+        if(response.status===201&&Number.isSafeInteger(result.number)&&result.number>0)return send(201,{number:result.number});
+        if(response.status===429)return error(429,'report_busy','Hub is limiting reports. Try again later.');
+        if(result.error==='report_unconfirmed'||response.status===201)return error(502,'report_unconfirmed','Could not confirm the GitHub issue.');
+        if(response.status===401||response.status===503)return error(503,'bug_reporting_unavailable','Hub filing is unavailable.');
+        if(response.status>=400&&response.status<500||['github_unavailable','github_rejected_report','screenshot_upload_failed'].includes(result.error))
+          return error(422,'issue_rejected','Hub could not file the report. You can use the GitHub form.');
+        return error(502,'report_unconfirmed','Could not confirm the GitHub issue.');
+      }catch{
+        if(!input)return send(200,{configured:false,screenshots:false});
+        return error(502,'report_unconfirmed','Could not confirm the GitHub issue.');
+      }
+    }
     const token=await credential(env);
     if(req.method==='GET')return send(200,{configured:Boolean(token)});
     const unavailableError=()=>error(503,'bug_reporting_unavailable','Automatic filing is unavailable.');
@@ -123,4 +148,6 @@ export function createBugReport({env=process.env,request=globalThis.fetch}={}){
       return error(502,'report_unconfirmed','Could not confirm the GitHub report.');
     }finally{active=false;}
   };
+  handler.register=value=>{hub=value;};
+  return handler;
 }
