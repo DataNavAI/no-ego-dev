@@ -1,0 +1,10 @@
+{
+  "candidate_sha": "c6281caa70eb0c8d0d534ad108f52e8d07c33478",
+  "result": "pass",
+  "tested_at": "2026-12-12T16:27:40.357890+00:00",
+  "environment": "Desktop and mobile Chromium with disposable Chat and Goals fixtures",
+  "commands": [
+    "node --test docs/features/communicator/tests/TC-{029,036,062,068}.test.js"
+  ],
+  "observations": "Old activity stays hidden. New notices reveal the exact focusable item across responsive layouts and expand collapsed or completed content. Completed item remains visible after a workspace refresh. Timed expiry hides a focused notice without a new server read and keeps focus in Chat."
+}

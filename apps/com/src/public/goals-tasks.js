@@ -17,8 +17,8 @@ export function goalGroups(items){
 }
 
 export function mountGoalTasks({document,fetch}){
-  const panel=document.getElementById('goals-panel');if(!panel)return {update(){},message(){}};
-  let projectId='',generation=0,snapshot=null;const opened=new Set(),collapsed=new Set(),requests=new WeakMap();
+  const panel=document.getElementById('goals-panel');if(!panel)return {update(){},message(){},reveal(){}};
+  let projectId='',generation=0,snapshot=null,requestedId;const opened=new Set(),collapsed=new Set(),requests=new WeakMap();
   const node=(tag,text,className)=>{const element=document.createElement(tag);if(text!==undefined)element.textContent=text;if(className)element.className=className;return element;};
   const button=(text,action)=>{const element=node('button',text);element.type='button';element.addEventListener('click',action);return element;};
   const base=item=>`/api/v1/projects/${encodeURIComponent(item.projectId??projectId)}/tasks/${encodeURIComponent(item.sourceId??item.id)}`;
@@ -120,11 +120,15 @@ export function mountGoalTasks({document,fetch}){
 
   function draw(){
     const active=document.activeElement,focusKey=active?.dataset?.deliveryFocus;
+    const completedOpen=new Set([...panel.querySelectorAll('.delivery-completed[open]')].map(element=>element.dataset.goalKey));
     const retained=new Map([...panel.querySelectorAll('.delivery-details')].map(element=>[element.dataset.taskId,element]));
     const heading=node('h2','Goals');heading.id='goals-pane-heading';heading.tabIndex=-1;
     panel.replaceChildren(heading);
     if(!snapshot?.items.length){panel.append(node('p','No goals or tasks yet.','delivery-muted'));return;}
-    const groups=goalGroups(snapshot.items).filter(({goal,tasks})=>(goal&&goal.status!=='done')||tasks.some(item=>item.status!=='done'));
+    const groups=goalGroups(snapshot.items).filter(({goal,tasks})=>(goal&&goal.status!=='done')||tasks.some(item=>item.status!=='done'||item.id===requestedId));
+    const targeted=snapshot.items.find(item=>item.id===requestedId);
+    if(targeted&&['goal','subgoal'].includes(targeted.type)&&!groups.some(group=>group.goal?.id===requestedId))
+      groups.unshift({goal:targeted,tasks:[]});
     if(!groups.length){panel.append(node('p','No unfinished goals or tasks.','delivery-muted'));return;}
     const tasks=new Map(groups.flatMap(group=>group.tasks.map(item=>[item.id,item])));
     const workItems=new Map(snapshot.items.map(item=>[item.id,item]));
@@ -150,8 +154,9 @@ export function mountGoalTasks({document,fetch}){
     for(const group of groups){
       const section=node('section',undefined,'delivery-goal');
       const key=group.goal?.id||'';
+      if(key)section.dataset.workItem=key;
       const title=group.goal?.title||'Tasks without a goal';
-      const heading=node('h3');
+      const heading=node('h3');heading.tabIndex=-1;if(key)heading.dataset.deliveryFocus=`work:${key}`;
       const taskList=node('div',undefined,'delivery-goal-tasks');
       taskList.id=`goal-tasks-${encodeURIComponent(key)}`;
       if(group.tasks.some(item=>!blockers.has(item.id))){
@@ -179,10 +184,10 @@ export function mountGoalTasks({document,fetch}){
       const remaining=group.tasks.filter(item=>item.status!=='done').sort(compareWorkPriority);
       const working=remaining.filter(item=>item.status==='working').length;
       section.append(node('p',`${working} in progress · ${remaining.length} unfinished`,'delivery-muted'));
-      const completed=node('details',undefined,'delivery-completed');completed.append(node('summary',`${complete.length} completed`));
+      const completed=node('details',undefined,'delivery-completed');completed.dataset.goalKey=key;completed.open=completedOpen.has(key);completed.append(node('summary',`${complete.length} completed`));
       for(const item of [...remaining,...complete]){
-        const card=node('article',undefined,'delivery-task');card.dataset.status=item.status;
-        const title=node('h4'),reference=button(item.title,()=>document.dispatchEvent(new CustomEvent('ned-reference-work',{detail:{projectId:item.projectId??projectId,itemId:item.sourceId??item.id,title:item.title,projectName:item.projectName}})));reference.className='delivery-task-title';reference.setAttribute('aria-label',`Reference task: ${item.title}`);title.setAttribute('aria-label',item.title);title.append(reference);const status=node('span',states[item.status]||item.status,'delivery-status');
+        const card=node('article',undefined,'delivery-task');card.dataset.status=item.status;card.dataset.workItem=item.id;
+        const title=node('h4'),reference=button(item.title,()=>document.dispatchEvent(new CustomEvent('ned-reference-work',{detail:{projectId:item.projectId??projectId,itemId:item.sourceId??item.id,title:item.title,projectName:item.projectName}})));reference.className='delivery-task-title';reference.setAttribute('aria-label',`Reference task: ${item.title}`);title.tabIndex=-1;title.dataset.deliveryFocus=`work:${item.id}`;title.setAttribute('aria-label',item.title);title.append(reference);const status=node('span',states[item.status]||item.status,'delivery-status');
         card.append(title,status);
         if(item.status==='blocked'){
           const guidance=node('div',undefined,'delivery-unblock');
@@ -229,7 +234,23 @@ export function mountGoalTasks({document,fetch}){
     if(focusKey)[...panel.querySelectorAll('[data-delivery-focus]')].find(element=>element.dataset.deliveryFocus===focusKey)?.focus();
   }
   return {
-    update(data){const changed=projectId!==data.projectId;projectId=data.projectId;snapshot=data;if(changed){generation++;opened.clear();collapsed.clear();panel.replaceChildren();}draw();},
+    reveal(id){
+      if(!snapshot?.items.some(item=>item.id===id))return;
+      requestedId=id;
+      const find=()=>[...panel.querySelectorAll('[data-work-item]')].find(element=>element.dataset.workItem===id);
+      if(!find())draw();
+      const target=find();
+      if(!target)return;
+      const group=target.closest('.delivery-goal');
+      const list=group.querySelector('.delivery-goal-tasks');
+      if(list?.hidden)group.querySelector('.delivery-goal-toggle')?.click();
+      const completed=target.closest('.delivery-completed');
+      if(completed)completed.open=true;
+      const title=target.querySelector(':scope > h3, :scope > h4');
+      title?.focus({preventScroll:true});
+      title?.scrollIntoView({block:'nearest'});
+    },
+    update(data){const changed=projectId!==data.projectId;projectId=data.projectId;snapshot=data;if(changed){generation++;opened.clear();collapsed.clear();requestedId=undefined;panel.replaceChildren();}draw();},
     message(text,retry){generation++;snapshot=null;opened.clear();panel.replaceChildren(node('p',text,'delivery-muted'));if(retry)panel.append(button('Retry',retry));},
   };
 }
