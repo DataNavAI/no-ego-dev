@@ -33,7 +33,7 @@ test('TC-036: repeated notices remain dismissed, changed updates reappear and st
   const document={getElementById:id=>nodes.get(id),createElement:node};
   const project=nodes.get('project'),panel=nodes.get('chat-activity'),content=nodes.get('chat-activity-content');project.value='alpha';
   const activity=mountActivity({document});
-  const update={kind:'task',title:'<script>literal</script>',status:'blocked',time:'2026-10-30T12:00:00Z'};
+  const update={itemId:'task',kind:'task',title:'<script>literal</script>',status:'blocked',time:new Date().toISOString()};
   const send=(id,updates)=>activity.update([{id,activity:updates}]);
   send('alpha',[update]);assert.equal(panel.hidden,false);assert.equal(content.children[0].children[1].textContent,update.title);
   nodes.get('chat-activity-dismiss').dispatchEvent(new Event('click'));const mutations=content.mutations;

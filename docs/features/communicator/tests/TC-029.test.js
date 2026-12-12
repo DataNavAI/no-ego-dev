@@ -73,14 +73,14 @@ test('TC-029: selection clears prior status and ignores other project snapshots'
   const project=nodes.get('project'),content=nodes.get('chat-activity-content');
   assert.equal(nodes.get('chat-activity').hidden,true);
   project.value='project-0';project.listeners.change();
-  activity.update([{id:'project-0',activity:[{kind:'task',title:'Task A',status:'claimed',time:'2026-10-28T10:00:00Z'}]}]);
+  activity.update([{id:'project-0',activity:[{itemId:'task',kind:'task',title:'Task A',status:'claimed',time:new Date().toISOString()}]}]);
   assert.equal(content.children[0].children[1].textContent,'Task A');assert.match(content.children[0].children[0].textContent,/Claimed/);
   project.value='project-1';project.listeners.change();
   assert.equal(content.children.length,0);assert.equal(nodes.get('chat-activity').hidden,true);
-  activity.update([{id:'project-0',activity:[{kind:'task',title:'Private A',status:'working',time:'2026-10-28T10:00:00Z'}]}]);
+  activity.update([{id:'project-0',activity:[{itemId:'task',kind:'task',title:'Private A',status:'working',time:new Date().toISOString()}]}]);
   assert.equal(content.textContent,'');assert.equal(nodes.get('chat-activity').hidden,true);
   activity.update([{id:'project-1',activity:[]}]);assert.equal(nodes.get('chat-activity').hidden,true);
-  for(const activityData of [null,[{kind:'task',title:'Spoof',status:'unknown',time:'bad'}],Array(3).fill({})]){
+  for(const activityData of [null,[{itemId:'task',kind:'task',title:'Spoof',status:'unknown',time:'bad'}],Array(3).fill({})]){
     activity.update([{id:'project-1',activity:activityData}]);assert.equal(content.textContent,'Updates unavailable.');
   }
   activity.message();assert.equal(content.textContent,'Updates unavailable.');
