@@ -1,0 +1,11 @@
+{
+  "candidate_sha": "5864aa19748d4fa1f0ff7f73d33d90404dbea045",
+  "result": "pass",
+  "tested_at": "2026-12-12T03:59:06.747687+00:00",
+  "environment": "Clean exact-candidate checkout, local served NED COM/Core, Chromium desktop 1280\u00d7900 and mobile 390\u00d7844, synthetic Hub provider fixture",
+  "commands": [
+    "npm run test:spec -- --feature model-setup --case TC-002",
+    "Agent-driven browser procedure archived in the local QA evidence bundle"
+  ],
+  "observations": "All nine served-browser subtests passed. Desktop and mobile walkthrough verified the expected 409 leaves required-provider guidance and sign-in enabled, then recheck with synthetic account configuration enables Send, without reload. Independent evidence audit approved the frozen report and all ten artifacts. Hosted OAuth and live provider inference were outside scope."
+}
