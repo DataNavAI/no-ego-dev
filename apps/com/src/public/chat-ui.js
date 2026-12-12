@@ -103,6 +103,8 @@ export function mountChat(libraries) {
   const atBottom = () => transcript.scrollHeight-transcript.clientHeight-transcript.scrollTop <= 4;
   let followLatest=true, observedTop=transcript.scrollTop;
   function followingLatest(){
+    // A hidden mobile transcript reports zero scroll geometry. Keep the reader’s last intent.
+    if(!transcript.clientHeight)return followLatest;
     // A layout change can move the tail without moving the reader's scroll position.
     if(transcript.scrollTop!==observedTop){
       observedTop=transcript.scrollTop;
@@ -112,6 +114,7 @@ export function mountChat(libraries) {
   }
   function bottom(){
     followLatest=true;
+    if(!transcript.clientHeight)return;
     transcript.scrollTo({top:transcript.scrollHeight,behavior:'instant'});
     observedTop=transcript.scrollTop;
   }

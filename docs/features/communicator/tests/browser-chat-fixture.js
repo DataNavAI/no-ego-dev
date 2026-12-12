@@ -10,10 +10,11 @@ import {createCommunicatorServer} from '../../ned-api/tests/auth-client.js';
 import {streamEvents,streamFrame} from './stream-fixtures.js';
 
 export {expect};
-export async function browserChat(t,{modelSetup,existing=false,rows=[],historyFailure=false,edgeFixedFailures=0,stopAvailable=false,identityOptions,onTurn,readRun,startApp,preparePage,viewport={width:1280,height:900},deferLogin=false,browserOptions={}}={}){
+export async function browserChat(t,{modelSetup,existing=false,rows=[],historyFailure=false,edgeFixedFailures=0,stopAvailable=false,identityOptions,onTurn,readRun,startApp,preparePage,viewport={width:1280,height:900},deferLogin=false,browserOptions={},recordVideo}={}){
   const home=await mkdtemp(join(tmpdir(),'ned-chat-browser-'));
-  let database,app,browser,gateway;
+  let database,app,browser,gateway,context;
   t.after(async()=>{
+    if(recordVideo)await context?.close();
     await browser?.close();await app?.close();
     if(gateway)await new Promise(resolve=>{gateway.close(resolve);gateway.closeAllConnections();});
     database?.close();await rm(home,{recursive:true,force:true});
@@ -77,7 +78,8 @@ export async function browserChat(t,{modelSetup,existing=false,rows=[],historyFa
   else{app=createCommunicatorServer(options);await app.listen();}
   try{browser=await chromium.launch({headless:true,channel:'chromium',...browserOptions});}
   catch(error){throw new Error('Chromium is required. Run npm ci && npx playwright install --with-deps chromium before chat E2E tests.',{cause:error});}
-  const page=await browser.newPage({viewport});page.setDefaultTimeout(10000);
+  context=await browser.newContext({viewport,recordVideo});
+  const page=await context.newPage();page.setDefaultTimeout(10000);
   const errors=[],network=[];
   page.on('pageerror',error=>errors.push(error.message));
   page.on('request',request=>network.push(new URL(request.url()).pathname));

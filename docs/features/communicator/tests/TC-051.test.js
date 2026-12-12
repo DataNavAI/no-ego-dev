@@ -293,3 +293,37 @@ for(const [layout,viewport] of Object.entries({desktop:{width:1280,height:900},m
     await expect(transcript.getByText('Completed reply 2')).toBeInViewport();
   });
 }
+
+test('TC-051: mobile Chat keeps following a reply after visiting Goals during streaming',async t=>{
+  const viewport={width:390,height:844};
+  const dir=process.env.NED_UI_VIDEO_DIR;
+  const rows=Array.from({length:30},(_,index)=>({id:`prior-${index}`,role:'assistant',content:`Prior reply ${index}`}));
+  const {page,draft,ready,turns}=await browserChat(t,{existing:true,rows,viewport,recordVideo:dir?{dir,size:viewport}:undefined});
+  const transcript=page.locator('#transcript');
+  const latest=page.getByRole('button',{name:'Jump to latest'});
+  const atTail=()=>transcript.evaluate(node=>node.scrollHeight-node.clientHeight-node.scrollTop<=2);
+  const pauseForVideo=async()=>{if(dir)await new Promise(resolve=>setTimeout(resolve,750));};
+  await ready();
+  await draft.fill('Show the full update.');
+  await pauseForVideo();
+  await page.getByRole('button',{name:'Send message',exact:true}).click();
+  await expect.poll(()=>turns.length).toBe(1);
+  await expect(transcript.getByText('Show the full update.')).toBeInViewport();
+  await expect(latest).toBeHidden();
+  turns[0].partial('Streaming section\n'.repeat(25)+'First reply tail');
+  await expect.poll(atTail).toBe(true);
+  await pauseForVideo();
+  await page.locator('#mobile-goals-nav').click();
+  await expect(transcript).toBeHidden();
+  turns[0].partial('\nAnother section\n'.repeat(20)+'Latest reply tail');
+  await expect(transcript.locator('[data-state="streaming"]')).toContainText('Latest reply tail');
+  await pauseForVideo();
+  await page.locator('#mobile-chat-nav').click();
+  await expect.poll(atTail).toBe(true);
+  await expect(latest).toBeHidden();
+  await pauseForVideo();
+  turns[0].finish();
+  await expect(transcript.getByText('Completed reply 1')).toBeInViewport();
+  await expect(latest).toBeHidden();
+  await pauseForVideo();
+});
