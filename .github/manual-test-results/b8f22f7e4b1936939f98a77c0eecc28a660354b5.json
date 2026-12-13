@@ -1,0 +1,11 @@
+{
+  "candidate_sha": "b8f22f7e4b1936939f98a77c0eecc28a660354b5",
+  "result": "pass",
+  "tested_at": "2026-12-13T23:51:35.510921+00:00",
+  "environment": "Clean integrated candidate, served NED COM/Core, Chromium desktop 1280\u00d7900 and mobile 390\u00d7844, synthetic Hub provider fixture",
+  "commands": [
+    "npm run test:spec -- --feature model-setup --case TC-002",
+    "Agent-driven browser and recorded playback procedures in ned-pr408-integrated/r1"
+  ],
+  "observations": "All nine TC-002 cases passed. Baseline playback reproduced disabled sign-in after the missing-default check. Exact candidate playback at both widths passed: sign-in remained enabled around 00:01.25 and synthetic inheritance enabled the composer around 00:03, without reload. Timestamped evidence and videos are retained in ned-pr408-integrated/r1/REPORT.md. Independent audit verified all 15 artifact hashes and playback. No hosted OAuth or live inference claimed."
+}
