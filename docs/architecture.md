@@ -193,3 +193,10 @@ Core's project-scoped dashboard registry (`apps/core/src/dashboards.js`) owns au
 Product-manager owns product decisions and routes PRD authoring to write-prd. Online-service PRDs define minimal admin/operator capabilities and source-correct metric requirements; architect/coder implement them and QA verifies permissions, source reconciliation and delivered behavior. The standalone dashboard development/evaluation skills are retired; existing dashboard API/CLI, private relay, project apps, schedules and data remain supported. Metric/freshness semantics belong to each product's requirements, separate from the NED task tracker. See [product requirements](features/product-requirements/SPEC.md).
 
 Native Hub protocol negotiates a bounded multi-app manifest; a compatible Hub selects exact project targets and preserves independent Preview/dashboard origins. Older Hub delivery is explicitly unavailable for dashboards. Source, local fixture and real hosted acceptance are distinct. [Spec and coverage](features/product-dashboards/SPEC.md).
+
+### Hub-backed bug reporting
+
+COM keeps its Hub registration on the server and uses it to relay public
+bug reports and approved screenshots to Hub. The browser submits only to
+its current COM origin. Hub owns GitHub App credentials and issue creation.
+See the [bug report delivery API](api.md#bug-report-delivery).

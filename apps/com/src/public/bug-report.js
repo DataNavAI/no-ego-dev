@@ -50,7 +50,7 @@ export function mountBugReport(document){
   open.addEventListener('click',async()=>{
     const current=++generation;
     open.closest('details').open=false;
-    form.reset();attachment.hidden=true;link.hidden=true;configured=false;settled=false;capturing=true;
+    form.reset();include.disabled=false;attachment.hidden=true;link.hidden=true;configured=false;settled=false;capturing=true;
     captureStatus.textContent='Capturing screenshot…';status.textContent='';update();
     const screenshot=capture(document);
     const configuration=apiFetch(endpoint,{signal:AbortSignal.timeout(8000)})
@@ -65,7 +65,11 @@ export function mountBugReport(document){
     const result=await configuration;
     if(current!==generation)return;
     capturing=false;configured=result?.configured===true;
-    if(!configured){status.textContent='Automatic filing needs a GitHub reporting credential on this instance.';manual();}
+    if(configured&&result.screenshots===false&&blob){
+      include.checked=false;include.disabled=true;
+      captureStatus.textContent='Hub can file this report without a screenshot. You can download the captured image separately.';
+    }
+    if(!configured){status.textContent='Automatic filing is unavailable. Use the GitHub form to send your report.';manual();}
     update();
   });
   close.addEventListener('click',()=>dialog.close());

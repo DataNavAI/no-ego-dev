@@ -5,27 +5,36 @@ import {browserChat,expect} from './browser-chat-fixture.js';
 
 test('TC-068: Chat and Goals share verified running and inactive state',{timeout:60000},async t=>{
  for(const width of [1280,390])await t.test(`${width}px`,async t=>{
- let status='claimed',failure=false;
+ let status='claimed',failure=false,goalStatus='planned',goalTitle='Monitor product health',reads=0,eventTime='2026-01-01T00:00:00Z';
  const title='Make the dashboard metrics-first';
  const projects=()=>[{id:'alpha',name:'Alpha',items:[
-  {id:'goal',type:'goal',title:'Monitor product health',status:'planned',parentId:null,dependsOn:[]},
+  {id:'goal',type:'goal',title:goalTitle,status:goalStatus,parentId:null,dependsOn:[]},
   {id:'task',type:'task',title,status,parentId:'goal',dependsOn:[],executionState:status==='working'?'running':'unbound',sessions:[]},
- ],activity:[{itemId:'task',kind:'task',title,status,time:'2026-11-29T10:00:00Z',sequence:1}]}];
+ ],activity:[{itemId:'task',kind:'task',title,status,time:eventTime,sequence:1}]}];
  const f=await browserChat(t,{viewport:{width,height:900},preparePage:async page=>{
   await page.clock.install();
   await page.route('**/api/v1/projects',route=>route.fulfill({json:{projects:[{id:'alpha',name:'Alpha'}]}}));
   await page.route('**/api/v1/workspace/events',route=>route.fulfill({status:503,body:'Disconnected'}));
-  await page.route('**/api/v1/projects/work',route=>route.fulfill(failure?{status:503,json:{}}:{json:{projects:projects()}}));
+  await page.route('**/api/v1/projects/work',route=>{reads++;return route.fulfill(failure?{status:503,json:{}}:{json:{projects:projects()}});});
  }});
  const {page}=f;await f.ready();
  await page.locator('#project').evaluate(node=>{node.value='alpha';node.dispatchEvent(new Event('change'));});
  const activity=page.locator('#chat-activity-content'),goals=page.locator('#goals-panel');
+ await expect(page.locator('#chat-activity')).toBeHidden();
+ eventTime=await page.evaluate(()=>new Date().toISOString());
+ await page.locator('#project').evaluate(node=>node.dispatchEvent(new Event('ned-work-refresh')));
  await expect(activity).toContainText('Task · Claimed');await expect(activity).not.toContainText('In progress');
  await page.clock.pauseAt(await page.evaluate(()=>Date.now()+1000));
  await f.draft.fill('Keep my draft');
  const openGoals=()=>page.locator(width<768?'#mobile-goals-nav':'#goals-shortcut').click();
  const openChat=()=>page.locator(width<768?'#mobile-chat-nav':'#context-close').click();
- await openGoals();await expect(goals).toContainText('0 in progress · 1 unfinished');
+ await openGoals();
+ await goals.getByRole('button',{name:'Monitor product health',exact:true}).click();
+ await expect(goals.getByRole('heading',{name:title,exact:true})).toBeHidden();
+ await openChat();
+ await activity.getByRole('button',{name:new RegExp(title)}).click();
+ await expect(goals.getByRole('heading',{name:title,exact:true})).toBeFocused();
+ await expect(goals).toContainText('0 in progress · 1 unfinished');
  await expect(goals.getByRole('heading',{name:title,exact:true})).toBeVisible();
  await expect(goals.locator('article')).toContainText('Claimed');
  await openChat();
@@ -43,6 +52,30 @@ test('TC-068: Chat and Goals share verified running and inactive state',{timeout
  await expect(activity).toContainText('Task · Claimed');await expect(goals.locator('article')).toContainText('Claimed');
  await openChat();await expect(f.draft).toHaveValue('Keep my draft');
  if(process.env.NED_UI_EVIDENCE_DIR)await page.screenshot({path:join(process.env.NED_UI_EVIDENCE_DIR,`consistent-chat-${width}.png`)});
+ await page.clock.runFor(90000);
+ await expect(page.locator('#chat-activity')).toBeHidden();
+ await page.locator('#project').evaluate(node=>node.dispatchEvent(new Event('ned-work-refresh')));
+ await expect(page.locator('#chat-activity')).toBeHidden();
+ status='done';goalStatus='done';
+ eventTime=await page.evaluate(()=>new Date(Date.now()-89500).toISOString());
+ await page.locator('#project').evaluate(node=>node.dispatchEvent(new Event('ned-work-refresh')));
+ const notice=activity.getByRole('button',{name:new RegExp(title)});
+ await expect(notice).toBeVisible();
+ await notice.click();
+ const completed=goals.getByRole('heading',{name:title,exact:true});
+ await expect(completed).toBeFocused();
+ goalTitle='Product health complete';
+ await page.locator('#project').evaluate(node=>node.dispatchEvent(new Event('ned-work-refresh')));
+ await expect(goals.getByRole('heading',{name:goalTitle,exact:true})).toBeVisible();
+ await expect(completed).toBeFocused();
+ await openChat();
+ await expect(notice).toBeVisible();
+ await notice.focus();
+ const previousReads=reads;
+ await page.clock.runFor(600);
+ assert.equal(reads,previousReads);
+ await expect(page.locator('#chat-activity')).toBeHidden();
+ await expect(page.locator('#chat-heading')).toBeFocused();
  assert.ok(!f.network.includes('/api/v1/activity/events'),'no independent status stream');assert.deepEqual(f.errors,[]);
 });
 });

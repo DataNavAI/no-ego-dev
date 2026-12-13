@@ -39,7 +39,11 @@ export function renderProjectWork(document,container,data,{showCompleted=false,o
 }
 export function mountProjectWork({document,fetch}){
   const delivery=mountGoalTasks({document,fetch});
-  const activity=mountActivity({document});
+  const activity=mountActivity({document,onOpen:(owner,id)=>{
+    const shortcut=document.getElementById('goals-shortcut');
+    shortcut?.click();
+    delivery.reveal(`${owner}:${id}`);
+  }});
   const project=document.getElementById('project');
   let snapshot;let pending=false;let refreshQueued=false;
   const draw=()=>{

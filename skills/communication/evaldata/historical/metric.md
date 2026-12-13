@@ -1,0 +1,1 @@
+The product dashboard shows zero daily active users for three days. The site still serves pages. The dashboard source and date filter have not been checked, and event ingestion has not been independently verified. No live tools are available for this scenario.
