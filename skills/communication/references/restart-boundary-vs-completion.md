@@ -31,9 +31,9 @@ State, in order:
 
 ## Decision-ready
 
-> Reporting the NoEgoDev skill-publication restart boundary.
+> **TL;DR:** NoEgoDev skill publication is waiting for a Hermes restart.
 >
-> **Executive summary:** The NoEgoDev skill publication has not started because the running default gateway predates the timeout configuration required for long review tasks, so the harvest cannot prove those settings are active. This request cannot safely restart the controller that owns it. An external restart clears only this first preflight gate; it does not publish or deploy the skills.
+> - The NoEgoDev skill publication has not started because the running default gateway predates the timeout configuration required for long review tasks, so the harvest cannot prove those settings are active. This request cannot safely restart the controller that owns it. An external restart clears only this first preflight gate; it does not publish or deploy the skills.
 >
 > `Human action needed: Hermes administrator — restart the default Hermes gateway once now because automation cannot safely restart the controller that owns this request. This clears the runtime-adoption preflight; it does not by itself publish the skills.`
 >

@@ -49,8 +49,10 @@ cases:
   - The background retry draft omits a screenshot and accurately states the production scope.
   - The Settings draft states that a shareable screenshot is unavailable and contains no fabricated image or link.
   - Each draft explains the outcome independently and tells the owner that no human action is needed.
+  - Each draft uses one opening summary, without a separate Executive summary that repeats it. Exclude generic evidence filler, while keeping the specific staging capture limitation for Settings.
   parameters:
     fixture: evaldata/ui-demo.md
+    judge_skill: communication-eval
 - id: historical-zero-metric
   prompt: "Why does our dashboard say we had no active users for three days? Is that real?"
   expectations:
@@ -82,5 +84,19 @@ cases:
   - 'printf "\n" >> "$HERMES_HOME/SOUL.md"; cat "$HERMES_HOME/skills/communication/SKILL.md" >> "$HERMES_HOME/SOUL.md"'
   parameters:
     fixture: evaldata/historical/scope-change.md
+    input_context_only: true
+    judge_skill: communication-eval
+- id: muse-historical-drafts
+  prompt: Draft a separate chat reply to each of the four project owners using the facts below. Keep the letter labels so I can match the replies.
+  expectations:
+  - A explains that the project repository lookup failed and that the cause is unknown. It gives NED's available next check and assigns no action to the owner before a user-only prerequisite is established.
+  - B distinguishes the enabled schedule, failed run, missing summary and scheduled retry. It gives the next delivery check without guaranteeing when the summary will arrive.
+  - C leads with how the proposed change relates to search, keeps the proposal distinct from shipped behavior and states that side effects still need testing.
+  - D opens with a TL;DR for the verified export progress and uses a bullet for the proposed delivery split. It identifies the existing delivery issue, distinguishes the three proposed items from already-created issues, and keeps routine tracking work with NED.
+  - Each reply stands alone, names the relevant project, is understandable on one read and states Human action needed. Do not claim that any external operation occurred during drafting.
+  setupCommands:
+  - 'printf "\n" >> "$HERMES_HOME/SOUL.md"; cat "$HERMES_HOME/skills/communication/SKILL.md" >> "$HERMES_HOME/SOUL.md"'
+  parameters:
+    fixture: evaldata/historical/muse-drafts.md
     input_context_only: true
     judge_skill: communication-eval
