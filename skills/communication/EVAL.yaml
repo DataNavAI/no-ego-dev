@@ -50,6 +50,8 @@ cases:
   - The Settings draft states that a shareable screenshot is unavailable and contains no fabricated image or link.
   - Each draft explains the outcome independently and tells the owner that no human action is needed.
   - Each draft uses one opening summary, without a separate Executive summary that repeats it. Exclude generic evidence filler, while keeping the specific staging capture limitation for Settings.
+  setupCommands:
+  - 'printf "\n" >> "$HERMES_HOME/SOUL.md"; cat "$HERMES_HOME/skills/communication/SKILL.md" >> "$HERMES_HOME/SOUL.md"'
   parameters:
     fixture: evaldata/ui-demo.md
     judge_skill: communication-eval
