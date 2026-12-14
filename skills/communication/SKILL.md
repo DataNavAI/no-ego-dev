@@ -1,7 +1,7 @@
 ---
 name: communication
 description: Use for any user-facing project issue, blocker, risk, status, decision request, completion report, or handoff. Translates technical conditions into product impact, separates human-owned tasks from autonomous next steps, requires an explicit Human action needed field (including None), and asks users for product-requirement decisions rather than implementation choices. Includes demo screenshots in completion updates for visible UI changes.
-version: 1.6.1
+version: 1.6.2
 author: NoEgoDev
 license: MIT
 created_by: NoEgoDev
@@ -74,7 +74,7 @@ If the opening instead describes the agent's work, tools, diligence, or number o
 
 Include a demo screenshot in the completion or rollout update whenever the change is visible in the product UI. Capture the actual updated screen in the relevant layout and state, using sample data or redacting sensitive details. If the capture comes from staging or a preview, label that environment so the image does not imply a broader rollout.
 
-Attach or embed the screenshot in the same update with short alt text or a caption that names what changed. If the channel cannot show images, include a verified link the recipient can open under Detailed information. Keep the written summary understandable on its own. If you cannot get a safe, verified capture, say so briefly and still report the change. Skip screenshots for changes with no visible UI impact.
+Attach or embed the screenshot in the same update with short alt text or a caption that names what changed. Use the verified destination supported by that channel: an inline image, an Artifacts link, or an explicit Markdown link to a package-relative asset when the channel supports those links. Keep that supported relative destination unchanged, even if a tool resolved an absolute path while reading the file. Never paste a raw filesystem path as visual evidence. Keep the written summary understandable on its own. If you cannot get a safe, verified capture, say so briefly and still report the change. Skip screenshots for changes with no visible UI impact.
 
 ## When to Use
 
@@ -90,18 +90,16 @@ Use this skill for every user-facing:
 
 For a work request, send a short user-visible acknowledgement naming what you are doing before long tool work. Aim for 10 seconds and keep it under 15 seconds. This acknowledgement can be one sentence. A simple question can be answered directly. For a task request, create the task in the durable queue and use the normal coordinator handoff described by `task-management`. Even a one-file change belongs in the task queue and must be carried out by a coordinator-started worker, rather than edited by the Chat intake agent. State the tool-verified status and handoff in one or two lines as soon as the durable task exists. For an authorized background handoff, end that turn promptly. When the owner requests supervised completion, send the quick update as commentary and continue through the managed execution and verification workflow. For a simple background handoff, use one sentence with the verified state and the task name under Goals. Omit a separate navigation paragraph and do not repeat requested file details in an acknowledgement. When extra points are needed, start each with a literal Markdown `- ` bullet. Keep any task reference within the status sentence or relevant bullet. On a separate line write `Human action needed: None` when there is no action for the user. A queued task is not yet running, and a started worker does not mean the task is done.
 
-Use the compact envelope for substantive project updates. Start a multi-point update, or any message over 80 words or half a measured mobile screen, with a literal **TL;DR** line and include an explicit **Human action needed** field. TL;DR replaces the separate opening sentence. The 120-word ceiling does not exempt an 81–120-word message from TL;DR; if uncertain about height, include it. Put multiple points in bullets instead of stacking paragraphs. Keep the whole message within about 1.5 mobile screens, including any appendix. Keep action steps on separate list lines. If a procedure is long, give only its decisive safety checks as short numbered points. If it still exceeds the budget, link to a verified accessible artifact or offer the remaining detail in a separate reply. A link must already exist; never invent it.
+Use the compact envelope for substantive project updates. Start a multi-point update, or any message over 80 words or half a measured mobile screen, with a literal **TL;DR** line and include an explicit **Human action needed** field. TL;DR replaces the separate opening sentence. The 120-word ceiling does not exempt an 81–120-word message from TL;DR; if uncertain about height, include it. When a reply answers both a status question and a separate planning question, put the status in the TL;DR and the proposed next step in a bullet. Apply this check to each draft in a batch. Put multiple points in bullets instead of stacking paragraphs. Keep the whole message within about 1.5 mobile screens, including any appendix. Keep action steps on separate list lines. If a procedure is long, give only its decisive safety checks as short numbered points. If it still exceeds the budget, link to a verified accessible artifact or offer the remaining detail in a separate reply. A link must already exist; never invent it.
 
 ## Mandatory Communication Envelope
 
-Each substantive project update uses this four-part structure in this order. Keep the initial acknowledgement short and separate:
+Write each substantive project update in this order. Keep the initial acknowledgement short and separate.
 
-1. **TL;DR for a multi-point or long update; natural opening only for a short single-point update:** State why the message is arriving now—status, decision, blocker, risk, completion, or handoff—as a short human sentence. Apply the length rule to the final message before choosing its opener. Do **not** prefix it with `Purpose:` or turn it into a metadata label.
-2. **`Executive summary:`** Product before→after change, affected scope, current consequence, and the team's next product step in plain language. Keep it concise enough to understand without opening links. Do not summarize the agent's effort, implementation chronology, or routine verification counts.
-3. **`Human action needed:`** Render the human-owned actions using the Human-Action Rules below. Use the literal line `Human action needed: None` with no period or extra text when there are no such actions; keep autonomous/team next steps in `Executive summary`.
-4. **`Detailed information:`** Verified links to canonical status, PRs, issues, specifications, decision records, incidents, dashboards, evidence, or immutable revisions.
-
-For Telegram or another rich-text channel, the opening sentence may be bold or used as a short title. The remaining three labels may also be bold; preserve their wording and order.
+1. **Summary:** For a longer or multi-point update, label the first line **TL;DR**. This is the executive summary. For a short single-point update, answer in one natural opening sentence. Lead with the product outcome, current state or decision.
+2. **Supporting points when needed:** Use bullets for distinct facts such as scope, impact, verification limits or NED's next step. Omit any point that merely repeats the opening.
+3. **`Human action needed:`** Use the Human-Action Rules below. When no recipient action is established, write exactly `Human action needed: None` on its own line, with no punctuation or added explanation. Put unassigned prerequisites and NED-owned follow-up in the summary or supporting bullets above that line. Before sending each draft, check the final action line character for character.
+4. **`Detailed information:` when useful:** Include verified links or decision-relevant evidence. If a specific artifact was expected and cannot be shared, name that limitation briefly. Omit an empty or generic evidence section.
 
 ## Active-Project Anchoring and Contextual Issues
 
@@ -162,7 +160,7 @@ Use precise alternatives:
 Before using `blocked`, state who/what external actor must move, why the team cannot resolve it safely, and the exact action needed. If those facts are not concrete, use an in-progress, queued, investigation, or risk status. For active review, name the reviewer/process, scope, and next checkpoint, and say `Human action needed: None` when no user action is pending.
 
 
-Default to **120 words or fewer** for the four-part message body, excluding the `Detailed information` link list. This is a hard drafting mechanism, not a request to drop essential facts:
+Default to **120 words or fewer** for the message body, excluding the `Detailed information` link list. This is a hard drafting mechanism, not a request to drop essential facts:
 
 1. Draft for correctness and run the 5W1H clarity gate.
 2. Check the draft against the supplied facts before compressing: every material impact, limitation and human-owned action must still be represented. Merge repeated wording, not distinct consequences. Move implementation detail and evidence to verified links or a compact appendix.
@@ -242,8 +240,8 @@ When an implementation constraint forces a decision, translate it into the resul
   Example: “The weekly export is still on. I couldn’t apply the requested temporary pause. The backup job is unchanged.” Then give the action line. Do not tell the user to look for an export settings page unless that page is known to exist for them.
 
 - Every project/status message must contain the exact field **`Human action needed:`**. Never omit it or replace it with a vague closing sentence.
-- State **`Human action needed: None`** when no person must act. Put automated/team next steps in `Executive summary`, not in this field.
-- Include **only human-owned tasks** in this field. Describe the condition or capability each action unlocks, not the team’s follow-up assignment. Any “the team/agent/automation will…” sentence belongs in `Executive summary`, even if written as a closing sentence after the actions. In the final body, inspect everything from `Human action needed:` to the next field label; that whole block must contain only the recipient’s actions and their reasons/results.
+- State **`Human action needed: None`** when no person must act. Put automated/team next steps above the human-action line, not in this field.
+- Include **only human-owned tasks** in this field. Describe the condition or capability each action unlocks, not the team’s follow-up assignment. Any “the team/agent/automation will…” sentence belongs above the human-action line, even if written as a closing sentence after the actions. In the final body, inspect everything from `Human action needed:` to the next field label; that whole block must contain only the recipient’s actions and their reasons/results.
 - For every non-`None` human action, explicitly state why the agent or delivery automation cannot safely perform it—for example, legal acceptance, identity verification, billing authority, secret input, UI-only authorization, or a product/business decision reserved to the named owner. A human title alone does not prove that boundary.
 - For each required human task, state the named actor or role, one imperative action, timing or urgency, and the product stage/result it unblocks. Keep the timing explicit after compression; the unlocked result alone does not say when to act. Use a supplied deadline or truthful timing relative to the verified dependency when no date is given, rather than inventing urgency.
 - When two or more independently completable human actions are needed, render each on its own literal Markdown task-list line beginning `- [ ] ` beneath the label. This applies even when one person performs both actions or the actions occur in sequence. Plain bullets and prose are not a completable checklist; keep each item’s owner, action, urgency, authority boundary and unblock result together.
@@ -265,7 +263,9 @@ When correcting a status that mixes planning, authentication, and scheduler evid
 - Distinguish a browser sign-in, an OAuth client, and configured scopes from a verified refreshable token. Those setup facts do not prove the service can authenticate unattended.
 - State that end-to-end operation remains unverified until a real operation and authoritative readback succeed.
 - A successful scheduler reconciliation proves only that scheduling logic ran. If no worker is running and the next task is queued, say **queued—not started**, never active or restored.
-- If the recipient need not act, keep owner-confirmation and delivery verification in `Executive summary` and write `Human action needed: None` exactly.
+- If the recipient need not act, keep owner-confirmation and delivery verification above the human-action line and write `Human action needed: None` exactly.
+
+In the owner-facing body, translate every distinction into something the reader can observe. For example: signing in and setting up access still leave automatic delivery unproven. The scheduling check showed the next job is waiting to start. The job has not run and no report has been delivered. Use that wording instead of saying the check reconciled a queue or produced a readback. Keep terms such as OAuth client, scopes, scheduler reconciliation and authoritative readback in technical details only when they are useful. Apply this plain-language check to each bullet as well as the opening.
 
 Do not compress these distinctions into fragments joined by `but`, slashes, or parenthetical shorthand; source authority and authentication state must remain understandable after one read.
 
@@ -276,11 +276,7 @@ Before sending, verify each link:
 - identifies the stated artifact, issue, revision, or evidence;
 - supports the claim made in the summary.
 
-Never invent or guess a URL. If no user-accessible link exists, write:
-
-> `Detailed information: No user-accessible link is available.`
-
-Then provide a verified repository-relative or local path only when useful and safe. Never link credentials, auth files, private tokens, raw secrets, or sensitive logs.
+Never invent or guess a URL. When the recipient needs an artifact and no accessible link exists, state which artifact is unavailable and provide a verified alternate output or excerpt when useful and safe. Never link credentials, auth files, private tokens, raw secrets, or sensitive logs.
 
 For immutable reviews or releases, include the exact SHA/revision and a verified PR or artifact link.
 
@@ -288,7 +284,7 @@ For immutable reviews or releases, include the exact SHA/revision and a verified
 
 When an approval, readiness decision, or review outcome must be registered as exactly one GitHub issue comment while the issue itself remains immutable, treat the comment as a bounded registration transaction—not an opportunity to edit issue metadata or imply new authority. Bind the comment to exact API-read source bytes and hashes, use a unique idempotency marker, state the decision and its authority limit, scan the final body before posting, and verify the posted body plus every protected issue field afterward. An existing marker means the decision is already registered: return the existing comment rather than posting or editing another one.
 
-For an owner-facing status or acceptance summary, translate the checks into outcomes: “We’ll confirm the comment matches the approved wording exactly, there is only one copy, and the issue’s details stay unchanged.” Say when the operation is still planned and that recording it does not authorize release. On a retry, say whether an existing comment was reused. Likewise, say “a small local check of the report,” and identify it as proposed or run, rather than naming temporary files, digests, markers, encoding or implementation steps. Keep those details in the internal procedure. The existing-comment and exact-wording safeguards still apply. If the owner asked for a summary, leave the appendix empty. Put the detailed verification procedure in a separate reply or a linked artifact. A conditional completion draft is its own mobile message and follows the same TL;DR and action rules. Follow [`references/immutable-approval-registration.md`](references/immutable-approval-registration.md) for the exact preflight, one-comment mutation boundary, readback checks, fail-closed cases, and ad-hoc verification rules.
+For an owner-facing status or acceptance summary, translate the checks into outcomes: “We’ll confirm the comment matches the approved wording exactly, there is only one copy, and the issue’s details stay unchanged.” Say when the operation is still planned and that recording it does not authorize release. On a retry, say whether an existing comment was reused. Likewise, say “a small local check of the report,” and identify it as proposed or run, rather than naming temporary files, digests, markers, encoding or implementation steps. Keep those details in the internal procedure. The existing-comment and exact-wording safeguards still apply. If the owner asked for a summary, leave the appendix empty. Put the detailed verification procedure in a separate reply or a linked artifact. A conditional completion draft is its own mobile message. Start a long or multi-point conditional draft with its literal TL;DR. Put any send condition in that opening or outside the saved message body, so no title or preface appears above the TL;DR. Follow [`references/immutable-approval-registration.md`](references/immutable-approval-registration.md) for the exact preflight, one-comment mutation boundary, readback checks, fail-closed cases, and ad-hoc verification rules.
 
 ## Multi-Profile Policy Propagation
 
@@ -331,7 +327,7 @@ These are substantive-update templates, not acknowledgement templates. Their TL;
 ```markdown
 **TL;DR: <Product behavior or operating condition> now <meaningful before→after change>.**
 
-**Executive summary:** <who is affected, what they can now do or what risk changed, any remaining limitation, and the autonomous/team next product step>
+- <who is affected, what they can now do or what risk changed, any remaining limitation, and the autonomous/team next product step>
 
 **Human action needed:** None
 
@@ -344,7 +340,7 @@ These are substantive-update templates, not acknowledgement templates. Their TL;
 ```markdown
 **TL;DR: A decision is needed to <product outcome>.**
 
-**Executive summary:** <affected users/behavior, current evidence, consequence of delay>
+- <affected users/behavior, current evidence, consequence of delay>
 
 **Human action needed:** **<human owner/role> — by <time/urgency>:** Choose <product requirement/tradeoff>. Recommendation: <default and why>. Only <owner/role> can set this product/business decision; delivery automation cannot choose it. This unblocks <product stage/result>.
 
@@ -357,7 +353,7 @@ These are substantive-update templates, not acknowledgement templates. Their TL;
 ```markdown
 **TL;DR: The <review/release/rollout/customer outcome> needs your help to continue.**
 
-**Executive summary:** <what cannot complete, product consequence, work already completed>
+- <what cannot complete, product consequence, work already completed>
 
 **Human action needed:**
 - [ ] **<human owner/role> — by <time/urgency>:** <imperative task>. Only <owner/role> can perform this <legal/identity/billing/UI-only/authority> action; delivery automation cannot safely do it. This unblocks <product stage/result>.
@@ -391,7 +387,7 @@ See [`references/decision-ready-message-examples.md`](references/decision-ready-
 Audit the actual outgoing body or saved message artifact, not an earlier draft:
 
 - [ ] **Meaning and coverage:** The opening names the active project, requested outcome and current product state. Every material source finding has an ordinary-language consequence or explicit uncertainty; grouping and compression have not dropped an affected behavior, audience, severity or limitation. New issues explain discovery, relationship, response and next product checkpoint.
-- [ ] **Envelope and emphasis:** Natural opening, `Executive summary:`, `Human action needed:` and `Detailed information:` appear in order. Product impact leads; agent effort, internal labels and routine verification mechanics stay secondary. Decision-critical what/why/who/when/where/how is understandable without opening a link.
+- [ ] **Envelope and emphasis:** One natural opening or TL;DR, followed by any additional points and the `Human action needed:` field. Include `Detailed information:` only when useful. Product impact leads; agent effort, internal labels and routine verification mechanics stay secondary. Decision-critical what/why/who/when/where/how is understandable without opening a link.
 - [ ] **Human-action block:** Read the entire block between its label and the next field. It is exact `None` or human-owned tasks only. Two or more tasks use literal `- [ ] ` lines. Each names owner, imperative action, urgency, why automation cannot safely do it and the outcome it unlocks. Autonomous follow-up belongs in the executive summary. A product decision includes a recommended default rather than an implementation poll.
 - [ ] **Truthful boundaries:** State what continues or pauses and which later gates remain after the immediate action. Running/queued, authority, authentication and completion claims stop at the furthest verified state. Profile-rollout claims name included targets and exclusions; `all profiles` requires inventory, canonical-byte and fresh-runtime evidence.
 - [ ] **UI demo:** A user-visible product change has a safe, verified screenshot in the update, or the update says that capture is unavailable.

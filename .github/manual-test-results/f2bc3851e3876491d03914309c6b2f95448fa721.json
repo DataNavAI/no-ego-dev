@@ -1,0 +1,11 @@
+{
+  "candidate_sha": "f2bc3851e3876491d03914309c6b2f95448fa721",
+  "tested_at": "2026-12-13T23:43:05.686664+00:00",
+  "environment": "Isolated NED container sha256:a1064e9d642fda430f1f1a2121e4d02566685397152305bde83f6d07819f3efc, openai-codex / gpt-6.1-sol; communication-eval judge.",
+  "commands": [
+    "npm run eval -- --skill communication --case muse-historical-drafts",
+    "npm run eval -- --skill communication --case ui-demo-screenshot"
+  ],
+  "result": "pass",
+  "observations": "Both changed drafting cases passed on the clean candidate and cleanup was verified. The screenshot drafts supplied the verified staging capture or specifically reported its absence as appropriate. The four Muse-derived drafts preserved evidence, scope and ownership. The mixed export status and planning draft used a TL;DR and a bullet. All eight communication cases passed during candidate iteration. A repeat caught a raw filesystem path; the final screenshot case verifies a reader-accessible link or inline image."
+}
