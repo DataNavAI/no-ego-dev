@@ -13,9 +13,9 @@ These examples show how to preserve technical evidence while making product cons
 ### Decision-ready
 
 ```markdown
-**Independent release review needs access to continue.**
+**TL;DR:** Independent release review needs access to continue.
 
-**Executive summary:** The code candidate is ready, but reviewers may be stopped before completing their evidence. Publishing now could leave the release without a complete independent approval. The candidate and tests remain intact; after restart, the team will verify runtime readiness and continue review.
+- The code candidate is ready, but reviewers may be stopped before completing their evidence. Publishing now could leave the release without a complete independent approval. The candidate and tests remain intact; after restart, the team will verify runtime readiness and continue review.
 
 **Human action needed:** **Workspace operator — now:** Restart the user-owned Hermes gateway once. Only the workspace operator controls this host service; review automation cannot safely restart it. This unblocks independent release review.
 
@@ -34,9 +34,9 @@ The technical timeout/process evidence belongs in the linked runbook or appendix
 ### Decision-ready
 
 ```markdown
-**A decision is needed on how quickly account changes must appear.**
+**TL;DR:** A decision is needed on how quickly account changes must appear.
 
-**Executive summary:** Immediate consistency prevents billing or permission screens from briefly disagreeing, but updates may take longer during traffic spikes. Brief staleness improves responsiveness but can confuse users in trust-sensitive flows. Delivery design will proceed after the product promise is set.
+- Immediate consistency prevents billing or permission screens from briefly disagreeing, but updates may take longer during traffic spikes. Brief staleness improves responsiveness but can confuse users in trust-sensitive flows. Delivery design will proceed after the product promise is set.
 
 **Human action needed:** **Product owner — before implementation:** Confirm that billing and permissions must update everywhere immediately. Recommendation: require immediate consistency there and allow brief staleness only for activity feeds. Only the product owner can set this customer-facing promise; delivery automation cannot choose it. This unblocks storage design.
 
@@ -49,9 +49,9 @@ The delivery team chooses the storage and transaction design after the product c
 ## 3. No user action
 
 ```markdown
-**The checkout reliability fix is ready for release review.**
+**TL;DR:** The checkout reliability fix is ready for release review.
 
-**Executive summary:** Checkout no longer drops orders during the reproduced traffic spike. Automated tests and production-like load checks passed; the team is proceeding to independent release review and rollout preparation.
+- Checkout no longer drops orders during the reproduced traffic spike. Automated tests and production-like load checks passed; the team is proceeding to independent release review and rollout preparation.
 
 **Human action needed:** None
 
@@ -63,9 +63,9 @@ The delivery team chooses the storage and transaction design after the product c
 ## 4. Partial blocker
 
 ```markdown
-**The analytics rollout needs a privacy-retention decision.**
+**TL;DR:** The analytics rollout needs a privacy-retention decision.
 
-**Executive summary:** Event collection is implemented and can be tested internally, but production rollout cannot begin until the retention promise is defined. UI work and schema validation will continue while the decision is pending.
+- Event collection is implemented and can be tested internally, but production rollout cannot begin until the retention promise is defined. UI work and schema validation will continue while the decision is pending.
 
 **Human action needed:** **Privacy owner — before production rollout:** Choose whether raw event data may be retained for 30 or 90 days. Recommendation: 30 days to reduce privacy exposure while preserving launch analysis. Only the privacy owner can set this data promise; delivery automation cannot choose it. This unblocks production analytics.
 
@@ -79,9 +79,9 @@ This distinguishes blocked work from work that can continue.
 ## 5. Missing user-accessible evidence
 
 ```markdown
-**Reporting the internal verification result.**
+**TL;DR:** Reporting the internal verification result.
 
-**Executive summary:** The recovery test passed and the team can continue to staging. The evidence currently exists only in a local test artifact; the team will attach it to the release record before production approval.
+- The recovery test passed and the team can continue to staging. The evidence currently exists only in a local test artifact; the team will attach it to the release record before production approval.
 
 **Human action needed:** None
 
