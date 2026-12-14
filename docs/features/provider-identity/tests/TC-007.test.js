@@ -196,26 +196,34 @@ async function awsConsoleFlow(t, failure) {
   const receipt={success:true,action:'request_provider_auth',provider:'aws',request_id:requestId,expires_at:new Date(expiresAt).toISOString()};
   const url='https://us-east-1.signin.aws.amazon.com/v1/authorize?synthetic=1';
   let connection={provider:'aws',status:'disconnected',request:{id:requestId,state:'requested',expiresAt}};
-  let submissions=0;
+  let submissions=0, statusUnavailable=false;
+  const {promise:verification, resolve:finishVerification}=Promise.withResolvers();
   const demoDir=process.env.NED_AWS_DEMO_DIR;
-  const f=await browserChat(t,{existing:true,viewport:demoDir?{width:1280,height:900}:{width:390,height:844},
+  const viewport=demoDir && !process.env.NED_AWS_DEMO_MOBILE ? {width:1280,height:900} : {width:320,height:740};
+  const f=await browserChat(t,{existing:true,viewport,
     recordVideo:demoDir && {dir:demoDir},
     rows:[{id:'console-card',role:'tool',tool_name:'ned',content:JSON.stringify(receipt)}],
     async preparePage(page){
       await page.addInitScript(now=>{Date.now=()=>now;},now);
       await page.context().route(url,route=>route.fulfill({body:'AWS provider sign-in'}));
-      await page.route('**/api/v1/identity',route=>route.fulfill({json:{connections:[connection]}}));
+      await page.route('**/api/v1/identity', route=>{
+        return statusUnavailable
+          ? route.fulfill({status:503,json:{error:{message:'Status unavailable'}}})
+          : route.fulfill({json:{connections:[connection]}});
+      });
       await page.route('**/api/v1/identity/aws/start',route=>{
         assert.deepEqual(route.request().postDataJSON(),{mode:'console'});
         connection={...connection,request:{id:requestId,state:'console_code',expiresAt:now+120000,url}};
         return route.fulfill({json:connection});
       });
-      await page.route('**/api/v1/identity/aws/complete',route=>{
+      await page.route('**/api/v1/identity/aws/complete',async route=>{
         assert.deepEqual(route.request().postDataJSON(),{code:'synthetic-code'});
         submissions++;
+        await verification;
         if (failure) {
           connection={...connection,request:null};
-          return route.fulfill({status:503,json:{error:{code:'aws_console_unavailable',message:failure}}});
+          statusUnavailable=true;
+          return route.fulfill({status:403,json:{error:{code:'aws_console_root_identity',message:failure}}});
         }
         connection={...connection,status:'connected',request:null,identity:{account:'123456789012',role:'Observer',region:'us-east-1'}};
         return route.fulfill({json:connection});
@@ -229,6 +237,9 @@ async function awsConsoleFlow(t, failure) {
   await page.locator('.provider-auth-card').getByRole('button',{name:'Connect',exact:true}).click();
   const dialog=page.getByRole('dialog',{name:'Connect AWS',exact:true});
   await expect(dialog.locator('input:visible')).toHaveCount(0);
+  await expect(dialog.getByRole('button',{name:'Continue to AWS'})).toHaveAccessibleDescription(/Root accounts can’t connect/);
+  await expect(dialog.getByRole('button',{name:'Use work or school AWS'})).toHaveAccessibleDescription(/AWS access portal/);
+  await captureFrame();
   if(process.env.NED_UI_EVIDENCE_DIR)await page.screenshot({path:join(process.env.NED_UI_EVIDENCE_DIR,'mobile-aws-connect.png')});
   const opened=page.context().waitForEvent('page');
   await dialog.getByRole('button',{name:'Continue to AWS'}).click();
@@ -236,16 +247,28 @@ async function awsConsoleFlow(t, failure) {
   await expect(provider.getByText('AWS provider sign-in')).toBeVisible();
   await provider.close();
   await expect(dialog.getByRole('timer')).toHaveText('Expires in 2:00');
+  await expect(dialog).toContainText('paste the authorization code here');
   await dialog.getByLabel('Authorization code from AWS').fill('synthetic-code');
   await captureFrame();
   await dialog.getByRole('button',{name:'Connect AWS',exact:true}).click();
+  try {
+    await expect(dialog.getByRole('status')).toHaveText('Verifying your AWS sign-in…');
+    await expect(dialog.getByRole('button',{name:'Connect AWS',exact:true})).toBeDisabled();
+    await captureFrame();
+  } finally {
+    finishVerification();
+  }
   if (failure) {
     await expect(dialog).toContainText(failure);
     await expect(dialog.getByLabel('Authorization code from AWS')).toHaveCount(0);
     await expect(dialog.getByRole('button',{name:'Start new sign-in'})).toBeFocused();
+    assert.equal(await dialog.evaluate(element=>element.scrollWidth<=element.clientWidth),true);
     await captureFrame();
     await dialog.getByRole('button',{name:'Back to chat'}).click();
     const card=page.locator('.provider-auth-card');
+    await expect(card.getByRole('button',{name:'Check again'})).toBeVisible();
+    statusUnavailable=false;
+    await card.getByRole('button',{name:'Check again'}).click();
     await expect(card).toContainText('This request has ended.');
     await expect(card.getByRole('button',{name:'Connect',exact:true})).toHaveCount(0);
     await f.draft.fill('Keep this draft');
@@ -265,5 +288,5 @@ async function awsConsoleFlow(t, failure) {
 
 test('TC-007: AWS Console opens the provider and displays the verified identity after code submission', t=>awsConsoleFlow(t));
 
-test('TC-007: failed AWS Console code submission keeps the error and offers a fresh sign-in', t=>
-  awsConsoleFlow(t,'AWS Console sign-in could not complete. Try again or use work or school sign-in.'));
+test('TC-007: rejected AWS root identity explains the failure and offers a fresh sign-in', t=>
+  awsConsoleFlow(t,'NED cannot connect an AWS root account. Start a new sign-in and choose an IAM user or assumed role.'));

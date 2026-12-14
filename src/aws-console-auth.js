@@ -78,6 +78,8 @@ export async function startAwsConsole({region, launch = spawn, signal, env, cloc
   const startup = new AbortController();
   const startTimer = setTimeout(() => startup.abort(), 10000).unref();
   const completed = (async () => {
+    let failure = new IdentityError('aws_console_exchange_failed',
+      'AWS Console sign-in did not complete after you entered the code. Start a new sign-in and use its new code.', 503);
     try {
       await awsCli(['login','--remote','--region',region], cliEnv, {
         ...options, signal:AbortSignal.any([signal,startup.signal]), timeout:600000, input,
@@ -89,22 +91,30 @@ export async function startAwsConsole({region, launch = spawn, signal, env, cloc
           if (value) { clearTimeout(startTimer); ready(value); }
         },
       });
+      failure = new IdentityError('aws_console_credentials_unavailable',
+        'AWS sign-in completed, but NED could not retrieve usable temporary credentials. Try again or use work or school sign-in.', 503);
       const credentials = JSON.parse(await awsCli(['configure','export-credentials','--format','process'], cliEnv, options));
       const {AccessKeyId, SecretAccessKey, SessionToken, Expiration} = credentials;
       const credentialExpiry = Date.parse(Expiration);
       if (credentials.Version !== 1 || ![AccessKeyId,SecretAccessKey,SessionToken].every(value => typeof value === 'string' && /^[!-~]{1,8192}$/.test(value))
-        || !Number.isFinite(credentialExpiry) || credentialExpiry <= clock()) throw unavailable();
+        || !Number.isFinite(credentialExpiry) || credentialExpiry <= clock()) throw failure;
       const auth = {AWS_ACCESS_KEY_ID:AccessKeyId, AWS_SECRET_ACCESS_KEY:SecretAccessKey, AWS_SESSION_TOKEN:SessionToken,
         AWS_REGION:region, AWS_DEFAULT_REGION:region};
+      failure = new IdentityError('aws_console_identity_unverified',
+        'NED received temporary AWS credentials but could not verify the account and role. Try again or use work or school sign-in.', 503);
       const {Account, Arn} = JSON.parse(await awsCli(['sts','get-caller-identity','--output','json'], {...cliEnv,...auth}, options));
       if (typeof Account !== 'string' || !/^\d{12}$/.test(Account) || typeof Arn !== 'string'
-        || !/^[!-~]{1,2048}$/.test(Arn) || !Arn.startsWith('arn:aws:') || Arn.split(':')[4] !== Account
-        || Arn.endsWith(':root')) throw unavailable();
+        || !/^[!-~]{1,2048}$/.test(Arn) || !Arn.startsWith('arn:aws:') || Arn.split(':')[4] !== Account) throw failure;
+      if (Arn.endsWith(':root')) {
+        failure = new IdentityError('aws_console_root_identity',
+          'NED cannot connect an AWS root account. Start a new sign-in and choose an IAM user or assumed role.', 403);
+        throw failure;
+      }
       return {method:'console', identity:{account:Account, role:Arn.split('/')[1] || Arn.split(':').at(-1), region},
         expiresAt:credentialExpiry, credentials:auth};
     } catch {
       failed(unavailable());
-      throw unavailable();
+      throw failure;
     } finally {
       clearTimeout(startTimer);
       await rm(home, {recursive:true, force:true});

@@ -7,13 +7,33 @@ case "$1 $2" in
     printf 'https://us-east-1.signin.aws.amazon.com/v1/authorize?synthetic=1\n\nEnter the authorization code displayed in your browser: '
     read -r code
     test "$code" = 'synthetic-code'
+    if [ "${NED_AWS_TEST_FAILURE-}" = exchange ]; then
+      printf 'private CLI diagnostic: %s\n' "$code" >&2
+      exit 1
+    fi
     ;;
   'configure export-credentials')
+    if [ "${NED_AWS_TEST_FAILURE-}" = credentials ]; then
+      printf 'private CLI diagnostic: mock-console-secret\n' >&2
+      printf 'invalid credentials JSON\n'
+      exit 0
+    fi
     printf '{"Version":1,"AccessKeyId":"mock-console-key","SecretAccessKey":"mock-console-secret","SessionToken":"mock-console-session","Expiration":"2099-01-01T00:00:00Z"}\n'
     ;;
   'sts get-caller-identity')
     test "$AWS_SESSION_TOKEN" = 'mock-console-session'
-    printf '{"Account":"123456789012","Arn":"arn:aws:sts::123456789012:assumed-role/Observer/Test"}\n'
+    case "${NED_AWS_TEST_FAILURE-}" in
+      verify)
+        printf 'private CLI diagnostic: %s\n' "$AWS_SESSION_TOKEN" >&2
+        exit 1
+        ;;
+      root)
+        printf '{"Account":"123456789012","Arn":"arn:aws:iam::123456789012:root"}\n'
+        ;;
+      *)
+        printf '{"Account":"123456789012","Arn":"arn:aws:sts::123456789012:assumed-role/Observer/Test"}\n'
+        ;;
+    esac
     ;;
   *) exit 1 ;;
 esac
