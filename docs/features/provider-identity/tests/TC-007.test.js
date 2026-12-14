@@ -67,9 +67,8 @@ test('TC-007: the registered Hermes tool produces a structured card and a reques
   await expect(modal).toBeHidden();
   const replacement=await call({action:'request_provider_auth',provider:'aws'});
   assert.notEqual(replacement.request_id,receipt.request_id);
-  await trigger.click();
-  await expect(modal).toContainText('This request has ended.');
-  await expect(modal.getByLabel('AWS access portal URL')).toHaveCount(0);
+  await expect(card.filter({hasText:'This request has ended.'}).getByRole('button',{name:'Start new sign-in'})).toBeVisible();
+  await expect(modal).toBeHidden();
 });
 
 test('TC-007: mobile cards use current request status and keep idle connection entry in message options',async t=>{
@@ -175,13 +174,16 @@ test('TC-007: unavailable GitHub request stays GitHub and retries without AWS fa
   await card.getByRole('button',{name:'Try GitHub again'}).click();await expect.poll(()=>f.turns.length).toBe(2);assert.equal(f.turns[1].input,'Start a new GitHub sign-in.');await expect(f.draft).toHaveValue('Keep this draft');await card.getByRole('button',{name:'Try GitHub again'}).click();await expect(card).toContainText('Wait until chat is ready, then try again.');assert.equal(f.turns.length,2);f.turns[1].finish();await expect(f.page.getByRole('button',{name:'Send message',exact:true})).toBeVisible();assert.equal(posts,0);assert.deepEqual(f.errors,[]);
 });
 
-test('TC-007: AWS Console opens the provider before requesting a one-time code', async t => {
+async function awsConsoleFlow(t, failure) {
   const requestId='b7b3af88-fcc4-4fa9-b424-6f3de0c2fad8';
   const expiresAt=Date.now()+600000;
   const receipt={success:true,action:'request_provider_auth',provider:'aws',request_id:requestId,expires_at:new Date(expiresAt).toISOString()};
   const url='https://us-east-1.signin.aws.amazon.com/v1/authorize?synthetic=1';
   let connection={provider:'aws',status:'disconnected',request:{id:requestId,state:'requested',expiresAt}};
-  const f=await browserChat(t,{existing:true,viewport:{width:390,height:844},
+  let submissions=0;
+  const demoDir=process.env.NED_AWS_DEMO_DIR;
+  const f=await browserChat(t,{existing:true,viewport:demoDir?{width:1280,height:900}:{width:390,height:844},
+    recordVideo:demoDir && {dir:demoDir},
     rows:[{id:'console-card',role:'tool',tool_name:'ned',content:JSON.stringify(receipt)}],
     async preparePage(page){
       await page.context().route(url,route=>route.fulfill({body:'AWS provider sign-in'}));
@@ -193,12 +195,20 @@ test('TC-007: AWS Console opens the provider before requesting a one-time code',
       });
       await page.route('**/api/v1/identity/aws/complete',route=>{
         assert.deepEqual(route.request().postDataJSON(),{code:'synthetic-code'});
+        submissions++;
+        if (failure) {
+          connection={...connection,request:null};
+          return route.fulfill({status:503,json:{error:{code:'aws_console_unavailable',message:failure}}});
+        }
         connection={...connection,status:'connected',request:null,identity:{account:'123456789012',role:'Observer',region:'us-east-1'}};
         return route.fulfill({json:connection});
       });
     }});
   await f.ready();
   const {page}=f;
+  const captureFrame=async()=>{
+    if(demoDir)await page.evaluate(()=>new Promise(resolve=>globalThis.requestAnimationFrame(()=>globalThis.requestAnimationFrame(resolve))));
+  };
   await page.locator('.provider-auth-card').getByRole('button',{name:'Connect',exact:true}).click();
   const dialog=page.getByRole('dialog',{name:'Connect AWS',exact:true});
   await expect(dialog.locator('input:visible')).toHaveCount(0);
@@ -209,7 +219,33 @@ test('TC-007: AWS Console opens the provider before requesting a one-time code',
   await expect(provider.getByText('AWS provider sign-in')).toBeVisible();
   await provider.close();
   await dialog.getByLabel('Authorization code from AWS').fill('synthetic-code');
+  await captureFrame();
   await dialog.getByRole('button',{name:'Connect AWS',exact:true}).click();
-  await expect(page.getByRole('dialog',{name:'AWS connected'})).toContainText('Observer');
+  if (failure) {
+    await expect(dialog).toContainText(failure);
+    await expect(dialog.getByLabel('Authorization code from AWS')).toHaveCount(0);
+    await expect(dialog.getByRole('button',{name:'Start new sign-in'})).toBeFocused();
+    await captureFrame();
+    await dialog.getByRole('button',{name:'Back to chat'}).click();
+    const card=page.locator('.provider-auth-card');
+    await expect(card).toContainText('This request has ended.');
+    await expect(card.getByRole('button',{name:'Connect',exact:true})).toHaveCount(0);
+    await f.draft.fill('Keep this draft');
+    await card.getByRole('button',{name:'Start new sign-in'}).click();
+    await expect.poll(()=>f.turns.length).toBe(1);
+    assert.equal(f.turns[0].input,'Start a new AWS sign-in.');
+    assert.equal(submissions,1);
+    await expect(f.draft).toHaveValue('Keep this draft');
+    f.turns[0].finish();
+    await expect(f.draft).toBeEnabled();
+  } else {
+    await expect(page.getByRole('dialog',{name:'AWS connected'})).toContainText('Observer');
+  }
   await expect(page.getByText('synthetic-code')).toHaveCount(0);
-});
+  await captureFrame();
+}
+
+test('TC-007: AWS Console opens the provider and displays the verified identity after code submission', t=>awsConsoleFlow(t));
+
+test('TC-007: failed AWS Console code submission keeps the error and offers a fresh sign-in', t=>
+  awsConsoleFlow(t,'AWS Console sign-in could not complete. Try again or use work or school sign-in.'));
