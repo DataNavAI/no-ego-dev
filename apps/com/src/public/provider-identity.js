@@ -44,6 +44,7 @@ export function mountProviderIdentity({document, fetch: request = apiFetch} = {}
     }catch{
       if(epoch!==authGeneration)return;
       modalGeneration++;modalTrigger=quickConnect;modalProvider='aws';modalState='unavailable';
+      modal.classList.add('aws-provider-dialog');
       title.textContent='Connect AWS';modalStatus.textContent='AWS connection is unavailable. Try again.';modalBody.replaceChildren();if(!modal.open)modal.showModal();
     }finally{quickConnect.disabled=false;void refreshChatRequests();}
   });
@@ -79,6 +80,8 @@ export function mountProviderIdentity({document, fetch: request = apiFetch} = {}
   document.body.append(modal);
   modal.addEventListener('close',()=>{
     modalGeneration++;
+    modal.classList.remove('aws-provider-dialog');
+    modalStatus.classList.remove('provider-aws-error');
     modalBody.replaceChildren();
     const destination=(modalTrigger?.isConnected?modalTrigger:modalReturnCard?.isConnected?modalReturnCard.querySelector('button,a'):null)||document.getElementById('chat-message');
     const active=document.activeElement;
@@ -138,8 +141,11 @@ export function mountProviderIdentity({document, fetch: request = apiFetch} = {}
     modalGeneration++;
     modalState = expired ? 'expired' : 'ended';
     title.textContent = expired ? names[provider] + ' sign-in expired' : 'Connect ' + names[provider];
+    const awsError = provider === 'aws' && !expired;
+    modalStatus.classList.toggle('provider-aws-error', awsError);
     modalStatus.textContent = message;
     const restart = restartButton(provider, modalStatus, true);
+    if (provider === 'aws') restart.classList.add('provider-primary');
     modalBody.replaceChildren(restart);
     close.textContent = 'Back to chat';
     restart.focus();
@@ -246,6 +252,7 @@ export function mountProviderIdentity({document, fetch: request = apiFetch} = {}
     if (modal.open) return;
     const epoch = ++modalGeneration;
     modalRequestId=receipt.request_id;modalProvider=receipt.provider;close.textContent='Close';modalTrigger = trigger;modalReturnCard=trigger.closest?.('.provider-auth-card');
+    modal.classList.toggle('aws-provider-dialog', receipt.provider === 'aws');
     title.textContent = 'Connect ' + names[receipt.provider];
     modalStatus.textContent = 'Checking authorization request…';
     modal.showModal();
@@ -274,7 +281,8 @@ export function mountProviderIdentity({document, fetch: request = apiFetch} = {}
     const heading = node('h4', names[provider]);
     heading.tabIndex = -1;
     if(done)heading.className='sr-only';
-    section.append(heading, node('p', pending ? pending.state==='sign_in'?'Waiting for approval':pending.state==='confirm'?'Approval received. Confirm this connection.':pending.state==='choose'?'Choose an AWS account and role':pending.state==='console_code'?'Finish sign-in on AWS':provider==='aws'?'Use your existing AWS sign-in.':'Connection details required' : identity ? `${status === 'expired' ? 'Expired' : 'Connected'} as ${summary(identity)}` : 'Disconnected'));
+    const guidance = node('p', pending ? pending.state==='sign_in'?'Waiting for approval':pending.state==='confirm'?'Approval received. Confirm this connection.':pending.state==='choose'?'Choose an AWS account and role':pending.state==='console_code'?'Finish sign-in on AWS':provider==='aws'?'Use your existing AWS sign-in.':'Connection details required' : identity ? `${status === 'expired' ? 'Expired' : 'Connected'} as ${summary(identity)}` : 'Disconnected');
+    section.append(heading, guidance);
     const localGeneration = current();
     let busy = false,pollButton;
     let pollTimer;
@@ -293,7 +301,9 @@ export function mountProviderIdentity({document, fetch: request = apiFetch} = {}
       if (!automatic) section.setAttribute('aria-busy', 'true');
       const controls = automatic ? [] : [...section.querySelectorAll('input, button')];
       controls.forEach(control => {control.disabled = true;});
-      if (!automatic) statusNode.textContent = '';
+      if (!automatic) statusNode.textContent = provider === 'aws' && name === 'complete'
+        ? 'Verifying your AWS sign-in…'
+        : '';
       let refreshCards = true;
       try {
         const result = await api(`/${provider}/${name}`, 'POST', body, name === 'disconnect' ? connection.connectionId : pending?.id);
@@ -336,6 +346,11 @@ export function mountProviderIdentity({document, fetch: request = apiFetch} = {}
           return;
         }
         if (error.code === 'invalid_input') { statusNode.textContent = error.message; return; }
+        if (done && provider === 'aws' && name === 'complete'
+          && typeof error.code === 'string' && error.code.startsWith('aws_console_')) {
+          showRecoveryDialog(provider, error.message);
+          return;
+        }
         try {
           const {connections} = await api('');
           if (!isCurrent() || automatic && busy) return;
@@ -415,9 +430,28 @@ export function mountProviderIdentity({document, fetch: request = apiFetch} = {}
         event.preventDefault();
         launch({mode:'sso',...Object.fromEntries(new FormData(form))});
       });
-      section.append(connect,work,form);
+      if (done) {
+        guidance.textContent = 'Choose how you sign in to AWS.';
+        const choices = node('div');
+        choices.className = 'aws-sign-in-choices';
+        for (const [control, description] of [
+          [connect, 'Use an IAM user or assumed role from the AWS Console. Root accounts can’t connect.'],
+          [work, 'Use your organization’s AWS access portal.'],
+        ]) {
+          const label = node('span', control.textContent);
+          control.setAttribute('aria-label', label.textContent);
+          const detail = node('span', description);
+          detail.className = 'aws-sign-in-description';
+          detail.id = `${prefix}-${control === connect ? 'console' : 'work'}-help`;
+          control.setAttribute('aria-describedby', detail.id);
+          control.replaceChildren(label, detail);
+          choices.append(control);
+        }
+        section.append(choices, form);
+      } else section.append(connect, work, form);
     } else if (provider === 'aws' && pending.state === 'console_code') {
-      section.append(link(pending.url,'Open AWS sign-in'));
+      if (done) guidance.textContent = 'Finish signing in on AWS, then paste the authorization code here.';
+      section.append(link(pending.url, 'Open AWS sign-in'));
       const form = node('form');
       const input = node('input');
       input.type = 'password';

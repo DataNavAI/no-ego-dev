@@ -1,0 +1,13 @@
+{
+  "candidate_sha": "93550188064acc24350a26edc0304694163fa1b6",
+  "result": "pass",
+  "tested_at": "2026-12-14T09:31:52.595543+00:00",
+  "environment": "1280\u00d7900 and 320\u00d7740 Chromium, disposable NED, synthetic AWS Console and Chat transport",
+  "commands": [
+    "npm run test:spec -- --all",
+    "npm run test:all",
+    "NED_AWS_DEMO_DIR=<local dir> node --test --test-name-pattern='AWS Console opens|rejected AWS root' docs/features/provider-identity/tests/TC-007.test.js",
+    "Repeat the browser recording with NED_AWS_DEMO_MOBILE=1"
+  ],
+  "observations": "Reviewed exact-candidate recordings frame by frame. aws-root-desktop.mp4 (4a28820fd4f33e86f9aebe060494a95eb94891175a3de97e6a531e0bcc048ac8) shows sign-in choices around 00:00.3, the code step around 00:00.45, verification progress around 00:00.57, root explanation with Start new sign-in around 00:00.61 and a fresh Chat request around 00:00.77. aws-root-mobile.mp4 (96ef896ee3ea9bc7d944505c3a0e495ff67ef2a94fbdada70981e5f42bdd00a2) shows the root explanation around 00:00.5 at 320px with no horizontal clipping. aws-connected-mobile.mp4 (5f9b5019247bd6de75ad82850b95581bd683808b1d6c72fc0df567347011c168) shows the account options around 00:00.5 and the verified test identity around 00:00.8. Baseline reproduced the same fallback message for every adapter failure. Fixed tests distinguish code exchange, credential retrieval, verification and root rejection without exposing raw CLI text or secrets. Recordings in the local reviewed-demo folder. Live AWS sign-in was not performed."
+}

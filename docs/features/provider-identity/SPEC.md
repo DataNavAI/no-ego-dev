@@ -1,7 +1,7 @@
 # Feature: Provider identity
 
 Status: implemented
-Related issues: [#429](https://github.com/DataNavAI/no-ego-dev/issues/429), [#420](https://github.com/DataNavAI/no-ego-dev/issues/420), [#249](https://github.com/DataNavAI/no-ego-dev/issues/249), [#212](https://github.com/DataNavAI/no-ego-dev/issues/212), [#367](https://github.com/DataNavAI/no-ego-dev/issues/367)
+Related issues: [#431](https://github.com/DataNavAI/no-ego-dev/issues/431), [#429](https://github.com/DataNavAI/no-ego-dev/issues/429), [#420](https://github.com/DataNavAI/no-ego-dev/issues/420), [#249](https://github.com/DataNavAI/no-ego-dev/issues/249), [#212](https://github.com/DataNavAI/no-ego-dev/issues/212), [#367](https://github.com/DataNavAI/no-ego-dev/issues/367)
 Operator setup: [Usage](USAGE.md)
 
 ## User outcome and scope
@@ -235,6 +235,12 @@ Coverage: FR-001–005 and FR-014–017 → CUJ-001/002 → TC-011. A successful
 ## AWS provider-first connection
 
 - FR-019. Chat and Settings offer AWS Console sign-in first, with a separate work or school AWS option. Console sign-in uses the provider's remote authorization flow, displays its one-time code input only after launch, and verifies the resulting AWS identity before saving. Identity Center asks for the organization's portal and region only when needed. After approval it reads AWS-assigned accounts and roles, connects automatically for a single assignment, and requires a selection when more than one is available. The existing account/role API inputs remain compatible. Both new paths preserve previous connections until successful verification.
+- FR-022 (#431). After AWS Console code submission, the private dialog identifies the failed stage when NED can distinguish the code exchange, temporary credential retrieval, or identity verification. A verified root identity is rejected explicitly and the dialog directs the operator to an IAM user or assumed role. These failures retain the fresh sign-in recovery and leave any previously saved identity usable. Responses contain fixed text and error codes with no provider output, code, credentials, or account details.
+
+- FR-023 (#431). The AWS dialog explains the Console and work or school options before opening AWS, including the root restriction and the organization access portal. It presents one clear primary action per step, shows progress during code verification, and emphasizes fresh sign-in after an error. The dialog remains keyboard accessible and fits narrow screens.
+
+TC-001 exercises the actual adapter with a disposable synthetic CLI for each post-code failure stage, including root identity rejection. It checks fixed messages and status codes and verifies that synthetic CLI stderr and secrets are absent from error text. TC-007 exercises the failed dialog using a synthetic root rejection, verifies that the error is visible, the password input disappears, and the restart action requests a fresh sign-in. The existing success cases still verify the saved non-root identity. Cleanup closes the disposable server and browser and removes the mock executables and profile. FR-022 → CUJ-003 → TC-001/TC-007. FR-023 → CUJ-003 → TC-007 and desktop/mobile playback. The browser test checks the choice descriptions, code-step guidance and recoverable root error.
+
 ### CUJ-003: Sign in with an existing AWS browser session
 
 The Hub owner opens the private AWS dialog, chooses a sign-in method, approves in AWS, and sees the verified identity in NED. A canceled or expired attempt leaves the previous identity available. The flow keeps AWS approval in the browser and avoids requiring users to locate account IDs or role names.

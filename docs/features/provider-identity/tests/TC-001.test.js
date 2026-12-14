@@ -1,8 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {spawn} from 'node:child_process';
 import {chmod, copyFile, mkdtemp, rm} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
+import {fileURLToPath} from 'node:url';
 import {EventEmitter} from 'node:events';
 import {createCommunicatorServer, fetch as authenticatedFetch} from '../../ned-api/tests/auth-client.js';
 import {exposeNedApiPath} from '../../../../apps/core/src/api-paths.js';
@@ -259,4 +261,25 @@ test('TC-001: AWS Console remote login verifies the returned credential without 
   const record = await login.complete('synthetic-code');
   assert.deepEqual(record.identity,{account:'123456789012',role:'Observer',region:'us-east-1'});
   assert.equal(record.credentials.AWS_SESSION_TOKEN,'mock-console-session');
+});
+
+test('TC-001: AWS Console failures identify the failed step without exposing CLI output', async t => {
+  const fixture = new URL('./fake-aws-console.sh', import.meta.url);
+  const failures = [
+    ['exchange', 'aws_console_exchange_failed', 503, 'AWS Console sign-in did not complete after you entered the code. Start a new sign-in and use its new code.'],
+    ['credentials', 'aws_console_credentials_unavailable', 503, 'AWS sign-in completed, but NED could not retrieve usable temporary credentials. Try again or use work or school sign-in.'],
+    ['verify', 'aws_console_identity_unverified', 503, 'NED received temporary AWS credentials but could not verify the account and role. Try again or use work or school sign-in.'],
+    ['root', 'aws_console_root_identity', 403, 'NED cannot connect an AWS root account. Start a new sign-in and choose an IAM user or assumed role.'],
+  ];
+  for (const [variant, code, status, message] of failures) {
+    await t.test(variant, async () => {
+      const launch = (_file, args, options) => spawn('/bin/sh', [fileURLToPath(fixture), ...args], {
+        ...options, env: {...options.env, NED_AWS_TEST_FAILURE: variant},
+      });
+      const attempt = await startAwsConsole({
+        region: 'us-east-1', launch, signal: new AbortController().signal, expiresAt: Date.now() + 60_000,
+      });
+      await assert.rejects(attempt.complete('synthetic-code'), {code, status, message});
+    });
+  }
 });
