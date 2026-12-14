@@ -1,0 +1,12 @@
+{
+  "candidate_sha": "69c58fe90936bc0acd7179fe277bd4e9383ec489",
+  "result": "pass",
+  "tested_at": "2026-12-14T02:01:40.967699+00:00",
+  "environment": "1280\u00d7900 Chromium, disposable NED instance, synthetic AWS Console transport and Chat",
+  "commands": [
+    "npm run test:spec -- --all",
+    "npm run test:all",
+    "NED_AWS_DEMO_DIR=<local dir> node --test --test-name-pattern='AWS Console' docs/features/provider-identity/tests/TC-007.test.js"
+  ],
+  "observations": "Reviewed the synced candidate frame by frame. aws-retry.mp4 (3c8e1ec6b0e214a62a170db2f171a1727e433a2b8c6240c1db55e398e9aca318): around 00:00.4 code entry, 00:00.5 AWS error and Start new sign-in in the dialog and on the ended card, 00:00.6 one new AWS sign-in turn. aws-connected.mp4 (4b030f7ebd3c5a4a48196ffa2eb826e1254cdd3c288e6bfa92baf403e9b3e3b0): around 00:00.4 the AWS connected dialog and card display the returned account and Observer role. Baseline 568e43d reproduced the reported ended card with the old Connect button using a synthetic provider failure. Live AWS authorization and the trigger of the original failure remain unverified. Recordings are local in the aws-connect-420 reviewed-synced evidence folder."
+}
