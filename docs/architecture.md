@@ -200,3 +200,7 @@ COM keeps its Hub registration on the server and uses it to relay public
 bug reports and approved screenshots to Hub. The browser submits only to
 its current COM origin. Hub owns GitHub App credentials and issue creation.
 See the [bug report delivery API](api.md#bug-report-delivery).
+
+The CLI Hub defaults are staging.ned.datanav.app (staging) and ned.datanav.app
+(production). Login caches remain isolated by exact origin; changing a default
+never migrates a retired origin credential. See [Hub integration](features/communicator/HUB.md).

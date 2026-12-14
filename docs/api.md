@@ -595,3 +595,8 @@ form may include a previewed and approved PNG screenshot. Hub capability
 controls screenshot submission independently from text-only reporting.
 Standalone installations can retain the local GitHub configuration and
 manual filing fallback. An ambiguous POST result is never retried by COM.
+
+CLI issuer selection uses `NED_ENV=staging` (default) for
+`https://staging.ned.datanav.app`, or `NED_ENV=production` for
+`https://ned.datanav.app`. A validated `NED_HUB_URL` override remains supported;
+credentials are selected only from that exact origin cache.

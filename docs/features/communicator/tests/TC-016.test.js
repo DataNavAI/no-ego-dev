@@ -217,7 +217,7 @@ test('TC-016: unlock never removes a replacement lock and precommit errors retai
 });
 
 test('TC-016: default staging, production and explicit custom Hub selection share isolated credentials',async()=>{
-  for(const [env,expected]of [[{},'https://staging.hub.datanav.app'],[{NED_ENV:'production'},'https://hub.datanav.app'],[{NED_ENV:'staging'},'https://staging.hub.datanav.app'],[{NED_ENV:'production',NED_HUB_URL:'http://localhost:4321'},'http://localhost:4321']]){
+  for(const [env,expected]of [[{},'https://staging.ned.datanav.app'],[{NED_ENV:'production'},'https://ned.datanav.app'],[{NED_ENV:'staging'},'https://staging.ned.datanav.app'],[{NED_ENV:'production',NED_HUB_URL:'http://localhost:4321'},'http://localhost:4321']]){
     let read,started=0;
     assert.equal(await runCommunicatorCli(['--logout'],quiet,{env,signals:new EventEmitter(),hubCredentialStore:{async read(origin){read=origin;return null;}},createServer(){started++;}}),0);
     assert.equal(read,expected);assert.equal(started,0);
@@ -249,7 +249,7 @@ test('TC-016: COM login waits for Hub authorization, saves the account, then con
 test('TC-016: denied login and explicit token ambiguity never start COM or publish an instance',async t=>{
   const {store,home}=await storage(t);const signals=new EventEmitter();let browser=0;
   const dependencies={env:{},home,signals,hubCredentialStore:store,openBrowser:async url=>{browser++;await fetch(callbackUrl(url,{error:'access_denied'}));},createServer(){assert.fail('COM started');},startHub(){assert.fail('instance registered');}};
-  assert.equal(await runCli(['com','--login'],quiet,dependencies),1);assert.equal(browser,1);assert.equal(await store.read('https://staging.hub.datanav.app'),null);
+  assert.equal(await runCli(['com','--login'],quiet,dependencies),1);assert.equal(browser,1);assert.equal(await store.read('https://staging.ned.datanav.app'),null);
   assert.equal(await runCli(['com','--login'],quiet,{...dependencies,env:{NED_HUB_TOKEN:token}}),2);assert.equal(browser,1);assert.equal(signals.listenerCount('SIGINT'),0);assert.equal(signals.listenerCount('SIGTERM'),0);
 });
 
@@ -313,4 +313,23 @@ test('TC-016: separate installed COM processes reuse the private cached credenti
     assert.equal((await store.read(origin)).tokenId,'cached');
   }
   assert.equal(registrations,2);assert.equal(validations,1);
+});
+
+
+test('TC-016: new Hub defaults require a fresh login and preserve retired-origin credentials',async t=>{
+  for(const [environment,oldOrigin,newOrigin] of [
+    ['staging','https://staging.hub.datanav.app','https://staging.ned.datanav.app'],
+    ['production','https://hub.datanav.app','https://ned.datanav.app'],
+  ])await t.test(environment,async t=>{
+    const {home,store}=await storage(t);
+    const saved={hub:oldOrigin,token,tokenId:'old-origin',account};
+    await store.write(saved);
+    assert.equal(await runCommunicatorCli([],quiet,{
+      env:{NED_ENV:environment,NED_INSTANCE_NAME:'migration-fixture'},home,
+      signals:new EventEmitter(),hubCredentialStore:store,
+      createServer(){assert.fail('retired-origin token must not start a new-origin registration');},
+    }),2);
+    assert.equal(await store.read(newOrigin),null);
+    assert.deepEqual(await store.read(oldOrigin),saved);
+  });
 });
