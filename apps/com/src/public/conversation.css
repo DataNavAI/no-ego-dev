@@ -259,6 +259,12 @@
 }
 .provider-auth-card h4, .provider-auth-card > strong { font-size: .875rem; font-weight: 600; }
 .provider-auth-card p { font-size: .75rem; }
+.provider-connection .provider-countdown {
+  margin-block: .5rem;
+  color: var(--muted);
+  font-size: .8125rem;
+  font-variant-numeric: tabular-nums;
+}
 .provider-auth-card button, .provider-auth-card .provider-sign-in { font-size: .8125rem; font-weight: 500; }
 .provider-auth-card .provider-code { flex-wrap: wrap; }
 .provider-auth-card .provider-code code { font-size: 1rem; letter-spacing: normal; }

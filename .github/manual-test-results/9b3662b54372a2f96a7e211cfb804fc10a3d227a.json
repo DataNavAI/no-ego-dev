@@ -1,0 +1,13 @@
+{
+  "candidate_sha": "9b3662b54372a2f96a7e211cfb804fc10a3d227a",
+  "result": "pass",
+  "tested_at": "2026-12-14T03:31:53.946167+00:00",
+  "environment": "Chromium at 390\u00d7844 and 1280\u00d7900, with a 320px readability check, disposable NED and synthetic AWS",
+  "commands": [
+    "npm run test:spec -- --all",
+    "npm run test:all",
+    "NED_AWS_COUNTDOWN_DEMO_DIR=<local dir> node --test --test-name-pattern='mobile cards use current' docs/features/provider-identity/tests/TC-007.test.js",
+    "Repeat the recording with NED_AWS_DEMO_DESKTOP=1 for desktop"
+  ],
+  "observations": "Reviewed both exact-candidate recordings at sampled frames. Mobile aws-countdown-mobile.mp4 (432e9bf7631df8f6e3003b0cb82b8ebd4ab21a1c942dfa5821560500812b3c5d) shows 10:00 on the chat card around 00:00.2, 10:00 in the dialog around 00:00.4 and 9:57 around 00:01.2, then Request expired with Start new sign-in and no timer around 00:02.0. Desktop aws-countdown-desktop.mp4 (c5af1840119056868b647b289def69f55bce7413540106782fb23c97eed682cd) shows the timer update in the dialog around 00:01.4. The Console test separately shows the returned two-minute deadline after sign-in starts. Before the change the baseline browser assertion failed because its card had no timer. Recordings are local in the aws-connect-countdown reviewed-demo folder. No live AWS sign-in was performed."
+}

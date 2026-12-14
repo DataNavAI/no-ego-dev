@@ -75,10 +75,19 @@ test('TC-007: mobile cards use current request status and keep idle connection e
   const requestId='12345678-1234-1234-1234-123456789abc';
   const receipt={success:true,action:'request_provider_auth',provider:'aws',request_id:requestId,expires_at:'2020-01-01T00:00:00.000Z'};
   const url='https://us-east-1.signin.aws/platform/authorize?request_uri='+ 'synthetic'.repeat(40);
-  const signIn={provider:'aws',status:'disconnected',request:{id:requestId,state:'sign_in',expiresAt:Date.now()+600000,url,code:'DEMO-1234'}};
+  const now=Date.now();
+  const signIn={provider:'aws',status:'disconnected',request:{id:requestId,state:'sign_in',expiresAt:now+600000,url,code:'DEMO-1234'}};
   let connection={...signIn,request:{id:requestId,state:'requested',expiresAt:signIn.request.expiresAt}};
   let unavailable=false,posts=0;
-  const f=await browserChat(t,{existing:true,viewport:{width:390,height:844},rows:[{id:'legacy',role:'assistant',content:'Approve here: `'+url+'`'},{id:'card',role:'tool',tool_name:'ned',content:JSON.stringify(receipt)}],preparePage:async page=>{
+  const demoDir=process.env.NED_AWS_COUNTDOWN_DEMO_DIR;
+  const f=await browserChat(t,{existing:true,
+    viewport:demoDir && process.env.NED_AWS_DEMO_DESKTOP ? {width:1280,height:900} : {width:390,height:844},
+    recordVideo:demoDir && {dir:demoDir},
+    rows:[{id:'legacy',role:'assistant',content:'Approve here: `'+url+'`'},{id:'card',role:'tool',tool_name:'ned',content:JSON.stringify(receipt)}],preparePage:async page=>{
+    await page.addInitScript(now=>{
+      globalThis.awsTestNow=now;
+      Date.now=()=>globalThis.awsTestNow;
+    }, now);
     await page.addInitScript(()=>{Object.defineProperty(globalThis.navigator,'clipboard',{configurable:true,value:{writeText:async text=>{globalThis.copiedCode=text;}}});const original=globalThis.setTimeout;globalThis.setTimeout=(fn,ms,...args)=>{if(ms>590000&&ms<610500)globalThis.expireProvider=()=>{Date.now=()=>new Date().getTime()+601000;fn();};return original(fn,ms,...args);};});
     await page.route('**/api/v1/identity',route=>route.fulfill({status:unavailable?503:200,json:unavailable?{error:{message:'Unavailable'}}:{awsChatShortcut:true,connections:[connection]}}));
     await page.route('**/api/v1/identity/aws/*',route=>{posts++;return route.fulfill({status:409,json:{error:{message:'No duplicate request'}}});});
@@ -86,6 +95,12 @@ test('TC-007: mobile cards use current request status and keep idle connection e
   const card=page.locator('.provider-auth-card');await expect(card).toHaveCount(1);
   await card.getByRole('button',{name:'Connect',exact:true}).click();const modal=page.getByRole('dialog',{name:'Connect AWS'});await expect(modal.getByRole('button',{name:'Continue to AWS'})).toBeFocused();
   await expect(modal.getByLabel('AWS access portal URL')).toBeHidden();
+  await expect(card.getByRole('timer',{includeHidden:true})).toHaveText('Expires in 10:00');
+  await expect(modal.getByRole('timer')).toHaveText('Expires in 10:00');
+  await page.evaluate(()=>{globalThis.awsTestNow+=3000;});
+  await expect(modal.getByRole('timer')).toHaveText('Expires in 9:57');
+  await expect(card.getByRole('timer',{includeHidden:true})).toHaveText('Expires in 9:57');
+  if(demoDir)await page.evaluate(()=>new Promise(resolve=>globalThis.requestAnimationFrame(()=>globalThis.requestAnimationFrame(resolve))));
   unavailable=true;await page.evaluate(()=>globalThis.dispatchEvent(new Event('ned-chat-settled')));await expect(modal).toContainText('Authorization status is unavailable');await expect(modal.locator('input')).toHaveCount(0);await modal.getByRole('button',{name:'Close',exact:true}).click();await expect(card.getByRole('button',{name:'Check again'})).toBeFocused();
   unavailable=false;connection=signIn;await card.getByRole('button',{name:'Check again'}).click();
   await expect(card.getByRole('link',{name:'Open AWS sign-in'})).toHaveAttribute('href',url);
@@ -99,7 +114,7 @@ test('TC-007: mobile cards use current request status and keep idle connection e
   await expect(page.locator('#chat-provider-requests')).toBeHidden();
   if(process.env.NED_UI_EVIDENCE_DIR)await page.screenshot({path:join(process.env.NED_UI_EVIDENCE_DIR,'mobile-aws-waiting.png')});
   await expect.poll(()=>page.evaluate(()=>typeof globalThis.expireProvider)).toBe('function');
-  const pending=connection;connection={provider:'aws',status:'disconnected',request:null};await page.evaluate(()=>globalThis.expireProvider());await expect(card).toContainText('expired');await expect(card.getByRole('link')).toHaveCount(0);
+  const pending=connection;connection={provider:'aws',status:'disconnected',request:null};await page.evaluate(()=>globalThis.expireProvider());await expect(card).toContainText('expired');await expect(card.getByRole('link')).toHaveCount(0);await expect(card.getByRole('timer')).toHaveCount(0);
   connection=pending;await page.evaluate(()=>globalThis.dispatchEvent(new Event('ned-chat-settled')));await expect(card.getByRole('link')).toHaveCount(1);
   unavailable=true;await page.evaluate(()=>globalThis.dispatchEvent(new Event('ned-chat-settled')));
   await expect(card).toContainText('Could not check');await expect(card.getByRole('link')).toHaveCount(0);await expect(card).not.toContainText('DEMO-1234');
@@ -107,7 +122,7 @@ test('TC-007: mobile cards use current request status and keep idle connection e
   await expect(card).toContainText('expired');await expect(card.getByRole('link')).toHaveCount(0);
   await page.locator('#chat-tools-toggle').click();await expect(page.locator('#chat-connect-aws')).toBeVisible();
   connection={provider:'aws',status:'connected',identity:{account:'123456789012',role:'Observer',region:'us-west-2'},request:null};await page.evaluate(()=>globalThis.dispatchEvent(new Event('ned-chat-settled')));
-  await expect(card).toContainText('Connected as');await expect(page.locator('#chat-connect-aws')).toBeHidden();
+  await expect(card).toContainText('Connected as');await expect(card.getByRole('timer')).toHaveCount(0);await expect(page.locator('#chat-connect-aws')).toBeHidden();
   await page.evaluate(()=>globalThis.document.dispatchEvent(new Event('ned-auth-lost')));await expect(card).not.toContainText('123456789012');await expect(card.getByRole('link')).toHaveCount(0);assert.equal(posts,0);assert.deepEqual(f.errors,[]);
 });
 
@@ -176,7 +191,8 @@ test('TC-007: unavailable GitHub request stays GitHub and retries without AWS fa
 
 async function awsConsoleFlow(t, failure) {
   const requestId='b7b3af88-fcc4-4fa9-b424-6f3de0c2fad8';
-  const expiresAt=Date.now()+600000;
+  const now=Date.now();
+  const expiresAt=now+600000;
   const receipt={success:true,action:'request_provider_auth',provider:'aws',request_id:requestId,expires_at:new Date(expiresAt).toISOString()};
   const url='https://us-east-1.signin.aws.amazon.com/v1/authorize?synthetic=1';
   let connection={provider:'aws',status:'disconnected',request:{id:requestId,state:'requested',expiresAt}};
@@ -186,11 +202,12 @@ async function awsConsoleFlow(t, failure) {
     recordVideo:demoDir && {dir:demoDir},
     rows:[{id:'console-card',role:'tool',tool_name:'ned',content:JSON.stringify(receipt)}],
     async preparePage(page){
+      await page.addInitScript(now=>{Date.now=()=>now;},now);
       await page.context().route(url,route=>route.fulfill({body:'AWS provider sign-in'}));
       await page.route('**/api/v1/identity',route=>route.fulfill({json:{connections:[connection]}}));
       await page.route('**/api/v1/identity/aws/start',route=>{
         assert.deepEqual(route.request().postDataJSON(),{mode:'console'});
-        connection={...connection,request:{id:requestId,state:'console_code',expiresAt,url}};
+        connection={...connection,request:{id:requestId,state:'console_code',expiresAt:now+120000,url}};
         return route.fulfill({json:connection});
       });
       await page.route('**/api/v1/identity/aws/complete',route=>{
@@ -218,6 +235,7 @@ async function awsConsoleFlow(t, failure) {
   const provider=await opened;
   await expect(provider.getByText('AWS provider sign-in')).toBeVisible();
   await provider.close();
+  await expect(dialog.getByRole('timer')).toHaveText('Expires in 2:00');
   await dialog.getByLabel('Authorization code from AWS').fill('synthetic-code');
   await captureFrame();
   await dialog.getByRole('button',{name:'Connect AWS',exact:true}).click();

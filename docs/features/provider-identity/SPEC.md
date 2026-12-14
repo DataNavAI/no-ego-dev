@@ -1,7 +1,7 @@
 # Feature: Provider identity
 
 Status: implemented
-Related issues: [#420](https://github.com/DataNavAI/no-ego-dev/issues/420), [#249](https://github.com/DataNavAI/no-ego-dev/issues/249), [#212](https://github.com/DataNavAI/no-ego-dev/issues/212), [#367](https://github.com/DataNavAI/no-ego-dev/issues/367)
+Related issues: [#429](https://github.com/DataNavAI/no-ego-dev/issues/429), [#420](https://github.com/DataNavAI/no-ego-dev/issues/420), [#249](https://github.com/DataNavAI/no-ego-dev/issues/249), [#212](https://github.com/DataNavAI/no-ego-dev/issues/212), [#367](https://github.com/DataNavAI/no-ego-dev/issues/367)
 Operator setup: [Usage](USAGE.md)
 
 ## User outcome and scope
@@ -136,7 +136,7 @@ Communicator FR-091/092 and [mobile design](../communicator/design/mobile-organi
 
 TC-007 additionally uses a synthetic browser-routed identity response and canonical tool receipt: pending sign-in → unavailable → expired → connected. Assert exact link/code, truthful Copy, hidden stale actions, one card without a duplicate global prompt, idle initiation in options, and zero POST mutations merely from refresh/navigation. Cleanup is the existing temporary browser/server/home fixture; no real grant or model calls. Existing TC-006 continues to verify the real protected API/Hub/confirmation flow.
 
-Current request deadlines schedule a status refresh (and clear the expiring card/modal actions while checking); returning to the visible tab refreshes status too. No countdown or successful connection is inferred. TC-007 captures and triggers the request-deadline timer in the synthetic browser, advances the authoritative fixture to expired, and asserts stale links disappear with no POSTs. Timers are cancelled on access loss/page exit. Server clocks that differ from the browser remain authoritative through readback; past timestamps alone do not override a still-active API request.
+Current request deadlines schedule a status refresh (and clear the expiring card/modal actions while checking); returning to the visible tab refreshes status too. AWS displays the remaining time as specified by FR-021. Successful connection is confirmed by the API. TC-007 captures and triggers the request-deadline timer in the synthetic browser, advances the authoritative fixture to expired, and asserts stale links disappear with no POSTs. Timers are cancelled on access loss/page exit. Server clocks that differ from the browser remain authoritative through readback; past timestamps alone do not override a still-active API request.
 
 At200% text the supplied short code remains a readable line; code/Copy and secondary controls wrap to separate rows when needed. TC-007 asserts bounded short-code height at320px and captures the large-text state. Primary visible link is “Open AWS” (or provider name) with its full sign-in accessible name.
 
@@ -145,6 +145,10 @@ At200% text the supplied short code remains a readable line; code/Copy and secon
 - FR-020 (#420). An ended authorization card offers **Start new sign-in** through the provider-specific Chat recovery path in FR-010. If a stale card is opened before it refreshes, its dialog offers the same recovery. If submitting an AWS Console code ends the request, the open dialog preserves the safe provider error and offers a fresh sign-in. Recovery never resubmits the code or uses a newer request's authorization controls.
 
 TC-007 covers the ended AWS card alongside a newer request, and submits a synthetic Console code against success and provider-failure responses. On failure, verify the original safe message, removal of the code field, and one fresh AWS Chat turn from the ended card with the existing draft preserved. No further code submission occurs. Browser fixture teardown removes test state. FR-020 → CUJ-001/CUJ-003 → TC-007.
+
+- FR-021 (#429). An active AWS request with a valid deadline returned by the identity API shows an **Expires in M:SS** timer next to the connection controls on the chat card and in the private dialog or Connections panel. It updates each second from the latest returned deadline, including deadline changes when sign-in starts. It displays no negative time. Idle, unavailable, ended, expired, and connected states show no timer. The timer does not submit, cancel, or restart a request. The API remains authoritative for expiry.
+
+TC-007 extends the AWS mobile card flow by starting with a synthetic request with ten minutes left, comparing the card and dialog countdowns, advancing the browser clock by three seconds, and checking that both update without an identity write. The existing expiry and connected variants assert removal. The AWS Console case returns a shorter deadline at code entry and checks that the dialog displays it. Disposable browser and server teardown resets all fixtures. FR-021 → CUJ-003/CUJ-004 → TC-007.
 
 - FR-009. A trusted provider card and open dialog show an expired state when the authoritative request ends at its deadline or the provider reports expiry. Clear stale links, code fields, and confirmation actions. Apply the same compact card typography and recovery flow to AWS, GitHub, and GoDaddy.
 - FR-010. Start new sign-in sends one provider-specific user turn through the normal chat transport. It carries no previous code, authorization link, draft, attachments, or task references. An unavailable composer leaves the user on the recovery surface with feedback. The agent can then queue a fresh authorization.

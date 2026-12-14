@@ -26,6 +26,7 @@ export function mountProviderIdentity({document, fetch: request = apiFetch} = {}
   let modalGeneration = 0;
   let modalTrigger,modalReturnCard,modalRequestId,modalProvider,expiryTimer;
   let awsConnection,githubConnection, modalState;
+  let awsCountdownTick;
   const quickConnect=document.getElementById('chat-connect-aws');
   const quickGithub=document.getElementById('chat-connect-github');
   const cardStates=new WeakMap();
@@ -105,6 +106,24 @@ export function mountProviderIdentity({document, fetch: request = apiFetch} = {}
       throw Object.assign(new Error(result.error?.message || 'Provider connections are unavailable.'),{code:result.error?.code});
     }
     return result;
+  }
+
+  function paintAwsCountdown(timer, now) {
+    const seconds = Math.max(0, Math.ceil((Number(timer.dataset.awsDeadline) - now) / 1000));
+    const minutes = Math.floor(seconds / 60);
+    timer.textContent = `Expires in ${minutes}:${String(seconds % 60).padStart(2, '0')}`;
+    return seconds > 0;
+  }
+
+  function refreshAwsCountdowns() {
+    clearTimeout(awsCountdownTick);
+    awsCountdownTick = undefined;
+    const now = Date.now();
+    let ticking = false;
+    for (const timer of document.querySelectorAll('[data-aws-deadline]')) {
+      if (paintAwsCountdown(timer, now)) ticking = true;
+    }
+    if (ticking) awsCountdownTick = setTimeout(refreshAwsCountdowns, 1000);
   }
 
   function restartButton(provider, feedback, fromModal=false) {
@@ -472,6 +491,16 @@ export function mountProviderIdentity({document, fetch: request = apiFetch} = {}
       confirm.className = 'provider-primary';
       section.append(node('p', `Verified ${summary(pending.identity)}. Use this identity for NED?`), confirm);
     }
+    if (provider === 'aws' && Number.isFinite(pending?.expiresAt)) {
+      const timer = node('p');
+      timer.className = 'provider-countdown';
+      timer.setAttribute('role', 'timer');
+      timer.dataset.awsDeadline = pending.expiresAt;
+      if (paintAwsCountdown(timer, Date.now()) && awsCountdownTick === undefined) {
+        awsCountdownTick = setTimeout(refreshAwsCountdowns, 1000);
+      }
+      section.append(timer);
+    }
     if(pending){const cancel=button('Cancel connection',()=>action('cancel'));if((compact||done)&&pollButton){const actions=node('div');actions.className='provider-secondary-actions';actions.append(pollButton,cancel);section.append(actions);}else section.append(cancel);}
     return section;
   }
@@ -502,16 +531,25 @@ export function mountProviderIdentity({document, fetch: request = apiFetch} = {}
   document.getElementById('provider-refresh').addEventListener('click', refresh);
   new MutationObserver(refresh).observe(settings, {attributes: true, attributeFilter: ['hidden']});
   document.addEventListener('visibilitychange', () => {
-    if(document.visibilityState==='visible')void refreshChatRequests();
+    if(document.visibilityState==='visible'){refreshAwsCountdowns();void refreshChatRequests();}
     if (document.visibilityState === 'hidden') {
       for (const input of [...list.querySelectorAll('input[type=password]'), ...modalBody.querySelectorAll('input[type=password]')]) input.value = '';
     }
   });
   globalThis.addEventListener?.('ned-chat-settled', refreshChatRequests);
-  globalThis.addEventListener?.('pagehide', () => {clearTimeout(expiryTimer);generation++; chatGeneration++; authGeneration++; list.replaceChildren();});
+  globalThis.addEventListener?.('pagehide', () => {
+    clearTimeout(expiryTimer);
+    clearTimeout(awsCountdownTick);
+    awsCountdownTick = undefined;
+    generation++; chatGeneration++; authGeneration++;
+    list.replaceChildren();
+  });
   document.addEventListener('ned-auth-lost', () => {
     providerExpired.clear();requestDeadlines.clear();
-    clearTimeout(expiryTimer);modalGeneration++;
+    clearTimeout(expiryTimer);
+    clearTimeout(awsCountdownTick);
+    awsCountdownTick = undefined;
+    modalGeneration++;
     if (modal.open) modal.close();
     generation++; chatGeneration++; authGeneration++;
     list.replaceChildren(); panel.hidden = true;
