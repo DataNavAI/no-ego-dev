@@ -1,7 +1,7 @@
 # Feature: Provider identity
 
 Status: implemented
-Related issues: [#249](https://github.com/DataNavAI/no-ego-dev/issues/249), [#212](https://github.com/DataNavAI/no-ego-dev/issues/212), [#367](https://github.com/DataNavAI/no-ego-dev/issues/367)
+Related issues: [#420](https://github.com/DataNavAI/no-ego-dev/issues/420), [#249](https://github.com/DataNavAI/no-ego-dev/issues/249), [#212](https://github.com/DataNavAI/no-ego-dev/issues/212), [#367](https://github.com/DataNavAI/no-ego-dev/issues/367)
 Operator setup: [Usage](USAGE.md)
 
 ## User outcome and scope
@@ -141,6 +141,10 @@ Current request deadlines schedule a status refresh (and clear the expiring card
 At200% text the supplied short code remains a readable line; code/Copy and secondary controls wrap to separate rows when needed. TC-007 asserts bounded short-code height at320px and captures the large-text state. Primary visible link is “Open AWS” (or provider name) with its full sign-in accessible name.
 
 ## Expired authorization recovery (#281)
+
+- FR-020 (#420). An ended authorization card offers **Start new sign-in** through the provider-specific Chat recovery path in FR-010. If a stale card is opened before it refreshes, its dialog offers the same recovery. If submitting an AWS Console code ends the request, the open dialog preserves the safe provider error and offers a fresh sign-in. Recovery never resubmits the code or uses a newer request's authorization controls.
+
+TC-007 covers the ended AWS card alongside a newer request, and submits a synthetic Console code against success and provider-failure responses. On failure, verify the original safe message, removal of the code field, and one fresh AWS Chat turn from the ended card with the existing draft preserved. No further code submission occurs. Browser fixture teardown removes test state. FR-020 → CUJ-001/CUJ-003 → TC-007.
 
 - FR-009. A trusted provider card and open dialog show an expired state when the authoritative request ends at its deadline or the provider reports expiry. Clear stale links, code fields, and confirmation actions. Apply the same compact card typography and recovery flow to AWS, GitHub, and GoDaddy.
 - FR-010. Start new sign-in sends one provider-specific user turn through the normal chat transport. It carries no previous code, authorization link, draft, attachments, or task references. An unavailable composer leaves the user on the recovery surface with feedback. The agent can then queue a fresh authorization.

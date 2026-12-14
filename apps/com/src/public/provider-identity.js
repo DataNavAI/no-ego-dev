@@ -115,15 +115,19 @@ export function mountProviderIdentity({document, fetch: request = apiFetch} = {}
     });
   }
 
-  function showExpiredDialog(provider) {
+  function showRecoveryDialog(provider, message, expired = false) {
     modalGeneration++;
-    modalState='expired';
-    title.textContent=names[provider]+' sign-in expired';
-    modalStatus.textContent='Start a new sign-in to request fresh authorization.';
-    const restart=restartButton(provider,modalStatus,true);
+    modalState = expired ? 'expired' : 'ended';
+    title.textContent = expired ? names[provider] + ' sign-in expired' : 'Connect ' + names[provider];
+    modalStatus.textContent = message;
+    const restart = restartButton(provider, modalStatus, true);
     modalBody.replaceChildren(restart);
-    close.textContent='Back to chat';
+    close.textContent = 'Back to chat';
     restart.focus();
+  }
+
+  function showExpiredDialog(provider) {
+    showRecoveryDialog(provider, 'Start a new sign-in to request fresh authorization.', true);
   }
 
   async function refreshChatRequests() {
@@ -136,7 +140,7 @@ export function mountProviderIdentity({document, fetch: request = apiFetch} = {}
     const connections=Array.isArray(data?.connections)?data.connections:null;
     clearTimeout(expiryTimer);
     for(const {request:pending} of connections??[])if(pending)requestDeadlines.set(pending.id,pending.expiresAt);
-    if(!connections&&modal.open){modalGeneration++;modalState='unavailable';close.textContent='Close';modalBody.replaceChildren();modalStatus.textContent='Authorization status is unavailable. Close this dialog and check the connection card again.';}
+    if(!connections&&modal.open&&!['ended','expired','connected'].includes(modalState)){modalGeneration++;modalState='unavailable';close.textContent='Close';modalBody.replaceChildren();modalStatus.textContent='Authorization status is unavailable. Close this dialog and check the connection card again.';}
     const deadlines=(connections??[]).map(item=>item.request?.expiresAt).filter(value=>Number.isFinite(value)&&value>Date.now());
     if(deadlines.length){
       const deadline=Math.min(...deadlines);
@@ -149,7 +153,7 @@ export function mountProviderIdentity({document, fetch: request = apiFetch} = {}
         void refreshChatRequests();
       },Math.min(2147483647,Math.max(1,deadline-Date.now()+250)));
     }
-    if(connections&&modal.open&&modalProvider&&!['expired','connected'].includes(modalState)){
+    if(connections&&modal.open&&modalProvider&&!['ended','expired','connected'].includes(modalState)){
       const current=connections.find(item=>item.provider===modalProvider);
       const trigger=modalReturnCard;
       if(current&&current.request?.id!==modalRequestId
@@ -170,7 +174,6 @@ export function mountProviderIdentity({document, fetch: request = apiFetch} = {}
       if(cardStates.get(card)===key)continue;
       cardStates.set(card,key);
       const feedback=node('p');feedback.className='provider-feedback';feedback.setAttribute('role','status');feedback.setAttribute('aria-live','polite');
-      const review=button('Connect',()=>void openModal({provider,request_id:requestId},review));
       if(!connection){
         card.replaceChildren(node('strong','Connect '+names[provider]),node('p','Could not check this connection. Try again.'),button('Check again',()=>{cardStates.delete(card);void refreshChatRequests();}));
       }else if(connection.request?.id===requestId){
@@ -178,8 +181,9 @@ export function mountProviderIdentity({document, fetch: request = apiFetch} = {}
       }else if(connection.status==='connected'&&connection.identity){
         card.replaceChildren(node('strong',names[provider]+' connected'),node('p','Connected as '+summary(connection.identity)));
       }else{
-        if(expired)card.replaceChildren(node('strong',names[provider]),node('p','Request expired'),restartButton(provider,feedback),feedback);
-        else card.replaceChildren(node('strong','Connect '+names[provider]),node('p','This request has ended. Start a new connection from message options.'),review);
+        card.replaceChildren(node('strong', names[provider]),
+          node('p', expired ? 'Request expired' : 'This request has ended.'),
+          restartButton(provider, feedback), feedback);
       }
     }
     const controls=(connections??[]).filter(({provider,request})=>names[provider]&&request&&!cards.some(card=>card.getAttribute('data-auth-provider')===provider&&card.getAttribute('data-request-id')===request.id));
@@ -232,7 +236,7 @@ export function mountProviderIdentity({document, fetch: request = apiFetch} = {}
       const connection = connections.find(item => item.provider === receipt.provider);
       if (connection?.request?.id !== receipt.request_id) {
         if(hasExpired(receipt.request_id,modalReturnCard?.getAttribute('data-expires-at')))showExpiredDialog(receipt.provider);
-        else modalStatus.textContent = 'This request has ended. Ask NED to start a new connection.';
+        else showRecoveryDialog(receipt.provider, 'This request has ended.');
         return;
       }
       requestDeadlines.set(receipt.request_id,connection.request.expiresAt);
@@ -319,10 +323,7 @@ export function mountProviderIdentity({document, fetch: request = apiFetch} = {}
           const latest = connections.find(item => item.provider === provider);
           if (done && latest?.request?.id !== pending?.id) {
             if(pending?.expiresAt<=Date.now())showExpiredDialog(provider);
-            else {
-              modalBody.replaceChildren();
-              statusNode.textContent = error.message;
-            }
+            else showRecoveryDialog(provider, error.message);
             return;
           }
           if (automatic && JSON.stringify(latest) === JSON.stringify(connection)) {
