@@ -56,6 +56,11 @@ def save(value):
         f.flush()
         os.fsync(f.fileno())
     temporary.replace(JOURNAL)
+    directory = os.open(JOURNAL.parent, os.O_RDONLY)
+    try:
+        os.fsync(directory)
+    finally:
+        os.close(directory)
 
 
 def lease(name, action, request):
@@ -72,6 +77,16 @@ def settle():
     state = json.loads(JOURNAL.read_text())
     current = inspect(CONTAINER)
     previous = inspect(state["previous"])
+    if "accepted" in state:
+        if (not current or current["Id"] != state["accepted"] or not current["State"]["Running"]
+                or current["State"].get("Health", {}).get("Status") != "healthy"):
+            raise RuntimeError("Accepted container is unavailable for cleanup")
+        if previous:
+            if previous["Id"] != state["old"] or previous["State"]["Status"] != "exited":
+                raise RuntimeError("Previous container identity or state changed before cleanup")
+            docker("container", "rm", previous["Id"])
+        journal_done()
+        return
     if previous:
         if previous["Id"] != state["old"]:
             raise RuntimeError("Rollback container identity changed")
@@ -216,7 +231,7 @@ def ready():
             lines = docker("logs", "--since", current["State"]["StartedAt"], CONTAINER).splitlines()
             states = [line for line in lines if line.startswith("NED Hub: ")]
             if states and states[-1] == "NED Hub: online":
-                return
+                return current
         time.sleep(3)
     raise RuntimeError("Candidate did not become healthy and online on staging Hub")
 
@@ -246,7 +261,8 @@ def update(repo):
         return print("Deferred: " + status["reason"])
     suffix = request["requestId"][:8]
     previous = f"{CONTAINER}-old-g{generation}-{suffix}"
-    save({"old": current["Id"], "previous": previous, "revision": revision, "lease": request})
+    state = {"old": current["Id"], "previous": previous, "revision": revision, "lease": request}
+    save(state)
     try:
         if not lease(CONTAINER, "commit", request).get("ready"):
             raise RuntimeError("Activity invalidated the prepared lease")
@@ -254,13 +270,14 @@ def update(repo):
         volumes = copy_volumes(current, image, generation + 1, suffix)
         docker("rename", CONTAINER, previous)
         run(revision, image, labels[INSTANCE], generation + 1, volumes)
-        ready()
+        accepted = ready()
         lease(CONTAINER, "status", {**request, "generation": generation + 1})
-        journal_done()
-        print("Promoted " + revision + "; rollback container retained: " + previous)
+        save({**state, "accepted": accepted["Id"]})
     except BaseException:
         settle()
         raise
+    settle()
+    print("Promoted " + revision + "; previous container removed")
 
 
 def main():
