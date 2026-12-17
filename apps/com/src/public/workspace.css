@@ -162,3 +162,43 @@
 .delivery-goal-toggle{display:flex;align-items:center;gap:8px;min-height:44px;width:100%;padding:4px 0;text-align:start;overflow-wrap:anywhere;border:0;background:transparent;color:inherit;font:inherit}
 .delivery-goal-toggle::before{content:"";width:7px;height:7px;margin-inline:3px;flex:none;border:solid currentColor;border-width:0 1.5px 1.5px 0;transform:rotate(-45deg)}
 .delivery-goal-toggle[aria-expanded=true]::before{transform:rotate(45deg)}
+
+/* Goals overview keeps operational metadata inside the task disclosure. */
+.goals-panel h2 { margin-bottom: 8px; }
+.goals-current-work {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 20px;
+  font-size: 13px;
+  color: var(--base-secondary);
+}
+.goals-current-work[data-active="true"] { color: #04703c; font-weight: 650; }
+.goals-current-work[data-active="true"]::before {
+  content: "";
+  width: 7px;
+  height: 7px;
+  flex: none;
+  border-radius: 50%;
+  background: currentColor;
+}
+.delivery-goal { margin-bottom: 20px; }
+.delivery-goal > .delivery-muted { margin: 0 0 8px; }
+.delivery-task, .delivery-task[data-status="working"] {
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 0 8px;
+  margin: 0;
+  padding-block: 0;
+}
+.delivery-task > h4 { margin: 0; }
+.delivery-task > :is(.delivery-unblock, .delivery-blocked) { grid-column: 1 / -1; }
+.delivery-task > .delivery-details:not([open]) { grid-column: 3; grid-row: 1; }
+.delivery-task > .delivery-details > summary {
+  min-height: 44px;
+  padding: 0 4px;
+  line-height: 44px;
+  white-space: nowrap;
+}
+.delivery-task > .delivery-details[open] { margin: 0 0 10px; }
+.delivery-task-context .delivery-sessions { margin-bottom: 12px; }

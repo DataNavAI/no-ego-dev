@@ -88,12 +88,18 @@ test('TC-064: project and task API verify a bound run instead of equating a clai
 
 test('TC-064: the workspace stream updates Goals when an agent stops and starts without task events',{timeout:20000},async t=>{
   const {core,projectId,databasePath}=await domainFixture(t);
-  const item=await core.createTask(projectId,{title:'Follow this work'},'managed');
+  const goal=await core.createGoal(projectId,{title:'Launch the customer portal'},'goal');
+  const item=await core.createTask(projectId,{title:'Build the sign-in flow',parentId:goal.id,priority:2},'managed');
+  await core.createTask(projectId,{title:'Review the mobile layout',parentId:goal.id,priority:1},'review');
   await core.enroll(projectId,item.id,{enabled:true},'enroll');
   const attempt=await core.createAttempt(projectId,item.id,{instructions:'Synthetic'},'attempt');
   const binding={runId:'fixture-run',sessionId:'live-session',startedAt:'2026-11-28T08:00:00.000Z'};
   let state='running';
+  const dir=process.env.NED_UI_VIDEO_DIR;
+  const viewport=process.env.NED_GOALS_MOBILE?{width:390,height:844}:{width:1280,height:900};
+  const pauseForVideo=async()=>{if(dir)await new Promise(resolve=>setTimeout(resolve,750));};
   const {page,ready,draft}=await browserChat(t,{
+    viewport,recordVideo:dir?{dir,size:viewport}:undefined,
     readRun:id=>id===binding.runId?{run_id:id,session_id:binding.sessionId,status:state}:null,
     async startApp(options){
       const appOptions={...options,databasePath,env:{}};
@@ -110,21 +116,34 @@ test('TC-064: the workspace stream updates Goals when an agent stops and starts 
   });
   await ready();
   await draft.fill('Keep this draft');
-  await page.locator('#goals-pane-tab').click();
+  await page.locator(viewport.width<768?'#mobile-goals-nav':'#goals-pane-tab').click();
   const goals=page.locator('#goals-panel');
   const session=goals.getByRole('link',{name:binding.sessionId});
+  await expect(goals.getByText('NED is working on 1 task')).toBeVisible();
+  await expect(session).toBeHidden();
+  await pauseForVideo();
+  const taskTitles=goals.locator('article > h4');
+  await expect(taskTitles).toHaveText(['Build the sign-in flow','Review the mobile layout']);
+  const detail=goals.getByRole('heading',{name:'Build the sign-in flow'}).locator('..').locator(':scope > .delivery-details');
+  await detail.locator(':scope > summary').click();
   await expect(session).toBeVisible();
+  await pauseForVideo();
   await page.clock.pauseAt(await page.evaluate(()=>Date.now()+100));
   const revision=readWorkspace(databasePath);
   state='completed';
   await expect(session).toHaveCount(0,{timeout:4000});
-  await expect(goals).toContainText('0 in progress · 1 unfinished');
+  await expect(goals).toContainText('No tasks running');
   await expect(goals).toContainText('Hermes run ended');
+  await expect(taskTitles).toHaveText(['Review the mobile layout','Build the sign-in flow']);
+  await expect(detail).toHaveJSProperty('open',true);
+  await pauseForVideo();
   state='running';
   await expect(session).toBeVisible({timeout:4000});
-  await expect(goals).toContainText('1 in progress · 1 unfinished');
+  await expect(goals).toContainText('NED is working on 1 task');
+  await expect(taskTitles).toHaveText(['Build the sign-in flow','Review the mobile layout']);
   assert.deepEqual(readWorkspace(databasePath),revision);
   await core.createTask(projectId,{title:'New queued work'},'new-task');
   await expect(goals.getByRole('heading',{name:'New queued work'})).toBeVisible({timeout:4000});
   await expect(draft).toHaveValue('Keep this draft');
+  await pauseForVideo();
 });

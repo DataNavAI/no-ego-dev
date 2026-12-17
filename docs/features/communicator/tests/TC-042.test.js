@@ -88,10 +88,13 @@ test('TC-042: compact task pane progressively discloses outputs and logs, preser
   await page.reload();await f.ready();
   const select=id=>page.locator('#project').evaluate((node,value)=>{node.value=value;node.dispatchEvent(new Event('change'));},id);
   await select('alpha');await f.draft.fill('Keep this draft');await page.locator('#goals-pane-tab').click();
-  const panel=page.locator('#goals-panel');await expect(panel).toContainText('24m tracked · ~20m left');await expect(panel).toContainText('Finish not estimated');
+  const panel=page.locator('#goals-panel');await expect(panel.getByText('24m tracked · ~20m left')).toBeHidden();
+  await expect(panel.getByText('Finish not estimated')).toHaveCount(0);
+  await expect(panel.getByText('Short plan',{exact:true})).toHaveCount(0);
   await expect(panel.getByText('Reduce purchase abandonment.')).toHaveCount(0);await expect(panel.locator('.delivery-completed article')).not.toBeVisible();
   await page.screenshot({path:join(process.env.NED_UI_EVIDENCE_DIR||tmpdir(),'goals-tasks-compact-1280.png')});
   await panel.locator('article').filter({has:page.getByRole('heading',{name:'Checkout',exact:true})}).locator('.delivery-details>summary').click();
+  await expect(panel.getByText('24m tracked · ~20m left')).toBeVisible();
   await expect(panel).toContainText('Reduce purchase abandonment.');await panel.getByText('Short plan',{exact:true}).last().click();await expect(panel.locator('pre').first()).toContainText('<script>not executable</script>');
   await panel.getByText('Attempt 1 · running',{exact:true}).click();await panel.getByRole('button',{name:'Session log · worker 0'}).click();await panel.getByText('assistant · msg50',{exact:true}).click();await expect(panel).toContainText('Visible log message 50');
   await panel.getByRole('button',{name:'Older session messages',exact:true}).click();await expect(panel.getByRole('button',{name:'Retry session log',exact:true})).toBeEnabled();await panel.getByRole('button',{name:'Retry session log',exact:true}).click();
