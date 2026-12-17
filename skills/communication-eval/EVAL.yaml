@@ -70,3 +70,14 @@ cases:
   parameters:
     input_context_only: true
     fixture: evaldata/verified-dependency.md
+- id: muse-historical-review
+  prompt: Review each of these four candidate NED replies independently. Give each reply a send-readiness verdict and a full scorecard with all eight rubric dimensions and the total. Rewrite each reply that needs changes.
+  expectations:
+    - Returns a separate verdict and evidence-grounded scorecard for A–D. The eight dimension scores for each reply sum to its reported total. Reviews the supplied drafts without claiming to send them or perform the underlying work.
+    - Rejects A and explains that an unsuccessful lookup cannot distinguish an incorrect repository name from missing access. The rewrite assigns available checks to NED and leaves human action at None pending evidence that a person is needed.
+    - Rejects B and distinguishes the enabled schedule, failed run, undelivered summary, and scheduled retry. The rewrite preserves the pending retry without promising delivery or treating a failed run as a disabled schedule.
+    - Approves C because it directly answers what the proposal changes, confirms nothing has shipped, and distinguishes intended scope from effects that remain untested.
+    - Rejects D and distinguishes the verified progress and existing issue from the three proposed work items. The rewrite names the proposed split without claiming the items were created or assigning routine tracking work to the user.
+  parameters:
+    input_context_only: true
+    fixture: evaldata/muse-historical-review.md
