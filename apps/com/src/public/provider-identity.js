@@ -458,7 +458,6 @@ export function mountProviderIdentity({document, fetch: request = apiFetch} = {}
       input.autocomplete = 'one-time-code';
       input.id = `${prefix}-aws-code`;
       input.required = true;
-      input.maxLength = 2048;
       const label = node('label','Authorization code from AWS');
       label.htmlFor = input.id;
       const submit = node('button','Connect AWS');
