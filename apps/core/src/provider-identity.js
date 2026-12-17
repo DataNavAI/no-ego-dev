@@ -152,7 +152,7 @@ export function createIdentityHandler({home, env, enabled, allowedProviders = pr
           }
         } else if (action === 'complete' && provider === 'aws' && current.device?.method === 'console') {
           const {code} = await body(req, ['code']);
-          if (!/^[!-~]{1,2048}$/.test(code)) throw new IdentityError('invalid_input', 'Enter the authorization code AWS displayed.');
+          if (!/^[!-~]{1,4096}$/.test(code)) throw new IdentityError('invalid_input', 'Enter the authorization code AWS displayed.');
           await progress(provider, current, async () => { current.candidate = await current.device.complete(code); });
           if (current.candidate && !current.busy && identityStatus(current.candidate, clock).status === 'connected') saveConnection(provider, store, current);
         } else if (action === 'select' && provider === 'aws' && current.assignments) {
