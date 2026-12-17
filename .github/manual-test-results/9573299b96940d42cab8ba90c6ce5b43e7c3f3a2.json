@@ -1,0 +1,12 @@
+{
+  "candidate_sha": "9573299b96940d42cab8ba90c6ce5b43e7c3f3a2",
+  "result": "pass",
+  "tested_at": "2026-12-17T10:18:09.105710+00:00",
+  "environment": "1280\u00d7900 desktop and 390\u00d7844 mobile Chromium with the real NED workspace stream and synthetic Hermes run status",
+  "commands": [
+    "node --test docs/features/communicator/tests/TC-{042,062,064,068}.test.js",
+    "NED_UI_VIDEO_DIR=<dir> node --test --test-name-pattern='workspace stream updates Goals' docs/features/communicator/tests/TC-064.test.js",
+    "Repeat with NED_GOALS_MOBILE=1"
+  ],
+  "observations": "Reviewed continuous desktop and mobile playback. At 0:00, the running task leads and operational details are collapsed. Around 0:02, the run ends, the active count clears, the waiting task moves above the claim, and the expanded details remain open. Around 0:03\u20130:04, the working row returns to the top; around 0:04.5\u20130:05 a new task appears without reload. Desktop draft remains visible. Recordings retained in the local Goals evidence folder and linked in the handoff. SHA-256: {\"desktop\": \"c6fc807b06057d6c2bbeca5a474845521c7dbed3941ebb2079b4fd3a529ca863\", \"mobile\": \"b07aa5f70c50ae3d26848840eae0a1583453df03686c3bbd6d211d7c6a589f8f\"}"
+}
