@@ -36,8 +36,13 @@ export function mountGoalTasks({document,fetch}){
       container.replaceChildren(impact);
       const outputs=node('div',undefined,'task-outputs');
       for(const output of data.outputs||[]){
+        const resource=`${root}/outputs/${encodeURIComponent(output.id)}`;
         const preview=node('details');preview.append(node('summary',output.title));
-        if(output.kind==='image'){const image=node('img');image.alt=output.title;image.loading='lazy';preview.append(image);hydrateOutput(image,`${root}/outputs/${encodeURIComponent(output.id)}`);}
+        const link=node('a','Open output','delivery-output');link.href=resource;link.target='_blank';link.rel='noopener noreferrer';
+        link.setAttribute('aria-label',`Open ${output.title} in a new tab`);
+        link.addEventListener('click',event=>void openOutput(event,resource));
+        preview.append(link);
+        if(output.kind==='image'){const image=node('img');image.alt=output.title;image.loading='lazy';preview.append(image);hydrateOutput(image,resource);}
         else if(output.kind==='document')preview.append(node('pre',output.text||''));
         outputs.append(preview);
       }
@@ -131,6 +136,12 @@ export function mountGoalTasks({document,fetch}){
       groups.unshift({goal:targeted,tasks:[]});
     if(!groups.length){panel.append(node('p','No unfinished goals or tasks.','delivery-muted'));return;}
     const tasks=new Map(groups.flatMap(group=>group.tasks.map(item=>[item.id,item])));
+    const activeCount=[...tasks.values()].filter(item=>item.status==='working').length;
+    const activity=node('p',activeCount
+      ? `NED is working on ${activeCount} ${activeCount===1?'task':'tasks'}`
+      : 'No tasks running','goals-current-work');
+    activity.dataset.active=String(activeCount>0);
+    panel.append(activity);
     const workItems=new Map(snapshot.items.map(item=>[item.id,item]));
     const blockers=new Map(),prerequisites=new Map();
     for(const item of tasks.values()){
@@ -177,13 +188,13 @@ export function mountGoalTasks({document,fetch}){
         renderDisclosure();
       }else heading.textContent=title;
       section.append(heading);
-      if(group.goal?.projectName) section.append(node('p',group.goal.projectName,'delivery-muted'));
       const finish=group.goal?.delivery?.estimatedFinish;
-      section.append(node('p',finish?`Est. finish ${new Date(finish).toLocaleString(undefined,{dateStyle:'medium',timeStyle:'short'})}`:'Finish not estimated','delivery-muted'));
       const complete=group.tasks.filter(item=>item.status==='done');
       const remaining=group.tasks.filter(item=>item.status!=='done').sort(compareWorkPriority);
       const working=remaining.filter(item=>item.status==='working').length;
-      section.append(node('p',`${working} in progress · ${remaining.length} unfinished`,'delivery-muted'));
+      const progress=working ? `${working} working · ${remaining.length} left` : `${remaining.length} left`;
+      const estimate=finish ? `Est. finish ${new Date(finish).toLocaleString(undefined,{dateStyle:'medium',timeStyle:'short'})}` : '';
+      section.append(node('p',[group.goal?.projectName,progress,estimate].filter(Boolean).join(' · '),'delivery-muted'));
       const completed=node('details',undefined,'delivery-completed');completed.dataset.goalKey=key;completed.open=completedOpen.has(key);completed.append(node('summary',`${complete.length} completed`));
       for(const item of [...remaining,...complete]){
         const card=node('article',undefined,'delivery-task');card.dataset.status=item.status;card.dataset.workItem=item.id;
@@ -206,17 +217,18 @@ export function mountGoalTasks({document,fetch}){
         if(item.status==='claimed'&&inactiveExecution[item.executionState])card.append(node('p',inactiveExecution[item.executionState],'delivery-muted'));
         if(!group.goal&&item.projectName) card.append(node('p',item.projectName,'delivery-muted'));
         const delivery=item.delivery||{};
-        card.append(node('p',`${delivery.trackedSeconds==null?'Time not recorded':`${duration(delivery.trackedSeconds)} tracked`} · ${delivery.remainingSeconds==null?'Not estimated':`~${duration(delivery.remainingSeconds)} left`}`,'delivery-muted'));
-        for(const output of delivery.outputs||[]){
-          const preview=node('a',output.title,'delivery-output');preview.href=`${base(item)}/outputs/${encodeURIComponent(output.id)}`;preview.target='_blank';preview.rel='noopener noreferrer';
-          preview.setAttribute('aria-label',`${output.title} (opens in a new tab)`);
-          const resource=`${base(item)}/outputs/${encodeURIComponent(output.id)}`;preview.addEventListener('click',event=>void openOutput(event,resource));
-          if(output.kind==='image'){const image=node('img');image.alt='';image.loading='lazy';preview.prepend(image);hydrateOutput(image,resource);}card.append(preview);
-        }
-        sessionDetails(item,card);
+        const context=node('div',undefined,'delivery-task-context');
+        context.append(node('p',`${delivery.trackedSeconds==null?'Time not recorded':`${duration(delivery.trackedSeconds)} tracked`} · ${delivery.remainingSeconds==null?'Not estimated':`~${duration(delivery.remainingSeconds)} left`}`,'delivery-muted'));
+        sessionDetails(item,context);
         const previous=retained.get(item.id),signature=JSON.stringify([delivery.revision,delivery.updatedAt,delivery.executionRevision]);
-        if(previous){if(previous.dataset.signature!==signature){previous.dataset.signature=signature;if(previous.open)void taskDetails(item,previous.lastElementChild,0,focusKey);else previous.lastElementChild.replaceChildren();}card.append(previous);place(item,card,item.status==='done'?completed:taskList);continue;}
-        const detail=node('details',undefined,'delivery-details');detail.dataset.taskId=item.id;detail.dataset.signature=signature;const summary=node('summary','Details');summary.dataset.deliveryFocus=item.id;detail.append(summary);const body=node('div');detail.append(body);
+        if(previous){
+          previous.children[1].replaceWith(context);
+          if(previous.dataset.signature!==signature){previous.dataset.signature=signature;if(previous.open)void taskDetails(item,previous.lastElementChild,0,focusKey);else previous.lastElementChild.replaceChildren();}
+          card.append(previous);place(item,card,item.status==='done'?completed:taskList);continue;
+        }
+        const detail=node('details',undefined,'delivery-details');detail.dataset.taskId=item.id;detail.dataset.signature=signature;
+        const summary=node('summary','Details');summary.dataset.deliveryFocus=item.id;
+        const body=node('div');detail.append(summary,context,body);
         detail.addEventListener('toggle',()=>{if(detail.open){opened.add(item.id);if(!body.childElementCount)void taskDetails(item,body);}else opened.delete(item.id);});
         if(opened.has(item.id))detail.open=true;
         card.append(detail);place(item,card,item.status==='done'?completed:taskList);

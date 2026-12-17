@@ -34,7 +34,7 @@ test('TC-068: Chat and Goals share verified running and inactive state',{timeout
  await openChat();
  await activity.getByRole('button',{name:new RegExp(title)}).click();
  await expect(goals.getByRole('heading',{name:title,exact:true})).toBeFocused();
- await expect(goals).toContainText('0 in progress · 1 unfinished');
+ await expect(goals).toContainText('1 left');
  await expect(goals.getByRole('heading',{name:title,exact:true})).toBeVisible();
  await expect(goals.locator('article')).toContainText('Claimed');
  await openChat();
@@ -44,7 +44,7 @@ test('TC-068: Chat and Goals share verified running and inactive state',{timeout
  status='claimed';await page.clock.runFor(5000);
  await expect(activity).toContainText('Task · Claimed');await expect(activity).not.toContainText('In progress');
  await openGoals();await expect(goals.locator('article')).toContainText('Claimed');
- await expect(goals).toContainText('0 in progress · 1 unfinished');
+ await expect(goals).toContainText('1 left');
  if(process.env.NED_UI_EVIDENCE_DIR)await page.screenshot({path:join(process.env.NED_UI_EVIDENCE_DIR,`consistent-goals-${width}.png`)});
  failure=true;await page.locator('#project').evaluate(node=>node.dispatchEvent(new Event('ned-work-refresh')));
  await expect(activity).toHaveText('Updates unavailable.');await expect(goals).toContainText('Progress could not be loaded.');
