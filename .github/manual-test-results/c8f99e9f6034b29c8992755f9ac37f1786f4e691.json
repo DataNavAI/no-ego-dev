@@ -1,0 +1,13 @@
+{
+  "candidate_sha": "c8f99e9f6034b29c8992755f9ac37f1786f4e691",
+  "result": "pass",
+  "tested_at": "2026-12-17T09:45:39Z",
+  "environment": "macOS arm64, isolated Chromium and COM fixtures, no live credentials in the recording",
+  "commands": [
+    "npm run test:spec -- --feature provider-identity --case TC-001",
+    "NED_AWS_DEMO_DIR=<external-demo-dir> node --test --test-name-pattern=\"AWS Console opens the provider\" docs/features/provider-identity/tests/TC-007.test.js",
+    "npm audit --omit=dev",
+    "ffmpeg reduced-speed playback and frame review"
+  ],
+  "observations": "Baseline browser truncated the synthetic 2264-character code at 2048; baseline Core returned 400 for the full code. Reviewed slowed playback on the exact candidate. At 00:01.7 the authorization choices appeared, at 00:03.0 the masked code was entered, at 00:03.2 the dialog showed verification, and at 00:03.5 the connected identity appeared. The browser assertion verified all 2264 characters reached the endpoint. Changed Core separately accepted a fresh code from an authorized disposable IAM test in local Chrome; scoped AWS STS matched, then the disposable local grant was removed. Host-local demo: /Volumes/Agent/Codex/worktrees/aws-console-long-code/aws-connect-review.mp4. SHA-256: 9aac5ec14a63eb0895f9bc96fa37566e9100281642ba1e9e9e6cb245b4d60201."
+}
