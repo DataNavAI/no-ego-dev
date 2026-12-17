@@ -190,6 +190,7 @@ test('TC-007: unavailable GitHub request stays GitHub and retries without AWS fa
 });
 
 async function awsConsoleFlow(t, failure) {
+  const authorizationCode = '0'.repeat(2264);
   const requestId='b7b3af88-fcc4-4fa9-b424-6f3de0c2fad8';
   const now=Date.now();
   const expiresAt=now+600000;
@@ -217,7 +218,7 @@ async function awsConsoleFlow(t, failure) {
         return route.fulfill({json:connection});
       });
       await page.route('**/api/v1/identity/aws/complete',async route=>{
-        assert.deepEqual(route.request().postDataJSON(),{code:'synthetic-code'});
+        assert.deepEqual(route.request().postDataJSON(),{code:authorizationCode});
         submissions++;
         await verification;
         if (failure) {
@@ -248,7 +249,9 @@ async function awsConsoleFlow(t, failure) {
   await provider.close();
   await expect(dialog.getByRole('timer')).toHaveText('Expires in 2:00');
   await expect(dialog).toContainText('paste the authorization code here');
-  await dialog.getByLabel('Authorization code from AWS').fill('synthetic-code');
+  await dialog.getByLabel('Authorization code from AWS').focus();
+  await page.keyboard.insertText(authorizationCode);
+  await expect(dialog.getByLabel('Authorization code from AWS')).toHaveValue(authorizationCode);
   await captureFrame();
   await dialog.getByRole('button',{name:'Connect AWS',exact:true}).click();
   try {
@@ -282,7 +285,7 @@ async function awsConsoleFlow(t, failure) {
   } else {
     await expect(page.getByRole('dialog',{name:'AWS connected'})).toContainText('Observer');
   }
-  await expect(page.getByText('synthetic-code')).toHaveCount(0);
+  await expect(page.getByText(authorizationCode)).toHaveCount(0);
   await captureFrame();
 }
 

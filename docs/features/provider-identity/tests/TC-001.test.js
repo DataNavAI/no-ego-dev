@@ -15,7 +15,7 @@ const secrets = ['mock-gh-credential', 'mock-private-device', 'mock-aws-session'
 const aws = {startUrl: 'https://example.awsapps.com/start', region: 'us-west-2', account: '123456789012', role: 'Observer'};
 const codes = {user_code: 'TEST-CODE', interval: 5, expires_in: 900, device_code: secrets[1], verification_uri: 'https://github.com/login/device'};
 
-async function setup(t) {
+async function setup(t, options) {
   const home = await mkdtemp(join(tmpdir(), 'ned-identity-test-'));
   t.after(() => rm(home, {recursive: true, force: true}));
   let now = 1_000_000;
@@ -74,7 +74,7 @@ async function setup(t) {
     t.after(() => app.close());
     return app;
   }
-  const app = await makeApp();
+  const app = await makeApp(options);
   const observed = new Map();
   async function api(path = '', {payload, origin = app.url, extra, target = app} = {}) {
     const [, name, action] = path.split('/');
@@ -246,6 +246,24 @@ test('TC-001: a stale tab or a second COM process cannot replace or disconnect a
   assert.equal((await f.cli(['domain'])).code, 0);
 });
 
+
+test('TC-001: Core forwards a full-length AWS Console code after rejecting over-limit input', async t => {
+  const bin = await mkdtemp(join(tmpdir(), 'ned-test-aws-long-code-'));
+  t.after(() => rm(bin, {recursive:true, force:true}));
+  const executable = join(bin, 'aws');
+  await copyFile(new URL('./fake-aws-console.sh', import.meta.url), executable);
+  await chmod(executable, 0o700);
+  const f = await setup(t, {env:{...process.env, PATH:bin}});
+  assert.equal((await f.api('/aws/request')).status, 200);
+  assert.equal((await f.api('/aws/start', {payload:{mode:'console'}})).body.request.state, 'console_code');
+  const oversized = await f.api('/aws/complete', {payload:{code:'0'.repeat(4097)}});
+  assert.equal(oversized.status, 400);
+  assert.equal(oversized.body.error.code, 'invalid_input');
+  const connected = await f.api('/aws/complete', {payload:{code:'0'.repeat(2264)}});
+  assert.equal(connected.status, 200);
+  assert.equal(connected.body.status, 'connected');
+  assert.equal(connected.body.identity.account, '123456789012');
+});
 
 test('TC-001: AWS Console remote login verifies the returned credential without passing code in arguments', async t => {
   const bin = await mkdtemp(join(tmpdir(), 'ned-test-aws-bin-'));

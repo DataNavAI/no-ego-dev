@@ -6,7 +6,7 @@ case "$1 $2" in
     test -z "${AWS_ACCESS_KEY_ID-}"
     printf 'https://us-east-1.signin.aws.amazon.com/v1/authorize?synthetic=1\n\nEnter the authorization code displayed in your browser: '
     read -r code
-    test "$code" = 'synthetic-code'
+    test "$code" = 'synthetic-code' || test "$code" = "$(printf '%02264d' 0)"
     if [ "${NED_AWS_TEST_FAILURE-}" = exchange ]; then
       printf 'private CLI diagnostic: %s\n' "$code" >&2
       exit 1
