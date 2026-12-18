@@ -1,0 +1,12 @@
+{
+  "candidate_sha": "247d390b3581e8e3be55926b99967668ec259ee2",
+  "result": "pass",
+  "tested_at": "2026-12-16T15:39:22Z",
+  "environment": "macOS arm64, isolated synthetic Docker inventory and temporary journal, Chromium recording",
+  "commands": [
+    "npm run test:spec -- --feature standalone-container --case TC-011",
+    "node ../record-demo.mjs",
+    "ffmpeg playback frame sampling of container-promotion.mp4"
+  ],
+  "observations": "Reviewed the exact-candidate recording. At 00:01 the baseline retained an exited rollback container. At 00:05 failed readiness restored the original. At 00:08 verified promotion removed it. At 00:11 an interruption before removal retried cleanup. At 00:14 an interruption after removal kept the accepted replacement. The fixture asserted exact-ID removal and journal cleanup. Host-local recording: /Volumes/Agent/Codex/worktrees/ned-container-retention/reviewed-demo/container-promotion.mp4. SHA-256: 479449e98d97c01e8c210c1199f2266079dbd81660043e31c4698b4fe55468f6."
+}
