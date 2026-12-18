@@ -14,7 +14,7 @@ Later `ned com --login` validates the saved token at the selected Hub and reuses
 
 The CLI is an OAuth public client using authorization code + S256 PKCE; Google OAuth stays on the Hub. NED does not receive Google provider credentials, and the resulting Hub token has the same account permissions as a manually issued CLI token. Tokens are saved separately for each canonical Hub origin under `~/.ned/hub-credentials/` (0700 directory, 0600 files, atomic replacement, no symlinks/unsafe permissions). Mutations use a bounded per-origin lock so a stale logout cannot erase a newer login. A completed credential replacement or removal stays successful if lock cleanup fails: the CLI reports success plus “NED Hub credential lock cleanup failed” recovery guidance. It does not revoke a saved token or claim a deleted credential was retained. If a process crashes while holding a lock, later mutations fail safely after five seconds; confirm no login/logout process is running before removing only that origin's `.json.lock` directory and retrying. Native saved credentials currently support macOS/Linux; Windows storage is rejected rather than claiming POSIX permission protection. Never copy or commit that directory.
 
-The default Hub is hardcoded to `https://staging.hub.datanav.app`. Set `NED_ENV=production` for `https://hub.datanav.app`; `staging` is also accepted and unknown environment names fail. Login, logout, saved credentials and instance registration use the same selected origin. `--hub` and the old `ned hub` command have been removed.
+The default Hub is hardcoded to `https://staging.ned.datanav.app`. Set `NED_ENV=production` for `https://ned.datanav.app`; `staging` is also accepted and unknown environment names fail. Login, logout, saved credentials and instance registration use the same selected origin. `--hub` and the old `ned hub` command have been removed.
 
 Optionally choose a stable instance identity before connecting:
 
@@ -31,7 +31,7 @@ Optional configuration:
 - `NED_HUB_TOKEN`: optional explicit private CLI token, which takes precedence over the saved OAuth credential. You can still create one in Hub CLI access. Never commit it or put it in shell arguments/logs. Unset it before `--login`, which rejects an explicit token to avoid authenticating one account while publishing with another.
 - `NED_INSTANCE_NAME`: defaults to the operating-system hostname, normalized to lowercase ASCII letters/digits/hyphens, prefixed with `ned-` when needed for an initial letter or reserved hostname, padded to three and truncated to forty characters. Explicit values must be a stable 3–40 character lowercase alphanumeric/hyphen identity, starting with a letter (a trailing hyphen is valid). Reserved names api, auth, tunnel, healthz, assets, connect, favicon, robots, login and logout are unavailable. Slug ownership is permanent, including after deletion.
 - `NED_HUB_NAME`: optional display name up to 80 characters; defaults to slug.
-- `NED_HUB_PROXY_URL`: optional trusted tunnel origin; defaults to `https://proxy.staging.hub.datanav.app` for that example. Set explicitly for custom proxy hosts or local API/proxy listeners with different ports.
+- `NED_HUB_PROXY_URL`: optional trusted tunnel origin; defaults to `https://proxy.staging.ned.datanav.app` for that example. Set explicitly for custom proxy hosts or local API/proxy listeners with different ports.
 
 `NED_HUB_INSTANCE_ORIGINS` is optional for loopback-only local Hub/proxy origins: default `false` matches the Hub development default (shared localhost origin). Set `true` when the local Hub uses `INSTANCE_ORIGINS=true`, with a localhost proxy hostname so the instance origin is `<slug>.localhost`. Remote connections always require isolated instance origins; `false` is rejected remotely. Values other than `true`/`false` are invalid.
 
@@ -50,3 +50,12 @@ ned com --logout
 Logout revokes this saved Hub token and removes the matching local credential. Other Hub origins and explicit environment tokens are unaffected. If the network or Hub is unavailable, logout returns failure and retains the credential for retry; it does not claim remote revocation. An already-revoked token is cleared locally. You can also revoke CLI tokens from the Hub website. `--logout` is terminal: it does not start COM and cannot be combined with login, browser or server flags. `NED_ENV=production ned com --logout` signs out of the production Hub; a custom `NED_HUB_URL` selects only that origin.
 
 The OAuth routes are `/api/oauth/authorize` (public client `ned-cli`), JSON POST `/api/oauth/token` for code exchange, and native bearer DELETE `/api/oauth/token` for revocation. Redirects during token exchange/revocation are rejected. A callback's code is short-lived and bound to the original redirect and verifier; no token is carried in a URL.
+
+## Retired Hub addresses
+
+The former staging.hub.datanav.app and hub.datanav.app defaults are retired.
+After upgrading, run `ned com --login` once for staging or
+`NED_ENV=production ned com --login` for production. Cached credentials remain
+keyed to their exact origin: upgrading never copies or sends an old-origin token
+to a new hostname. Existing same-origin logins continue to be reused. Explicit
+validated `NED_HUB_URL` overrides remain available for controlled integration.

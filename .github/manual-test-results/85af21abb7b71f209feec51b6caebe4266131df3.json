@@ -1,0 +1,13 @@
+{
+  "candidate_sha": "85af21abb7b71f209feec51b6caebe4266131df3",
+  "result": "pass",
+  "tested_at": "2026-12-14T01:50:17.465508+00:00",
+  "environment": "Node24.12 macOS ARM64 and fresh node24.22.2 LinuxAMD64 Docker container; network disabled for Linux CLI execution; isolated temporary runtime homes",
+  "commands": [
+    "node --test docs/features/communicator/tests/TC-016.test.js docs/features/standalone-container/tests/TC-006.test.js",
+    "python -m pytest",
+    "git commit pre-commit: npm run lint and npm run test:all",
+    "Fresh actual bin/ned.js com --logout subprocesses with default/staging/production environment and retired-origin synthetic cache entries"
+  ],
+  "observations": "Actual public CLI selected staging.ned.datanav.app by default and for staging, and ned.datanav.app for production. All three commands succeeded without new-origin credentials; both retired-origin cache entries stayed unchanged. Linux image ID sha256:01d566e8d94d8c619591d78652babfccd3c6992a3dffa9ed5ab39e11cf6c70e9. Test processes/private temporary homes and Docker container were removed. Focused regressions were sensitive to the former defaults and pass after correction. Python314 passed/9 existing skips. This bounded acceptance does not certify hosted Google OAuth, live registration, model inference or production deployment."
+}

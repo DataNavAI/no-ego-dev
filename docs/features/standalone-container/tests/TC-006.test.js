@@ -69,7 +69,7 @@ test('TC-006: a private credential registers the same COM listener and stops the
     }});
   try {
     assert.equal(observed.config.slug, 'local-container-test');
-    assert.equal(observed.config.hub.origin, 'https://staging.hub.datanav.app');
+    assert.equal(observed.config.hub.origin, 'https://staging.ned.datanav.app');
     assert.equal(observed.config.token, token);
     assert.equal(observed.options.apiCredential(), app.apiCredential);
     assert.equal(typeof observed.options.dashboards.snapshots, 'function');
