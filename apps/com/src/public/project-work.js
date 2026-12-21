@@ -45,6 +45,18 @@ export function mountProjectWork({document,fetch}){
     delivery.reveal(`${owner}:${id}`);
   }});
   const project=document.getElementById('project');
+  const workers=document.getElementById('chat-workers');
+  function showWorkers(items){
+    if(!workers)return;
+    const sessions=new Set();
+    for(const item of items)if(item.status==='working'){
+      for(const session of item.sessions??[])if(session.sessionId)sessions.add(session.sessionId);
+    }
+    const count=sessions.size;
+    const text=count?count+' subagent'+(count===1?'':'s')+' running':'';
+    if(workers.textContent!==text)workers.textContent=text;
+    workers.hidden=!count;
+  }
   let snapshot;let pending=false;let refreshQueued=false;
   const draw=()=>{
     if(!snapshot)return;
@@ -70,12 +82,14 @@ export function mountProjectWork({document,fetch}){
           dependsOn:item.dependsOn.map(key),projectId:owner.id,projectName:owner.name}));
       });
       dashboardModel(items);
+      showWorkers(items);
       activity?.update(data.projects);
       const next={projectId:'all-projects',items};
       if(previous&&JSON.stringify(previous)===JSON.stringify(next))return;
       snapshot=next;draw();
     }catch{
       activity?.message();
+      showWorkers([]);
       snapshot=undefined;message('Progress could not be loaded.',true);
     }finally{
       pending=false;

@@ -2,18 +2,22 @@ import {readWorkspace} from './work.js';
 import {createProjectReader} from './projects.js';
 import {openNedDatabaseReadOnly,resolveDatabasePath} from '../../../src/database.js';
 const statuses=new Set(['planned','ready','working','blocked','done']);
-export function readActivity(databasePath=resolveDatabasePath(),projectId){
+export function readActivity(databasePath=resolveDatabasePath(),projectId,limit=1){
   let database;
   try{
     database=openNedDatabaseReadOnly({databasePath});
     if(!database.prepare('SELECT id FROM ned_projects WHERE id=?').get(projectId))throw new Error('Unavailable');
     const updates=[];
     for(const types of [['goal','subgoal'],['task','issue']]){
-      const row=database.prepare('SELECT e.item_id,e.sequence,e.created_at,CASE WHEN length(e.value)<=65536 THEN e.value END AS value FROM ned_task_events e JOIN ned_work_items w ON w.project_id=e.project_id AND w.id=e.item_id WHERE e.project_id=? AND w.type IN (?,?) ORDER BY e.sequence DESC LIMIT 1').get(projectId,...types);
-      if(!row)continue;
-      const value=JSON.parse(row.value);
-      if(!value||value.projectId!==projectId||value.id!==row.item_id||!types.includes(value.type)||typeof value.title!=='string'||!value.title.trim()||value.title.length>1000||!statuses.has(value.status)||!Number.isFinite(Date.parse(row.created_at)))throw new Error('Unavailable');
-      updates.push({itemId:row.item_id,kind:types[0],title:value.title,status:value.status,time:row.created_at,sequence:row.sequence});
+      const rows=database.prepare('SELECT e.item_id,e.sequence,e.created_at,CASE WHEN length(e.value)<=65536 THEN e.value END AS value FROM ned_task_events e JOIN ned_work_items w ON w.project_id=e.project_id AND w.id=e.item_id WHERE e.project_id=? AND w.type IN (?,?) GROUP BY e.item_id HAVING e.sequence=MAX(e.sequence) ORDER BY e.sequence DESC LIMIT ?').all(projectId,...types,limit);
+      const seen=new Set();
+      for(const row of rows){
+        if(seen.has(row.item_id))continue;
+        seen.add(row.item_id);
+        const value=JSON.parse(row.value);
+        if(!value||value.projectId!==projectId||value.id!==row.item_id||!types.includes(value.type)||typeof value.title!=='string'||!value.title.trim()||value.title.length>1000||!statuses.has(value.status)||!Number.isFinite(Date.parse(row.created_at)))throw new Error('Unavailable');
+        updates.push({itemId:row.item_id,kind:types[0],title:value.title,status:value.status,time:row.created_at,sequence:row.sequence});
+      }
     }
     return {projectId,updates};
   }finally{database?.close();}

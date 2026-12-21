@@ -7,13 +7,15 @@ import {pathToFileURL} from 'node:url';
 
 try {
   const [method, route, project, inputFile, requestId] = process.argv.slice(2);
-  const configured = process.env.NED_API_URL ?? process.env.NED_CORE_URL ?? process.env.NED_COM_ORIGIN;
+  const configured = process.env.NED_API_URL ?? process.env.NED_CORE_URL ?? (process.env.NED_CONTAINER === '1' && process.env.HERMES_HOME === '/opt/data' && fs.existsSync('/opt/data/.ned-container.json') ? 'http://127.0.0.1:8787' : process.env.NED_COM_ORIGIN);
   const origin = new URL(configured);
   if (origin.protocol !== 'http:' || !['127.0.0.1', 'localhost', '[::1]'].includes(origin.hostname) ||
       origin.username || origin.password || origin.pathname !== '/' || origin.search || origin.hash) throw new Error('A configured loopback NED API is required.');
-  if (!['GET', 'POST', 'PUT'].includes(method) || !/^\/(?:projects\/[A-Za-z0-9_-]+\/(?:tasks\/[A-Za-z0-9_-]+\/(?:enrollment|attempts|complete)|attempts(?:\/[A-Za-z0-9_-]+(?:\/result|\/verify)?)?)|coordinator\/reconcile(?:\/[A-Za-z0-9_-]+)?)$/.test(route)) throw new Error('Unsupported Core request.');
+  const managed = ['START','WATCH'].includes(method);
+  if (managed && (!/^[A-Za-z0-9_-]{1,200}$/.test(route) || requestId || (method === 'WATCH' && inputFile))) throw new Error('Expected a task or attempt ID and absolute project.');
+  if (!managed && (!['GET', 'POST', 'PUT'].includes(method) || !/^\/(?:projects\/[A-Za-z0-9_-]+\/(?:tasks\/[A-Za-z0-9_-]+\/(?:enrollment|attempts|complete)|attempts(?:\/[A-Za-z0-9_-]+(?:\/(?:result|verify|retry|block|unblock))?)?)|coordinator\/reconcile(?:\/[A-Za-z0-9_-]+)?)$/.test(route))) throw new Error('Unsupported Core request.');
   if (!path.isAbsolute(project)) throw new Error('An absolute project path is required.');
-  if (method !== 'GET' && (!inputFile || !requestId || !/^[\x21-\x7e]{1,128}$/.test(requestId))) throw new Error('Mutations require a JSON file and stable request ID.');
+  if (!managed && method !== 'GET' && (!inputFile || !requestId || !/^[\x21-\x7e]{1,128}$/.test(requestId))) throw new Error('Mutations require a JSON file and stable request ID.');
   if (method === 'GET' && (inputFile || requestId)) throw new Error('GET accepts no mutation arguments.');
   let executable;
   for (const directory of (process.env.PATH ?? '').split(path.delimiter)) {
@@ -30,6 +32,11 @@ try {
   const client = await createTaskApiClient({project, actor: 'agent:ned-chat', api: origin.origin});
   try {
     const credential = loadOperatorCredential();
+    if (managed) {
+      const {supervise} = await import('./supervise.mjs');
+      const result = await supervise({client,origin,credential,method,id:route,project,scope:inputFile});
+      console.log(JSON.stringify(result));
+    } else {
     let body;
     if (method !== 'GET') {
       const descriptor = fs.openSync(inputFile, fs.constants.O_RDONLY | fs.constants.O_NOFOLLOW | fs.constants.O_NONBLOCK);
@@ -49,6 +56,7 @@ try {
     const payload = await response.json();
     if (!response.ok) throw new Error('Core rejected request: ' + (payload?.error?.code ?? response.status));
     console.log(JSON.stringify(payload));
+    }
   } finally { await client.close(); }
 } catch (error) {
   // Never dump fetch requests, headers, injected credentials or provider data on errors.

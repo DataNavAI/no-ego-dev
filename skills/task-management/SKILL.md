@@ -5,6 +5,10 @@ description: Use for every user development request to track durable NED goals, 
 
 # Task management
 
+## Main Chat workflow
+
+For approved work, reuse or create an outcome goal and the fewest necessary tasks in the registered project. Focus it with `ned task focus` if needed. Announce the saved goal and first task in visible commentary, then immediately start the ready task with the [managed worker procedure](references/managed-execution.md). Stay in this turn to supervise through verification and closure unless the user explicitly requested queue-only handoff. Never substitute an unbound delegate, manual claim or implementation by Chat. An assigned worker executes only its own instructions and returns evidence privately. Questions, planning holds, existing owners, stop requests and explicit user constraints still apply.
+
 ## Default verification policy
 
 Self-review and appropriate automated checks are the default. Use a separate reviewer only when the user explicitly requests one. Do not add review rounds, lineage packets or approval receipts unless the user also requests that formal process. Historical separate-review procedures in linked references are optional, not completion gates. Preserve user authorization, real test/provider verification, secret protection and truthful delivery evidence.
@@ -47,7 +51,7 @@ work was recorded so the user knows where to look.
 For every actionable user development request—including a feature, bug fix, refactor, test, deployment, or skill change—update the durable NED work graph before implementation. Do this even when the user does not mention tracking. Pure explanations and clarification-only messages do not create work. An explicit user choice of another tracker takes precedence.
 
 1. Initialize the correct project idempotently, then inspect `ned tree`, typed `list`, and relevant `get`/`history` records. Match the request to existing work before creating anything. A follow-up, retry, or resumed conversation normally continues its existing task.
-2. Reuse the milestone goal when the requested outcome belongs to it. For a new multi-task outcome, create one goal with small child tasks using `--goal`. A focused standalone request may be one task without a goal; do not invent a milestone for every message. Do not attach unrelated work to an existing milestone.
+2. Reuse the milestone goal when the requested outcome belongs to it. For a new multi-task outcome, create one goal with small child tasks using `--goal`. For a new actionable Chat outcome, create a goal even for a single task. Outside Chat, a standalone task may omit a goal. Do not attach unrelated work to an existing milestone.
 3. Persist the user's requested outcome, scope, acceptance checks and dependencies when creating work, then select the execution path below. A manual worker claims before executing; an interactive planner leaves managed claims to Core. Keep the returned project/goal/task IDs in the handoff. Do not rely on chat memory as the work record.
 4. On scope changes, inspect the current task and record newly required work as a separate linked task under the existing unfinished goal when appropriate. The CLI has no generic title/description edit, reparent, reopen, or arbitrary status command: never invent those commands or edit SQLite directly. Preserve original records; create explicit follow-up work for completed tasks or goals. For an active task, finish only its original verified scope and separately track additions.
 5. Keep blockers, ownership, dependencies and completion evidence current through the supported commands below. Read back persisted state after each mutation. Do not claim another actor's task or close a milestone merely because a response was sent. If tracking is unavailable, report the failure and keep completion unverified while repairing the CLI/setup; never claim a record was saved.
@@ -65,7 +69,7 @@ are separate deliverables even when generating them is quick; a single bundled
 implementation task must not hide their individual acceptance and delivery. Decompose before delegation;
 queuing a single “plan and implement everything” task hides the requested outcome
 and leaves no accountable child work. Use `--goal <returned-id>` on each child.
-A genuinely standalone action can remain one task without an artificial goal.
+Use only the minimum tasks needed. For one Chat deliverable, one child is sufficient.
 Record scope and acceptance in every child description.
 
 If the user says “before coding”, “review the plan”, or “do not implement yet”,

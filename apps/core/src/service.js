@@ -66,6 +66,15 @@ export async function createCoreService(options={}) {
   }
   function saveDelivery(projectId,taskId,value){const result={...value,updatedAt:now()};sql.prepare('INSERT INTO ned_feature_data(namespace,key,value) VALUES(?,?,?) ON CONFLICT(namespace,key) DO UPDATE SET value=excluded.value').run(deliveryNamespace(projectId),taskId,JSON.stringify(result));store.event(projectId,'task',taskId,'delivery.updated',{});return {updatedAt:result.updatedAt};}
   const workReader=createVerifiedWorkReader({databasePath:db.filename,home:options.home,env:options.env,gateway:options.chatGateway??options.gateway});
+  async function changeHold(projectId,id,input,key,operation){
+    const task=await tasks(projectId);
+    return mutate(projectId+'/'+id+'/'+operation,key,input,()=>{
+      const row=store.getAttempt(projectId,id);
+      const latest=sql.prepare('SELECT id FROM ned_core_attempts WHERE project_id=? AND task_id=? ORDER BY number DESC LIMIT 1').get(projectId,row.taskId);
+      if(row.state!=='failed'||latest.id!==id)fail('invalid_transition',409);
+      return operation==='block'?task.sync.blockTask(row.taskId,input):task.sync.unblockTask(row.taskId);
+    });
+  }
   const service={store,database:db,mutate,maintenance,
     context(){return {runtime:hash(resolveRuntimeHome(options)),database:hash(db.filename)};},
     taskCommand:createTaskCommand({store,mutate,saveDelivery,workReader}),
@@ -82,6 +91,8 @@ export async function createCoreService(options={}) {
     stop(projectId,id,input,key){return mutate(`${projectId}/${id}/stop`,key,input,()=>{const row=store.getAttempt(projectId,id);if(['queued','preparing'].includes(row.state)&&!row.admissionSentAt){sql.prepare("UPDATE ned_core_outbox SET state='cancelled' WHERE attempt_id=?").run(id);return store.updateAttempt(projectId,id,{state:'cancelled',stopRequested:true,errorCode:'stopped_before_admission'});}if(['running','dispatching','stopping'].includes(row.state))return store.updateAttempt(projectId,id,{state:'stopping',stopRequested:true});return row;});},
     verify(projectId,id,input,key){return mutate(`${projectId}/${id}/verify`,key,input,()=>{const row=store.getAttempt(projectId,id);if(row.state!=='awaiting_verification')fail('invalid_transition',409);if(typeof input.accepted!=='boolean')fail('invalid_verification',400);return store.updateAttempt(projectId,id,{state:input.accepted?'succeeded':'failed',evidence:evidence(input.evidence)},'attempt.verified');});},
     resolve(projectId,id,input,key){return mutate(`${projectId}/${id}/resolve`,key,input,()=>{const row=store.getAttempt(projectId,id);if(row.state!=='unknown')fail('invalid_transition',409);if(input.acknowledgeUncertainSideEffects!==true||!['failed','cancelled','awaiting_verification'].includes(input.outcome))fail('invalid_resolution',400);return store.updateAttempt(projectId,id,{state:input.outcome,evidence:evidence(input.evidence)},'attempt.resolved');});},
+    block:(projectId,id,input,key)=>changeHold(projectId,id,input,key,'block'),
+    unblock:(projectId,id,input,key)=>changeHold(projectId,id,input,key,'unblock'),
     async retry(projectId,id,input,key){await tasks(projectId);return mutate(`${projectId}/${id}/retry`,key,input,()=>{const row=store.getAttempt(projectId,id);if(!['failed','cancelled'].includes(row.state))fail('invalid_transition',409);return reserve(projectId,row.taskId,{instructions:input.instructions,role:'worker'});});},
     async complete(projectId,taskId,input,key){const task=await tasks(projectId);return mutate(`${projectId}/${taskId}/complete`,key,input,()=>task.sync.completeTask(taskId,JSON.stringify(evidence(input.evidence))));},
     async createAutomation(projectId,input,key){await tasks(projectId);return mutate(`${projectId}/automations`,key,input,()=>{validateAutomation(projectId,input);if(input.enabled===true)fail('disabled_required',400);store.requireCapacity({definition:true});const id=randomUUID();sql.prepare('INSERT INTO ned_core_automations(id,project_id,kind,enabled,interval_seconds,next_due_at,target_json,overlap_policy,revision,created_at,updated_at) VALUES(?,?,?,0,?,NULL,?,?,1,?,?)').run(id,projectId,input.kind,input.intervalSeconds||null,JSON.stringify(input.target),input.overlapPolicy,now(),now());store.event(projectId,'automation',id,'automation.created',{enabled:false,revision:1});return automation(projectId,id);});},

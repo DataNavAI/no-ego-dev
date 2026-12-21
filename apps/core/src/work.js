@@ -65,6 +65,13 @@ export function readProjectWork(databasePath=resolveDatabasePath(),projectId,{in
     const revisions=new Map(hasCore?db.prepare("SELECT a.task_id,MAX(e.sequence) AS revision FROM ned_core_attempts a LEFT JOIN ned_core_events e ON e.project_id=a.project_id AND e.entity_id=a.id AND e.entity_type='attempt' WHERE a.project_id=? GROUP BY a.task_id").all(projectId).map(row=>[row.task_id,row.revision||0]):[]);
     const results=new Map(hasCore?db.prepare('SELECT task_id,SUM(length(CAST(result_text AS BLOB))) AS bytes FROM ned_core_attempts WHERE project_id=? GROUP BY task_id').all(projectId).map(row=>[row.task_id,row.bytes]):[]);
     const deliveryRevisions=new Map(hasCore?db.prepare("SELECT entity_id,MAX(sequence) AS revision FROM ned_core_events WHERE project_id=? AND entity_type='task' GROUP BY entity_id").all(projectId).map(row=>[row.entity_id,row.revision]):[]);
+    const phases=new Map(hasCore?db.prepare(`
+      SELECT a.task_id, a.state, e.created_at, e.sequence
+      FROM ned_core_attempts a JOIN ned_core_events e ON e.entity_id=a.id AND e.project_id=a.project_id
+      WHERE a.project_id=? AND e.entity_type='attempt'
+        AND e.event_type IN ('attempt.created','attempt.admitted','attempt.completed','attempt.failed','attempt.verified','attempt.unknown','subagent.start','subagent.complete')
+      ORDER BY e.sequence DESC LIMIT 64
+    `).all(projectId).reverse().map(row=>[row.task_id,row]):[]);
     const sessions=new Map();
     if(hasCore){
       const bound=db.prepare(`
@@ -89,6 +96,8 @@ export function readProjectWork(databasePath=resolveDatabasePath(),projectId,{in
     const runs=new Map((includeRunBindings&&hasCore?runBindings(db,projectId):[]).map(({taskId,...binding})=>[taskId,binding]));
     for(const item of items){
       if(item.status==='working'){
+        const phase=phases.get(item.id);
+        if(phase)item.attemptPhase={state:phase.state,time:phase.created_at,sequence:phase.sequence};
         item.sessions=sessions.get(item.id)||[];
         if(includeRunBindings)item.runBinding=runs.get(item.id);
       }

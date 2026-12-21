@@ -52,8 +52,14 @@ export async function startContainerCom({origin = 'http://127.0.0.1:8787', port 
       && ['127.0.0.1', '::ffff:127.0.0.1'].includes(req.socket.remoteAddress)
       && req.headers.host === new URL(localOrigin).host && req.headers.origin === localOrigin;
     const route = nedApiPath(req.url,req.method);
+    // A remapped host port is outside the container. Keep the local exception
+    // restricted to authenticated coordination from the actual loopback peer.
+    const localCore = route.valid && route.handler === 'coordination'
+      && ['127.0.0.1', '::ffff:127.0.0.1'].includes(req.socket.remoteAddress)
+      && req.headers.host === new URL(localOrigin).host
+      && (req.headers.origin === localOrigin || (req.method === 'GET' && req.headers.origin === undefined));
     const identityRoute = route.family === 'identity';
-    if ((!localCli && (req.headers.host !== publicUrl.host || (req.headers.origin !== undefined && req.headers.origin !== publicUrl.origin)))
+    if ((!localCli && !localCore && (req.headers.host !== publicUrl.host || (req.headers.origin !== undefined && req.headers.origin !== publicUrl.origin)))
         || !req.url.startsWith('/') || req.url.startsWith('//') || (hubAwsIdentity && identityRoute && !localCli)) {
       res.writeHead(403, {'content-type':'application/json'}); res.end(JSON.stringify({error:{code:'forbidden'}})); return;
     }

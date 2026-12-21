@@ -9,7 +9,7 @@ test('TC-068: Chat and Goals share verified running and inactive state',{timeout
  const title='Make the dashboard metrics-first';
  const projects=()=>[{id:'alpha',name:'Alpha',items:[
   {id:'goal',type:'goal',title:goalTitle,status:goalStatus,parentId:null,dependsOn:[]},
-  {id:'task',type:'task',title,status,parentId:'goal',dependsOn:[],executionState:status==='working'?'running':'unbound',sessions:[]},
+  {id:'task',type:'task',title,status,parentId:'goal',dependsOn:[],executionState:status==='working'?'running':'unbound',sessions:status==='working'?[{sessionId:'worker',role:'worker'},{sessionId:'child',role:'child'}]:[]},
  ],activity:[{itemId:'task',kind:'task',title,status,time:eventTime,sequence:1}]}];
  const f=await browserChat(t,{viewport:{width,height:900},preparePage:async page=>{
   await page.clock.install();
@@ -40,6 +40,7 @@ test('TC-068: Chat and Goals share verified running and inactive state',{timeout
  await openChat();
  status='working';await page.clock.runFor(5000);
  await expect(activity).toContainText('Task · In progress');
+ await expect(page.locator('#chat-workers')).toContainText('2 subagents running');
  await expect(goals.locator('article')).toContainText('Working');
  status='claimed';await page.clock.runFor(5000);
  await expect(activity).toContainText('Task · Claimed');await expect(activity).not.toContainText('In progress');
@@ -47,6 +48,7 @@ test('TC-068: Chat and Goals share verified running and inactive state',{timeout
  await expect(goals).toContainText('1 left');
  if(process.env.NED_UI_EVIDENCE_DIR)await page.screenshot({path:join(process.env.NED_UI_EVIDENCE_DIR,`consistent-goals-${width}.png`)});
  failure=true;await page.locator('#project').evaluate(node=>node.dispatchEvent(new Event('ned-work-refresh')));
+ await expect(page.locator('#chat-workers')).toBeHidden();
  await expect(activity).toHaveText('Updates unavailable.');await expect(goals).toContainText('Progress could not be loaded.');
  failure=false;await page.locator('#project').evaluate(node=>node.dispatchEvent(new Event('ned-work-refresh')));
  await expect(activity).toContainText('Task · Claimed');await expect(goals.locator('article')).toContainText('Claimed');
