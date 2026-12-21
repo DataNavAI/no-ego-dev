@@ -99,6 +99,10 @@ test('TC-064: the workspace stream updates Goals when an agent stops and starts 
   const viewport=process.env.NED_GOALS_MOBILE?{width:390,height:844}:{width:1280,height:900};
   const pauseForVideo=async()=>{if(dir)await new Promise(resolve=>setTimeout(resolve,750));};
   const {page,ready,draft}=await browserChat(t,{
+    existing:true,rows:[
+      {id:1,role:'user',content:'Check the portal'},
+      {id:2,role:'user',content:'[ASYNC DELEGATION BATCH COMPLETE — deleg_2aa11a75]\nA background fan-out unit you dispatched earlier returned private evidence'},
+    ],
     viewport,recordVideo:dir?{dir,size:viewport}:undefined,
     readRun:id=>id===binding.runId?{run_id:id,session_id:binding.sessionId,status:state}:null,
     async startApp(options){
@@ -115,6 +119,10 @@ test('TC-064: the workspace stream updates Goals when an agent stops and starts 
     preparePage:page=>page.clock.install(),
   });
   await ready();
+  await expect(page.locator('#transcript')).toContainText('Check the portal');
+  await expect(page.locator('#transcript')).not.toContainText('private evidence');
+  const workers=page.locator('#chat-workers');
+  await expect(workers).toContainText('1 subagent running');
   await draft.fill('Keep this draft');
   await page.locator(viewport.width<768?'#mobile-goals-nav':'#goals-pane-tab').click();
   const goals=page.locator('#goals-panel');
@@ -133,6 +141,7 @@ test('TC-064: the workspace stream updates Goals when an agent stops and starts 
   state='completed';
   await expect(session).toHaveCount(0,{timeout:4000});
   await expect(goals).toContainText('No tasks running');
+  await expect(workers).toBeHidden();
   await expect(goals).toContainText('Hermes run ended');
   await expect(taskTitles).toHaveText(['Review the mobile layout','Build the sign-in flow']);
   await expect(detail).toHaveJSProperty('open',true);
@@ -142,8 +151,33 @@ test('TC-064: the workspace stream updates Goals when an agent stops and starts 
   await expect(goals).toContainText('NED is working on 1 task');
   await expect(taskTitles).toHaveText(['Build the sign-in flow','Review the mobile layout']);
   assert.deepEqual(readWorkspace(databasePath),revision);
+  await expect(workers).toContainText('1 subagent running');
+  await page.clock.resume();
+  await page.clock.setSystemTime(new Date());
+  await core.createTask(projectId,{title:'Check password reset'},'password');
   await core.createTask(projectId,{title:'New queued work'},'new-task');
   await expect(goals.getByRole('heading',{name:'New queued work'})).toBeVisible({timeout:4000});
+  await expect(page.locator('#chat-activity-content')).toContainText('Check password reset');
+  await expect(page.locator('#chat-activity-content')).toContainText('New queued work');
+  // A steady stream of unchanged refreshes must not starve older notices.
+  await page.clock.pauseAt(await page.evaluate(()=>Date.now()+100));
+  for(let i=0;i<6;i++){
+    await page.clock.runFor(1800);
+    await page.locator('#project').evaluate(node=>node.dispatchEvent(new Event('ned-work-refresh')));
+  }
+  await expect(page.locator('#chat-activity-content')).toContainText('Launch the customer portal');
+  await page.clock.resume();
+  if(viewport.width<768)await page.locator('#mobile-chat-nav').click();
+  await expect(workers).toBeVisible();
   await expect(draft).toHaveValue('Keep this draft');
+  await pauseForVideo();
+  core.store.updateAttempt(projectId,attempt.id,{state:'awaiting_verification'},'attempt.completed');
+  await expect(page.locator('#chat-activity-content')).toContainText('Task · Verifying');
+  await expect(workers).toBeHidden();
+  await expect(goals).toContainText('Verifying');
+  await pauseForVideo();
+  core.verify(projectId,attempt.id,{accepted:true,evidence:[{kind:'test',reference:'Fixture acceptance'}]},'verify');
+  await core.complete(projectId,item.id,{evidence:[{kind:'test',reference:'Fixture acceptance'}]},'complete');
+  await expect(page.locator('#chat-activity-content')).toContainText('Task · Done');
   await pauseForVideo();
 });

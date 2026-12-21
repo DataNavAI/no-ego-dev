@@ -221,3 +221,5 @@ Linux arm64 Docker build/run and HTTP acceptance passed; see [acceptance](ACCEPT
 - Pass evidence: public package and manifest URL, anonymous pull readback, native CI and Docker runtime results.
 
 GitHub CLI extension (#300): FR-016 / TC-009 now includes pinned official gh2.88.1 (native AMD64/ARM64 digests), offline `github-cli/auth-config` isolated configuration and synthetic auth-token selection. No network, host credentials or live provider grant is used by the tool probe. Actual GitHub approval is [provider-identity TC-010](../provider-identity/SPEC.md#tc-010-real-github-cli-approval-operator-authorized).
+
+FR-011 / CUJ-002 / TC-006 also covers supervised task access. Given a remapped published port, when an in-container loopback client requests Core context or coordination with the internal Host and matching Origin, allow the authenticated request. Assert 401 without credentials and 403 for a wrong Origin or unrelated presentation endpoint. Use the same disposable server and cleanup as TC-006.

@@ -1348,3 +1348,8 @@ A signed-in user with a disabled composer reads the reason and reloads chat if n
 Coverage: FR-126–128 → CUJ-049 → TC-073.
 
 For automatic filing, provision a dedicated writable GitHub release in DataNavAI/no-ego-dev for approved report images. Set `NED_BUG_REPORT_RELEASE_ID` to its numeric ID and `NED_BUG_REPORT_TOKEN_FILE` to an absolute path to a private read-only mount containing a repository-scoped credential with Issues and Contents write permissions. A public report should contain only the text and masked screenshot that the user reviewed. On a definite issue rejection, COM tries to remove the uploaded image. If GitHub's response is ambiguous, COM keeps the image so an issue that was created can still show it.
+
+## Supervised goal progress in Chat
+
+- FR-129: Keep Hermes async delegation envelopes private, preserving history pagination. Show the live count of distinct verified task workers and their active children across Goals in Chat. Clear stale counts on failure. Recent changes for different items in one refresh each get a tappable notice with the current verified state. Coalesce repeated changes to one item, cap visible rows at two and expire pending notices after 90 seconds. Never replay old work as new.
+- CUJ-046 / TC-068 and TC-064 also cover FR-129. Given the existing synthetic desktop/mobile workers, when a run stops or resumes without a task mutation, the count follows the same live session evidence as Goals. When two new tasks arrive together both appear in Chat. A private completion inserted beside ordinary history consumes its original page slot but never renders. Run both linked browser cases and inspect the draft, notices and counts, then dispose their isolated servers as above.

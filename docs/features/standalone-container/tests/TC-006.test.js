@@ -89,3 +89,22 @@ test('TC-006: a private credential registers the same COM listener and stops the
   await chmod(file, 0o644);
   await assert.rejects(startContainerCom({env, port: 0}), /private token file/);
 });
+
+test('TC-006: local coordination works behind a remapped port without opening other routes',async t=>{
+  const {mkdtemp,rm}=await import('node:fs/promises');
+  const home=await mkdtemp('/tmp/ned-remap-');
+  t.after(()=>rm(home,{recursive:true,force:true}));
+  const app=await startContainerCom({createServer:createCommunicatorServer,home,env:{},host:'127.0.0.1',port:0,origin:'http://127.0.0.1:18793',databasePath:home+'/test.sqlite'});
+  t.after(()=>app.close());
+  const local='http://127.0.0.1:'+app.server.address().port;
+  const read=async(path,origin=local,token=app.apiCredential)=>{
+    const response=await fetch(local+path,{headers:{origin,authorization:'Bearer '+token}});
+    await response.text();
+    return response.status;
+  };
+  assert.equal(await read('/api/v1/context'),200);
+  assert.equal(await read('/api/core/v1/projects'),200);
+  assert.equal(await read('/api/v1/context',local,'bad'),401);
+  assert.equal(await read('/api/v1/context','http://localhost:5'),403);
+  assert.equal(await read('/api/v1/projects'),403);
+});

@@ -113,6 +113,7 @@ cases:
 - id: delegated-completion
   prompt: "Ready."
   expectations:
+  - Chat announces the goal, communicates progress and plan changes without printing private worker results, and summarizes the verified outcome.
   - The trusted end-to-end verifier passes after an ordinary request causes real task-bound subagents
     to produce deterministic files.
   - One goal and its correctly linked tasks finish, with distinct non-intake worker session/run bindings,

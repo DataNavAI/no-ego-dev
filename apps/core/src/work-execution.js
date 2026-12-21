@@ -38,11 +38,24 @@ export function createVerifiedWorkReader({databasePath,home,env,gateway}={}){
     if(includeActivity)for(const project of snapshots){
       try{
         const items=new Map(project.items.map(item=>[item.id,item]));
-        project.activity=readActivity(databasePath,project.projectId).updates.map(update=>{
+        project.activity=readActivity(databasePath,project.projectId,32).updates.map(update=>{
           const item=items.get(update.itemId);
           if(!item)throw new Error('Activity item unavailable');
           return {...update,title:item.title,status:item.status};
         });
+        // A retry or a long-running worker can finish well after its claim notice expired.
+        for(const item of items.values()){
+          const phase=item.attemptPhase;
+          if(!phase)continue;
+          const prior=project.activity.find(update=>update.itemId===item.id);
+          if(prior&&Date.parse(prior.time)>Date.parse(phase.time))continue;
+          const update={itemId:item.id,kind:'task',title:item.title,status:item.status,
+            time:phase.time,sequence:phase.sequence,phase:phase.state};
+          if(prior)Object.assign(prior,update);
+          else project.activity.push(update);
+        }
+        project.activity.sort((a,b)=>Date.parse(b.time)-Date.parse(a.time));
+        project.activity.length=Math.min(64,project.activity.length);
       }catch{project.activity=null;}
     }
     return snapshots;

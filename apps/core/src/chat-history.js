@@ -17,6 +17,9 @@ function withoutNativeInputs(value,calls=false){
   return changed?(typeof value==='string'?JSON.stringify(result):result):value;
 }
 export function projectHistoryMessage(row){
+  // Keep the gateway offset stable without exposing a private delegation as user prose.
+  if(row.role==='user'&&typeof row.content==='string'&&/^\[ASYNC DELEGATION BATCH COMPLETE — deleg_[\w-]+\]\r?\nA background fan-out unit you dispatched earlier /.test(row.content))
+    return {id:row.id,role:'tool',content:''};
   if(row.role==='tool'&&(row.tool_name??row.name)==='ned'){const share=secretShareRow(row)||secretRequestRow(row)||providerAuthRow(row);return {id:row.id,role:'tool',tool_name:'ned',content:share?JSON.stringify(share):''};}
   let content=withoutNativeInputs(row.content ?? '');
   if(row.role==='user'){

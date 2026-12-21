@@ -1,3 +1,4 @@
+import {claimLabel} from './activity-ui.js';
 import {hydrateOutput,openOutput} from './api-client.js';
 import {compareWorkPriority} from './work-plan.js';
 const inactiveExecution={unbound:'No Hermes session linked',queued:'Waiting for Hermes',inactive:'Hermes run ended',unverified:'Hermes status unavailable'};
@@ -198,7 +199,7 @@ export function mountGoalTasks({document,fetch}){
       const completed=node('details',undefined,'delivery-completed');completed.dataset.goalKey=key;completed.open=completedOpen.has(key);completed.append(node('summary',`${complete.length} completed`));
       for(const item of [...remaining,...complete]){
         const card=node('article',undefined,'delivery-task');card.dataset.status=item.status;card.dataset.workItem=item.id;
-        const title=node('h4'),reference=button(item.title,()=>document.dispatchEvent(new CustomEvent('ned-reference-work',{detail:{projectId:item.projectId??projectId,itemId:item.sourceId??item.id,title:item.title,projectName:item.projectName}})));reference.className='delivery-task-title';reference.setAttribute('aria-label',`Reference task: ${item.title}`);title.tabIndex=-1;title.dataset.deliveryFocus=`work:${item.id}`;title.setAttribute('aria-label',item.title);title.append(reference);const status=node('span',states[item.status]||item.status,'delivery-status');
+        const title=node('h4'),reference=button(item.title,()=>document.dispatchEvent(new CustomEvent('ned-reference-work',{detail:{projectId:item.projectId??projectId,itemId:item.sourceId??item.id,title:item.title,projectName:item.projectName}})));reference.className='delivery-task-title';reference.setAttribute('aria-label',`Reference task: ${item.title}`);title.tabIndex=-1;title.dataset.deliveryFocus=`work:${item.id}`;title.setAttribute('aria-label',item.title);title.append(reference);const status=node('span',item.status==='claimed'?claimLabel(item.attemptPhase?.state):states[item.status]||item.status,'delivery-status');
         card.append(title,status);
         if(item.status==='blocked'){
           const guidance=node('div',undefined,'delivery-unblock');
@@ -214,7 +215,7 @@ export function mountGoalTasks({document,fetch}){
           }else guidance.append(node('p','No next step has been recorded.'));
           card.append(guidance);
         }
-        if(item.status==='claimed'&&inactiveExecution[item.executionState])card.append(node('p',inactiveExecution[item.executionState],'delivery-muted'));
+        if(item.status==='claimed'&&claimLabel(item.attemptPhase?.state)==='Claimed'&&inactiveExecution[item.executionState])card.append(node('p',inactiveExecution[item.executionState],'delivery-muted'));
         if(!group.goal&&item.projectName) card.append(node('p',item.projectName,'delivery-muted'));
         const delivery=item.delivery||{};
         const context=node('div',undefined,'delivery-task-context');

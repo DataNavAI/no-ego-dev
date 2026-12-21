@@ -93,7 +93,15 @@ test('TC-004: child naming failure retries label only, complete output is capped
   await until(()=>fixture.core.getAttempt(fixture.projectId,row.id).bindings.length===2);await fixture.runtime.maintenance();assert.equal(fixture.core.getAttempt(fixture.projectId,row.id).bindings.find(binding=>binding.role==='child').namingState,'pending');
   fixture.behavior.namingStatus=200;await fixture.runtime.maintenance();assert.equal(fixture.core.getAttempt(fixture.projectId,row.id).bindings.find(binding=>binding.role==='child').namingState,'confirmed');assert.equal(fixture.requests.filter(request=>request.url==='/v1/runs').length,1);
   fixture.runs.get(row.runId).status='completed';fixture.runs.get(row.runId).output='x'.repeat(1048577);await fixture.runtime.maintenance();row=fixture.core.getAttempt(fixture.projectId,row.id);assert.equal(Buffer.byteLength(row.resultText),1048576);assert.equal(row.resultTruncated,1);assert.equal(row.state,'awaiting_verification');
-  fixture.core.verify(fixture.projectId,row.id,{accepted:false,evidence:[{kind:'review',reference:'synthetic rejection'}]},'reject');const retry=await fixture.core.retry(fixture.projectId,row.id,{instructions:'Fresh approved retry.'},'retry');assert.notEqual(retry.id,row.id);assert.notEqual(retry.dispatchKey,row.dispatchKey);assert.equal(retry.number,2);
+  fixture.core.verify(fixture.projectId,row.id,{accepted:false,evidence:[{kind:'review',reference:'synthetic rejection'}]},'reject');
+  const hold={reason:'Authorize the test repository',service:'github'};
+  const blocked=await fixture.core.block(fixture.projectId,row.id,hold,'hold');
+  assert.equal(blocked.status,'blocked');
+  assert.equal(blocked.blocker.reason,hold.reason);
+  await assert.rejects(fixture.core.retry(fixture.projectId,row.id,{instructions:'Premature retry'},'early'),{code:'not_ready'});
+  await fixture.core.unblock(fixture.projectId,row.id,{},'release');
+  const retry=await fixture.core.retry(fixture.projectId,row.id,{instructions:'Fresh approved retry.'},'retry');assert.notEqual(retry.id,row.id);assert.notEqual(retry.dispatchKey,row.dispatchKey);assert.equal(retry.number,2);
+  await assert.rejects(fixture.core.block(fixture.projectId,row.id,hold,'stale'),{code:'invalid_transition'});
 });
 
 test('TC-004: EOF, oversized event and terminal unavailability never create another run',async t=>{

@@ -3,7 +3,7 @@ import {authorized,coreNamespace} from './auth.js';
 const prefix='/api/core/v1';
 const taskFields=['project','actor','operation','args'];
 const fail=(status,code,message)=>Object.assign(new Error(message),{status,code});
-const schemas={setDelivery:['impact','remainingSeconds','estimatedFinish','outputs'],createGoal:['title','description','priority','parentId'],createTask:['title','description','priority','parentId'],enroll:['enabled'],createAttempt:['instructions','role'],complete:['evidence'],stop:[],verify:['accepted','evidence'],resolve:['outcome','acknowledgeUncertainSideEffects','evidence'],retry:['instructions'],createAutomation:['kind','intervalSeconds','target','overlapPolicy'],updateAutomation:['revision','enabled','intervalSeconds','target','overlapPolicy'],trigger:[],requestReconcile:[]};
+const schemas={setDelivery:['impact','remainingSeconds','estimatedFinish','outputs'],createGoal:['title','description','priority','parentId'],createTask:['title','description','priority','parentId'],enroll:['enabled'],createAttempt:['instructions','role'],block:['reason','service'],unblock:[],complete:['evidence'],stop:[],verify:['accepted','evidence'],resolve:['outcome','acknowledgeUncertainSideEffects','evidence'],retry:['instructions'],createAutomation:['kind','intervalSeconds','target','overlapPolicy'],updateAutomation:['revision','enabled','intervalSeconds','target','overlapPolicy'],trigger:[],requestReconcile:[]};
 async function body(req,operation){
   if(!/^application\/json(?:\s*;\s*charset=utf-8)?$/i.test(req.headers['content-type']||''))throw fail(400,'invalid_request','JSON content type required.');
   let bytes=0;const chunks=[];
@@ -65,7 +65,7 @@ export function createCoreHandler({service,credential,boundOrigin,timers={setInt
         if(project&&id&&entity==='attempts'){
           if(method==='GET'&&segments.length===4)operation='getAttempt',args=[project,id];
           if(method==='GET'&&segments.length===5&&action==='result')operation='result',args=[project,id];
-          if(method==='POST'&&segments.length===5&&['stop','verify','resolve','retry'].includes(action))operation=action,args=[project,id],status=action==='stop'?202:200;
+          if(method==='POST'&&segments.length===5&&['stop','verify','resolve','retry','block','unblock'].includes(action))operation=action,args=[project,id],status=action==='stop'?202:200;
         }
         if(project&&id&&entity==='automations'){
           if(method==='GET'&&segments.length===4)operation='getAutomation',args=[project,id];

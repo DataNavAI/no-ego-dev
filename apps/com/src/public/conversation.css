@@ -357,3 +357,6 @@
 @media(max-width:480px){#bug-report .bug-report-primary{flex:1 0 100%}}
 
 .provider-connection form[hidden] { display: none; }
+
+#chat-workers:not([hidden]){display:flex;align-items:center;gap:8px;flex:none;margin:8px 16px 4px;color:#245881;font-size:13px;font-weight:600}
+#chat-workers::before{content:"";width:8px;height:8px;border-radius:50%;background:#2178ba;box-shadow:0 0 0 3px #e1effc}
