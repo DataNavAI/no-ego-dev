@@ -1,0 +1,12 @@
+{
+  "candidate_sha": "98be3e1f95bbc4d511095af6b1dfc0ea7dce6794",
+  "result": "pass",
+  "tested_at": "2026-12-21T12:43:47.945696+00:00",
+  "environment": "Chromium desktop 1280x900 and phone 390x844. Local Core and workspace events with synthetic gateway. Isolated Docker task-management eval with live model.",
+  "commands": [
+    "NED_UI_VIDEO_DIR=<private-folder> node --test --test-name-pattern=\"workspace stream updates\" docs/features/communicator/tests/TC-064.test.js",
+    "Repeat with NED_GOALS_MOBILE=1",
+    "npm run eval -- --skill task-management --case delegated-completion --credential-home <private> --context colima-eval --output-root <private>"
+  ],
+  "observations": "Recorded and reviewed staged tree e326428434ac22de0e849ff6bda1b89fe2202580 on both layouts. 0\u20132s verified work leads, 2\u20134s run ends and count clears, 4\u20136s work resumes and notices rotate. Around 6\u20138s Verifying appears and by 9s Done is visible with the draft intact. No private completion appears. Separate task-management evaluation passed after an initial verifier timeout. Two real workers finished, outputs matched and goal closed. Local recordings in goal-loop/e326428434ac22de0e849ff6bda1b89fe2202580 {\"mobile.mp4\": \"a575c59b3600b05299ff77f302c5a3812f2de59ae1b09638c7b6489e865dc553\", \"desktop.mp4\": \"32f9ffa3b90a4e3ec4a51032f6f1e7dd3ce672e67fb8fd15ad508762eb096896\"}"
+}
