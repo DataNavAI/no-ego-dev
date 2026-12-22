@@ -1,3 +1,5 @@
+import {modelChoices,renderModelPicker} from './model-picker.js';
+
 export function mountModelSetup({document,request=globalThis.fetch,changed=()=>{}}={}){
   const card=document.getElementById('model-setup'),toggle=document.getElementById('model-setup-toggle');
   if(!card||!toggle)return {ready:()=>true,refresh:async()=>{}};
@@ -22,13 +24,9 @@ export function mountModelSetup({document,request=globalThis.fetch,changed=()=>{
   const subscriptions=['claude-subscription-directsdk-experimental','antigravity-subscription-directsdk'];
   const providers=['openai','openrouter','gemini','anthropic','openai-codex',...subscriptions];
   const loginCode=element('model-login-code');
-  const choices=()=>Array.isArray(state?.models?.[provider.value])?state.models[provider.value].filter(id=>typeof id==='string'&&/^[a-zA-Z0-9][a-zA-Z0-9._:/-]{0,199}$/.test(id)).slice(0,100):[];
+  const choices=()=>modelChoices(state?.models,provider.value);
   function populate(selected){
-    model.replaceChildren();const ids=choices();
-    for(const id of ids){const option=document.createElement('option');option.value=id;option.textContent=id;model.append(option);}
-    if(selected&&!ids.includes(selected)){const option=document.createElement('option');option.value=selected;option.textContent=selected+' (current configuration)';option.disabled=true;model.prepend(option);}
-    if(!model.options.length){const option=document.createElement('option');option.value='';option.textContent='Models unavailable';model.append(option);}
-    model.value=selected??ids[0]??'';
+    renderModelPicker(model,choices(),selected);
   }
   function render(){
     const currentModel=element('current-model');

@@ -182,3 +182,11 @@ Subscription copy: “Claude Subscription”, “Gemini Subscription (Antigravit
 FR-013: The checking interstitial retains accessible heading focus without a visible rectangle around the noninteractive title. Initial discovery has a decorative neutral progress indicator with a static reduced-motion variant. The indicator disappears when discovery completes or fails. Interactive keyboard focus remains visible; unavailable status offers the existing Check connection action without releasing the required setup gate.
 
 CUJ-001 / TC-002 extend the existing delayed-status and unavailable/retry served-browser scenarios: enter with keyboard input; assert focused unoutlined heading, bounded centered content at 1280×900, 666×334 and 320×740, reduced-motion progress, hidden form until authoritative status, unavailable retry focus, and configured transition back to the composer. Fixtures, cleanup and remaining provider boundaries are unchanged. Browser screenshots are local synthetic evidence, not hosted OAuth or real model inference.
+
+### Shared model picker
+
+NED and Hub use the same native select renderer for provider-scoped model
+options. The caller supplies its catalog and controls whether a previously
+saved model outside that catalog can be selected. NED keeps the existing
+disabled current-configuration option and empty-catalog message. TC-002
+covers provider switches, configured models and an empty catalog.
