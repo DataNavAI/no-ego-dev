@@ -87,10 +87,10 @@ test('TC-064: project and task API verify a bound run instead of equating a clai
 
 
 test('TC-064: the workspace stream updates Goals when an agent stops and starts without task events',{timeout:20000},async t=>{
-  const {core,projectId,databasePath}=await domainFixture(t);
+  const {core,projectId,databasePath,task}=await domainFixture(t);
   const goal=await core.createGoal(projectId,{title:'Launch the customer portal'},'goal');
   const item=await core.createTask(projectId,{title:'Build the sign-in flow',parentId:goal.id,priority:2},'managed');
-  await core.createTask(projectId,{title:'Review the mobile layout',parentId:goal.id,priority:1},'review');
+  const review=await core.createTask(projectId,{title:'Review the mobile layout',parentId:goal.id,priority:1},'review');
   await core.enroll(projectId,item.id,{enabled:true},'enroll');
   const attempt=await core.createAttempt(projectId,item.id,{instructions:'Synthetic'},'attempt');
   const binding={runId:'fixture-run',sessionId:'live-session',startedAt:'2026-11-28T08:00:00.000Z'};
@@ -98,7 +98,7 @@ test('TC-064: the workspace stream updates Goals when an agent stops and starts 
   const dir=process.env.NED_UI_VIDEO_DIR;
   const viewport=process.env.NED_GOALS_MOBILE?{width:390,height:844}:{width:1280,height:900};
   const pauseForVideo=async()=>{if(dir)await new Promise(resolve=>setTimeout(resolve,750));};
-  const {page,ready,draft}=await browserChat(t,{
+  const {page,ready,draft,turns}=await browserChat(t,{
     existing:true,rows:[
       {id:1,role:'user',content:'Check the portal'},
       {id:2,role:'user',content:'[ASYNC DELEGATION BATCH COMPLETE — deleg_2aa11a75]\nA background fan-out unit you dispatched earlier returned private evidence'},
@@ -186,5 +186,39 @@ test('TC-064: the workspace stream updates Goals when an agent stops and starts 
   core.verify(projectId,attempt.id,{accepted:true,evidence:[{kind:'test',reference:'Fixture acceptance'}]},'verify');
   await core.complete(projectId,item.id,{evidence:[{kind:'test',reference:'Fixture acceptance'}]},'complete');
   await expect(page.locator('#chat-activity-content')).toContainText('Task · Done');
+  const outcome=page.locator('#transcript .goal-outcome');
+  await expect(outcome).toHaveCount(0);
+  await task.startTask(review.id);
+  await task.completeTask(review.id,'private check');
+  await task.completeTask(goal.id,'private completion sentinel');
+  await expect(outcome).toContainText('Launch the customer portal');
+  await expect(outcome).toContainText('Build the sign-in flow');
+  await expect(outcome).toContainText('Review the mobile layout');
+  await expect(draft).toHaveValue('Keep this draft');
   await pauseForVideo();
+  await page.reload();await page.clock.resume();await ready();
+  await expect(outcome).toHaveCount(1);
+  await expect(page.locator('#transcript')).not.toContainText('private completion sentinel');
+  await expect(draft).toBeEnabled();
+  await outcome.getByRole('button',{name:'Ask about this goal'}).click();
+  await expect(page.locator('#chat-task-references')).toContainText(goal.title);
+  await pauseForVideo();
+  page.once('dialog',dialog=>dialog.accept());
+  await page.locator('#debug-reset-chat').evaluate(button=>button.click());
+  await expect(page.locator('#debug-reset-status')).toHaveText('Fresh chat ready.');
+  await expect(outcome).toHaveCount(0);
+  await draft.fill('What is next?');await draft.press('Enter');
+  await expect.poll(()=>turns.length).toBe(1);
+  turns[0].partial();
+  const streaming=page.locator('#transcript [data-state="streaming"]');
+  await expect(streaming).toContainText('Visible partial');
+  await page.clock.setSystemTime(new Date());
+  const background=await core.createGoal(projectId,{title:'Check offline delivery'},'background');
+  await task.completeTask(background.id,'Private background notes');
+  await expect(outcome).toContainText(background.title);
+  await expect(page.locator('#transcript article').last()).toContainText('Visible partial');
+  await expect(streaming).toBeInViewport();
+  await pauseForVideo();
+  turns[0].finish();
+  await expect(page.locator('#transcript')).toContainText('Completed reply 1');
 });

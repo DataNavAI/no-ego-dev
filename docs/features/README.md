@@ -151,3 +151,5 @@ Communicator composer recovery and bug reporting: [FR-126–128 / CUJ-049 / TC-0
 Supervised goal progress and remapped container dispatch extend [Chat FR-129](communicator/SPEC.md#supervised-goal-progress-in-chat), [task management FR-020](task-management/SPEC.md) and [container FR-011](standalone-container/SPEC.md).
 
 Supervised goal recovery spans [Core](core-orchestration/SPEC.md#recovery-of-supervised-goals), [task management](task-management/SPEC.md) and [Chat](communicator/SPEC.md).
+
+Chat outcomes and supervised startup are covered by [Communicator TC-064](communicator/SPEC.md) and [task management](task-management/SPEC.md).

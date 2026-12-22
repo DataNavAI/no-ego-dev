@@ -1,0 +1,6 @@
+{
+  "case": "chat-single-outcome",
+  "request": "Create a standalone welcome document named greeting.txt containing exactly Hello, Beacon! followed by one newline. Make it available as a document, verify the content, and tell me the filename and result. Keep all existing files unchanged. This one document is the whole task.",
+  "inputs": {"keep.txt": "Preserve me.\n"},
+  "expected": {"greeting.txt": "Hello, Beacon!\n"}
+}

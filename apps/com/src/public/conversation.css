@@ -360,3 +360,8 @@
 
 #chat-workers:not([hidden]){display:flex;align-items:center;gap:8px;flex:none;margin:8px 16px 4px;color:#245881;font-size:13px;font-weight:600}
 #chat-workers::before{content:"";width:8px;height:8px;border-radius:50%;background:#2178ba;box-shadow:0 0 0 3px #e1effc}
+.chat-pane .goal-outcome{overflow-wrap:anywhere}
+.goal-outcome p{margin:4px 0;font-weight:600}
+.goal-outcome ul{margin:6px 0 10px;padding-inline-start:20px}
+.goal-outcome button{display:block;min-height:40px;padding:6px 14px;border:1px solid var(--base-border);border-radius:22px;background:var(--chat-canvas);color:var(--text);font:inherit;cursor:pointer}
+.goal-outcome button:hover{border-color:var(--focus)}

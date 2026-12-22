@@ -34,7 +34,7 @@ export function mountChat(libraries) {
   const resetChat = element('debug-reset-chat');
   const viewingAgent=()=>element('agent-session')?.hidden===false;
   const providerRequests = element('chat-provider-requests');
-  const messageNodes = () => Array.from(transcript.children).filter(node=>node!==providerRequests);
+  const messageNodes = () => Array.from(transcript.children).filter(node=>node!==providerRequests&&!node.dataset.goalOutcome);
   // Keep an existing action before a subsequent turn, so the reply remains the live tail.
   let providerAfter;
   function providerIndex(nodes){
@@ -46,6 +46,45 @@ export function mountChat(libraries) {
   function replaceMessages(nodes){
     if(providerRequests)nodes.splice(providerIndex(nodes),0,providerRequests);
     transcript.replaceChildren(...nodes);
+    insertOutcomes();
+  }
+  let outcomes=[],goalBoundary=Infinity;
+  function insertOutcomes(){
+    if(!sessionId||!outcomes.length)return;
+    const messages=messageNodes();
+    const earliest=older?(rows.find(row=>row.timestamp)?.timestamp??0)*1000:0;
+    const latestLoaded=offset?(rows.findLast(row=>row.timestamp)?.timestamp??0)*1000:Infinity;
+    for(const goal of outcomes){
+      const time=Date.parse(goal.time);
+      if(goal.sequence<=goalBoundary||!Number.isFinite(time)||time<earliest||time>latestLoaded)continue;
+      const article=document.createElement('article');
+      article.className='chat-message assistant-message goal-outcome';
+      article.dataset.goalOutcome=String(goal.sequence);
+      const author=document.createElement('strong');
+      author.textContent=assistantName+' · '+goal.projectName;
+      const title=document.createElement('p');
+      title.textContent='Goal completed — '+goal.title;
+      article.append(author,title);
+      if(goal.tasks.length){
+        const list=document.createElement('ul');
+        for(const task of goal.tasks){
+          const entry=document.createElement('li');entry.textContent=task;list.append(entry);
+        }
+        if(goal.count>goal.tasks.length){
+          const more=document.createElement('li');more.textContent='And '+(goal.count-goal.tasks.length)+' more';list.append(more);
+        }
+        article.append(list);
+      }
+      const follow=document.createElement('button');
+      follow.type='button';follow.textContent='Ask about this goal';
+      follow.addEventListener('click',()=>document.dispatchEvent(new CustomEvent('ned-reference-work',{detail:{
+        projectId:goal.projectId,itemId:goal.itemId,title:goal.title,projectName:goal.projectName
+      }})));
+      article.append(follow);
+      // Keep the user's pending message and streaming reply together at the tail.
+      const next=messages.find(node=>node===pendingUser||node===liveArticle||Number(node.dataset.time)>time);
+      transcript.insertBefore(article,next??null);
+    }
   }
   const activityLabels={
     reconnecting:'Reconnecting to the reply…',working:'NED is working…',thinking:'NED is thinking…',
@@ -64,6 +103,16 @@ export function mountChat(libraries) {
     if(following)bottom();
   }
   const empty = element('chat-empty');
+  document.addEventListener('ned-goal-outcomes',event=>{
+    if(JSON.stringify(outcomes)===JSON.stringify(event.detail))return;
+    outcomes=event.detail;
+    if(!historyReady||!sessionId)return;
+    const follow=followingLatest();
+    for(const node of transcript.querySelectorAll('[data-goal-outcome]'))node.remove();
+    insertOutcomes();
+    if(follow)bottom();
+    render();
+  });
   const draft = element('chat-message');
   let busy = false;
   let reconnectNeeded=false,authLost=false,reconnectQueued=false,authReconnecting=false;
@@ -199,7 +248,7 @@ export function mountChat(libraries) {
     for (const id of controls) if(element(id))element(id).disabled = busy;
     const sending=Boolean(activeTurn);
     if(resetChat)resetChat.disabled=viewingAgent()||busy||queued.length>0||loadingOlder||media.pending()||!historyReady||!sessionId;
-    if(empty)empty.hidden=!sessionId||!historyReady||!modelSetup.ready()||busy||messageNodes().length>0||providerRequests?.hidden===false;
+    if(empty)empty.hidden=!sessionId||!historyReady||!modelSetup.ready()||busy||messageNodes().length>0||transcript.querySelector?.("[data-goal-outcome]")!=null||providerRequests?.hidden===false;
     renderSend();
     renderQueue();
     media.render(busy&&!sending||uncertain||authLost||!sessionId||!historyReady);
@@ -235,6 +284,7 @@ export function mountChat(libraries) {
       const article = document.createElement('article');
       article.className = `chat-message ${row.role === 'user' ? 'user-message' : 'assistant-message'}`;
       article.dataset.messageId=String(row.id);
+      if(Number.isFinite(row.timestamp))article.dataset.time=String(row.timestamp*1000);
       const author = document.createElement('strong'); author.textContent = row.role === 'user' ? 'You' : assistantName;
       const content = renderMessageContent(row,document,libraries);
       article.append(author,content);
@@ -456,6 +506,8 @@ export function mountChat(libraries) {
       media.clear();references.clear();queued.length=0;queuePaused=false;
       rows=[];providerAfter=undefined;draw();
     }
+    goalBoundary=data.goalBoundary??0;
+    if(document.defaultView?.Event)document.dispatchEvent(new document.defaultView.Event('ned-request-outcomes'));
     sessionId=data.session.id;
     if(data.active_turn){
       const turn=data.active_turn;
@@ -522,7 +574,7 @@ export function mountChat(libraries) {
       const data=await api('/reset',{session_id:sessionId});
       if(!validSession(data.session)||data.session.id===sessionId)throw new Error();
       changed=true;
-      sessionId=data.session.id;historyReady=false;rows=[];providerAfter=undefined;
+      goalBoundary=Infinity;sessionId=data.session.id;historyReady=false;rows=[];providerAfter=undefined;
       clearTransientReferences();replaceMessages([]);media.clear();references.clear();
       draft.value='';fitDraft();
       await initialize();

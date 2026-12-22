@@ -210,3 +210,5 @@ owner alone can submit a recovery planner after checking enrollment, current
 attempt, gateway identity and activity. It persists the sending boundary before
 the request, resumes known runs by ID and never replays an uncertain admission.
 Verification and completion still require explicit evidence.
+
+Main Chat merges workspace goal outcomes with the loaded transcript by time. The reset sequence is persisted alongside Chat selection. The outcome includes project and work titles only and never injects a synthetic user or assistant turn into Hermes.

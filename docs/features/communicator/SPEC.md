@@ -1355,3 +1355,9 @@ For automatic filing, provision a dedicated writable GitHub release in DataNavAI
 - CUJ-046 / TC-068 and TC-064 also cover FR-129. Given the existing synthetic desktop/mobile workers, when a run stops or resumes without a task mutation, the count follows the same live session evidence as Goals. When two new tasks arrive together both appear in Chat. A private completion inserted beside ordinary history consumes its original page slot but never renders. Run both linked browser cases and inspect the draft, notices and counts, then dispose their isolated servers as above.
 
 For a claimed task, show Reviewing during a recovery review and Needs attention with a next step when review is unresolved. Use the existing workspace stream and TC-064. Keep private run text out of notifications.
+
+### Main Chat goal outcomes — TC-064 extension
+
+For a user relying solely on Chat, when a goal closes, including after the planner disconnects, render a durable NED completion message in main Chat. For the latest 20 completed goals in the workspace, show project, goal and a bounded summary of completed child work with a follow-up reference action. Use persisted completion metadata, never raw worker results or private completion reasons. Reload and repeated workspace snapshots must show one outcome per goal in the loaded history window. A fresh Chat excludes pre-reset completions. Preserve the current draft, follow-latest intent, provider cards, history offsets and agent transcript isolation.
+
+Given TC-064's temporary project and browser fixture, finish both children then close the goal with a private sentinel reason. Check that the workspace stream inserts one summary, a reload restores it and the action attaches the right goal without sending. Reset Chat and verify exclusion. Run the linked TC-064 browser test in both layouts and inspect recorded playback. Use fixture cleanup. A goal summary is UI context derived from work data, not an extra Hermes turn.

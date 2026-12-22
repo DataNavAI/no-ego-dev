@@ -606,3 +606,5 @@ private planner review after 15 seconds idle. A stopped or ambiguous run must
 be inspected. See [supervised recovery](features/core-orchestration/SPEC.md#recovery-of-supervised-goals).
 
 After supervised work, a new attempt outside retry requires the authenticated operator to explicitly set `operatorRestart: true` on creation after renewed approval. Ordinary planners must use retry and never override a stop.
+
+Workspace done goals include completion time and sequence from the completed event. Reset main Chat sessions expose goalBoundary from fixed-session selection. Chat history may return numeric Hermes timestamps in seconds. Goal messages use the separate workspace data and do not consume history offsets.
