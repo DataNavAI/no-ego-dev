@@ -58,7 +58,7 @@ export function readProjectWork(databasePath=resolveDatabasePath(),projectId,{in
       return blocker?{...item,blocker}:item;
     });
     const timestamp=Date.now();
-    const timing=db.prepare('SELECT item_id,type,value,created_at FROM ned_task_events WHERE project_id=? ORDER BY sequence').all(projectId);
+    const timing=db.prepare('SELECT sequence,item_id,type,value,created_at FROM ned_task_events WHERE project_id=? ORDER BY sequence').all(projectId);
     const histories=new Map();for(const event of timing){const list=histories.get(event.item_id)||[];list.push(event);histories.set(event.item_id,list);}
     const hasCore=db.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name='ned_core_attempts'").get();
     const responses=new Set(hasCore?db.prepare("SELECT DISTINCT task_id FROM ned_core_attempts WHERE project_id=? AND length(result_text)>0").all(projectId).map(row=>row.task_id):[]);
@@ -96,6 +96,10 @@ export function readProjectWork(databasePath=resolveDatabasePath(),projectId,{in
     }
     const runs=new Map((includeRunBindings&&hasCore?runBindings(db,projectId):[]).map(({taskId,...binding})=>[taskId,binding]));
     for(const item of items){
+      if(item.type==='goal'&&item.status==='done'){
+        const completion=histories.get(item.id)?.find(event=>event.type==='completed');
+        if(completion)item.completion={sequence:completion.sequence,time:completion.created_at};
+      }
       if(item.status==='working'){
         const phase=phases.get(item.id);
         if(phase)item.attemptPhase={state:phase.state,time:phase.created_at,sequence:phase.sequence};

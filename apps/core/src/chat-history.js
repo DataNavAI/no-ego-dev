@@ -47,7 +47,11 @@ export async function readHistoryPage({origin,session,offset,key,signal}){
     const data=JSON.parse(Buffer.concat(chunks).toString('utf8'));validateMessagePage(data.data);
     const requested=Math.min(limit,50-rows.length);
     if(data.data.length>requested)throw new Error('Invalid page.');
-    rows=[...data.data.map(projectHistoryMessage),...rows];
+    rows=[...data.data.map(row=>{
+      const message=projectHistoryMessage(row);
+      if(Number.isFinite(row.timestamp)&&row.timestamp>0)message.timestamp=row.timestamp;
+      return message;
+    }),...rows];
     if(data.data.length<requested)break;
   }
   validateMessagePage(rows);

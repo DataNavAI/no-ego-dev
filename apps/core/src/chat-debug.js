@@ -27,8 +27,30 @@ export function chatSelection(databasePath,identity,change){
     return db.write(()=>{
       if(read()!==change.expected)return false;
       db.setFeatureValue(namespace,identity,change.next);
+      const boundary=db.connection.prepare('SELECT COALESCE(MAX(sequence),0) AS seq FROM ned_task_events').get();
+      db.setFeatureValue('chat-goal-boundary',change.next,boundary.seq);
       return true;
     });
+  }finally{db.close();}
+}
+
+export function goalBoundary(databasePath,session){
+  if(session===defaultChatId)return 0;
+  const db=openNedDatabaseReadOnly({databasePath});
+  try{
+    const row=db.prepare("SELECT value FROM ned_feature_data WHERE namespace='chat-goal-boundary' AND key=?").get(session);
+    if(row)return JSON.parse(row.value);
+    // Upgrade an existing reset session without importing earlier completions.
+    const writable=openNedDatabase({databaseUrl:databasePath});
+    try{
+      return writable.write(()=>{
+        const previous=writable.getFeatureValue('chat-goal-boundary',session);
+        if(previous!==null)return previous;
+        const value=writable.connection.prepare('SELECT COALESCE(MAX(sequence),0) AS seq FROM ned_task_events').get().seq;
+        writable.setFeatureValue('chat-goal-boundary',session,value);
+        return value;
+      });
+    }finally{writable.close();}
   }finally{db.close();}
 }
 

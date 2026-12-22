@@ -1,15 +1,19 @@
 ---
 name: task-management
-description: Use for every user development request to track durable NED goals, tasks, blockers, estimates and visible outputs through the Core-backed CLI, preserving ownership, supervised recovery and verified completion.
+description: Use for every user development request to track durable NED goals, tasks, blockers, estimates and visible outputs through the Core-backed CLI, preserving ownership, fast supervised starts, recovery and verified Chat summaries.
 ---
 
 # Task management
 
 ## Main Chat workflow
 
-For a clearly new single-task Chat goal in a known registered project, after checking for existing work, immediately use `node <skill>/scripts/core-request.mjs PLAN <stable-request-id> /absolute/project '{"goal":"Outcome","title":"Task","description":"Scope, constraints and checks"}'`. Announce the saved goal and use START with the returned task ID in the next tool call. Reuse the identical PLAN key and arguments on transport interruption. Avoid exploratory implementation work before dispatch. Never PLAN for an assigned worker, review, question or existing goal.
+For a clearly new, approved single task in a known registered project, acknowledge it immediately. Use one call to save the goal, child and supervised worker assignment. Check for overlap from existing context or the current work graph if uncertain. Skip exploratory implementation and redundant project checks.
 
-For approved work, reuse or create an outcome goal and the fewest necessary tasks in the registered project. Focus it with `ned task focus` if needed. Announce the saved goal and first task in visible commentary, then immediately start the ready task with the [managed worker procedure](references/managed-execution.md). Stay in this turn to supervise through verification and closure unless the user explicitly requested queue-only handoff. Never substitute an unbound delegate, manual claim or implementation by Chat. An assigned worker executes only its own instructions and returns evidence privately. Questions, planning holds, existing owners, stop requests and explicit user constraints still apply.
+`node <skill>/scripts/core-request.mjs LAUNCH <stable-request-id> /absolute/project '{"goal":"Outcome","title":"Task","description":"Scope, constraints and acceptance checks"}'`
+
+Report the returned goal and actual worker state, then WATCH its attempt. Never issue START again for that task. After interruption, inspect existing records before any retry. Use PLAN alone for planning holds and START for existing ready tasks. Never LAUNCH as a worker, during recovery, for questions, or when approval, scope or ownership is uncertain.
+
+For approved work outside the shortcut, reuse or create an outcome goal and the fewest necessary tasks in the registered project. Focus it with `ned task focus` if needed. Announce the saved goal and first task in visible commentary, then immediately start the ready task with the [managed worker procedure](references/managed-execution.md). Stay in this turn to supervise through verification and closure unless the user explicitly requested queue-only handoff. Never substitute an unbound delegate, manual claim or implementation by Chat. An assigned worker executes only its own instructions and returns evidence privately. Questions, planning holds, existing owners, stop requests and explicit user constraints still apply.
 
 ## Default verification policy
 

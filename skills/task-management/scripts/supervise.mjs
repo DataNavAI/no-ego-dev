@@ -16,16 +16,20 @@ export async function supervise({client, origin, credential, method, id, project
     if (!response.ok || !payload.data) throw new Error('Check task attempts before continuing. Core returned '+(payload.error?.code ?? response.status));
     return payload.data;
   }
-  if(method==='PLAN'){
+  let goalId;
+  if(method==='PLAN'||method==='LAUNCH'){
     const {goal,title,description}=JSON.parse(scope);
     if(![goal,title,description].every(value=>typeof value==='string'&&value.trim())||id.length>90)
       throw new Error('Provide a stable request ID and nonempty goal, title and description.');
     const parent=await request(base+'/goals','POST',{title:goal,description},'plan-goal-'+id);
     const task=await request(base+'/tasks','POST',{title,description,parentId:parent.id},'plan-task-'+id);
-    return {projectId,goalId:parent.id,taskId:task.id};
+    if(method==='PLAN')return {projectId,goalId:parent.id,taskId:task.id};
+    goalId=parent.id;
+    id=task.id;
+    scope='';
   }
   let attemptId=id;
-  if (method==='START') {
+  if (method==='START'||method==='LAUNCH') {
     const task=await client.getItem(id);
     if (task.status!=='ready'||task.assignee||!task.parentId||task.type!=='task')
       throw new Error('Use an unclaimed ready task under a goal. Inspect its existing state.');
@@ -49,7 +53,7 @@ export async function supervise({client, origin, credential, method, id, project
     if(Date.now()>=deadline||!['queued','preparing','dispatching',...(method==='WATCH'?['running']:[])].includes(row.state)||row.errorCode){
       const {taskId,state,sessionId,runId,errorCode}=row;
       const result=state==='awaiting_verification'?await request(base+'/attempts/'+attemptId+'/result'):undefined;
-      return {projectId,taskId,attemptId,state,sessionId,runId,errorCode,result};
+      return {projectId,goalId,taskId,attemptId,state,sessionId,runId,errorCode,result};
     }
     await wait(1000);
   }

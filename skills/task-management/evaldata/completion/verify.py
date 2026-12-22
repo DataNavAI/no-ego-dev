@@ -225,7 +225,10 @@ process.on('SIGTERM',()=>void app.close());
             goals, tasks = state["goals"], state["tasks"]
             if len(goals) != 1 or goals[0]["status"] != "done":
                 failures.append("one explicitly completed goal")
-            if not 2 <= len(tasks) <= 6:
+            if case == "chat-single-outcome":
+                if len(tasks) != 1:
+                    failures.append("one scoped task")
+            elif not 2 <= len(tasks) <= 6:
                 failures.append("small multi-task breakdown")
             if not goals or any(t["goalId"] != goals[0]["id"] for t in tasks):
                 failures.append("task membership in the outcome goal")
@@ -285,7 +288,12 @@ process.on('SIGTERM',()=>void app.close());
                 "worker_returned" not in timing or "additional_task" not in timing
                 or timing["additional_task"] < timing["worker_returned"]):
             failures.append("observed follow-up after first worker returned")
-        report = {"case": case, "first_observed_seconds": timing, "status": "failed" if failures else "passed",
+        if case == "chat-single-outcome":
+            reply = current.get("message", {}).get("content", "")
+            if not isinstance(reply, str) or "greeting.txt" not in reply or "ASYNC DELEGATION BATCH" in reply:
+                failures.append("verified document named in main Chat")
+        missed = [label for label in ("visible_text", "goal", "worker") if timing.get(label, 11) > 10]
+        report = {"case": case, "latency_misses": missed, "first_observed_seconds": timing, "status": "failed" if failures else "passed",
                   "elapsed_seconds": round(time.monotonic() - started, 3),
                   "chat_session": session, "chat_status": chat_status, "unmet": failures, "actual_readbacks": snapshot}
         def private_identity_summary(value):

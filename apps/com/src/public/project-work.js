@@ -57,6 +57,12 @@ export function mountProjectWork({document,fetch}){
     if(workers.textContent!==text)workers.textContent=text;
     workers.hidden=!count;
   }
+  let latestOutcomes;
+  function publishOutcomes(){
+    if(latestOutcomes&&document.defaultView?.CustomEvent)
+      document.dispatchEvent(new document.defaultView.CustomEvent('ned-goal-outcomes',{detail:latestOutcomes}));
+  }
+  document.addEventListener('ned-request-outcomes',publishOutcomes);
   let snapshot;let pending=false;let refreshQueued=false;
   const draw=()=>{
     if(!snapshot)return;
@@ -83,6 +89,14 @@ export function mountProjectWork({document,fetch}){
       });
       dashboardModel(items);
       showWorkers(items);
+      latestOutcomes=items.filter(item=>item.completion&&item.type==='goal'&&item.status==='done')
+        .sort((a,b)=>b.completion.sequence-a.completion.sequence).slice(0,20).reverse()
+        .map(goal=>{
+          const children=items.filter(item=>item.parentId===goal.id&&item.status==='done');
+          return {projectId:goal.projectId,itemId:goal.sourceId,projectName:goal.projectName,title:goal.title,
+            ...goal.completion,count:children.length,tasks:children.slice(0,3).map(item=>item.title)};
+        });
+      publishOutcomes();
       activity?.update(data.projects);
       const next={projectId:'all-projects',items};
       if(previous&&JSON.stringify(previous)===JSON.stringify(next))return;
