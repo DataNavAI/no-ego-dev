@@ -5,7 +5,7 @@
 .task-reference-list:empty{display:none}
 .chat-message{font-size:16px;line-height:1.5;padding:8px 0}.chat-message p{line-height:1.5}.chat-message>strong{position:static;display:block;width:auto;height:auto;clip:auto;overflow:visible;white-space:normal;margin:0 0 4px;font-size:12px;font-weight:650;color:#555d67}
 .chat-message.user-message{margin:4px 0 8px auto;width:fit-content;max-width:94%;padding:8px 12px;border:0;background:#eef0f2;border-radius:22px}.user-message .message-copy::after{background:#eef0f2}
-.markdown-content p{margin-bottom:8px}.markdown-content h1,.markdown-content h2,.markdown-content h3{font-size:18px;line-height:1.4;margin-top:16px}.markdown-content h4,.markdown-content h5,.markdown-content h6{font-size:16px}.message-content pre,.markdown-content pre code{white-space:pre;overflow-wrap:normal}.message-content pre{overflow-x:auto;max-width:100%;font-size:13px}.markdown-content li{margin:3px 0}.message-actions{position:relative;min-height:20px;height:20px;margin-top:2px;padding-right:24px}.message-copy{position:absolute;right:-10px;top:-12px;width:44px;height:44px;min-height:44px;background:transparent}.message-copy::before{left:15px;top:14px}.message-copy::after{left:18px;top:17px}.message-content>p{margin:0 0 4px}.message-copy-status{font-size:11px}.chat-message[data-state="pending"]{opacity:.7}
+.message-actions{position:relative;min-height:20px;height:20px;margin-top:2px;padding-right:24px}.message-copy{position:absolute;right:-10px;top:-12px;width:44px;height:44px;min-height:44px;background:transparent}.message-copy::before{left:15px;top:14px}.message-copy::after{left:18px;top:17px}.message-content>p{margin:0 0 4px}.message-copy-status{font-size:11px}.chat-message[data-state="pending"]{opacity:.7}
 .chat-activity{position:relative;flex:0 2 auto;margin:4px 12px 0;padding:6px 40px 6px 10px;border:1px solid #cbddec;border-left:3px solid #6998c3;border-radius:8px;background:#edf5fc;box-shadow:none;max-height:min(112px,18dvh);overflow:auto;overscroll-behavior:contain;color:#253f56}
 .activity-heading{position:absolute;right:0;top:0;display:flex;align-items:center}.activity-heading button{flex:none;min-width:44px;min-height:44px;padding:0;border:0;border-radius:8px;background:transparent;color:#515963;font-size:20px}
 .activity-heading button:hover{background:#dcebf8}.activity-row{position:relative;width:100%;min-height:44px;text-align:left;color:inherit;background:transparent;border:0;border-radius:3px;margin:0;padding:3px 22px 3px 4px;display:grid;gap:1px;font-size:12px;line-height:1.35;overflow-wrap:anywhere}.activity-row::after{content:'';position:absolute;right:7px;top:calc(50% - 4px);width:7px;height:7px;border-top:1.5px solid currentColor;border-right:1.5px solid currentColor;transform:rotate(45deg)}.activity-row:hover{background:#dcebf8}.activity-row:focus-visible{outline:2px solid #45657e;outline-offset:-2px}.activity-row+.activity-row{border-top:1px solid #cbddec}.activity-status{font-size:10px;font-weight:600;color:#415d75}.activity-title{font-weight:500}.activity-row[data-status="blocked"] .activity-status{color:#825a17}.activity-row[data-status="done"] .activity-status{color:#356643}
@@ -360,3 +360,101 @@
 
 #chat-workers:not([hidden]){display:flex;align-items:center;gap:8px;flex:none;margin:8px 16px 4px;color:#245881;font-size:13px;font-weight:600}
 #chat-workers::before{content:"";width:8px;height:8px;border-radius:50%;background:#2178ba;box-shadow:0 0 0 3px #e1effc}
+
+/* Reading styles for rendered assistant Markdown. */
+.chat-pane .markdown-content {
+  max-inline-size: 68ch;
+  font-size: 1rem;
+  line-height: 1.65;
+}
+.chat-pane .markdown-content p {
+  margin-block: 0 .8em;
+  line-height: inherit;
+}
+.chat-pane .markdown-content :is(h1,h2,h3,h4,h5,h6) {
+  margin: 1.15em 0 .4em;
+  font-weight: 700;
+  line-height: 1.25;
+  letter-spacing: -.018em;
+}
+.chat-pane .markdown-content h1 { font-size: 1.5em; }
+.chat-pane .markdown-content h2 { font-size: 1.25em; }
+.chat-pane .markdown-content h3 { font-size: 1.125em; }
+.chat-pane .markdown-content :is(h4,h5,h6) {
+  font-size: 1em;
+  letter-spacing: normal;
+}
+.chat-pane .markdown-content :is(ul,ol) {
+  margin-block: .55em .9em;
+  padding-inline-start: 1.5em;
+}
+.chat-pane .markdown-content li { margin-block: .22em; }
+.chat-pane .markdown-content li > :is(ul,ol) { margin-block: .25em .4em; }
+.chat-pane .markdown-content blockquote {
+  margin: .85em 0;
+  padding: .35em 0 .35em .85em;
+  border: 0;
+  border-inline-start: 3px solid #8299b1;
+  color: var(--muted);
+}
+.chat-pane .markdown-content blockquote > :last-child { margin-bottom: 0; }
+.chat-pane .markdown-content a[href] {
+  color: #18578e;
+  text-decoration: underline;
+  text-underline-offset: .15em;
+}
+.markdown-content :is(a,.markdown-scroll):focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+.chat-pane .markdown-content code {
+  font-size: .875em;
+  background: #f5f7fa;
+}
+.markdown-content .markdown-scroll {
+  max-inline-size: 100%;
+  overflow-x: auto;
+  margin-block: .85em;
+  border: 1px solid #b6c7d8;
+  border-radius: 8px;
+  background: #f5f7fa;
+}
+.markdown-content .markdown-scroll pre {
+  margin: 0;
+  padding: .85em 1em;
+  max-inline-size: none;
+  overflow: visible;
+  white-space: pre;
+  background: transparent;
+  font-size: .875rem;
+}
+.markdown-content .markdown-scroll pre code {
+  white-space: inherit;
+  font-size: inherit;
+  background: transparent;
+}
+.markdown-content .markdown-scroll table {
+  display: table;
+  inline-size: 100%;
+  max-inline-size: none;
+  margin: 0;
+  font-size: .9375em;
+  line-height: 1.45;
+}
+.markdown-content .markdown-scroll :is(th,td) {
+  min-inline-size: 0;
+  padding: .5em .65em;
+  border: 0;
+  border-block-end: 1px solid var(--border);
+  white-space: normal;
+  overflow-wrap: normal;
+}
+.markdown-content .markdown-scroll th { background: #e6eef6; }
+.markdown-content .markdown-scroll tbody > :last-child > td { border-block-end: 0; }
+.chat-pane .markdown-content > :first-child { margin-block-start: 0; }
+.chat-pane .markdown-content > :last-child { margin-block-end: 0; }
+@media (max-width: 480px) {
+  .markdown-content .markdown-scroll :is(th,td) {
+    padding-inline: .45em;
+  }
+}

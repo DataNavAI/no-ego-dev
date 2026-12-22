@@ -193,3 +193,18 @@ Desktop Settings follow-up #274 groups existing access/provider/secret controls 
 
 ### Project views (#309)
 Use five horizontally scrollable Project tabs: Goals, Artifacts, Preview, Dashboard, Debug. Debug is ordinary Project content, never a third pane/modal. Dashboard is a full-height registered-server canvas with compact reload/open toolbar; empty state uses a centered heading and one sentence, not progress cards. Remove Settings navigation. Preserve private Secrets and Connections dialogs under Chat Message options; return focus to their trigger, clear sensitive fields on close, maintain44px controls and320px fit. Keep the existing light theme and current tab typography.
+
+### Chat Markdown reading rubric
+
+Score each dimension from zero to two using the served desktop and 320px
+specimens in TC-074. Two points require the entire criterion in the test scope.
+
+| Dimension | Criterion |
+| --- | --- |
+| Hierarchy | Three clearly distinguishable heading levels, with body emphasis and link affordances. |
+| Prose | A bounded reading measure, 16px default text and line spacing of at least 1.6. |
+| Rhythm | Paragraphs, nested lists and quotes have consistent spacing and visible hierarchy. |
+| Structured content | Semantic Markdown survives rendering. Code, table headers and cells remain distinguishable. |
+| Narrow layout | Wide blocks stay within the message, and overflow is reachable by keyboard. |
+
+This scores the documented reading specimen. Live content and physical devices are separate verification.
