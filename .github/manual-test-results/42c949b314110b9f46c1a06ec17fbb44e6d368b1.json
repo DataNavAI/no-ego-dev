@@ -1,0 +1,13 @@
+{
+  "candidate_sha": "42c949b314110b9f46c1a06ec17fbb44e6d368b1",
+  "result": "pass",
+  "tested_at": "2026-12-22T05:10:02.744307+00:00",
+  "environment": "Chromium desktop 1280x900 and phone 390x844. Local Core and workspace events with synthetic gateway. Isolated Docker task-management eval with live model.",
+  "commands": [
+    "npm run eval -- --skill task-management --case discovered-follow-up --credential-home <private> --context colima-eval --output-root <private>",
+    "NED_UI_VIDEO_DIR=<private-folder> node --test --test-name-pattern=\"workspace stream updates\" docs/features/communicator/tests/TC-064.test.js",
+    "Repeat with NED_GOALS_MOBILE=1",
+    "npm run eval -- --skill task-management --case delegated-completion --credential-home <private> --context colima-eval --output-root <private>"
+  ],
+  "observations": "Recorded and reviewed tree a7e6097772754a2c3021d8762c9240274ad2afd2 on both layouts. Worker status clears and resumes in the first 5s. Around 6\u201310s the stream shows Verifying, Reviewing and Needs attention. Done appears by 12s with the draft preserved. No private worker text in Chat. Separate model runs verified exact outputs and goal closure including a discovered follow-up. Local recordings in goal-recovery/a7e6097772754a2c3021d8762c9240274ad2afd2 {\"mobile.mp4\": \"eba064e4407e9cbedf52fa5ccb007f7d8d6bfb9505f2578b8a88555e9421a325\", \"desktop.mp4\": \"c19d5bcf3ff1e936e69d4c2bee68c886dfcb4002804b511fa96be6ae7d8a1e43\"}"
+}
