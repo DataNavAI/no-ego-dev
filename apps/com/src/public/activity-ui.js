@@ -1,5 +1,5 @@
 export function claimLabel(phase){
-  return ({awaiting_verification:'Verifying',failed:'Needs attention',unknown:'Needs review',queued:'Queued',preparing:'Starting',dispatching:'Starting',succeeded:'Verified'})[phase]||'Claimed';
+  return ({reviewing:'Reviewing',attention:'Needs attention',awaiting_verification:'Verifying',failed:'Needs attention',unknown:'Needs review',queued:'Queued',preparing:'Starting',dispatching:'Starting',succeeded:'Verified'})[phase]||'Claimed';
 }
 
 export function mountActivity({document,onOpen=()=>{}}){

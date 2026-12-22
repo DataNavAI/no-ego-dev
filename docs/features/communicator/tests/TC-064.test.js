@@ -176,6 +176,13 @@ test('TC-064: the workspace stream updates Goals when an agent stops and starts 
   await expect(workers).toBeHidden();
   await expect(goals).toContainText('Verifying');
   await pauseForVideo();
+  core.store.event(projectId,'attempt',attempt.id,'review.running');
+  await expect(goals).toContainText('Reviewing');
+  await pauseForVideo();
+  core.store.event(projectId,'attempt',attempt.id,'review.attention');
+  await expect(goals).toContainText('Ask NED to check this attempt');
+  await expect(page.locator('#chat-activity-content')).toContainText('Needs attention');
+  await pauseForVideo();
   core.verify(projectId,attempt.id,{accepted:true,evidence:[{kind:'test',reference:'Fixture acceptance'}]},'verify');
   await core.complete(projectId,item.id,{evidence:[{kind:'test',reference:'Fixture acceptance'}]},'complete');
   await expect(page.locator('#chat-activity-content')).toContainText('Task · Done');

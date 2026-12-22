@@ -215,6 +215,7 @@ export function mountGoalTasks({document,fetch}){
           }else guidance.append(node('p','No next step has been recorded.'));
           card.append(guidance);
         }
+        if(item.status==='claimed'&&item.attemptPhase?.state==='attention')card.append(node('p','Ask NED to check this attempt before continuing.','delivery-muted'));
         if(item.status==='claimed'&&claimLabel(item.attemptPhase?.state)==='Claimed'&&inactiveExecution[item.executionState])card.append(node('p',inactiveExecution[item.executionState],'delivery-muted'));
         if(!group.goal&&item.projectName) card.append(node('p',item.projectName,'delivery-muted'));
         const delivery=item.delivery||{};

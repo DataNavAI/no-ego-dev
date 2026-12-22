@@ -68,6 +68,7 @@ export function createBrowserApi({databasePath,home,env=process.env,chatGateway,
     return error(404,'not_found','Not found.');
   };
   handler.activeSessions=chat.activeSessions;
+  handler.pendingTurn=chat.pendingTurn;
   handler.chatBusy=chat.isBusy;
   handler.setHubRegistration=input=>models.register(input);
   handler.close=async()=>{await identity.close();chat.close();projects.close();activity.close();await work.close();await models.close();};

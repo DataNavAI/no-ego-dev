@@ -66,10 +66,11 @@ export function readProjectWork(databasePath=resolveDatabasePath(),projectId,{in
     const results=new Map(hasCore?db.prepare('SELECT task_id,SUM(length(CAST(result_text AS BLOB))) AS bytes FROM ned_core_attempts WHERE project_id=? GROUP BY task_id').all(projectId).map(row=>[row.task_id,row.bytes]):[]);
     const deliveryRevisions=new Map(hasCore?db.prepare("SELECT entity_id,MAX(sequence) AS revision FROM ned_core_events WHERE project_id=? AND entity_type='task' GROUP BY entity_id").all(projectId).map(row=>[row.entity_id,row.revision]):[]);
     const phases=new Map(hasCore?db.prepare(`
-      SELECT a.task_id, a.state, e.created_at, e.sequence
+      SELECT a.task_id, CASE WHEN e.event_type='review.running' THEN 'reviewing'
+        WHEN e.event_type='review.attention' THEN 'attention' ELSE a.state END AS state, e.created_at, e.sequence
       FROM ned_core_attempts a JOIN ned_core_events e ON e.entity_id=a.id AND e.project_id=a.project_id
       WHERE a.project_id=? AND e.entity_type='attempt'
-        AND e.event_type IN ('attempt.created','attempt.admitted','attempt.completed','attempt.failed','attempt.verified','attempt.unknown','subagent.start','subagent.complete')
+        AND e.event_type IN ('review.running','review.attention','attempt.created','attempt.admitted','attempt.completed','attempt.failed','attempt.verified','attempt.unknown','subagent.start','subagent.complete')
       ORDER BY e.sequence DESC LIMIT 64
     `).all(projectId).reverse().map(row=>[row.task_id,row]):[]);
     const sessions=new Map();

@@ -1,3 +1,4 @@
+import {createReviewLoop} from './reviews.js';
 import {randomUUID,createHash} from 'node:crypto';
 import {createExecutionOwner} from './owner.js';
 import {createHermesGateway} from './hermes.js';
@@ -215,6 +216,10 @@ export async function createCoreRuntime(options={}) {
       store.updateTick(request.id,{state:'failed',counts:{...counts,errorCode:error.code??'coordinator_unavailable'},finishedAt:store.now()});
     }
   }
+  const review=createReviewLoop({store,gateway,clock,admit,options,assertOwner:()=>{
+    if(closing)throw new Error('Coordinator closing');
+    owner.assert();
+  }});
   async function performMaintenance(){
     if(closing||!acquire())return;
     owner.assert();
@@ -231,6 +236,7 @@ export async function createCoreRuntime(options={}) {
       nextDispatch=clock()+intervalMs;
       await tick();
     }
+    if(!closing)await review();
     let naming=0;
     for(const attempt of store.listAttempts({states:[...observedStates,'awaiting_verification'],limit:10})){
       if(naming>=10||closing)break;naming+=await nameBindings(attempt,10-naming);

@@ -149,3 +149,5 @@ Consistent Chat/Goals status #340: [FR-122 / CUJ-046 / TC-068](communicator/SPEC
 
 Communicator composer recovery and bug reporting: [FR-126–128 / CUJ-049 / TC-073](communicator/SPEC.md#recover-a-disabled-composer-and-report-a-ui-bug). Automatic GitHub filing requires an instance credential and screenshot release.
 Supervised goal progress and remapped container dispatch extend [Chat FR-129](communicator/SPEC.md#supervised-goal-progress-in-chat), [task management FR-020](task-management/SPEC.md) and [container FR-011](standalone-container/SPEC.md).
+
+Supervised goal recovery spans [Core](core-orchestration/SPEC.md#recovery-of-supervised-goals), [task management](task-management/SPEC.md) and [Chat](communicator/SPEC.md).

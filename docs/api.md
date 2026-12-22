@@ -599,3 +599,10 @@ manual filing fallback. An ambiguous POST result is never retried by COM.
 The container also accepts authenticated Core coordination on its internal loopback port when the published browser port differs. The local peer and Host must be loopback and Origin must match (GET may omit Origin). Browser presentation routes retain the published authority. The aggregated work projection includes up to 32 recent events per category per project, coalesced by item with current verified status. The legacy activity stream retains its latest-per-category shape. Chat history preserves the ID of a private Hermes async completion as an empty tool row.
 
 After verification rejection or a failed run, POST `/api/v1/projects/:project/attempts/:attempt/block` with `{reason,service?}` to persist the external dependency as Core owner. POST the sibling `unblock` with an empty object after confirming resolution. Both require a mutation key, the latest failed attempt and its original owner. Retry uses a new instruction set and key.
+
+For Chat-managed goal tasks, authenticated attempt creation accepts optional
+`supervise: true`. Core admits these on owner maintenance and can request a
+private planner review after 15 seconds idle. A stopped or ambiguous run must
+be inspected. See [supervised recovery](features/core-orchestration/SPEC.md#recovery-of-supervised-goals).
+
+After supervised work, a new attempt outside retry requires the authenticated operator to explicitly set `operatorRestart: true` on creation after renewed approval. Ordinary planners must use retry and never override a stop.

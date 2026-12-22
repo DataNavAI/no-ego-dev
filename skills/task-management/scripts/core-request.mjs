@@ -11,7 +11,7 @@ try {
   const origin = new URL(configured);
   if (origin.protocol !== 'http:' || !['127.0.0.1', 'localhost', '[::1]'].includes(origin.hostname) ||
       origin.username || origin.password || origin.pathname !== '/' || origin.search || origin.hash) throw new Error('A configured loopback NED API is required.');
-  const managed = ['START','WATCH'].includes(method);
+  const managed = ['PLAN','START','WATCH'].includes(method);
   if (managed && (!/^[A-Za-z0-9_-]{1,200}$/.test(route) || requestId || (method === 'WATCH' && inputFile))) throw new Error('Expected a task or attempt ID and absolute project.');
   if (!managed && (!['GET', 'POST', 'PUT'].includes(method) || !/^\/(?:projects\/[A-Za-z0-9_-]+\/(?:tasks\/[A-Za-z0-9_-]+\/(?:enrollment|attempts|complete)|attempts(?:\/[A-Za-z0-9_-]+(?:\/(?:result|verify|retry|block|unblock))?)?)|coordinator\/reconcile(?:\/[A-Za-z0-9_-]+)?)$/.test(route))) throw new Error('Unsupported Core request.');
   if (!path.isAbsolute(project)) throw new Error('An absolute project path is required.');
