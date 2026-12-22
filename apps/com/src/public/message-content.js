@@ -99,6 +99,15 @@ export function renderMessageContent(row,document,libraries){
         if(!/^https?:\/\//i.test(href))link.removeAttribute('href');
         else link.setAttribute('rel','noopener noreferrer');
       }
+      for (const block of fragment.querySelectorAll('pre,table')) {
+        const region = document.createElement('div');
+        region.className = 'markdown-scroll';
+        region.tabIndex = 0;
+        region.setAttribute('role', 'region');
+        region.setAttribute('aria-label', block.tagName === 'TABLE' ? 'Table' : 'Code block');
+        block.replaceWith(region);
+        region.append(block);
+      }
       readableApprovalLinks(fragment,document);section.append(fragment);root.append(section);
       }catch{const text=document.createElement('p');text.textContent=part.text;root.append(text);}
     }else if(part.kind==='text'&&row.role==='user'&&document.createElement('span').setAttribute)root.append(literalLinks(part.text,document));

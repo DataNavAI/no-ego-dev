@@ -1355,3 +1355,30 @@ For automatic filing, provision a dedicated writable GitHub release in DataNavAI
 - CUJ-046 / TC-068 and TC-064 also cover FR-129. Given the existing synthetic desktop/mobile workers, when a run stops or resumes without a task mutation, the count follows the same live session evidence as Goals. When two new tasks arrive together both appear in Chat. A private completion inserted beside ordinary history consumes its original page slot but never renders. Run both linked browser cases and inspect the draft, notices and counts, then dispose their isolated servers as above.
 
 For a claimed task, show Reviewing during a recovery review and Needs attention with a next step when review is unresolved. Use the existing workspace stream and TC-064. Keep private run text out of notifications.
+
+## Chat message typography
+
+- FR-130: Assistant Markdown uses a readable text measure, a visible heading
+  hierarchy and distinct spacing for paragraphs and nested lists. Quotes, links,
+  inline code, fenced code and tables remain distinguishable on desktop and mobile.
+  Wide code and tables scroll within the message, including by keyboard. User
+  messages continue to display literal text. Rendering retains the existing
+  Markdown sanitization and link rules.
+
+### CUJ-050: Read a structured answer
+A chat user opens a conversation with a structured answer and scans its headings,
+reads paragraphs and lists, and inspects code and table cells at desktop and
+narrow mobile widths. Wide content remains navigable without scrolling the page
+sideways. This is critical for reading answers that include instructions or data.
+
+### TC-074: Read Markdown on desktop and mobile
+- Journey / requirements: CUJ-050 / FR-130.
+- Level / automation: browser integration; [TC-074](tests/TC-074.test.js).
+- Given a fresh synthetic served chat fixture with a reply containing Markdown
+  headings, text, lists, a link, a quote, code and a wide table.
+- When the owner opens the conversation at 1440px and 320px.
+- Then semantic elements are present, headings have distinct sizes, prose has
+  sufficient line spacing, and wide blocks stay inside the message with keyboard
+  access. The user message retains its literal asterisks.
+- Cleanup: close the isolated browser and server and remove the temporary profile.
+- Pass evidence: browser assertions and optional rendered evidence outside Git.
