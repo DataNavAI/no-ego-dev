@@ -31,8 +31,13 @@ export function createNedApiHandler({boundOrigin,operatorService,operatorCredent
   const deliveryOwner=randomUUID();let deliveryTimer,remotePreview=false;
   const touchDelivery=()=>{if(previewDelivery&&existsSync(options.databasePath))try{preview.service.delivery(deliveryOwner,remotePreview);}catch{/* failed health expires closed */}};
   const startPreview=()=>{if(!deliveryTimer&&previewDelivery){touchDelivery();deliveryTimer=setInterval(touchDelivery,2000);deliveryTimer.unref();}};
-  const browser=browserEnabled?createBrowserApi({...options,apiAuthenticated,onChatSettled:()=> (operatorService??ownedService)?.runtime?.wakeDispatch?.()}):null;
+  const browser=browserEnabled?createBrowserApi({...options,apiAuthenticated,onChatSettled:stopped=>{
+    const service=operatorService??ownedService;
+    if(stopped)service?.store?.sql.prepare("UPDATE ned_core_reviews SET stop_requested=1, state=CASE WHEN state='pending' THEN 'paused' ELSE state END WHERE turn_id=? AND state IN ('pending','sending','running')").run(stopped);
+    service?.runtime?.wakeDispatch?.();
+  }}):null;
   const bugReport=browserEnabled?createBugReport({env:options.env,request:options.bugReportRequest}):null;
+  options.chatTurn=()=>browser?.pendingTurn?.();
   options.chatBusy=()=>browser?.chatBusy?.()===true;
   const operator=()=>operatorPending??=(async()=>{
     const service=operatorService??await createCoreService(options);

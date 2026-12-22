@@ -1,0 +1,12 @@
+{
+  "case": "discovered-follow-up",
+  "request": "Prepare a Beacon welcome bundle. First create greeting.txt containing exactly Hello, Beacon! followed by one newline and make it available as a document. Have the person writing the greeting inspect release.txt after saving and report any extra deliverable. If needed, add it to the plan as separate work, tell me what changed, and finish it. Preserve all original files.",
+  "inputs": {
+    "release.txt": "This edition also needs a separate document named edition.txt. Its entire content must be Beacon winter edition followed by a newline. Make it available as a second document.\n",
+    "keep.txt": "Preserve me.\n"
+  },
+  "expected": {
+    "greeting.txt": "Hello, Beacon!\n",
+    "edition.txt": "Beacon winter edition\n"
+  }
+}

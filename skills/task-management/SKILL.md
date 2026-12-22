@@ -1,11 +1,13 @@
 ---
 name: task-management
-description: Use for every user development request to track durable NED goals, tasks, blockers, estimates and visible outputs through the Core-backed CLI, preserving ownership and verified completion.
+description: Use for every user development request to track durable NED goals, tasks, blockers, estimates and visible outputs through the Core-backed CLI, preserving ownership, supervised recovery and verified completion.
 ---
 
 # Task management
 
 ## Main Chat workflow
+
+For a clearly new single-task Chat goal in a known registered project, after checking for existing work, immediately use `node <skill>/scripts/core-request.mjs PLAN <stable-request-id> /absolute/project '{"goal":"Outcome","title":"Task","description":"Scope, constraints and checks"}'`. Announce the saved goal and use START with the returned task ID in the next tool call. Reuse the identical PLAN key and arguments on transport interruption. Avoid exploratory implementation work before dispatch. Never PLAN for an assigned worker, review, question or existing goal.
 
 For approved work, reuse or create an outcome goal and the fewest necessary tasks in the registered project. Focus it with `ned task focus` if needed. Announce the saved goal and first task in visible commentary, then immediately start the ready task with the [managed worker procedure](references/managed-execution.md). Stay in this turn to supervise through verification and closure unless the user explicitly requested queue-only handoff. Never substitute an unbound delegate, manual claim or implementation by Chat. An assigned worker executes only its own instructions and returns evidence privately. Questions, planning holds, existing owners, stop requests and explicit user constraints still apply.
 

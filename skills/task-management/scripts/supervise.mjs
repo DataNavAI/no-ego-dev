@@ -16,6 +16,14 @@ export async function supervise({client, origin, credential, method, id, project
     if (!response.ok || !payload.data) throw new Error('Check task attempts before continuing. Core returned '+(payload.error?.code ?? response.status));
     return payload.data;
   }
+  if(method==='PLAN'){
+    const {goal,title,description}=JSON.parse(scope);
+    if(![goal,title,description].every(value=>typeof value==='string'&&value.trim())||id.length>90)
+      throw new Error('Provide a stable request ID and nonempty goal, title and description.');
+    const parent=await request(base+'/goals','POST',{title:goal,description},'plan-goal-'+id);
+    const task=await request(base+'/tasks','POST',{title,description,parentId:parent.id},'plan-task-'+id);
+    return {projectId,goalId:parent.id,taskId:task.id};
+  }
   let attemptId=id;
   if (method==='START') {
     const task=await client.getItem(id);
@@ -31,7 +39,7 @@ export async function supervise({client, origin, credential, method, id, project
     if(Buffer.byteLength(instructions)>16384)throw new Error('Shorten the task scope before dispatch.');
     const path=base+'/tasks/'+id;
     await request(path+'/enrollment','PUT',{enabled:true},'chat-enroll-'+id);
-    const attempt=await request(path+'/attempts','POST',{instructions,role:'worker'},'chat-start-'+id);
+    const attempt=await request(path+'/attempts','POST',{instructions,role:'worker',supervise:true},'chat-start-'+id);
     attemptId=attempt.id;
     await request('/coordinator/reconcile','POST',{},'chat-admit-'+attemptId);
   }

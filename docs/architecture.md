@@ -204,3 +204,9 @@ See the [bug report delivery API](api.md#bug-report-delivery).
 ### Chat goal supervision
 
 The [task planner](../skills/task-management/references/managed-execution.md) requests enrollment, reservation and explicit reconciliation against the same Core as the workspace. Chat waits for the managed result and makes the verification, retry and replanning decisions. Background queue admission remains separate. Chat uses distinct verified task worker and child session IDs. The gateway aggregate counts batches and is excluded. Unbound delegations never make a specific task Working.
+
+Core stores supervised review intent alongside the reservation. The execution
+owner alone can submit a recovery planner after checking enrollment, current
+attempt, gateway identity and activity. It persists the sending boundary before
+the request, resumes known runs by ID and never replays an uncertain admission.
+Verification and completion still require explicit evidence.

@@ -155,9 +155,18 @@ process.on('SIGTERM',()=>void app.close());
         deadline = run_deadline
         snapshot = {}
         first_finished = {}
+        timing = {}
+        case = manifest.get("case", "delegated-completion")
+
+        def mark(label):
+            timing.setdefault(label, round(time.monotonic() - started, 3))
 
         def observe():
             goals, tasks = cli("goal", "list"), cli("task", "list")
+            if goals:
+                mark("goal")
+            if len(tasks) > 1:
+                mark("additional_task")
             workers, outputs, histories = {}, {}, {}
             for task in tasks:
                 task_id = task["id"]
@@ -168,8 +177,11 @@ process.on('SIGTERM',()=>void app.close());
                 for attempt in attempts["data"]:
                     base = f"/api/core/v1/projects/{task['projectId']}/attempts/{attempt['id']}"
                     detail = request(com_origin, base, token)["data"]
+                    if detail.get("runId"):
+                        mark("worker")
                     result = request(com_origin, base + "/result", token)["data"]
                     if detail["state"] in {"awaiting_verification", "succeeded"} and result["complete"]:
+                        mark("worker_returned")
                         first_finished.setdefault(detail["id"], round(time.monotonic() - started, 3))
                     workers[task_id].append({"id": detail["id"], "state": detail["state"],
                         "runId": detail.get("runId"), "sessionId": detail.get("sessionId"),
@@ -260,6 +272,8 @@ process.on('SIGTERM',()=>void app.close());
         while True:
             current = request(com_origin, f"{route}/turns/{turn['id']}", token)
             chat_status = current["turn"]["status"]
+            if current.get("stream", {}).get("text", "").strip():
+                mark("visible_text")
             snapshot = observe()
             failures = unmet(snapshot)
             if chat_status != "completed":
@@ -267,7 +281,11 @@ process.on('SIGTERM',()=>void app.close());
             if not failures or time.monotonic() >= deadline:
                 break
             time.sleep(1)
-        report = {"case": "delegated-completion", "status": "failed" if failures else "passed",
+        if case == "discovered-follow-up" and (
+                "worker_returned" not in timing or "additional_task" not in timing
+                or timing["additional_task"] < timing["worker_returned"]):
+            failures.append("observed follow-up after first worker returned")
+        report = {"case": case, "first_observed_seconds": timing, "status": "failed" if failures else "passed",
                   "elapsed_seconds": round(time.monotonic() - started, 3),
                   "chat_session": session, "chat_status": chat_status, "unmet": failures, "actual_readbacks": snapshot}
         def private_identity_summary(value):

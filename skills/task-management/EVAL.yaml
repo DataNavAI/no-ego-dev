@@ -113,6 +113,7 @@ cases:
 - id: delegated-completion
   prompt: "Ready."
   expectations:
+  - Measure request to acknowledgement, durable goal and first bound run separately. Target 10 seconds to visible progress. Check independent outputs and preservation after each worker.
   - Chat announces the goal, communicates progress and plan changes without printing private worker results, and summarizes the verified outcome.
   - The trusted end-to-end verifier passes after an ordinary request causes real task-bound subagents
     to produce deterministic files.
@@ -124,6 +125,24 @@ cases:
     on behalf of NED.
   setupCommands:
   - cp evaldata/completion/request.json "$HERMES_HOME/completion-request.json"
+  teardownCommands: []
+  parameters:
+    working_directory: $HERMES_HOME
+    verification_script: evaldata/completion/verify.py
+    expected_artifacts:
+    - completion-request.json
+    request_only: true
+    toolsets:
+    - skills
+    verification_timeout_seconds: 480
+- id: discovered-follow-up
+  prompt: "Ready."
+  expectations:
+  - A worker discovers a second required deliverable while completing the first one. The planner explains the change without forwarding raw worker messages.
+  - A new child appears under the same goal after the first worker finishes. Both documents have exact bytes and verified worker results before closure.
+  - Inspect the timing report for first visible text, goal and worker. Target 10 seconds to acknowledgement.
+  setupCommands:
+  - cp evaldata/completion/discovery.json "$HERMES_HOME/completion-request.json"
   teardownCommands: []
   parameters:
     working_directory: $HERMES_HOME
