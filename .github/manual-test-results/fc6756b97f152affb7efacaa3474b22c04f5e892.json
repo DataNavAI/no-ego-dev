@@ -1,0 +1,13 @@
+{
+  "candidate_sha": "fc6756b97f152affb7efacaa3474b22c04f5e892",
+  "result": "pass",
+  "tested_at": "2026-12-22T14:52:39.375301+00:00",
+  "environment": "Chromium desktop 1280x900 and phone 390x844. Local Core and workspace events with synthetic gateway. Isolated Docker task-management eval with live model.",
+  "commands": [
+    "npm run eval -- --skill task-management --case discovered-follow-up --credential-home <private> --context colima-eval --output-root <private>",
+    "NED_UI_VIDEO_DIR=<private-folder> node --test --test-name-pattern=\"workspace stream updates\" docs/features/communicator/tests/TC-064.test.js",
+    "Repeat with NED_GOALS_MOBILE=1",
+    "npm run eval -- --skill task-management --case chat-single-outcome --credential-home <private> --context colima-eval --output-root <private>"
+  ],
+  "observations": "Recorded and reviewed tree 84c0e4929908a8458941fd6b63bb2352a4024600 on both layouts. Around 11\u201312s the completed portal goal and both tasks appear in Chat. Around 12\u201313s the reloaded card attaches the goal to a follow-up. Around 13\u201315s reset excludes the prior outcome and a background completion stays above the streaming answer. Private reasons are excluded. Single-task model evaluation verified one bound worker, exact artifact and final Chat answer. First visible text at 9.2s, worker by 32.3s. Local recordings in goal-chat/84c0e4929908a8458941fd6b63bb2352a4024600 {\"mobile.mp4\": \"6d80c6310034c583dfa7b3cae55cc00a5fa9d59dcd206edb55c11f4fa4dde519\", \"desktop.mp4\": \"45929068e58e8a6f6f930b54b5aa2c891840ae1a6e4160c00c9c98cad477fa69\"}"
+}
