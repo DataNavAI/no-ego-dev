@@ -212,3 +212,5 @@ the request, resumes known runs by ID and never replays an uncertain admission.
 Verification and completion still require explicit evidence.
 
 Main Chat merges workspace goal outcomes with the loaded transcript by time. The reset sequence is persisted alongside Chat selection. The outcome includes project and work titles only and never injects a synthetic user or assistant turn into Hermes.
+
+Chat passes server-validated main-session identity to the profile selector. Only that request receives [interactive model and reasoning settings](api.md#main-chat-reasoning). Core worker admission and recovery remain separate Hermes runs without planner overrides.

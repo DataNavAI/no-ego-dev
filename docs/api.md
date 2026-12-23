@@ -608,3 +608,17 @@ be inspected. See [supervised recovery](features/core-orchestration/SPEC.md#reco
 After supervised work, a new attempt outside retry requires the authenticated operator to explicitly set `operatorRestart: true` on creation after renewed approval. Ordinary planners must use retry and never override a stop.
 
 Workspace done goals include completion time and sequence from the completed event. Reset main Chat sessions expose goalBoundary from fixed-session selection. Chat history may return numeric Hermes timestamps in seconds. Goal messages use the separate workspace data and do not consume history offsets.
+
+### Main Chat reasoning
+
+Direct openai-codex profiles using gpt-6-sol, gpt-6.1-sol or gpt-6.2-sol request low reasoning for main Chat when shared effort is medium or unset and no per-model reasoning overrides are configured. An operator can put this optional mapping in the private Hermes config.yaml, choosing a model already available to the same account. Omit model to retain the configured model. Use inherit to disable the effort override. Supported effort values are inherit, low, medium and high. Invalid model or effort values preserve the profile defaults. No request for priority service is made.
+
+```yaml
+ned_chat:
+  model: gpt-6-sol
+  reasoning_effort: low
+```
+
+The browser cannot set these request options. Worker and recovery runs use the existing gateway configuration. See [model setup FR-015](features/model-setup/SPEC.md#interactive-planner-selection).
+
+The header reflects the requested model. Hermes retains precedence for existing pinned session models. To use a different configured planner model in that case, start a fresh Chat. Changing the setting does not reset any session.

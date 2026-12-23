@@ -44,6 +44,7 @@ test('TC-007: authenticated Hermes sessions, pagination and safe mutation perime
   const count=calls.length;
   for(const [path,body,headers,status] of [
     ['',{}, {Origin:'http://evil.test'},403],['',{}, {Origin:''},403],['',{}, {'Content-Type':'text/plain'},403],
+    ['/s1/chat',{input:'Hi',model_options:{reasoning:{effort:'high'}}},{},400],
     ['/s1/chat',{input:''},{},400],['/s1/chat',{input:'x'.repeat(8001)},{},400],['/s1/chat',{input:'x'.repeat(33000)},{},413],
     ['/../messages',undefined,{},404],['?offset=-1',undefined,{},400],['?url=http://evil.test',undefined,{},400],
   ])assert.equal((await request(path,body,headers)).status,status,path);

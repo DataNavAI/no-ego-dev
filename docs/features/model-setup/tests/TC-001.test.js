@@ -73,3 +73,27 @@ test('TC-001: model choices are provider-bound and rechecked before any credenti
  const selected=await models.status();rows={openai:[]};await assert.rejects(models.configure({nonce:selected.nonce,provider:'openai',model:'listed-model',apiKey:'synthetic-provider-key'}),e=>e.status===400);assert.equal(calls,0);
  await assert.rejects(readFile(f.file),e=>e.code==='ENOENT');
 });
+
+test('TC-001: interactive selection stays local to main Chat and preserves profile authority',async t=>{
+  const base={provider:'openai-codex',model:'gpt-6-sol'};
+  const selected=(effort,model=base.model)=>({...base,model,model_options:{reasoning:{enabled:true,effort}}});
+  for(const [agent,chat,expected] of [
+    ['medium','{}',selected('low')],
+    ['high','{}',base],
+    ['false','{}',base],
+    ['medium, reasoning_overrides: {gpt-6-sol: high}','{}',base],
+    ['medium','{reasoning_effort: inherit}',base],
+    ['medium','{reasoning_effort: ultra}',base],
+    ['medium','{model: other/private}',base],
+    ['medium','{model: gpt-6.1-sol, reasoning_effort: high}',selected('high','gpt-6.1-sol')],
+  ]){
+    const config='model: {provider: openai-codex, default: gpt-6-sol, api_key: synthetic}\nagent: {reasoning_effort: '+agent+'}\nned_chat: '+chat+'\n';
+    const f=await fixture(t,{config});
+    assert.deepEqual(await f.models.prepare(undefined,{mainChat:true}),expected);
+    assert.deepEqual(await f.models.prepare(),base);
+    assert.equal((await f.models.status()).model,expected.model);
+    assert.equal(await readFile(f.file,'utf8'),config);
+  }
+  const other=await fixture(t,{config:'model: {provider: openrouter, default: gpt-6-sol, api_key: synthetic}\nned_chat: {model: gpt-6.1-sol}\n'});
+  assert.deepEqual(await other.models.prepare(undefined,{mainChat:true}),{provider:'openrouter',model:'gpt-6-sol'});
+});

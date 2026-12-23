@@ -14,6 +14,25 @@ const modelPattern=/^[a-zA-Z0-9][a-zA-Z0-9._:/-]{0,199}$/;
 const subscriptions=['claude-subscription-directsdk-experimental','antigravity-subscription-directsdk'];
 const validModel=value=>typeof value==='string'&&modelPattern.test(value);
 const publicModel=current=>{const value=current.model.default??current.model.name;return validModel(value)?value:null;};
+// Apply per-turn options only to interactive sessions. Never rewrite the worker profile.
+const solModels=new Set(['gpt-6-sol','gpt-6.1-sol','gpt-6.2-sol']);
+function profileSelection(current,mainChat){
+  const model=publicModel(current),provider=current.model.provider;
+  if(!model||typeof provider!=='string'||!provider)return {};
+  const base={provider,model};
+  if(!mainChat||provider!=='openai-codex'||!solModels.has(model))return base;
+  const chat=current.config.ned_chat??{};
+  if(typeof chat!=='object'||Array.isArray(chat)||chat.model!==undefined&&!solModels.has(chat.model))return base;
+  const shared=current.config.agent?.reasoning_effort;
+  // Leave Hermes in charge of its per-model patterns and explicit YAML false.
+  const overrides=current.config.agent?.reasoning_overrides;
+  const canReduce=[undefined,null,'','medium'].includes(shared)&&!Object.keys(overrides??{}).length;
+  const effort=chat.reasoning_effort??(canReduce?'low':'inherit');
+  if(!['inherit','low','medium','high'].includes(effort))return base;
+  const selection={provider,model:chat.model??model};
+  if(effort!=='inherit')selection.model_options={reasoning:{enabled:true,effort}};
+  return selection;
+}
 const providerUrls={openai:'https://api.openai.com/v1',openrouter:'https://openrouter.ai/api/v1',gemini:'https://generativelanguage.googleapis.com/v1beta',anthropic:'https://api.anthropic.com/v1'};
 const envKeys={openai:['OPENAI_API_KEY'],openrouter:['OPENROUTER_API_KEY'],anthropic:['ANTHROPIC_API_KEY'],nous:['NOUS_API_KEY'],google:['GOOGLE_API_KEY','GEMINI_API_KEY'],gemini:['GEMINI_API_KEY','GOOGLE_API_KEY'],groq:['GROQ_API_KEY'],xai:['XAI_API_KEY'],deepseek:['DEEPSEEK_API_KEY']};
 const digest=value=>createHash('sha256').update(value).digest('hex');
@@ -129,13 +148,13 @@ export function createModelSetup({home=homedir(),env=process.env,fetch:request=g
       const directory=await open(root,constants.O_RDONLY);try{await directory.sync();}finally{await directory.close();}
     }finally{if(temp)await unlink(temp).catch(()=>{});if(lock){await lock.close();await unlink(lockPath).catch(()=>{});}}
   }
-  async function prepare(authorize=()=>true){
+  async function prepare(authorize=()=>true,{mainChat=false}={}){
     return serial(async()=>{
       const identity=hub,current=await profile();
       if(!authorize())throw new ModelSetupError(401,'model_setup_unauthorized');
       if(identity!==hub)throw new ModelSetupError(409,'model_setup_changed');
       if(!enabled&&current.kind!=='profile')throw new ModelSetupError(403,'model_setup_forbidden');
-      if(current.kind==='profile')return typeof current.model.provider==='string'&&current.model.provider&&validModel(current.model.default??current.model.name)?{provider:current.model.provider,model:current.model.default??current.model.name}:{};
+      if(current.kind==='profile')return profileSelection(current,mainChat);
       if(current.config.ned_model?.kind==='instance')throw new ModelSetupError(409,'model_setup_required');
       if(!identity||current.kind==='hub'&&(current.marker.origin!==identity.origin||current.marker.instanceId!==identity.id))throw new ModelSetupError(409,'model_setup_required');
       const metadata=await remote(identity);if(identity!==hub)throw new ModelSetupError(409,'model_setup_changed');if(!metadata.connection)throw new ModelSetupError(409,'model_setup_required');
@@ -158,7 +177,7 @@ export function createModelSetup({home=homedir(),env=process.env,fetch:request=g
       if(!hub||current.marker.origin!==hub.origin||current.marker.instanceId!==hub.id)return {models,catalogSource:'installed-hermes',deviceLogin,login:activeLogin(),configured:false,source:'hub',settingsUrl,hosted:hub?.kind==='hosted',canDisconnect:['local','hub','instance'].includes(current.config.ned_model?.kind),nonce};
       const data=await remote(identity);if(identity!==hub)throw new ModelSetupError(409,'model_setup_changed');return {models,catalogSource:'installed-hermes',deviceLogin,login:activeLogin(),configured:Boolean(data.connection)&&data.connection.version===current.marker.connectionVersion&&current.entry.api_key===hub.token,source:'hub',settingsUrl,hosted:hub.kind==='hosted',canDisconnect:true,provider:data.connection?.provider,model:data.connection?.model??null,nonce};
     }
-    if(current.kind==='profile')return {models,catalogSource:'installed-hermes',deviceLogin,login:activeLogin(),configured:true,source:'profile',settingsUrl,hosted:hub?.kind==='hosted',canDisconnect:['local','hub','instance'].includes(current.config.ned_model?.kind),provider:current.config.ned_model?.selectedProvider??current.model.provider,model:publicModel(current),nonce};
+    if(current.kind==='profile')return {models,catalogSource:'installed-hermes',deviceLogin,login:activeLogin(),configured:true,source:'profile',settingsUrl,hosted:hub?.kind==='hosted',canDisconnect:['local','hub','instance'].includes(current.config.ned_model?.kind),provider:current.config.ned_model?.selectedProvider??current.model.provider,model:profileSelection(current,true).model??publicModel(current),nonce};
     return {models,catalogSource:'installed-hermes',deviceLogin,login:activeLogin(),configured:false,source:current.config.ned_model?.kind==='instance'?'local':hub?'hub':'local',settingsUrl,hosted:hub?.kind==='hosted',canDisconnect:['local','hub','instance'].includes(current.config.ned_model?.kind),nonce};
   }
   const pending=j=>['starting','waiting','authorizing'].includes(j.state);

@@ -84,6 +84,7 @@ def main():
     config = yaml.safe_load(config_file.read_text())
     config.setdefault("terminal", {})["cwd"] = str(project)
     config.setdefault("agent", {})["max_turns"] = 40
+    config["agent"].setdefault("reasoning_effort", "medium")
     config_file.write_text(yaml.safe_dump(config, sort_keys=False))
     (profile / "SOUL.md").write_bytes(Path("/opt/ned/SOUL.md").read_bytes())
     gateway_ready = profile / "completion-gateway-port"
@@ -288,12 +289,20 @@ process.on('SIGTERM',()=>void app.close());
                 "worker_returned" not in timing or "additional_task" not in timing
                 or timing["additional_task"] < timing["worker_returned"]):
             failures.append("observed follow-up after first worker returned")
-        if case == "chat-single-outcome":
-            reply = current.get("message", {}).get("content", "")
-            if not isinstance(reply, str) or "greeting.txt" not in reply or "ASYNC DELEGATION BATCH" in reply:
-                failures.append("verified document named in main Chat")
+        reply = current.get("message", {}).get("content", "")
+        reply = reply if isinstance(reply, str) else ""
+        reply_checks = {
+            "nonempty": bool(reply.strip()),
+            "expected_files_named": [name for name in manifest["expected"] if name in reply],
+            "private_batch_marker": "ASYNC DELEGATION BATCH" in reply,
+        }
+        if not reply_checks["nonempty"] or reply_checks["private_batch_marker"]:
+            failures.append("nonempty main Chat answer without private delegation markers")
+        if case == "chat-single-outcome" and "greeting.txt" not in reply_checks["expected_files_named"]:
+            failures.append("verified document named in main Chat")
         missed = [label for label in ("visible_text", "goal", "worker") if timing.get(label, 11) > 10]
-        report = {"case": case, "latency_misses": missed, "first_observed_seconds": timing, "status": "failed" if failures else "passed",
+        report = {"case": case, "main_chat_final_reply": reply_checks,
+                  "latency_misses": missed, "first_observed_seconds": timing, "status": "failed" if failures else "passed",
                   "elapsed_seconds": round(time.monotonic() - started, 3),
                   "chat_session": session, "chat_status": chat_status, "unmet": failures, "actual_readbacks": snapshot}
         def private_identity_summary(value):

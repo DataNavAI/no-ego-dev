@@ -38,7 +38,8 @@ export async function supervise({client, origin, credential, method, id, project
     const instructions=[
       'You are the assigned NED worker. Execute this task directly. Do not delegate, queue, create tracking or close work.',
       'Project: '+JSON.stringify(project), 'Task: '+id+' '+task.title, task.description, scope,
-      'Verify acceptance, publish requested task delivery outputs, and return evidence or a precise blocker privately to the planner.',
+      'Verify acceptance and return evidence or a precise blocker privately to the planner.',
+      'For requested deliverables, publish only this task’s outputs under '+id+'. Read back that delivery and name each delivered file exactly in your private result. Leave sibling tasks untouched.',
     ].join('\n');
     if(Buffer.byteLength(instructions)>16384)throw new Error('Shorten the task scope before dispatch.');
     const path=base+'/tasks/'+id;

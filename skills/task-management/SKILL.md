@@ -1,6 +1,6 @@
 ---
 name: task-management
-description: Use for every user development request to track durable NED goals, tasks, blockers, estimates and visible outputs through the Core-backed CLI, preserving ownership, fast supervised starts, recovery and verified Chat summaries.
+description: Use for every user development request to track durable NED goals, tasks, blockers, estimates and visible outputs through the Core-backed CLI, preserving ownership, fast supervised starts, recovery and verified task outputs and Chat summaries.
 ---
 
 # Task management
@@ -11,7 +11,7 @@ For a clearly new, approved single task in a known registered project, acknowled
 
 `node <skill>/scripts/core-request.mjs LAUNCH <stable-request-id> /absolute/project '{"goal":"Outcome","title":"Task","description":"Scope, constraints and acceptance checks"}'`
 
-Report the returned goal and actual worker state, then WATCH its attempt. Never issue START again for that task. After interruption, inspect existing records before any retry. Use PLAN alone for planning holds and START for existing ready tasks. Never LAUNCH as a worker, during recovery, for questions, or when approval, scope or ownership is uncertain.
+Report the returned goal and actual worker state, then WATCH its attempt. Before accepting each child, match its attempt ID, exact delivered filenames and saved output contents to that same task ID. Correct any misplaced delivery before closing the child. Never issue START again for that task. After interruption, inspect existing records before any retry. Use PLAN alone for planning holds and START for existing ready tasks. Never LAUNCH as a worker, during recovery, for questions, or when approval, scope or ownership is uncertain.
 
 For approved work outside the shortcut, reuse or create an outcome goal and the fewest necessary tasks in the registered project. Focus it with `ned task focus` if needed. Announce the saved goal and first task in visible commentary, then immediately start the ready task with the [managed worker procedure](references/managed-execution.md). Stay in this turn to supervise through verification and closure unless the user explicitly requested queue-only handoff. Never substitute an unbound delegate, manual claim or implementation by Chat. An assigned worker executes only its own instructions and returns evidence privately. Questions, planning holds, existing owners, stop requests and explicit user constraints still apply.
 

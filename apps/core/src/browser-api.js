@@ -16,7 +16,7 @@ export function createBrowserApi({databasePath,home,env=process.env,chatGateway,
   const projects=createProjectReader({databasePath,home,env});
   const models=modelSetup??createModelSetup({home,env,enabled:secretsEnabled});
   const live=(req,res)=>{try{return !res.destroyed&&apiAuthenticated(req);}catch{return false;}};
-  const chat=createChatGateway({home,env,maintenance,...chatGateway,databasePath,logger,onChatSettled,beforeChat:async(req,res)=>{const result=await models.prepare(()=>live(req,res));if(!live(req,res))throw new ModelSetupError(401,'model_setup_unauthorized');return result;}});
+  const chat=createChatGateway({home,env,maintenance,...chatGateway,databasePath,logger,onChatSettled,beforeChat:async(req,res,selection)=>{const result=await models.prepare(()=>live(req,res),selection);if(!live(req,res))throw new ModelSetupError(401,'model_setup_unauthorized');return result;}});
   const work=createVerifiedWorkReader({databasePath,home,env,gateway:chatGateway});
   const activity=createActivityStreams(databasePath,work.executionRevision);
   const handler=async(req,res,send,origin)=>{

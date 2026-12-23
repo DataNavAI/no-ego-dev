@@ -1,7 +1,7 @@
 import {modelCatalog} from './catalog-fixture.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {mkdtemp,mkdir,readFile,rm} from 'node:fs/promises';
+import {mkdtemp,mkdir,readFile,writeFile,rm} from 'node:fs/promises';
 import path from 'node:path';
 import {tmpdir} from 'node:os';
 import {randomUUID} from 'node:crypto';
@@ -189,4 +189,33 @@ test('TC-002: header follows verified instance model and clears stale identity',
   saved={...saved,configured:false};await chat.page.getByRole('button',{name:'Check connection',exact:true}).click();await expect(label).toHaveText('No model configured');
   fail=true;await chat.page.getByRole('button',{name:'Check connection',exact:true}).click();await expect(label).toHaveText('Model unavailable');
   await chat.page.evaluate(()=>globalThis.document.dispatchEvent(new Event('ned-auth-lost')));await expect(label).toBeHidden();await expect(label).toHaveText('');
+});
+
+test('TC-002: main Chat streams with low reasoning while the profile remains medium',{timeout:45000},async t=>{
+  const root=await mkdtemp(path.join(tmpdir(),'ned-planner-'));
+  t.after(()=>rm(root,{recursive:true,force:true}));
+  const profile=path.join(root,'profile');
+  await mkdir(profile,{mode:0o700});
+  const config='model: {provider: openai-codex, default: gpt-6-sol, api_key: synthetic}\nagent: {reasoning_effort: medium}\n';
+  const file=path.join(profile,'config.yaml');
+  await writeFile(file,config,{mode:0o600});
+  const models=createModelSetup({modelCatalog,home:root,env:{HERMES_HOME:profile}});
+  const dir=process.env.NED_UI_VIDEO_DIR;
+  const chat=await browserChat(t,{modelSetup:models,recordVideo:dir?{dir,size:{width:1280,height:900}}:undefined});
+  await expect(chat.page.locator('#current-model')).toContainText('gpt-6-sol');
+  await chat.ready();
+  await chat.draft.fill('Check the welcome document');
+  await expect(chat.page.locator('#chat-send')).toBeEnabled();
+  await chat.send('Check the welcome document');
+  const call=chat.requests.find(r=>r.url==='/api/sessions/nedcom-main/chat/stream');
+  assert.deepEqual(call.payload,{input:'Check the welcome document',model:'gpt-6-sol',provider:'openai-codex',model_options:{reasoning:{enabled:true,effort:'low'}}});
+  assert.equal(await readFile(file,'utf8'),config);
+  if(dir)await chat.page.waitForTimeout(1300);
+  chat.page.once('dialog',dialog=>dialog.accept());
+  await chat.page.locator('#debug-reset-chat').evaluate(button=>button.click());
+  await expect(chat.page.locator('#debug-reset-status')).toHaveText('Fresh chat ready.');
+  await chat.send('Check the delivery');
+  const reset=chat.requests.find(r=>r.url.startsWith('/api/sessions/nedcom-main-')&&r.url.endsWith('/chat/stream'));
+  assert.deepEqual(reset.payload.model_options,call.payload.model_options);
+  if(dir)await chat.page.waitForTimeout(1000);
 });
