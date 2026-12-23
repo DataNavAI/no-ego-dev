@@ -156,7 +156,7 @@ export function createChatGateway(options = {}) {
         }
         let model={};
         if(!fixed&&match[2]==='chat'&&options.beforeChat){
-          try{model=await options.beforeChat(req,res);}
+          try{model=await options.beforeChat(req,res,{mainChat:validChatId(match[1])});}
           catch(error){return send(error instanceof ModelSetupError?error.status:503,{error:{code:error instanceof ModelSetupError?error.code:'model_setup_unavailable',message:error instanceof ModelSetupError?error.message:'Model settings are unavailable. Check configuration and try again.'}});}
         }
         if(resetting)expected=input.session_id;

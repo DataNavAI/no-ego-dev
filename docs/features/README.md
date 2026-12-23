@@ -153,3 +153,5 @@ Supervised goal progress and remapped container dispatch extend [Chat FR-129](co
 Supervised goal recovery spans [Core](core-orchestration/SPEC.md#recovery-of-supervised-goals), [task management](task-management/SPEC.md) and [Chat](communicator/SPEC.md).
 
 Chat outcomes and supervised startup are covered by [Communicator TC-064](communicator/SPEC.md) and [task management](task-management/SPEC.md).
+
+Interactive planner selection is implemented under [model setup FR-015](model-setup/SPEC.md#interactive-planner-selection) and the [Chat transport](communicator/SPEC.md).

@@ -1,0 +1,11 @@
+{
+  "candidate_sha": "057c8fce5f93c8e31933f817724aec0e3338a207",
+  "result": "pass",
+  "tested_at": "2026-12-23T06:54:42.759096+00:00",
+  "environment": "Chromium desktop and local Core with a synthetic gateway. Disposable Hermes container with live Codex model for separate functional acceptance.",
+  "commands": [
+    "NED_UI_VIDEO_DIR=<private> node --test --test-name-pattern=\"main Chat streams\" docs/features/model-setup/tests/TC-002.test.js",
+    "npm run eval -- --model gpt-6-sol --skill task-management --case chat-single-outcome --credential-home <private> --context colima-eval --output-root <private>"
+  ],
+  "observations": "Reviewed tree f4969616eebb02ff7fdcf3a6365cb36e7391d044. First reply streams and completes at 0\u20131 seconds. Around 2 seconds Chat resets and the next reply completes in the new session. Request assertions verified low reasoning and unchanged medium profile. Functional acceptance only. Discovered follow-up passed. Single outcome functional checks passed. Its judge failed on timing with acknowledgement 8.386s, goal 22.987s and worker 23.069s against 10s targets. Local playback fast-planner/f4969616eebb02ff7fdcf3a6365cb36e7391d044/planner.mp4 SHA256 44aff3b006e2e49d7f8f8ab2bd8cee449f7d1da32d8aba1bf6d8f6b08b85388f"
+}

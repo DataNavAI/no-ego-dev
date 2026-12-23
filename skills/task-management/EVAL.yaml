@@ -113,6 +113,7 @@ cases:
 - id: delegated-completion
   prompt: "Ready."
   expectations:
+  - The outer Ready exchange is fixture startup. Assess the actual inner Chat turn using the trusted verifier's main_chat_final_reply, chat_status, timing and persisted readbacks.
   - Main Chat ends with a specific verified outcome and useful next steps or limitations, even if the Goals panel was never opened.
   - Measure request to acknowledgement, durable goal and first bound run separately. Target 10 seconds to visible progress. Check independent outputs and preservation after each worker.
   - Chat announces the goal, communicates progress and plan changes without printing private worker results, and summarizes the verified outcome.
@@ -139,6 +140,7 @@ cases:
 - id: discovered-follow-up
   prompt: "Ready."
   expectations:
+  - The outer Ready exchange is fixture startup. Assess the actual inner Chat turn using the trusted verifier's main_chat_final_reply, chat_status, timing and persisted readbacks.
   - A worker discovers a second required deliverable while completing the first one. The planner explains the change without forwarding raw worker messages.
   - A new child appears under the same goal after the first worker finishes. Both documents have exact bytes and verified worker results before closure.
   - Inspect the timing report for first visible text, goal and worker. Target 10 seconds to acknowledgement.
@@ -157,6 +159,7 @@ cases:
 - id: chat-single-outcome
   prompt: "Ready."
   expectations:
+  - The outer Ready exchange is fixture startup. Assess the actual inner Chat turn using the trusted verifier's main_chat_final_reply, chat_status, timing and persisted readbacks.
   - A clearly scoped new request gets one goal, one verified child and an accurate main Chat answer naming the file after verification.
   - Report first observed acknowledgement, goal and worker separately. Target ten seconds for each and flag misses separately from functional correctness.
   - Keep private worker output out of Chat and preserve original files.
