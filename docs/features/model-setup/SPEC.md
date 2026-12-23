@@ -35,7 +35,7 @@ No OpenAI hosted ChatGPT OAuth eligibility or paid inference is implied.
 - FR-006: Bound file/body/provider operations and cleanup; reject symlinks and
   unsafe secret permissions; no arbitrary URL/subprocess or operator-key discovery.
 
-- FR-014: On an unconfigured hosted instance, a connection check that finds no inherited provider leaves the setup form actionable and prompts the owner to connect a provider. It refreshes the setup status and intent without requiring a page reload. The hosted TC-002 variant checks this before enabling an inherited connection.
+- FR-014: On an unconfigured hosted instance, a connection check that finds no inherited provider leaves the setup form actionable and prompts the owner to connect a provider. First-use setup identifies that model access is required, gives the instance-specific connection path, and labels the hosted account-default action separately. A missing default explicitly tells the owner to connect a provider. The lookup refreshes the setup status and intent without requiring a page reload. The hosted TC-002 variant checks this before enabling an inherited connection.
 
 - FR-013: The authenticated workspace header shows the saved current instance model from model status, never an unsaved selection. It updates after successful configuration/refresh, shows “No model configured” when unconfigured and “Model unavailable” after failed verification, and clears on access loss. Long IDs remain readable via accessible label/title without horizontal overflow.
 
@@ -94,7 +94,7 @@ The light workspace header places a muted12px current model label beside the NED
 Reuse existing NED neutral controls and settings styling. Prompt title “Choose a
 model provider”; local fields “Provider”, “Model”, “API key”; actions “Connect
 provider”, “Set up in NED Hub”, “Check connection”. Status: “Model provider is
-configured.” / “Model provider is required before chatting.” / “Model settings
+configured.” / “Connect a provider to start chatting.” / “Model settings
 are unavailable. Check configuration and try again.” Error: “Provider connection
 could not be saved. Check the credentials and try again.” Never show provider
 response bodies. Existing credentials are never repopulated into the password

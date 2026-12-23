@@ -18,7 +18,7 @@ test('TC-002: served local provider setup clears secrets, preserves draft and by
   await chat.page.keyboard.press('Escape');await expect(card).toBeVisible();
   await chat.draft.evaluate(e=>{e.value='Keep this draft during setup';e.dispatchEvent(new Event('input',{bubbles:true}));});await chat.page.getByLabel('Provider',{exact:true}).selectOption('openrouter');await expect(chat.page.getByLabel('Model',{exact:true})).toHaveValue('openai/gpt-4.1');
   await chat.page.getByLabel('API key',{exact:true}).fill('synthetic-local-provider-key');await chat.page.getByRole('button',{name:'Connect provider'}).click();await expect(chat.page.locator('#model-setup-status')).toContainText('could not be saved');await expect(chat.page.getByLabel('API key',{exact:true})).toHaveValue('');await expect(chat.draft).toHaveValue('Keep this draft during setup');
-  await chat.page.getByRole('button',{name:'Check connection'}).click();await expect(chat.page.locator('#model-setup-status')).toContainText('required before chatting');
+  await chat.page.getByRole('button',{name:'Check connection'}).click();await expect(chat.page.locator('#model-setup-status')).toHaveText('Connect a provider to start chatting.');
   const capture=process.env.NED_MODEL_SCREENSHOT_DIR;
   if(capture)await mkdir(capture,{recursive:true});
   for(const viewport of [{width:1280,height:900},{width:320,height:740}]){await chat.page.setViewportSize(viewport);await expect(card).toBeVisible();const box=await card.boundingBox();assert.deepEqual({x:box.x,y:box.y,width:box.width,height:box.height},{x:0,y:0,...viewport});await chat.page.keyboard.press('Tab');assert(await card.evaluate(e=>e.contains(globalThis.document.activeElement)));assert.equal(await chat.page.evaluate(()=>globalThis.document.documentElement.scrollWidth>globalThis.innerWidth),false);if(capture)await chat.page.screenshot({path:path.join(capture,`setup-${viewport.width}.png`)});}
@@ -36,10 +36,17 @@ test('TC-002: hosted setup offers instance configuration and optional account in
   const models=createModelSetup({modelCatalog,home:root,env:{HERMES_HOME:path.join(root,'profile')},fetch:async()=>Response.json({configured,connection:configured?connection:null,baseUrl:origin+'/api/models/instances/'+id+'/v1'})});
   await models.register({origin,id,token,kind:'hosted'});
   const chat=await browserChat(t,{modelSetup:models});await chat.ready();await expect(chat.page.locator('#model-setup')).toBeVisible();await expect(chat.page.locator('#model-setup-form')).toBeVisible();await expect(chat.page.getByRole('link',{name:'Set up in NED Hub'})).toHaveCount(0);
-  const check=chat.page.getByRole('button',{name:'Check connection'});
+  await expect(chat.page.getByRole('heading',{name:'Model access required'})).toBeVisible();
+  await expect(chat.page.locator('#model-setup-status')).toHaveText('Connect a provider for this instance or use your NED Hub account default.');
+  const capture=process.env.NED_MODEL_SCREENSHOT_DIR;
+  if(capture)for(const viewport of [{width:1280,height:900},{width:320,height:740}]){
+    await chat.page.setViewportSize(viewport);
+    await chat.page.screenshot({path:path.join(capture,`hosted-setup-${viewport.width}.png`)});
+  }
+  const check=chat.page.getByRole('button',{name:'Use account default'});
   const missing=chat.page.waitForResponse(response=>response.request().method()==='POST'&&response.url().endsWith('/api/v1/model-setup')&&response.status()===409);
   await check.click();await missing;
-  await expect(chat.page.locator('#model-setup-status')).toHaveText('Model provider is required before chatting.');
+  await expect(chat.page.locator('#model-setup-status')).toHaveText('No account default is available. Connect a provider to start chatting.');
   await expect(chat.page.locator('#model-connect')).toBeEnabled();
   configured=true;await check.click();await expect(chat.page.locator('#model-setup')).toBeHidden();await chat.draft.fill('Ready after setup');await expect(chat.page.locator('#chat-send')).toBeEnabled();
   const profile=await readFile(path.join(root,'profile/config.yaml'),'utf8');assert(profile.includes(token));assert(!profile.includes('synthetic-local-provider-key'));await chat.send('Hosted inherited connection');assert.deepEqual(chat.errors,[]);
@@ -70,7 +77,7 @@ test('TC-002: a delayed configured status never displays the provider picker',{t
     await page.locator('#access-submit').focus();
     await page.keyboard.press('Enter');
     await expect(page.getByRole('heading',{name:'Getting NED ready'})).toBeVisible();
-    await expect(page.getByRole('heading',{name:'Choose a model provider'})).toBeHidden();
+    await expect(page.getByRole('heading',{name:'Model access required'})).toBeHidden();
     await expect(page.locator('#model-setup-form')).toBeHidden();
     await expect(page.locator('#model-catalog-status')).toBeHidden();
     await expect(page.getByRole('button',{name:'Check connection'})).toBeHidden();
