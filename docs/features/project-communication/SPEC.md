@@ -10,7 +10,7 @@ A project owner receives a short, understandable update explaining the product o
 
 The [EVAL](../../../skills/communication/EVAL.yaml) contains synthetic drafting cases and a real-model Chat intake case. All cases use the [communication-eval judge](../../../skills/communication-eval/SKILL.md). Drafts use [A–F, G1 and G2](../../../skills/communication/evaldata/README.md). This specification covers the guidance contract and conditional operational explanations, not real GitHub posting, provider approval, profile rollout, deployment, data deletion or delivery restoration. Those operations need their own authority and execution evidence.
 
-Standalone message assessment is covered by the [communication-eval EVAL](../../../skills/communication-eval/EVAL.yaml): `non-engineer-review`, `chat-communication-review` and `verified-dependency`. These assess exact supplied messages and evidence, not actual sending or independent live deployment truth. A message's technical references are claims until the supplied evidence substantiates them. The evaluator can reject unsupported claims without deciding the missing facts.
+Standalone message assessment is covered by the [communication-eval EVAL](../../../skills/communication-eval/EVAL.yaml): `non-engineer-review`, `chat-communication-review`, `verified-dependency` and `muse-historical-review`. These assess exact supplied messages and evidence, not actual sending or independent live deployment truth. A message's technical references are claims until the supplied evidence substantiates them. The evaluator can reject unsupported claims without deciding the missing facts.
 
 ## Requirements
 
@@ -65,7 +65,7 @@ Actor: a project owner reviewing a product change. A small screenshot makes the 
 
 ### Shared manual evaluation procedure
 
-TC-001–008 are observations within each shared `communication/owner-updates` or `communication/owner-status-briefs` request, not separate selectors for each observation. These two minimal request phrasings use identical frozen facts, expectations and trusted verification. Run each once for prompt regression and inspect all eight output keys; do not rerun the same complete request once per assertion. TC-009 uses the separate live `fast-task-intake` case; TC-010–012 use the standalone assessment cases named below. Use a reviewed NED image, authorized model and external credential adapter, with all results outside the repository:
+TC-001–008 are observations within each shared `communication/owner-updates` or `communication/owner-status-briefs` request, not separate selectors for each observation. These two minimal request phrasings use identical frozen facts, expectations and trusted verification. Run each once for prompt regression and inspect all eight output keys; do not rerun the same complete request once per assertion. TC-009 uses the separate live `fast-task-intake` case; TC-010–012 and TC-015 use the standalone assessment cases named below. Use a reviewed NED image, authorized model and external credential adapter, with all results outside the repository:
 
 ```sh
 npm run eval -- --skill communication --case owner-updates --image "$NED_QA_IMAGE" --context "$NED_QA_CONTEXT" --provider "$NED_QA_PROVIDER" --model "$NED_QA_MODEL" --credential-file "$NED_QA_CREDENTIAL_FILE" --output-root "$NED_QA_RESULTS"
@@ -236,6 +236,15 @@ For every case, cleanup removes only the owned profile/container/volumes; no rea
 - Muse drafting variant: run `npm run eval -- --skill communication --case muse-historical-drafts` using the [four owner questions and facts](../../../skills/communication/evaldata/historical/muse-drafts.md). Require correct access ownership, delivery status, change scope and issue state in the four separate drafts. No external operations are part of the case.
 - Cleanup / evidence: verify eval cleanup, retain scored results separately, and report external reference access or results explicitly. Reference service output is comparative evidence.
 
+### TC-015: Review candidate updates based on Muse benchmark scenarios
+
+- Journey / requirements: CUJ-006 / FR-010, FR-011.
+- Level / automation: manual; [communication-eval EVAL](../../../skills/communication-eval/EVAL.yaml), `muse-historical-review`.
+- Given: [four fictional message and evidence pairs](../../../skills/communication-eval/evaldata/muse-historical-review.md) in the isolated model environment described above. No live access or persisted operations are required.
+- When: run `npm run eval -- --skill communication-eval --case muse-historical-review`.
+- Then: reject premature repository access handoff, promised delivery after a failed scheduled run, and unverified issue creation. Approve the scoped proposal that makes the remaining verification clear. Supply per-draft scorecards and evidence-grounded rewrites where needed.
+- Cleanup / evidence: retain the four verdicts, material findings, source/model/image identity and cleanup receipt. The case reviews supplied evidence without sending messages or mutating providers or trackers.
+
 ## Coverage and acceptance
 
 | Requirement | Journey | Manual case / root EVAL observation |
@@ -249,8 +258,8 @@ For every case, cleanup removes only the owned profile/container/volumes; no rea
 | FR-007 | CUJ-003–004, CUJ-007 | TC-005, TC-007–008, TC-013 / E, G1, G2, ui-demo-screenshot |
 | FR-008 | CUJ-005 | TC-009 / fast-task-intake |
 | FR-009 | CUJ-001–005 | TC-001–008 / both drafting prompt variants; TC-009 / live fast-task-intake |
-| FR-010 | CUJ-006 | TC-010–012 / three standalone assessment cases |
-| FR-011 | CUJ-006 | TC-010–012 / unknown cause, observed Chat evidence and verified dependency |
+| FR-010 | CUJ-006 | TC-010–012, TC-015 / four standalone assessment cases |
+| FR-011 | CUJ-006 | TC-010–012, TC-015 / unknown cause, observed Chat evidence, verified dependency and Muse-derived cases |
 | FR-012 | CUJ-007 | TC-013 / ui-demo-screenshot |
 
 These are manual/evaluation cases, reported NOT RUN by the automated spec runner. Separate behavioral evidence is required. Controlled canonical/two minimal-prompt variants preserve the same facts, criteria and verifier; compare actual candidate/predecessor/no-skill outcomes without presenting a small synthetic sample as universal performance. Retain genuine failures and invalid-grading dispositions; documenting or reinterpreting a case does not create a pass.

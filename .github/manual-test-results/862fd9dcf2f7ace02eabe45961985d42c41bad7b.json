@@ -1,0 +1,10 @@
+{
+  "candidate_sha": "862fd9dcf2f7ace02eabe45961985d42c41bad7b",
+  "tested_at": "2026-12-12T23:09:08.830101+00:00",
+  "environment": "Isolated NED container sha256:e27a78484e3a2868ce9af0e5aa579c92794e82d980f44518a83fa599edaffe06, openai-codex / gpt-6.1-sol.",
+  "commands": [
+    "npm run eval -- --skill communication-eval --case muse-historical-review"
+  ],
+  "result": "pass",
+  "observations": "TC-015 passed on the clean candidate. A, B and D required changes; C was approved. The four reviews included the rubric totals and grounded rewrites where required. Eval cleanup verified."
+}
