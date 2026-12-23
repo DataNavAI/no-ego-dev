@@ -48,6 +48,17 @@ test('TC-002: hosted setup offers instance configuration and optional account in
   await check.click();await missing;
   await expect(chat.page.locator('#model-setup-status')).toHaveText('No account default is available. Connect a provider to start chatting.');
   await expect(chat.page.locator('#model-connect')).toBeEnabled();
+  let failOnce=true;
+  await chat.page.route('**/api/v1/model-setup',route=>{
+    const request=route.request();
+    if(request.method()!=='POST'||request.postDataJSON().action!=='inherit'||!failOnce)return route.continue();
+    failOnce=false;
+    return route.fulfill({status:503,json:{error:{code:'model_setup_unavailable'}}});
+  });
+  await check.click();
+  await expect(chat.page.locator('#model-setup-status')).toHaveText('Could not use your NED Hub account default. Connect a provider or try again.');
+  await expect(chat.page.locator('#model-connect')).toBeEnabled();
+  if(capture)await chat.page.screenshot({path:path.join(capture,'hosted-default-error.png')});
   configured=true;await check.click();await expect(chat.page.locator('#model-setup')).toBeHidden();await chat.draft.fill('Ready after setup');await expect(chat.page.locator('#chat-send')).toBeEnabled();
   const profile=await readFile(path.join(root,'profile/config.yaml'),'utf8');assert(profile.includes(token));assert(!profile.includes('synthetic-local-provider-key'));await chat.send('Hosted inherited connection');assert.deepEqual(chat.errors,[]);
 });
