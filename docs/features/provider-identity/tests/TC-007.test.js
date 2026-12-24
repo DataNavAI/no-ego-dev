@@ -200,7 +200,8 @@ async function awsConsoleFlow(t, failure) {
   let submissions=0, statusUnavailable=false;
   const {promise:verification, resolve:finishVerification}=Promise.withResolvers();
   const demoDir=process.env.NED_AWS_DEMO_DIR;
-  const viewport=demoDir && !process.env.NED_AWS_DEMO_MOBILE ? {width:1280,height:900} : {width:320,height:740};
+  const desktop = !failure && !process.env.NED_AWS_DEMO_MOBILE;
+  const viewport = desktop ? {width:1280,height:900} : {width:320,height:740};
   const f=await browserChat(t,{existing:true,viewport,
     recordVideo:demoDir && {dir:demoDir},
     rows:[{id:'console-card',role:'tool',tool_name:'ned',content:JSON.stringify(receipt)}],
@@ -235,13 +236,22 @@ async function awsConsoleFlow(t, failure) {
   const captureFrame=async()=>{
     if(demoDir)await page.evaluate(()=>new Promise(resolve=>globalThis.requestAnimationFrame(()=>globalThis.requestAnimationFrame(resolve))));
   };
-  await page.locator('.provider-auth-card').getByRole('button',{name:'Connect',exact:true}).click();
+  const requestCard = page.locator('.provider-auth-card');
+  const connect = requestCard.getByRole('button',{name:'Connect',exact:true});
+  await expect(connect).toBeVisible();
+  if (desktop) assert.ok((await requestCard.boundingBox()).width >= 360, 'Desktop request card has room for its controls');
+  if (process.env.NED_UI_EVIDENCE_DIR) await page.screenshot({path:join(process.env.NED_UI_EVIDENCE_DIR,'aws-card.png')});
+  await connect.click();
   const dialog=page.getByRole('dialog',{name:'Connect AWS',exact:true});
+  await expect(dialog).toBeVisible();
+  const {x, width} = await dialog.boundingBox();
+  if (desktop) assert.ok(width >= 540, 'Desktop dialog has room for both sign-in descriptions');
+  else assert.ok(x >= 12 && x + width <= viewport.width - 12, 'Phone dialog keeps viewport gutters');
   await expect(dialog.locator('input:visible')).toHaveCount(0);
   await expect(dialog.getByRole('button',{name:'Continue to AWS'})).toHaveAccessibleDescription(/Root accounts can’t connect/);
   await expect(dialog.getByRole('button',{name:'Use work or school AWS'})).toHaveAccessibleDescription(/AWS access portal/);
   await captureFrame();
-  if(process.env.NED_UI_EVIDENCE_DIR)await page.screenshot({path:join(process.env.NED_UI_EVIDENCE_DIR,'mobile-aws-connect.png')});
+  if(process.env.NED_UI_EVIDENCE_DIR)await page.screenshot({path:join(process.env.NED_UI_EVIDENCE_DIR,'aws-connect.png')});
   const opened=page.context().waitForEvent('page');
   await dialog.getByRole('button',{name:'Continue to AWS'}).click();
   const provider=await opened;

@@ -1,0 +1,12 @@
+{
+  "candidate_sha": "32be2a35b0360f72f1f494f0cb75f83a71f834b7",
+  "result": "pass",
+  "tested_at": "2026-12-24T15:39:39Z",
+  "environment": "macOS arm64, Chromium and isolated synthetic NED COM fixture at 1280x900 and 320x740",
+  "commands": [
+    "npm run test:spec -- --feature provider-identity",
+    "NED_AWS_DEMO_DIR=<outside-repo> node --test docs/features/provider-identity/tests/TC-007.test.js (selected AWS success and recovery cases)",
+    "ffmpeg slowed playback and frame review"
+  ],
+  "observations": "Before: the desktop card was capped at 244 px and the AWS modal at 480 px. Reviewed slowed playback on the exact candidate. Desktop at 00:01.0 the wider chat card shows the timer and cancellation, at 00:02.0 the 576 px dialog shows both choices, at 00:03.0 the code step fits, and at 00:03.5 the verified identity is visible. Mobile at 00:02.0 the 320 px viewport retains dialog gutters and stacked controls, at 00:03.0 the recoverable error and restart action are fully visible, and at 00:04.0 the restart returns to chat with the draft intact. Synthetic provider inputs only. desktop: /Volumes/Agent/Codex/worktrees/connect-dialog-polish/acceptance/desktop/connect.mp4 SHA-256 777d04fc07d92dbf16da8488c3718af4dd43a5938f009ca0efd353132df67859. mobile: /Volumes/Agent/Codex/worktrees/connect-dialog-polish/acceptance/mobile/connect.mp4 SHA-256 724b1fa468e97f314d252d7a66662172400096730362ec905de95fe6823760b7."
+}
