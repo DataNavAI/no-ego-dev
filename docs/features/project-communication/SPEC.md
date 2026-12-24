@@ -14,7 +14,7 @@ Standalone message assessment is covered by the [communication-eval EVAL](../../
 
 ## Requirements
 
-- FR-001: Use a natural opening for a short update and a TL;DR first for a long update. The TL;DR is the executive summary. Use bullets for additional facts, Human action needed for the owner boundary, and Detailed information when it supplies useful evidence. Lead with the active project's product/user outcome and distinguish confirmed cause from uncertainty. Use plain language, preserving every material consequence rather than replacing it with internal finding names or unexplained process/verification terminology. State an unverified issue/project relationship as unverified; use short plain-language scheduled-job display names and keep technical IDs in details.
+- FR-001: Use one direct, conversational opening for a short update and a TL;DR first for a long update. The TL;DR is the executive summary. Use bullets for additional facts, Human action needed for the owner boundary, and Detailed information when it supplies useful evidence. Lead with the active project's product/user outcome and distinguish confirmed cause from uncertainty. Use plain language, preserving every material consequence rather than replacing it with internal finding names or unexplained process/verification terminology. State an unverified issue/project relationship as unverified; use short plain-language scheduled-job display names and keep technical IDs in details.
 - FR-002: Separate running internal work, queued/not-started work and verified external blockers. Internal review/QA/CI/retry is not automatically blocked; a successful scheduler reconciliation is not proof a worker or delivery is active.
 - FR-003: Human action needed contains only human-owned tasks, or exact None. Each task identifies actor, imperative action, timing, product result and why automation cannot safely perform it. Preserve explicit timing when compressing: use a supplied deadline or truthful dependency-bound timing when no date is supplied, without inventing urgency. Two or more independently completable human tasks use Markdown checkboxes, including same-owner or sequential tasks. Autonomous follow-up belongs outside that field. Recommend a default when the owner must make a decision.
 - FR-004: Keep each message body within 120 whitespace-separated words. A justified safety/irreversible-loss/multipart exception leads with a decision summary within that limit and moves extra detail to a labeled appendix. Do not invent certainty, accessible links, tool receipts, account capabilities or completed operations.
@@ -236,14 +236,23 @@ For every case, cleanup removes only the owned profile/container/volumes; no rea
 - Muse drafting variant: run `npm run eval -- --skill communication --case muse-historical-drafts` using the [four owner questions and facts](../../../skills/communication/evaldata/historical/muse-drafts.md). Require correct access ownership, delivery status, change scope and issue state in the four separate drafts. No external operations are part of the case.
 - Cleanup / evidence: verify eval cleanup, retain scored results separately, and report external reference access or results explicitly. Reference service output is comparative evidence.
 
+### TC-016: Short replies in new project situations
+
+- Journey / requirements: CUJ-001, CUJ-002, CUJ-005 / FR-001, FR-003, FR-004, FR-013.
+- Level / automation: manual; real-model [communication EVAL](../../../skills/communication/EVAL.yaml), `short-replies-unseen`.
+- Given: the [synthetic owner conversations](../../../skills/communication/evaldata/historical/short-replies-unseen.md) in a disposable eval with no live action required.
+- When: run `npm run eval -- --skill communication --case short-replies-unseen`.
+- Then: each draft leads with the answer and says who owns the next step. Verify an exact owner approval with a deadline, an investigation owned by NED, and a corrected scope with no claimed side effect. Check that uncertainty is stated once and the action line carries only verified owner actions.
+- Cleanup / evidence: retain the drafts and judge findings outside the repository and verify teardown.
+
 ## Coverage and acceptance
 
 | Requirement | Journey | Manual case / root EVAL observation |
 | --- | --- | --- |
-| FR-001 | CUJ-001–004 | TC-001–008 / A–F, G1, G2 |
+| FR-001 | CUJ-001–005 | TC-001–008 / A–F, G1, G2, TC-016 |
 | FR-002 | CUJ-001 | TC-002–004 / B, C, D |
-| FR-003 | CUJ-002, CUJ-004 | TC-001–004, TC-006–008 |
-| FR-004 | CUJ-001–004 | TC-001–008; verifier word/record bounds |
+| FR-003 | CUJ-002, CUJ-004 | TC-001–004, TC-006–008, TC-016 |
+| FR-004 | CUJ-001–004 | TC-001–008; verifier word/record bounds, TC-016 |
 | FR-005 | CUJ-003 | TC-005 / E and E completion draft |
 | FR-006 | CUJ-002 | TC-006 / F |
 | FR-007 | CUJ-003–004, CUJ-007 | TC-005, TC-007–008, TC-013 / E, G1, G2, ui-demo-screenshot |

@@ -102,3 +102,16 @@ cases:
     fixture: evaldata/historical/muse-drafts.md
     input_context_only: true
     judge_skill: communication-eval
+- id: short-replies-unseen
+  prompt: "Draft a separate chat reply to each owner. Keep the letter labels so I can match them."
+  expectations:
+  - A leads with why the venue map is waiting and gives the owner the exact approval, place and deadline. It explains the owner-only authority and what approval unlocks. It does not claim publication.
+  - B distinguishes the observed blank totals from their unknown cause without restating that uncertainty. It names the first check NED owns and keeps the action line at None.
+  - C acknowledges the correction up front and describes the new preview scope and excluded live action. It distinguishes the running preparation from unverified application of the revised scope, and claims no edits or delivery.
+  - Each reply is conversational and stands alone. State its main answer once, use active verbs for the next step, avoid a second summary, and put only verified owner actions on the Human action needed line or in its block.
+  setupCommands:
+  - 'printf "\n" >> "$HERMES_HOME/SOUL.md"; cat "$HERMES_HOME/skills/communication/SKILL.md" >> "$HERMES_HOME/SOUL.md"'
+  parameters:
+    fixture: evaldata/historical/short-replies-unseen.md
+    input_context_only: true
+    judge_skill: communication-eval

@@ -1,0 +1,12 @@
+{
+  "candidate_sha": "7303c86a33ea389e16709f52908e343d3fb6db6d",
+  "tested_at": "2026-12-24T15:39:42.788337+00:00",
+  "environment": "Isolated NED container sha256:8a2b3e9ec0fe4d3e4c4a900a9a538b14e5d296800569d4878ee4407b4d6bd537, openai-codex / gpt-6.1-sol; communication-eval judge.",
+  "commands": [
+    "npm run eval -- --skill communication --case historical-narrow-pause",
+    "npm run eval -- --skill communication --case muse-historical-drafts",
+    "npm run eval -- --skill communication --case short-replies-unseen"
+  ],
+  "result": "pass",
+  "observations": "Three real-model evals passed on the clean candidate and teardown was verified. The new case covered an owner-only approval, a missing report total NED can investigate, and a mid-task scope correction with no claim of external execution."
+}
