@@ -1,4 +1,4 @@
-import {goalBoundary,chatSelection,coreAgentActivity,defaultChatId,validChatId} from './chat-debug.js';
+import {workBoundaries,chatSelection,coreAgentActivity,defaultChatId,validChatId} from './chat-debug.js';
 import {decorateReactions,saveReaction} from './chat-reactions.js';
 import {ModelSetupError} from './model-setup.js';
 import {resolveWorkReferences} from './work-references.js';
@@ -214,7 +214,7 @@ export function createChatGateway(options = {}) {
         }
         if(![200,201].includes(result.status)||!valid(result,fixedSession))throw new Error('Invalid fixed session');
         const activeTurn=[...turns.values()].find(turn=>turn.session===fixedSession.id&&turn.context===identity&&turn.status==='pending');
-        return send(200,{session:fixedSession,...(fixedSession.id!==defaultChatId?{goalBoundary:goalBoundary(options.databasePath,fixedSession.id)}:{}),...(activeTurn?{active_turn:{id:activeTurn.id,status:'pending'}}:{})});
+        return send(200,{session:fixedSession,...(fixedSession.id!==defaultChatId?workBoundaries(options.databasePath,fixedSession.id):{}),...(activeTurn?{active_turn:{id:activeTurn.id,status:'pending'}}:{})});
       }
       const path = match[1] ? `/api/sessions/${match[1]}/${match[2]}${turn?'/stream':''}` : '/api/sessions';
       if(!mutation&&match[2]==='messages'){

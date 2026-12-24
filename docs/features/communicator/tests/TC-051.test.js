@@ -188,14 +188,15 @@ test('TC-051: mobile composer remains in a keyboard-sized visual viewport',async
   await page.getByRole('button',{name:'Message options'}).click();
   await page.getByRole('button',{name:'Add link',exact:true}).click();
   await draft.focus();
-  const activity=page.locator('#chat-activity');
-  await activity.evaluate(node=>{
-    node.querySelector('#chat-activity-content').textContent='A project update arrived.';
-    node.hidden=false;
-  });
-  await expect(activity).toBeVisible();
+  await expect(page.locator('#chat-activity')).toHaveCount(0);
+  await page.evaluate(()=>globalThis.document.dispatchEvent(new CustomEvent('ned-goal-outcomes',{detail:[{
+    kind:'task',projectId:'alpha',projectName:'Alpha',itemId:'one',title:'A project update arrived.',
+    label:'Task · In progress',time:new Date().toISOString(),sequence:1,
+  }]})));
+  const activity=page.locator('#transcript .work-update');
+  await expect(activity).toContainText('A project update arrived.');
   await setViewport(260,0);
-  await expect(activity).toBeHidden();
+  await expect(activity).toHaveCount(1);
   await expect.poll(()=>within(0,260)).toBe(true);
   await expect(draft).toHaveValue(longDraft);
   await expect(send).toBeEnabled();

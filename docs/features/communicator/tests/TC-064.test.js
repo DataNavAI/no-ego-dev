@@ -157,22 +157,27 @@ test('TC-064: the workspace stream updates Goals when an agent stops and starts 
   await core.createTask(projectId,{title:'Check password reset'},'password');
   await core.createTask(projectId,{title:'New queued work'},'new-task');
   await expect(goals.getByRole('heading',{name:'New queued work'})).toBeVisible({timeout:4000});
-  await expect(page.locator('#chat-activity-content')).toContainText('Check password reset');
-  await expect(page.locator('#chat-activity-content')).toContainText('New queued work');
-  // A steady stream of unchanged refreshes must not starve older notices.
+  await expect(page.locator('#transcript')).toContainText('Check password reset');
+  await expect(page.locator('#transcript')).toContainText('New queued work');
+  // Unchanged stream refreshes must not duplicate inline cards.
   await page.clock.pauseAt(await page.evaluate(()=>Date.now()+100));
   for(let i=0;i<6;i++){
     await page.clock.runFor(1800);
     await page.locator('#project').evaluate(node=>node.dispatchEvent(new Event('ned-work-refresh')));
   }
-  await expect(page.locator('#chat-activity-content')).toContainText('Launch the customer portal');
+  await expect(page.locator('#transcript .work-update').filter({hasText:'Launch the customer portal'})).toHaveCount(1);
+  await expect(page.locator('#transcript .work-update').filter({hasText:'New queued work'})).toHaveCount(1);
+  await expect(page.locator('#chat-activity')).toHaveCount(0);
   await page.clock.resume();
   if(viewport.width<768)await page.locator('#mobile-chat-nav').click();
   await expect(workers).toBeVisible();
   await expect(draft).toHaveValue('Keep this draft');
   await pauseForVideo();
   core.store.updateAttempt(projectId,attempt.id,{state:'awaiting_verification'},'attempt.completed');
-  await expect(page.locator('#chat-activity-content')).toContainText('Task · Verifying');
+  await expect(page.locator('#transcript')).toContainText('Task · Verifying');
+  const liveGoal=page.locator('.work-update').filter({hasText:'Launch the customer portal'});
+  await expect(liveGoal.locator('li')).toHaveCount(2);
+  await expect(liveGoal.locator('.work-follow')).toHaveCount(1);
   await expect(workers).toBeHidden();
   await expect(goals).toContainText('Verifying');
   await pauseForVideo();
@@ -181,11 +186,11 @@ test('TC-064: the workspace stream updates Goals when an agent stops and starts 
   await pauseForVideo();
   core.store.event(projectId,'attempt',attempt.id,'review.attention');
   await expect(goals).toContainText('Ask NED to check this attempt');
-  await expect(page.locator('#chat-activity-content')).toContainText('Needs attention');
+  await expect(page.locator('#transcript')).toContainText('Needs attention');
   await pauseForVideo();
   core.verify(projectId,attempt.id,{accepted:true,evidence:[{kind:'test',reference:'Fixture acceptance'}]},'verify');
   await core.complete(projectId,item.id,{evidence:[{kind:'test',reference:'Fixture acceptance'}]},'complete');
-  await expect(page.locator('#chat-activity-content')).toContainText('Task · Done');
+  await expect(page.locator('#transcript')).toContainText('Task · Done');
   const outcome=page.locator('#transcript .goal-outcome');
   await expect(outcome).toHaveCount(0);
   await task.startTask(review.id);
@@ -194,6 +199,7 @@ test('TC-064: the workspace stream updates Goals when an agent stops and starts 
   await expect(outcome).toContainText('Launch the customer portal');
   await expect(outcome).toContainText('Build the sign-in flow');
   await expect(outcome).toContainText('Review the mobile layout');
+  await expect(page.locator('#transcript .work-update').filter({hasText:/Build the sign-in flow|Launch the customer portal/})).toHaveCount(0);
   await expect(draft).toHaveValue('Keep this draft');
   await pauseForVideo();
   await page.reload();await page.clock.resume();await ready();
@@ -207,6 +213,7 @@ test('TC-064: the workspace stream updates Goals when an agent stops and starts 
   await page.locator('#debug-reset-chat').evaluate(button=>button.click());
   await expect(page.locator('#debug-reset-status')).toHaveText('Fresh chat ready.');
   await expect(outcome).toHaveCount(0);
+  await expect(page.locator('#transcript .work-update')).toHaveCount(0);
   await draft.fill('What is next?');await draft.press('Enter');
   await expect.poll(()=>turns.length).toBe(1);
   turns[0].partial();
@@ -216,6 +223,7 @@ test('TC-064: the workspace stream updates Goals when an agent stops and starts 
   const background=await core.createGoal(projectId,{title:'Check offline delivery'},'background');
   await task.completeTask(background.id,'Private background notes');
   await expect(outcome).toContainText(background.title);
+  await expect(page.locator('#transcript .user-message ~ .goal-outcome')).toHaveCount(1);
   await expect(page.locator('#transcript article').last()).toContainText('Visible partial');
   await expect(streaming).toBeInViewport();
   await pauseForVideo();
