@@ -1,3 +1,4 @@
+import {groupUpdates,workCard} from './activity-ui.js';
 import {renderReaction} from './message-reaction.js';
 import {apiFetch as fetch} from './api-client.js';
 import {mountModelSetup} from './model-setup.js';
@@ -34,7 +35,7 @@ export function mountChat(libraries) {
   const resetChat = element('debug-reset-chat');
   const viewingAgent=()=>element('agent-session')?.hidden===false;
   const providerRequests = element('chat-provider-requests');
-  const messageNodes = () => Array.from(transcript.children).filter(node=>node!==providerRequests&&!node.dataset.goalOutcome);
+  const messageNodes = () => Array.from(transcript.children).filter(node=>node!==providerRequests&&!node.dataset.workCard);
   // Keep an existing action before a subsequent turn, so the reply remains the live tail.
   let providerAfter;
   function providerIndex(nodes){
@@ -48,42 +49,27 @@ export function mountChat(libraries) {
     transcript.replaceChildren(...nodes);
     insertOutcomes();
   }
-  let outcomes=[],goalBoundary=Infinity;
+  let outcomes=[],goalBoundary=Infinity,phaseBoundary=Infinity;
+  // The server clock can differ from the browser. Only events already present
+  // when the user sent this turn belong above its optimistic message.
+  let beforeSend=new Set();
+  const eventKey=item=>JSON.stringify([item.projectId,item.itemId,item.sequence,item.time,item.phase]);
   function insertOutcomes(){
     if(!sessionId||!outcomes.length)return;
     const messages=messageNodes();
     const earliest=older?(rows.find(row=>row.timestamp)?.timestamp??0)*1000:0;
     const latestLoaded=offset?(rows.findLast(row=>row.timestamp)?.timestamp??0)*1000:Infinity;
-    for(const goal of outcomes){
-      const time=Date.parse(goal.time);
-      if(goal.sequence<=goalBoundary||!Number.isFinite(time)||time<earliest||time>latestLoaded)continue;
-      const article=document.createElement('article');
-      article.className='chat-message assistant-message goal-outcome';
-      article.dataset.goalOutcome=String(goal.sequence);
-      const author=document.createElement('strong');
-      author.textContent=assistantName+' · '+goal.projectName;
-      const title=document.createElement('p');
-      title.textContent='Goal completed — '+goal.title;
-      article.append(author,title);
-      if(goal.tasks.length){
-        const list=document.createElement('ul');
-        for(const task of goal.tasks){
-          const entry=document.createElement('li');entry.textContent=task;list.append(entry);
-        }
-        if(goal.count>goal.tasks.length){
-          const more=document.createElement('li');more.textContent='And '+(goal.count-goal.tasks.length)+' more';list.append(more);
-        }
-        article.append(list);
-      }
-      const follow=document.createElement('button');
-      follow.type='button';follow.textContent='Ask about this goal';
-      follow.addEventListener('click',()=>document.dispatchEvent(new CustomEvent('ned-reference-work',{detail:{
-        projectId:goal.projectId,itemId:goal.itemId,title:goal.title,projectName:goal.projectName
-      }})));
-      article.append(follow);
-      // Keep the user's pending message and streaming reply together at the tail.
-      const next=messages.find(node=>node===pendingUser||node===liveArticle||Number(node.dataset.time)>time);
-      transcript.insertBefore(article,next??null);
+    const groups=new Map();
+    for(const item of outcomes){
+      const time=Date.parse(item.time);
+      const boundary=item.phase?phaseBoundary:goalBoundary;
+      if(item.sequence<=boundary||!Number.isFinite(time)||time<earliest||time>latestLoaded)continue;
+      const next=messages.find(node=>node===pendingUser?beforeSend.has(eventKey(item)):node===liveArticle||Number(node.dataset.time)>time);
+      if(!groups.has(next))groups.set(next,[]);
+      groups.get(next).push(item);
+    }
+    for(const [next,items] of groups){
+      for(const item of groupUpdates(items))transcript.insertBefore(workCard(document,item),next??null);
     }
   }
   const activityLabels={
@@ -108,9 +94,23 @@ export function mountChat(libraries) {
     outcomes=event.detail;
     if(!historyReady||!sessionId)return;
     const follow=followingLatest();
-    for(const node of transcript.querySelectorAll('[data-goal-outcome]'))node.remove();
+    const focused=document.activeElement?.closest?.('[data-work-card]');
+    const action=document.activeElement?.dataset?.itemId;
+    const top=transcript.getBoundingClientRect().top;
+    const anchor=!follow&&messageNodes().find(node=>node.getBoundingClientRect().bottom>top);
+    const before=anchor&&anchor.getBoundingClientRect().top;
+    for(const node of transcript.querySelectorAll('[data-work-card]'))node.remove();
     insertOutcomes();
+    if(focused){
+      const card=[...transcript.querySelectorAll('[data-work-card]')].find(node=>node.dataset.workCard===focused.dataset.workCard);
+      const target=card&&[...card.querySelectorAll('button')].find(button=>button.dataset.itemId===action);
+      (target??transcript).focus({preventScroll:true});
+    }
     if(follow)bottom();
+    else if(anchor){
+      transcript.scrollTop+=anchor.getBoundingClientRect().top-before;
+      observedTop=transcript.scrollTop;
+    }
     render();
   });
   const draft = element('chat-message');
@@ -253,7 +253,7 @@ export function mountChat(libraries) {
     for (const id of controls) if(element(id))element(id).disabled = busy;
     const sending=Boolean(activeTurn);
     if(resetChat)resetChat.disabled=viewingAgent()||busy||queued.length>0||loadingOlder||media.pending()||!historyReady||!sessionId;
-    if(empty)empty.hidden=!sessionId||!historyReady||!modelSetup.ready()||busy||messageNodes().length>0||transcript.querySelector?.("[data-goal-outcome]")!=null||providerRequests?.hidden===false;
+    if(empty)empty.hidden=!sessionId||!historyReady||!modelSetup.ready()||busy||messageNodes().length>0||transcript.querySelector?.("[data-work-card]")!=null||providerRequests?.hidden===false;
     renderSend();
     renderQueue();
     media.render(busy&&!sending||uncertain||authLost||!sessionId||!historyReady);
@@ -314,6 +314,7 @@ export function mountChat(libraries) {
     const anchor=children.find(child=>{const rect=child.getBoundingClientRect();return (rect.bottom ?? rect.top+100)>viewport;});
     const anchorTop=anchor?.getBoundingClientRect().top;
     pendingUser=document.createElement('article');pendingUser.className='chat-message user-message';pendingUser.dataset.state='pending';
+    beforeSend=new Set(outcomes.map(eventKey));
     const author=document.createElement('strong');author.textContent='You';
     const text=input||[media.ready()?'Attachment':'',references.ready()?'Task reference':''].filter(Boolean).join(' · ');
     pendingUser.append(author,renderMessageContent({role:'user',content:text},document,libraries));
@@ -509,9 +510,9 @@ export function mountChat(libraries) {
     if(!validSession(data.session))throw new Error('Unavailable');
     if(sessionId&&sessionId!==data.session.id){
       media.clear();references.clear();queued.length=0;queuePaused=false;clearProviderContinuations();
-      rows=[];providerAfter=undefined;draw();
+      goalBoundary=phaseBoundary=Infinity;rows=[];providerAfter=undefined;draw();
     }
-    goalBoundary=data.goalBoundary??0;
+    goalBoundary=data.goalBoundary??0;phaseBoundary=data.phaseBoundary??0;
     if(document.defaultView?.Event)document.dispatchEvent(new document.defaultView.Event('ned-request-outcomes'));
     sessionId=data.session.id;
     if(data.active_turn){
@@ -579,7 +580,7 @@ export function mountChat(libraries) {
       const data=await api('/reset',{session_id:sessionId});
       if(!validSession(data.session)||data.session.id===sessionId)throw new Error();
       changed=true;
-      goalBoundary=Infinity;sessionId=data.session.id;historyReady=false;rows=[];providerAfter=undefined;clearProviderContinuations();
+      goalBoundary=phaseBoundary=Infinity;sessionId=data.session.id;historyReady=false;rows=[];providerAfter=undefined;clearProviderContinuations();
       clearTransientReferences();replaceMessages([]);media.clear();references.clear();
       draft.value='';fitDraft();
       await initialize();

@@ -3,7 +3,7 @@ import {apiFetch} from './api-client.js';
 const endpoint='/api/v1/bug-report';
 const github='https://github.com/DataNavAI/no-ego-dev/issues';
 const privateContent=[
-  '#current-model','#chat-message','#chat-activity','#chat-queue','#chat-task-references','#chat-attachments',
+  '#current-model','#chat-message','#chat-queue','#chat-task-references','#chat-attachments',
   '#chat-link-editor','#transcript','#goals-panel','#artifacts-panel','#preview-panel',
   '#dashboard','#debug-pane','#agent-session','#project-frame-actions',
 ].join(',');

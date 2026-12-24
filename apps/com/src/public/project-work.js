@@ -39,11 +39,10 @@ export function renderProjectWork(document,container,data,{showCompleted=false,o
 }
 export function mountProjectWork({document,fetch}){
   const delivery=mountGoalTasks({document,fetch});
-  const activity=mountActivity({document,onOpen:(owner,id)=>{
-    const shortcut=document.getElementById('goals-shortcut');
-    shortcut?.click();
-    delivery.reveal(`${owner}:${id}`);
-  }});
+  document.addEventListener('ned-open-work',({detail})=>{
+    document.getElementById('goals-shortcut')?.click();
+    delivery.reveal(detail.projectId+':'+detail.itemId);
+  });
   const project=document.getElementById('project');
   const workers=document.getElementById('chat-workers');
   function showWorkers(items){
@@ -57,10 +56,19 @@ export function mountProjectWork({document,fetch}){
     if(workers.textContent!==text)workers.textContent=text;
     workers.hidden=!count;
   }
-  let latestOutcomes;
+  let latestOutcomes=[],updates=[];
+  const activity=mountActivity({project,changed:cards=>{updates=cards;publishOutcomes();}});
   function publishOutcomes(){
-    if(latestOutcomes&&document.defaultView?.CustomEvent)
-      document.dispatchEvent(new document.defaultView.CustomEvent('ned-goal-outcomes',{detail:latestOutcomes}));
+    if(!document.defaultView?.CustomEvent)return;
+    // A completed goal replaces its live card and the tasks named in its summary.
+    const summarized=new Set();
+    for(const goal of latestOutcomes){
+      summarized.add(goal.projectId+':'+goal.itemId);
+      for(const task of goal.tasks)summarized.add(goal.projectId+':'+task.itemId);
+    }
+    const detail=updates.filter(item=>!summarized.has(item.projectId+':'+item.itemId))
+      .concat(latestOutcomes).sort((a,b)=>Date.parse(a.time)-Date.parse(b.time)||a.sequence-b.sequence);
+    document.dispatchEvent(new document.defaultView.CustomEvent('ned-goal-outcomes',{detail}));
   }
   document.addEventListener('ned-request-outcomes',publishOutcomes);
   let snapshot;let pending=false;let refreshQueued=false;
@@ -94,15 +102,14 @@ export function mountProjectWork({document,fetch}){
         .map(goal=>{
           const children=items.filter(item=>item.parentId===goal.id&&item.status==='done');
           return {projectId:goal.projectId,itemId:goal.sourceId,projectName:goal.projectName,title:goal.title,
-            ...goal.completion,count:children.length,tasks:children.slice(0,3).map(item=>item.title)};
+            ...goal.completion,count:children.length,tasks:children.slice(0,3).map(item=>({itemId:item.sourceId,title:item.title}))};
         });
-      publishOutcomes();
-      activity?.update(data.projects);
+      activity.update(data.projects);
       const next={projectId:'all-projects',items};
       if(previous&&JSON.stringify(previous)===JSON.stringify(next))return;
       snapshot=next;draw();
     }catch{
-      activity?.message();
+      activity.message();
       showWorkers([]);
       snapshot=undefined;message('Progress could not be loaded.',true);
     }finally{
