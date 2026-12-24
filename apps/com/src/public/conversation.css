@@ -365,3 +365,26 @@
 .goal-outcome ul{margin:6px 0 10px;padding-inline-start:20px}
 .goal-outcome button{display:block;min-height:40px;padding:6px 14px;border:1px solid var(--base-border);border-radius:22px;background:var(--chat-canvas);color:var(--text);font:inherit;cursor:pointer}
 .goal-outcome button:hover{border-color:var(--focus)}
+
+.chat-starters { display: flex; justify-content: center; flex-wrap: wrap; gap: 8px; margin: 16px auto 0; max-width: 460px; padding: 0 12px; pointer-events: auto; }
+.chat-starters button, #ned-switch, #ned-picker button { min-height: 44px; padding: 8px 12px; border: 1px solid var(--border); border-radius: 12px; background: var(--surface); color: var(--text); font: inherit; font-size: 13px; }
+#ned-switch { margin-inline-start: 4px; flex-shrink: 0; }
+#ned-picker { width: min(460px, calc(100% - 32px)); padding: 16px; border: 1px solid var(--border); border-radius: 16px; color: var(--text); background: var(--surface); }
+#ned-picker::backdrop { background: rgb(0 0 0 / 35%); }
+.ned-picker-heading { display: flex; align-items: center; justify-content: space-between; }
+.ned-picker-heading h2 { margin: 0; font-size: 20px; }
+#ned-manage { display: inline-flex; align-items: center; min-height: 44px; color: var(--text); font-size: 14px; }
+#ned-picker-frame { display: block; width: 100%; height: min(180px, 36dvh); border: 0; }
+@media (max-height: 560px) { .chat-empty { top: 16%; } }
+@media (max-width: 767px) {
+  .brand:has(#ned-switch:not([hidden])) { grid-template-columns: max-content minmax(0, 1fr) auto; }
+  .brand #ned-switch { grid-column: 3; grid-row: 1 / span 2; align-self: center; }
+  .brand:has(#ned-switch:not([hidden])) .current-model { grid-column: 1 / 3; }
+}
+
+#ned-switch, #model-ned-switch { max-width: min(260px, 100%); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@media (max-width: 767px) {
+  .brand.named-ned:has(#ned-switch:not([hidden])) { grid-template-columns: max-content minmax(0, 1fr); }
+  .brand.named-ned :is(.app-version,.current-model) { display: none; }
+  .brand.named-ned #ned-switch { grid-column: 2; grid-row: 1; justify-self: end; }
+}

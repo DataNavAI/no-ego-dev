@@ -1363,3 +1363,17 @@ For a user relying solely on Chat, when a goal closes, including after the plann
 Given TC-064's temporary project and browser fixture, finish both children then close the goal with a private sentinel reason. Check that the workspace stream inserts one summary, a reload restores it and the action attaches the right goal without sending. Reset Chat and verify exclusion. Run the linked TC-064 browser test in both layouts and inspect recorded playback. Use fixture cleanup. A goal summary is UI context derived from work data, not an extra Hermes turn.
 
 TC-007 and model setup FR-015 cover server-owned main Chat options. Reject user-supplied model_options before contacting Hermes. Non-main sessions retain their profile settings.
+
+## Business-first first-use and switching (#453)
+
+FR-132 / CUJ-051: A user opening a ready, empty chat can choose a business-oriented starter. The choice fills the composer for review without sending. Existing conversations keep their normal view. Hub-connected users can open an in-product picker without leaving the current NED until a selection is made. The active NED’s name remains visible in the switcher trigger. The standalone UI has no picker. Only a matching Hub origin and exact picker frame can deliver a one-time connection URL.
+
+### TC-075: Business-first empty chat and optional NED picker
+
+- Journey / requirements: CUJ-051 / FR-132
+- Level / automation: served browser integration, tests/TC-075.test.js
+- Given: a fresh synthetic session and, for switching, a fixture returning an authorized Hub picker URL.
+- When: the user picks a starter, opens or closes the picker and selects a destination.
+- Then: the starter fills and focuses the composer with no request sent. A standalone NED offers no picker. Keyboard dismissal restores focus, and an unrelated message cannot navigate.
+- Cleanup: close the browser and erase only the test-owned fixture.
+- Pass evidence: browser assertions for the supported variants. Live hosted sign-in is separate.

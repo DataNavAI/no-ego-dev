@@ -5,7 +5,7 @@
 <a id="workspace-skip" class="skip" href="#preview">Skip to project workspace</a>
 <div id="app-shell" class="shell" data-view="chat" hidden inert>
   <header id="sidebar" class="workspace-toolbar" aria-label="NED navigation">
-    <div class="brand"><strong class="desktop-brand">NED</strong><span class="app-version" aria-label="NED version {{NED_VERSION}}">v{{NED_VERSION}}</span><span id="current-model" class="current-model" hidden></span></div>
+    <div class="brand"><strong class="desktop-brand">NED</strong><span class="app-version" aria-label="NED version {{NED_VERSION}}">v{{NED_VERSION}}</span><span id="current-model" class="current-model" hidden></span><button id="ned-switch" type="button" aria-haspopup="dialog" hidden>Switch NED</button></div>
     <button id="mobile-project-toggle" type="button" aria-controls="preview" aria-expanded="false"><svg aria-hidden="true" viewBox="0 0 20 20"><rect x="3" y="4" width="14" height="12" rx="2"/><path d="M12 4v12"/></svg><span class="sr-only">Project</span></button>
     <input type="hidden" id="project">
     <details id="mobile-navigation" class="mobile-navigation">
@@ -26,7 +26,14 @@
     </header>
     <div id="chat-workers" role="status" hidden></div>
     <section id="chat-activity" class="chat-activity" aria-label="Latest goal & task updates" hidden><div class="activity-heading"><button id="chat-activity-dismiss" type="button" aria-label="Dismiss updates">×</button></div><div id="chat-activity-content" role="status" aria-live="polite" aria-atomic="true"></div></section>
-    <div id="chat-empty" class="chat-empty" hidden><p>What can I help you with?</p></div>
+    <div id="chat-empty" class="chat-empty" hidden>
+      <p>What can I help you with?</p>
+      <div class="chat-starters" aria-label="Ideas to get started">
+        <button type="button" data-starter="Help me make a simple website for my business.">Make a website</button>
+        <button type="button" data-starter="Help me find one repetitive task in my business that I can automate.">Save time on repeat work</button>
+        <button type="button" data-starter="Help me turn my business idea into a practical first step.">Plan my next step</button>
+      </div>
+    </div>
     <div id="transcript" class="transcript" role="region" aria-label="Conversation" tabindex="0"><div id="chat-provider-requests" role="group" aria-label="Provider authentication" hidden></div></div>
     <div class="compose-dock">
       <button id="older" hidden aria-hidden="true" tabindex="-1"></button><button id="newer" hidden aria-hidden="true" tabindex="-1"></button>
@@ -113,11 +120,16 @@
     <form id="secret-form" autocomplete="off"><label for="secret-key">Key</label><input id="secret-key" name="secret-key" placeholder="ADMIN_PASSWORD" pattern="[A-Z][A-Z0-9_]{0,127}" maxlength="128" autocapitalize="characters" spellcheck="false" required><label for="secret-value">Value</label><input id="secret-value" name="secret-value" type="password" autocomplete="new-password" maxlength="65536" required><button type="submit">Save secret</button></form>
     <p id="secret-status" role="status" aria-live="polite"></p><button id="secret-retry" type="button" hidden>Retry</button><ul id="secret-list" aria-label="Saved secrets"></ul>
 </dialog>
-      <dialog id="model-setup" aria-labelledby="model-setup-title" aria-describedby="model-setup-status" hidden><div class="model-setup-content"><div class="model-setup-header"><strong>NED</strong><button id="model-setup-close" type="button" aria-label="Close model settings" hidden>Close</button></div>
+      <dialog id="model-setup" aria-labelledby="model-setup-title" aria-describedby="model-setup-status" hidden><div class="model-setup-content"><div class="model-setup-header"><strong>NED</strong><button id="model-ned-switch" type="button" aria-haspopup="dialog" hidden>Switch NED</button><button id="model-setup-close" type="button" aria-label="Close model settings" hidden>Close</button></div>
         <h2 id="model-setup-title" tabindex="-1">Getting NED ready</h2><p id="model-setup-status" role="status">Checking model configuration…</p>
         <p id="model-catalog-status" role="status" hidden>Models supported by this NED installation. Access depends on your provider account.</p>
         <form id="model-setup-form" autocomplete="off" hidden><div class="model-field"><label for="model-provider">Provider</label><select id="model-provider"><option value="openai-codex" selected disabled>ChatGPT Subscription</option><option value="claude-subscription-directsdk-experimental" disabled>Claude Subscription</option><option value="antigravity-subscription-directsdk" disabled>Gemini Subscription (Antigravity)</option><option value="openai">OpenAI API</option><option value="openrouter">OpenRouter</option><option value="gemini">Google Gemini</option><option value="anthropic">Claude (Anthropic)</option></select></div><div class="model-field"><label for="model-name">Model</label><select id="model-name" required aria-describedby="model-catalog-status"><option value="">Loading models…</option></select></div><div class="model-field model-key-field"><label for="model-key">API key</label><input id="model-key" type="password" autocomplete="new-password" minlength="16" maxlength="4096" required></div></form>
         <div id="model-device" hidden><p id="model-device-instructions">Open the verification page and enter this code. Credentials stay in this instance.</p><a id="model-device-link" target="_blank" rel="noopener noreferrer">Open verification page</a><p><code id="model-device-code"></code></p><div id="model-login-code-field" hidden><label for="model-login-code">Authorization code</label><input id="model-login-code" type="password" autocomplete="new-password" maxlength="4096"><button id="model-login-submit" type="button">Complete sign-in</button></div></div>
         <div class="model-actions"><button id="model-login-cancel" type="button" hidden>Cancel sign-in</button><button id="model-connect" type="submit" form="model-setup-form">Connect provider</button><button id="model-check" type="button">Check connection</button><button id="model-disconnect" type="button" hidden>Disconnect instance provider</button></div>
       </div></dialog>
+<dialog id="ned-picker" aria-labelledby="ned-picker-title">
+  <div class="ned-picker-heading"><h2 id="ned-picker-title">Switch NED</h2><form method="dialog"><button type="submit">Close</button></form></div>
+  <iframe id="ned-picker-frame" title="Your NEDs" sandbox="allow-scripts allow-same-origin"></iframe>
+  <a id="ned-manage" target="_blank" rel="noopener noreferrer">Manage my NEDs</a>
+</dialog>
 </body></html>
