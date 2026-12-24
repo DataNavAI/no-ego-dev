@@ -103,8 +103,8 @@ Starting from a pending request or a connected account, the operator can cancel 
 
 - Journey / requirements: CUJ-001, CUJ-002 / FR-002–FR-007.
 - Level / automation: integration; [TC-006.test.js](tests/TC-006.test.js).
-- Preconditions: disposable container adapter and credential home, authenticated Hub protocol fixture, synthetic AWS device and protected-resource endpoints.
-- Given: an owner opens Chat through the Hub bridge. When the agent queues AWS and the owner approves the assigned role, then Chat shows Connect AWS inside a NED message in the transcript, removes the action after connection, and a retry uses the bound identity.
+- Preconditions: disposable container adapter and credential home, authenticated Hub protocol fixture, synthetic AWS Console CLI and protected-resource endpoint.
+- Given: an owner opens Chat through the Hub bridge. When the agent queues AWS and presents the trusted receipt, the owner can approve the Console sign-in. Then the card shows the verified identity and Chat continues automatically using that identity.
 - Variants: an assistant link alone does not queue enrollment, but the owner can open the form from Chat. Reject anonymous and cross-account requests at ingress, reject direct browser actions, and leave other providers unavailable.
 - Cleanup: close the listeners, browser and fake provider, and remove fixture state.
 - Pass evidence: automated browser scenario and authorization boundary assertions.
@@ -231,6 +231,11 @@ Coverage: FR-001–005 and FR-014–017 → CUJ-001/002 → TC-011. A successful
 - When: run `npm run eval -- --skill connect-github --case chat-device-authorization` with the runner’s private credential source and Docker context. The verifier opens the model-requested card, approves the code through the mock, and sends the read request again.
 - Then: the model queues a trusted GitHub card, the private dialog shows the code and official destination, approval automatically connects the expected account, and the model reports the repository description from the credential-gated subprocess. Before approval there is no repository subprocess invocation. Code and token stay out of chat.
 - Cleanup / pass evidence: the verifier stops the case’s Chrome, gateway and COM and removes the mock directory. The eval runner removes its disposable profile and container. Pass requires verifier evidence and the eval verdict. GitHub itself is outside this case.
+
+## Chat continuation after provider approval
+
+- FR-024 ([#462](https://github.com/DataNavAI/no-ego-dev/issues/462)). Once the private approval flow saves a verified connection for the exact trusted tool request visible in the current Chat session, Chat automatically submits one follow-up to continue the original task. The follow-up names the provider and carries no account details, credentials, or draft contents. Chat drains already queued messages first and preserves unsent drafts and attachments. Auth loss or session replacement discards pending follow-ups. Standalone connections and failed, canceled, expired, or historical cards do not trigger Chat. A resumed dialog closes and the connected card remains visible.
+- Coverage: FR-024 → CUJ-001 and CUJ-003 → TC-006 and TC-007. TC-006 finishes the real synthetic Console adapter through the owner Hub and verifies the protected read without an extra user message. TC-007 completes approval during an active turn, verifies continuation waits for it, preserves the draft, and checks that failed or historical approval produces no automatic turn. Both tests dispose of the browser, server, and isolated profile. TC-005 also verifies that a detached request from the Connections area without a trusted receipt does not start a turn.
 
 ## AWS provider-first connection
 

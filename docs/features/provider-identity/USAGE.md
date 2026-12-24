@@ -33,7 +33,7 @@ Native provider connections are bound to the selected OS runtime home. The Hub-c
 
 From Chat on your instance in NED Hub, ask NED to use AWS. The instance runs
 `ned identity connect aws` locally. **Connect AWS** is available in Chat when AWS needs a connection. Select it and follow the
-sign-in in your browser. With **Continue to AWS**, choose your existing Console session and enter the authorization code from AWS in the private NED dialog. NED displays the verified connection. Retry the original request. The container includes AWS CLI; the selected identity
+sign-in in your browser. With **Continue to AWS**, choose your existing Console session and enter the authorization code from AWS in the private NED dialog. NED displays the verified connection and automatically continues the Chat task that requested it. The container includes AWS CLI; the selected identity
 applies through `ned identity exec aws -- aws …`.
 
 If an upgrade retains a previously seeded container profile, synchronize the provider identity skill from the new image before starting a fresh chat. Preserve operator-edited skill files.
