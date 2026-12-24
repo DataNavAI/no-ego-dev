@@ -64,6 +64,7 @@ test('TC-005: a chat request opens provider authorization and retry reads the pr
   await settings.getByRole('button', {name: 'Confirm connection'}).click();
   await expect(page.getByRole('dialog',{name:'Connect GoDaddy'})).toBeHidden();
   await expect(chatAuth).toBeHidden();
+  assert.equal(turns.length, 2, "Standalone approval does not enqueue a follow-up");
   await send(prompt, 3);
   const conversation = page.getByRole('region', {name: 'Conversation'});
   await expect(conversation).toContainText('Registered domain: ' + provider.domain);

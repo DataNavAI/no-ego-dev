@@ -127,6 +127,8 @@ export function mountChat(libraries) {
   let historyReady = false;
   let loadingOlder=false,olderFailed=false,olderNotice='',activeTurn=null,pendingUser=null,lastStopped=false;
   const queued=[];
+  const providerContinuations = new Map();
+  const resumedProviderRequests = new Set();
   const queueLimit=5;
   let queuePaused=false,accessEpoch=0;
   const queueFull=()=>queued.length+Number(Boolean(activeTurn?.fromQueue&&!activeTurn.id))>=queueLimit;
@@ -147,7 +149,10 @@ export function mountChat(libraries) {
   if(typeof globalThis.addEventListener==='function')globalThis.addEventListener('resize',fitDraft);
   const media=mountComposerMedia({document,draft,getSession:()=>sessionId,changed:()=>{fitDraft();render();},request:fetch});
   const references=mountTaskReferences({document,draft,changed:()=>{fitDraft();render();}});
-  const modelSetup=mountModelSetup({document,request:fetch,changed:render});
+  const modelSetup=mountModelSetup({document,request:fetch,changed(){
+    render();
+    if (providerContinuations.size) queueMicrotask(startNext);
+  }});
   const controls = ['older','newer','chat-send','chat-retry'];
   const atBottom = () => transcript.scrollHeight-transcript.clientHeight-transcript.scrollTop <= 4;
   let followLatest=true, observedTop=transcript.scrollTop;
@@ -493,7 +498,7 @@ export function mountChat(libraries) {
     loadingOlder=true;
     try{if(await history('older')){await fillUnderfilled(19);if(!busy)status.textContent=olderNotice;}}
     catch(error){historyFailure(error);}
-    finally{loadingOlder=false;render();if(reconnectQueued)reconnectChat();}
+    finally{loadingOlder=false;render();if(reconnectQueued)reconnectChat();if(providerContinuations.size)startNext();}
   }
   async function initialize() {
     const epoch=accessEpoch;
@@ -503,7 +508,7 @@ export function mountChat(libraries) {
     if(epoch!==accessEpoch)return;
     if(!validSession(data.session))throw new Error('Unavailable');
     if(sessionId&&sessionId!==data.session.id){
-      media.clear();references.clear();queued.length=0;queuePaused=false;
+      media.clear();references.clear();queued.length=0;queuePaused=false;clearProviderContinuations();
       rows=[];providerAfter=undefined;draw();
     }
     goalBoundary=data.goalBoundary??0;
@@ -554,7 +559,7 @@ export function mountChat(libraries) {
     reconnectQueued=false;
     void action(initialize);
   }
-  document.addEventListener('ned-auth-lost',()=>{authLost=true;accessEpoch++;historyRevision++;historyReady=false;reconnectNeeded=false;reconnectQueued=false;queued.length=0;queuePaused=false;render();});
+  document.addEventListener('ned-auth-lost',()=>{authLost=true;accessEpoch++;historyRevision++;historyReady=false;reconnectNeeded=false;reconnectQueued=false;queued.length=0;queuePaused=false;clearProviderContinuations();render();});
   document.addEventListener('ned-auth-restored',()=>{
     authLost=false;authReconnecting=true;reconnectNeeded=true;
     render();reconnectChat();
@@ -574,7 +579,7 @@ export function mountChat(libraries) {
       const data=await api('/reset',{session_id:sessionId});
       if(!validSession(data.session)||data.session.id===sessionId)throw new Error();
       changed=true;
-      goalBoundary=Infinity;sessionId=data.session.id;historyReady=false;rows=[];providerAfter=undefined;
+      goalBoundary=Infinity;sessionId=data.session.id;historyReady=false;rows=[];providerAfter=undefined;clearProviderContinuations();
       clearTransientReferences();replaceMessages([]);media.clear();references.clear();
       draft.value='';fitDraft();
       await initialize();
@@ -609,16 +614,28 @@ export function mountChat(libraries) {
   transcript.addEventListener('wheel',event=>{if(event.deltaY<0&&transcript.scrollTop<=80)void loadOlder();},{passive:true});
   transcript.addEventListener('keydown',event=>{if(['PageUp','Home','ArrowUp'].includes(event.key)&&transcript.scrollTop<=80)void loadOlder();});
   element('chat-send').addEventListener('click',event=>{if(activeTurn){event.preventDefault();void requestStop(activeTurn);}});
+  function clearProviderContinuations() {
+    providerContinuations.clear();
+    resumedProviderRequests.clear();
+  }
   function startNext(){
-    if(busy||queuePaused||!queued.length)return;
+    if(busy||queuePaused)return;
     if(!chatAvailable()){
-      queuePaused=true;render();
+      if(queued.length){queuePaused=true;render();}
       return;
     }
     const entry=queued[0];
-    if(entry.session!==sessionId||entry.accessEpoch!==accessEpoch)return;
-    queued.shift();
-    runTurn(entry,true);
+    if(entry){
+      if(entry.session!==sessionId||entry.accessEpoch!==accessEpoch)return;
+      queued.shift();
+      runTurn(entry,true);
+      return;
+    }
+    const next = providerContinuations.entries().next().value;
+    if(!next)return;
+    const [requestId, continuation] = next;
+    providerContinuations.delete(requestId);
+    if(continuation.session===sessionId && continuation.accessEpoch===accessEpoch)runTurn(continuation);
   }
   element('chat-resume-queue')?.addEventListener('click',()=>{
     if(busy||!chatAvailable())return;
@@ -682,6 +699,22 @@ export function mountChat(libraries) {
   element('chat-form').addEventListener('submit',event=>{
     event.preventDefault();
     submitTurn(draft.value,true);
+  });
+  document.addEventListener('ned-provider-verified', event => {
+    const providers = {aws:'AWS', github:'GitHub', godaddy:'GoDaddy'};
+    const {provider, requestId} = event.detail ?? {};
+    if (!sessionId || authLost || authReconnecting || !Object.hasOwn(providers, provider)
+      || !/^[a-f0-9-]{36}$/.test(requestId) || resumedProviderRequests.has(requestId)) return;
+    const receipt = [...transcript.querySelectorAll('.provider-auth-card[data-request-id]')].some(card =>
+      card.dataset.requestId === requestId && card.dataset.authProvider === provider);
+    if (!receipt) return;
+    resumedProviderRequests.add(requestId);
+    providerContinuations.set(requestId, {
+      session: sessionId, accessEpoch, files: [], taskRefs: [], fromComposer: false,
+      input: `${providers[provider]} connection verified. Continue the task that requested this connection within the original request.`,
+    });
+    event.preventDefault();
+    startNext();
   });
   document.addEventListener('ned-restart-provider-sign-in',event=>{
     const providers={aws:'AWS',github:'GitHub',godaddy:'GoDaddy'};

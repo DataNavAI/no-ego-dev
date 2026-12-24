@@ -123,7 +123,7 @@ test('TC-007: mobile cards use current request status and keep idle connection e
   await page.locator('#chat-tools-toggle').click();await expect(page.locator('#chat-connect-aws')).toBeVisible();
   connection={provider:'aws',status:'connected',identity:{account:'123456789012',role:'Observer',region:'us-west-2'},request:null};await page.evaluate(()=>globalThis.dispatchEvent(new Event('ned-chat-settled')));
   await expect(card).toContainText('Connected as');await expect(card.getByRole('timer')).toHaveCount(0);await expect(page.locator('#chat-connect-aws')).toBeHidden();
-  await page.evaluate(()=>globalThis.document.dispatchEvent(new Event('ned-auth-lost')));await expect(card).not.toContainText('123456789012');await expect(card.getByRole('link')).toHaveCount(0);assert.equal(posts,0);assert.deepEqual(f.errors,[]);
+  await page.evaluate(()=>globalThis.document.dispatchEvent(new Event('ned-auth-lost')));await expect(card).not.toContainText('123456789012');await expect(card.getByRole('link')).toHaveCount(0);assert.equal(posts,0);assert.equal(f.turns.length,0);assert.deepEqual(f.errors,[]);
 });
 
 for(const provider of ['aws','github','godaddy']){
@@ -227,7 +227,7 @@ async function awsConsoleFlow(t, failure) {
           statusUnavailable=true;
           return route.fulfill({status:403,json:{error:{code:'aws_console_root_identity',message:failure}}});
         }
-        connection={...connection,status:'connected',request:null,identity:{account:'123456789012',role:'Observer',region:'us-east-1'}};
+        connection={...connection,status:'connected',connectionId:'a9a8dfe5-7bc1-4f1a-b250-45718196530c',request:null,identity:{account:'123456789012',role:'Observer',region:'us-east-1'}};
         return route.fulfill({json:connection});
       });
     }});
@@ -236,6 +236,14 @@ async function awsConsoleFlow(t, failure) {
   const captureFrame=async()=>{
     if(demoDir)await page.evaluate(()=>new Promise(resolve=>globalThis.requestAnimationFrame(()=>globalThis.requestAnimationFrame(resolve))));
   };
+  if (!failure) {
+    await f.draft.fill('Already running');
+    await f.draft.press('Enter');
+    await expect.poll(()=>f.turns.length).toBe(1);
+    await f.draft.fill('Queued manual message');
+    await f.draft.press('Enter');
+    await f.draft.fill('Keep this draft');
+  }
   const requestCard = page.locator('.provider-auth-card');
   const connect = requestCard.getByRole('button',{name:'Connect',exact:true});
   await expect(connect).toBeVisible();
@@ -273,6 +281,7 @@ async function awsConsoleFlow(t, failure) {
   }
   if (failure) {
     await expect(dialog).toContainText(failure);
+    assert.equal(f.turns.length,0);
     await expect(dialog.getByLabel('Authorization code from AWS')).toHaveCount(0);
     await expect(dialog.getByRole('button',{name:'Start new sign-in'})).toBeFocused();
     assert.equal(await dialog.evaluate(element=>element.scrollWidth<=element.clientWidth),true);
@@ -293,7 +302,18 @@ async function awsConsoleFlow(t, failure) {
     f.turns[0].finish();
     await expect(f.draft).toBeEnabled();
   } else {
-    await expect(page.getByRole('dialog',{name:'AWS connected'})).toContainText('Observer');
+    await expect(dialog).toBeHidden();
+    assert.equal(f.turns.length,1);
+    f.turns[0].finish();
+    await expect.poll(()=>f.turns.length).toBe(2);
+    assert.equal(f.turns[1].input,'Queued manual message');
+    f.turns[1].finish();
+    await expect.poll(()=>f.turns.length).toBe(3);
+    assert.equal(f.turns[2].input,'AWS connection verified. Continue the task that requested this connection within the original request.');
+    await expect(f.draft).toHaveValue('Keep this draft');
+    f.turns[2].finish();
+    await expect(requestCard).toContainText('Observer');
+    assert.equal(f.turns.length,3);
   }
   await expect(page.getByText(authorizationCode)).toHaveCount(0);
   await captureFrame();

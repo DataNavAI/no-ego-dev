@@ -100,6 +100,7 @@ test('TC-006: an owner using Hub Chat can authorize AWS for a standalone instanc
   };
   const request='Read my protected AWS resource.';
   const linkOnly='Sign in to AWS.';
+  const continuation='AWS connection verified. Continue the task that requested this connection within the original request.';
   const fixture=await browserChat(t,{identityOptions,deferLogin:true,viewport:{width:390,height:844},
     async startApp(options){
       const bin = join(options.home,'bin');
@@ -118,14 +119,16 @@ test('TC-006: an owner using Hub Chat can authorize AWS for a standalone instanc
     preparePage(page,origin){return page.context().addCookies([{name:'hub-owner',value:'fixture',url:origin}]);},
     async onTurn({input,home}){
       if(input===linkOnly)return 'Open https://example.test/aws-sign-in to approve.';
-      assert.equal(input,request);
+      assert.ok(input===request || input===continuation);
       const deps={home,env,identityOptions};
       const errors=[];
-      const quiet={log(){},error(message){errors.push(message);}};
+      let receipt;
+      const quiet={log(message){receipt=message;},error(message){errors.push(message);}};
       const read=await runCli(['identity','exec','aws','--','aws','sts','get-caller-identity'],quiet,deps);
       if(read===0)return 'Protected AWS resource read.';
-      assert.equal(await runCli(['identity','connect','aws'],quiet,deps),0,errors.join(' | '));
-      return 'AWS authorization is required.';
+      assert.equal(input,request);
+      assert.equal(await runCli(['identity','connect','aws','--receipt'],quiet,deps),0,errors.join(' | '));
+      return {reply:'AWS authorization is required.', toolRows:[{id:'aws-tool',role:'tool',tool_name:'ned',content:receipt}]};
     },
   });
   const {page,draft,turns}=fixture;
@@ -187,10 +190,12 @@ test('TC-006: an owner using Hub Chat can authorize AWS for a standalone instanc
   assert.deepEqual(protectedReads,[]);
   await settings.getByLabel('Authorization code from AWS').fill('synthetic-code');
   await settings.getByRole('button',{name:'Connect AWS',exact:true}).click();
-  await expect(page.getByRole('dialog',{name:'AWS connected'})).toContainText(identity.account + ' · ' + identity.role);
-  await page.getByRole('dialog',{name:'AWS connected'}).getByRole('button',{name:'Close',exact:true}).click();
+  await expect(settings).toBeHidden();
   await expect(shortcut).toBeHidden();
-  await send(3);
+  await expect.poll(()=>turns.length).toBe(3);
+  assert.equal(turns.at(-1).input,continuation);
+  turns.at(-1).finish();
+  await expect(conversation.locator('.provider-auth-card')).toContainText(identity.account + ' · ' + identity.role);
   await expect(page.getByRole('region',{name:'Conversation'})).toContainText('Protected AWS resource read.');
   await expect(page.getByRole('region',{name:'Conversation'})).not.toContainText(roleToken);
   assert.deepEqual(protectedReads,[true]);
