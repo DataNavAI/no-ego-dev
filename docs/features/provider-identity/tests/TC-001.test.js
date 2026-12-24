@@ -285,8 +285,8 @@ test('TC-001: AWS Console failures identify the failed step without exposing CLI
   const fixture = new URL('./fake-aws-console.sh', import.meta.url);
   const failures = [
     ['exchange', 'aws_console_exchange_failed', 503, 'AWS Console sign-in did not complete after you entered the code. Start a new sign-in and use its new code.'],
-    ['credentials', 'aws_console_credentials_unavailable', 503, 'AWS sign-in completed, but NED could not retrieve usable temporary credentials. Try again or use work or school sign-in.'],
-    ['verify', 'aws_console_identity_unverified', 503, 'NED received temporary AWS credentials but could not verify the account and role. Try again or use work or school sign-in.'],
+    ['credentials', 'aws_console_credentials_unavailable', 503, 'AWS sign-in completed, but NED could not retrieve usable temporary credentials. Start a new AWS Console sign-in.'],
+    ['verify', 'aws_console_identity_unverified', 503, 'NED received temporary AWS credentials but could not verify the account and role. Start a new AWS Console sign-in.'],
     ['root', 'aws_console_root_identity', 403, 'NED cannot connect an AWS root account. Start a new sign-in and choose an IAM user or assumed role.'],
   ];
   for (const [variant, code, status, message] of failures) {

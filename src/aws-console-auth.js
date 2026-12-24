@@ -4,7 +4,7 @@ import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {IdentityError} from './identity-errors.js';
 
-const unavailable = () => new IdentityError('aws_console_unavailable', 'AWS Console sign-in could not complete. Try again or use work or school sign-in.', 503);
+const unavailable = () => new IdentityError('aws_console_unavailable', 'AWS Console sign-in could not complete. Start a new AWS Console sign-in.', 503);
 const regionPattern = /^(?!us-(?:gov|iso)|cn-)[a-z]{2}(?:-[a-z]+)+-[1-9][0-9]?$/;
 export const validAwsRegion = region => typeof region === 'string' && regionPattern.test(region);
 
@@ -92,7 +92,7 @@ export async function startAwsConsole({region, launch = spawn, signal, env, cloc
         },
       });
       failure = new IdentityError('aws_console_credentials_unavailable',
-        'AWS sign-in completed, but NED could not retrieve usable temporary credentials. Try again or use work or school sign-in.', 503);
+        'AWS sign-in completed, but NED could not retrieve usable temporary credentials. Start a new AWS Console sign-in.', 503);
       const credentials = JSON.parse(await awsCli(['configure','export-credentials','--format','process'], cliEnv, options));
       const {AccessKeyId, SecretAccessKey, SessionToken, Expiration} = credentials;
       const credentialExpiry = Date.parse(Expiration);
@@ -101,7 +101,7 @@ export async function startAwsConsole({region, launch = spawn, signal, env, cloc
       const auth = {AWS_ACCESS_KEY_ID:AccessKeyId, AWS_SECRET_ACCESS_KEY:SecretAccessKey, AWS_SESSION_TOKEN:SessionToken,
         AWS_REGION:region, AWS_DEFAULT_REGION:region};
       failure = new IdentityError('aws_console_identity_unverified',
-        'NED received temporary AWS credentials but could not verify the account and role. Try again or use work or school sign-in.', 503);
+        'NED received temporary AWS credentials but could not verify the account and role. Start a new AWS Console sign-in.', 503);
       const {Account, Arn} = JSON.parse(await awsCli(['sts','get-caller-identity','--output','json'], {...cliEnv,...auth}, options));
       if (typeof Account !== 'string' || !/^\d{12}$/.test(Account) || typeof Arn !== 'string'
         || !/^[!-~]{1,2048}$/.test(Arn) || !Arn.startsWith('arn:aws:') || Arn.split(':')[4] !== Account) throw failure;

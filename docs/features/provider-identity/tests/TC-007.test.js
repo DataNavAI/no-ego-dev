@@ -249,7 +249,7 @@ async function awsConsoleFlow(t, failure) {
   else assert.ok(x >= 12 && x + width <= viewport.width - 12, 'Phone dialog keeps viewport gutters');
   await expect(dialog.locator('input:visible')).toHaveCount(0);
   await expect(dialog.getByRole('button',{name:'Continue to AWS'})).toHaveAccessibleDescription(/Root accounts can’t connect/);
-  await expect(dialog.getByRole('button',{name:'Use work or school AWS'})).toHaveAccessibleDescription(/AWS access portal/);
+  await expect(dialog.getByRole('button',{name:/work or school/i})).toHaveCount(0);
   await captureFrame();
   if(process.env.NED_UI_EVIDENCE_DIR)await page.screenshot({path:join(process.env.NED_UI_EVIDENCE_DIR,'aws-connect.png')});
   const opened=page.context().waitForEvent('page');

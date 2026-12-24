@@ -2,7 +2,6 @@ import {apiFetch} from './api-client.js';
 
 const names = {github: 'GitHub', aws: 'AWS', godaddy: 'GoDaddy'};
 const fields = {
-  aws: [['startUrl', 'AWS access portal URL'], ['region', 'Identity Center region (if your portal URL doesn’t include it)']],
   godaddy: [['domain', 'Managed domain'], ['token', 'GoDaddy personal access token', 'password']],
 };
 
@@ -408,49 +407,10 @@ export function mountProviderIdentity({document, fetch: request = apiFetch} = {}
       }
       const connect = button('Continue to AWS', () => launch({mode:'console'}));
       connect.className = 'provider-primary';
-      const work = button('Use work or school AWS', () => {
-        if (connection.portal) launch({mode:'sso',...connection.portal});
-        else { form.hidden = false; work.hidden = true; form.querySelector('input').focus(); }
-      });
-      const form = node('form');
-      form.hidden = true;
-      for (const [name,label] of fields.aws) {
-        const input = node('input');
-        input.name = name;
-        input.id = `${prefix}-aws-${name}`;
-        input.required = name === 'startUrl';
-        input.maxLength = 253;
-        input.autocapitalize = 'none';
-        const field = node('label',label);
-        field.htmlFor = input.id;
-        form.append(field,input);
-      }
-      const submit = node('button','Continue to work or school sign-in');
-      submit.type = 'submit';
-      form.append(submit);
-      form.addEventListener('submit', event => {
-        event.preventDefault();
-        launch({mode:'sso',...Object.fromEntries(new FormData(form))});
-      });
-      if (done) {
-        guidance.textContent = 'Choose how you sign in to AWS.';
-        const choices = node('div');
-        choices.className = 'aws-sign-in-choices';
-        for (const [control, description] of [
-          [connect, 'Use an IAM user or assumed role from the AWS Console. Root accounts can’t connect.'],
-          [work, 'Use your organization’s AWS access portal.'],
-        ]) {
-          const label = node('span', control.textContent);
-          control.setAttribute('aria-label', label.textContent);
-          const detail = node('span', description);
-          detail.className = 'aws-sign-in-description';
-          detail.id = `${prefix}-${control === connect ? 'console' : 'work'}-help`;
-          control.setAttribute('aria-describedby', detail.id);
-          control.replaceChildren(label, detail);
-          choices.append(control);
-        }
-        section.append(choices, form);
-      } else section.append(connect, work, form);
+      guidance.textContent = 'Sign in with an AWS Console IAM user or assumed role. Root accounts can’t connect.';
+      guidance.id = `${prefix}-console-help`;
+      connect.setAttribute('aria-describedby', guidance.id);
+      section.append(connect);
     } else if (provider === 'aws' && pending.state === 'console_code') {
       if (done) guidance.textContent = 'Finish signing in on AWS, then paste the authorization code here.';
       section.append(link(pending.url, 'Open AWS sign-in'));

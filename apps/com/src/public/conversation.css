@@ -226,6 +226,7 @@
   color: var(--surface);
 }
 .provider-auth-modal button.provider-primary:disabled { opacity: .55; }
+.provider-auth-modal button.provider-primary:hover:not(:disabled) { background: var(--action); }
 .provider-auth-modal :is(button.provider-primary, .provider-sign-in):hover:not(:disabled) { filter: brightness(.88); }
 .provider-auth-modal .provider-code code { font-size: 1rem; }
 .provider-auth-modal .provider-modal-footer {
@@ -238,23 +239,6 @@
 .provider-auth-modal .provider-modal-footer button { border-color: transparent; }
 .provider-auth-modal .provider-connection > a:not(.provider-sign-in) { display: inline-flex; align-items: center; min-block-size: 44px; }
 
-.aws-sign-in-choices { display: grid; gap: 8px; margin-block: 16px; }
-.provider-auth-modal.aws-provider-dialog .aws-sign-in-choices button {
-  display: grid;
-  gap: 4px;
-  inline-size: 100%;
-  margin: 0;
-  padding: 14px 16px;
-  text-align: start;
-  line-height: 1.4;
-}
-.provider-auth-modal button.provider-primary:hover:not(:disabled) {
-  background: var(--action);
-}
-.provider-auth-modal.aws-provider-dialog .aws-sign-in-description {
-  font-size: .8125rem;
-  font-weight: 400;
-}
 .provider-auth-modal .provider-aws-error {
   margin-block: 16px 12px;
   padding: 12px 14px;
