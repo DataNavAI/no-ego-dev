@@ -155,3 +155,5 @@ Supervised goal recovery spans [Core](core-orchestration/SPEC.md#recovery-of-sup
 Chat outcomes and supervised startup are covered by [Communicator TC-064](communicator/SPEC.md) and [task management](task-management/SPEC.md).
 
 Interactive planner selection is implemented under [model setup FR-015](model-setup/SPEC.md#interactive-planner-selection) and the [Chat transport](communicator/SPEC.md).
+
+Business-first onboarding and in-product NED switching extend [Communicator FR-132 / TC-075](communicator/SPEC.md#business-first-first-use-and-switching-453), with hosted startup and return handled by [NED Hub #219](https://github.com/DataNavAI/ned-hub/issues/219).

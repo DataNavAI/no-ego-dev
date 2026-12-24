@@ -243,6 +243,13 @@ export function mountChat(libraries) {
     resume.disabled=busy||!chatAvailable();
   }
   globalThis.addEventListener?.('pageshow',()=>{fitDraft();renderSend();});
+  empty?.addEventListener('click',event=>{
+    const prompt=event.target.closest('button[data-starter]')?.dataset.starter;
+    if(!prompt||draft.disabled||draft.value.trim())return;
+    draft.value=prompt;
+    draft.dispatchEvent(new Event('input',{bubbles:true}));
+    draft.focus();
+  });
   draft.addEventListener('input',()=>{fitDraft();renderSend();});
   function render() {
     for (const id of controls) if(element(id))element(id).disabled = busy;

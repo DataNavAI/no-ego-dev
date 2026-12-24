@@ -45,7 +45,7 @@ const vendorAssets=new Map([
 const policy = "default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self' blob:; base-uri 'none'; frame-ancestors 'none'; form-action http://*.localhost:*; frame-src http://*.localhost:*;";
 
 const protocolAssets=new Map([['/reaction-emoji.js','reaction-emoji.js'],['/history.js','history.js'],['/request-diagnostic.js','request-diagnostic.js'],['/secret-events.js','secret-events.js']]);
-for(const [name,type] of [['api-client.js','text/javascript'],['auth-entry.js','text/javascript'],['auth.css','text/css']])assets.set('/'+name,[name,type]);
+for(const [name,type] of [['api-client.js','text/javascript'],['auth-entry.js','text/javascript'],['auth.css','text/css'],['ned-picker.js','text/javascript']])assets.set('/'+name,[name,type]);
 export function createCommunicatorServer({host='127.0.0.1',port=0,databasePath,home,env=process.env,gateway,logger,bugReportRequest,secretsEnabled=true,initializeDatabase=false,basicCredentials,modelSetup,maintenance,identityOptions,identityEnabled=true,hubAwsIdentity=false,localAppOrigin,blockedAppPorts=[]}={}){
   if(host!=='127.0.0.1'||!Number.isInteger(port)||port<0||port>65535)throw new Error('Invalid NEDCOM address.');
   databasePath??=resolveDatabasePath({home,env});
