@@ -1,6 +1,6 @@
 ---
 name: task-management
-description: Use for every user development request to track durable NED goals, tasks, blockers, estimates and visible outputs through the Core-backed CLI, preserving ownership, fast supervised starts, recovery and verified task outputs and Chat summaries.
+description: Use for every user development request to track durable NED goals, tasks, blockers, estimates and visible outputs through the Core-backed CLI, preserving ownership, supervised starts alongside skill reads, recovery and verified task outputs and Chat summaries.
 ---
 
 Read and follow the [canonical skill instructions](../../../skills/task-management/SKILL.md). All workflow instructions and supporting resources remain in the canonical folder.

@@ -1,0 +1,14 @@
+{
+  "candidate_sha": "d5418c21bac484d9a4d3a76b9fbc42f34e7ad4e0",
+  "result": "pass",
+  "tested_at": "2026-12-24T16:53:34.114092+00:00",
+  "environment": "Chromium desktop and local Core with synthetic gateway for playback. Disposable NED containers with real Hermes Chat for task intake and completion.",
+  "commands": [
+    "NED_UI_VIDEO_DIR=<private> node --test --test-name-pattern=\"main Chat streams\" docs/features/model-setup/tests/TC-002.test.js",
+    "npm run eval -- --model gpt-6-sol --skill task-management --case chat-single-outcome --credential-home <private> --context colima-eval --output-root <private>",
+    "npm run eval -- --model gpt-6-sol --skill task-management --case discovered-follow-up --credential-home <private> --context colima-eval --output-root <private>",
+    "npm run eval -- --model gpt-6-sol --skill task-management --case new-outcome --credential-home <private> --context colima-eval --output-root <private>",
+    "npm run eval -- --model gpt-6-sol --skill task-management --case question-only --credential-home <private> --context colima-eval --output-root <private>"
+  ],
+  "observations": "Reviewed tree a77bdab457056e4586181ae5e3c74fa8c84e72a0. Browser playback shows one reply in the first second, reset and second reply around 2 seconds. Local playback chat-latency/a77bdab457056e4586181ae5e3c74fa8c84e72a0/planner.mp4 SHA256 9304a988d57e7f087ff7c0d3c676eec25fd452835d1d5d9c95e1c1b0d7f5c351. On the integrated candidate, the fixed main Chat session requested LAUNCH in its first tool call. Single outcome passed at 7.608s to first text, 8.390s to goal and 8.648s to worker. Discovered follow-up passed at 5.430s, 8.578s and 8.833s, with a second task observed after the first worker returned. Plan-only and question-only evaluations also passed. Prior runs included misses (10.604s and 11.682s worker). The 10s target is not a guaranteed upper bound."
+}
