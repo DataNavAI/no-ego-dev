@@ -1,0 +1,12 @@
+{
+  "candidate_sha": "8f2c04bb5a427a73f50691355d32425c1a7a8f4a",
+  "result": "pass",
+  "tested_at": "2026-12-24T21:36:58Z",
+  "environment": "macOS arm64, isolated Chromium and synthetic provider/Chat fixtures",
+  "commands": [
+    "node --test docs/features/provider-identity/tests/TC-{005,006,007}.test.js",
+    "NED_AWS_DEMO_DIR=<external> node --test --test-name-pattern=\"AWS Console opens\" docs/features/provider-identity/tests/TC-007.test.js",
+    "ffmpeg slowed playback and frame inspection"
+  ],
+  "observations": "Reviewed exact-candidate playback. At 00:01.5 a turn is active, a user message is queued, and the composer has a separate draft. At 00:03.5 AWS verification is in progress. At 00:04.0 the dialog has closed and the queued turn is delivered. At 00:04.5 Chat sends the provider continuation automatically. The owner-Hub fixture verifies the protected read after approval with no manual follow-up. The detached approval variant requires its explicit next message. Only synthetic records. Host-local video /Volumes/Agent/Codex/worktrees/resume-after-provider-connect/demo/desktop/connect.mp4, SHA-256 3befedf220a3ef0f553943e6ce6ed68d836f584fd94d337cedbbd6933d96dd98."
+}
