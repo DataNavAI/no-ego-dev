@@ -315,6 +315,16 @@ export function mountProviderIdentity({document, fetch: request = apiFetch} = {}
           else statusNode.textContent = 'Still waiting for provider approval.';
           return;
         }
+        const completed = pending && ['complete','confirm','poll','select'].includes(name)
+          && result.provider === provider && result.status === 'connected' && !result.request
+          && result.connectionId && result.connectionId !== connection.connectionId;
+        const resumed = completed && !document.dispatchEvent(new CustomEvent('ned-provider-verified', {
+          cancelable: true, detail: {provider, requestId: pending.id},
+        }));
+        if (resumed && done) {
+          done();
+          return;
+        }
         if (done && !result.request) {
           if ((provider === 'aws' && name !== 'confirm' || automatic) && result.status === 'connected') {
             modalGeneration++;
