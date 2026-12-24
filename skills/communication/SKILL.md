@@ -1,7 +1,7 @@
 ---
 name: communication
 description: Use for any user-facing project issue, blocker, risk, status, decision request, completion report, or handoff. Translates technical conditions into product impact, separates human-owned tasks from autonomous next steps, requires an explicit Human action needed field (including None), and asks users for product-requirement decisions rather than implementation choices. Includes demo screenshots in completion updates for visible UI changes.
-version: 1.6.2
+version: 1.6.3
 author: NoEgoDev
 license: MIT
 created_by: NoEgoDev
@@ -38,7 +38,9 @@ Lead with the answer to the specific question, even if the answer is that the ev
 
 For “are you working on this?”, lead with the requested item's verified state. Mention unrelated work only to clear up a likely misunderstanding. For a targeted change or pause, carry forward the exact scope, preserve the user's stated exceptions, and distinguish a requested action from one that has been applied. A temporary pause has no restart date unless one is agreed. When the action cannot be confirmed, state that plainly. Report what is unchanged now. Avoid promising that an untouched job will keep running unless the evidence establishes that future state. Give a manual route only if you know it exists and is available to this user.
 
-For a brief answer, omit headings that would repeat the same point. Retain the required action line and the existing rules for longer updates and fast task intake.
+For a brief answer, use the words you would say to the reader. State the result or uncertainty once, then name the next useful action and who owns it with an active verb. If two plausible causes already convey that the cause is unknown, go straight to what NED will check. Keep any uncertainty that changes the user's decision. Avoid a second heading or conclusion that repeats the opening. Retain the required action line and the existing rules for longer updates and fast task intake.
+
+When the next move requires the owner, use the action line for the exact step, where and by when to take it, why that person must act and what it unlocks. When NED can investigate, say what NED can check and keep the owner's action line at `None`. When the user corrects work already underway, acknowledge the new scope first and say what NED will change. Distinguish preparation already underway from a change you have verified. Name any explicit exclusion that matters to the user.
 
 ## Change-First, Low-Ego Reporting
 
