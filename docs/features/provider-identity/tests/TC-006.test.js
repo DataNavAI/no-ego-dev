@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {EventEmitter, once} from 'node:events';
-import {writeFile} from 'node:fs/promises';
+import {chmod, copyFile, mkdir, writeFile} from 'node:fs/promises';
 import http from 'node:http';
 import {join} from 'node:path';
 import test from 'node:test';
@@ -10,9 +10,8 @@ import {runCli} from '../../../../src/cli.js';
 import {browserChat, expect} from '../../communicator/tests/browser-chat-fixture.js';
 
 const token = 'ned_' + 't'.repeat(32);
-const identity = {account:'123456789012', role:'Observer', region:'us-west-2'};
-const roleToken = 'mock-role-session';
-const portalToken = 'mock-portal-session';
+const identity = {account:'123456789012', role:'Observer'};
+const roleToken = 'mock-console-session';
 
 async function listen(server) {
   await new Promise(resolve => server.listen(0,'127.0.0.1',resolve));
@@ -72,13 +71,7 @@ async function hubFixture(t) {
 test('TC-006: an owner using Hub Chat can authorize AWS for a standalone instance and retry a protected read',async t=>{
   const hub = await hubFixture(t);
   const protectedReads=[];
-  let approved=false;
   const protectedService=http.createServer((req,res)=>{
-    if(req.url==='/approve'){
-      if(req.method==='POST'){approved=true;res.end('Authorization approved');return;}
-      res.writeHead(200,{'content-type':'text/html'}).end('<form method="post"><button>Allow AWS access</button></form>');
-      return;
-    }
     const allowed=req.headers.authorization==='Bearer '+roleToken;
     protectedReads.push(allowed);
     res.writeHead(allowed?200:401).end(allowed?'Protected AWS resource':'Unauthorized');
@@ -86,9 +79,7 @@ test('TC-006: an owner using Hub Chat can authorize AWS for a standalone instanc
   const resource=await listen(protectedService);
   t.after(()=>{protectedService.closeAllConnections();return new Promise(resolve=>protectedService.close(resolve));});
   let local,env;
-  let now=Date.now();
   const identityOptions={
-    clock:()=>now,
     async fetch(url,options){
       if(url.startsWith('http://127.0.0.1:8787/')){
         const target=local+new URL(url).pathname;
@@ -96,18 +87,7 @@ test('TC-006: an owner using Hub Chat can authorize AWS for a standalone instanc
         assert.equal(response.status,200,await response.clone().text());
         return response;
       }
-      if(url.endsWith('/client/register'))return Response.json({clientId:'mock-client',clientSecret:'mock-client-secret'});
-      if(url.endsWith('/device_authorization'))return Response.json({deviceCode:'mock-device',userCode:'ABCD-EFGH',
-        verificationUri:'https://device.sso.us-west-2.amazonaws.com/',expiresIn:400,interval:1});
-      if(url.endsWith('/token'))return approved
-        ? Response.json({accessToken:portalToken,expiresIn:400})
-        : Response.json({error:'authorization_pending'},{status:400});
-      assert.equal(options.headers['x-amz-sso_bearer_token'],portalToken);
-      if (url.includes('/assignment/accounts')) return Response.json({accountList:[{accountId:identity.account,accountName:'Sandbox'}]});
-      if (url.includes('/assignment/roles')) return Response.json({roleList:[{roleName:identity.role},{roleName:'OtherRole'}]});
-      assert.equal(new URL(url).searchParams.get('account_id'),identity.account);
-      assert.equal(new URL(url).searchParams.get('role_name'),identity.role);
-      return Response.json({roleCredentials:{accessKeyId:'mock-access',secretAccessKey:'mock-secret',sessionToken:roleToken,expiration:now+60_000}});
+      throw new Error('Unexpected provider request in the Console flow');
     },
     spawn(command,args,options){
       assert.equal(command,'aws');
@@ -122,9 +102,14 @@ test('TC-006: an owner using Hub Chat can authorize AWS for a standalone instanc
   const linkOnly='Sign in to AWS.';
   const fixture=await browserChat(t,{identityOptions,deferLogin:true,viewport:{width:390,height:844},
     async startApp(options){
+      const bin = join(options.home,'bin');
+      await mkdir(bin);
+      const aws = join(bin,'aws');
+      await copyFile(new URL('./fake-aws-console.sh', import.meta.url), aws);
+      await chmod(aws, 0o700);
       const file=join(options.home,'hub-token');
       await writeFile(file,token,{mode:0o600});
-      env={...process.env,NED_CONTAINER:'1',NED_HUB_URL:hub.origin,NED_HUB_TOKEN_FILE:file,NED_INSTANCE_NAME:'aws-owner'};
+      env={...process.env,PATH:bin,NED_CONTAINER:'1',NED_HUB_URL:hub.origin,NED_HUB_TOKEN_FILE:file,NED_INSTANCE_NAME:'aws-owner'};
       const app=await startContainerCom({...options,env,port:0,host:'127.0.0.1'});
       local='http://127.0.0.1:'+app.server.address().port;
       await hub.ready;
@@ -182,30 +167,31 @@ test('TC-006: an owner using Hub Chat can authorize AWS for a standalone instanc
   await send(2);
   if(await shortcut.isHidden())await page.locator('#chat-tools-toggle').click();
   await shortcut.click();
-  await settings.getByRole('button',{name:'Use work or school AWS'}).click();
-  await settings.locator('[name=startUrl]').fill('https://example.awsapps.com/start');
-  await settings.locator('[name=region]').fill(identity.region);
-  await expect(settings.locator('[name=account],[name=role]')).toHaveCount(0);
-  await page.context().route('https://device.sso.us-west-2.amazonaws.com/',route=>
-    route.fulfill({status:302,headers:{location:resource+'/approve'}}));
+  await expect(settings.getByRole('button',{name:/work or school/i})).toHaveCount(0);
+  const pending = await fetch(hub.origin+path,{headers:{...headers,Cookie:'hub-owner=fixture'}});
+  const aws = (await pending.json()).connections.find(connection=>connection.provider==='aws');
+  const paused = await fetch(hub.origin+path+'/aws/start',{method:'POST',
+    headers:{...headers,Cookie:'hub-owner=fixture',Origin:hub.origin,'Content-Type':'application/json','X-NED-Identity-Id':aws.request.id},
+    body:JSON.stringify({mode:'sso',startUrl:'https://example.awsapps.com/start',region:'us-west-2'}),
+  });
+  assert.equal(paused.status,400);
+  await page.context().route('https://us-east-1.signin.aws.amazon.com/v1/authorize?synthetic=1',route=>
+    route.fulfill({body:'AWS Console sign-in fixture'}));
   const popup=page.context().waitForEvent('page');
-  await settings.getByRole('button',{name:'Continue to work or school sign-in'}).click();
-  await expect(settings).toContainText('ABCD-EFGH');
+  await settings.getByRole('button',{name:'Continue to AWS'}).click();
   const approval=await popup;
-  await approval.getByRole('button',{name:'Allow AWS access'}).click();
-  await expect(approval.getByText('Authorization approved')).toBeVisible();
+  await expect(approval.getByText('AWS Console sign-in fixture')).toBeVisible();
   await approval.close();
-  now+=6000;
-  await expect(settings).toContainText('Choose an AWS account and role');
   assert.equal(await runCli(['identity','exec','aws','--','aws','sts','get-caller-identity'],
     {log(){},error(){}},{home:fixture.home,env,identityOptions}),1);
   assert.deepEqual(protectedReads,[]);
-  await settings.getByRole('button',{name:new RegExp('Sandbox.*'+identity.role)}).click();
-  await expect(page.getByRole('dialog',{name:'AWS connected'})).toBeVisible();
+  await settings.getByLabel('Authorization code from AWS').fill('synthetic-code');
+  await settings.getByRole('button',{name:'Connect AWS',exact:true}).click();
+  await expect(page.getByRole('dialog',{name:'AWS connected'})).toContainText(identity.account + ' · ' + identity.role);
   await page.getByRole('dialog',{name:'AWS connected'}).getByRole('button',{name:'Close',exact:true}).click();
   await expect(shortcut).toBeHidden();
   await send(3);
   await expect(page.getByRole('region',{name:'Conversation'})).toContainText('Protected AWS resource read.');
-  await expect(page.getByRole('region',{name:'Conversation'})).not.toContainText(portalToken);
+  await expect(page.getByRole('region',{name:'Conversation'})).not.toContainText(roleToken);
   assert.deepEqual(protectedReads,[true]);
 });

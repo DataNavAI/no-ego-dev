@@ -138,8 +138,9 @@ export function createIdentityHandler({home, env, enabled, allowedProviders = pr
           checkActive(provider, current);
           if (!current.device && !current.candidate) {
             await progress(provider, current, async () => {
-              if (provider === 'aws' && input.mode !== undefined && !['console','sso'].includes(input.mode))
-                throw new IdentityError('invalid_input', 'Choose an AWS sign-in method.');
+              if (provider === 'aws' && input.mode !== 'console'
+                && (input.mode !== undefined || !input.account || !input.role))
+                throw new IdentityError('invalid_input', 'Use AWS Console sign-in to connect.');
               const result = await adapters.start[provider](input, current.expiresAt,{requestId:current.id,signal:current.controller.signal});
               current.autoSave = provider === 'aws' && input.account === undefined;
               if (provider === 'godaddy') current.candidate = result;
