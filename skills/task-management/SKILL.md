@@ -1,13 +1,13 @@
 ---
 name: task-management
-description: Use for every user development request to track durable NED goals, tasks, blockers, estimates and visible outputs through the Core-backed CLI, preserving ownership, fast supervised starts, recovery and verified task outputs and Chat summaries.
+description: Use for every user development request to track durable NED goals, tasks, blockers, estimates and visible outputs through the Core-backed CLI, preserving ownership, supervised starts alongside skill reads, recovery and verified task outputs and Chat summaries.
 ---
 
 # Task management
 
 ## Main Chat workflow
 
-For a clearly new, approved single task in a known registered project, acknowledge it immediately. Use one call to save the goal, child and supervised worker assignment. Check for overlap from existing context or the current work graph if uncertain. Skip exploratory implementation and redundant project checks.
+For a clearly new, approved single task in a known registered project, acknowledge it immediately. When scope, ownership and prerequisites are settled, include the single call to save the goal, child and supervised worker assignment in the first tool batch alongside independent skill reads. If that launch was already requested, check its result and continue with the returned attempt. Check for overlap from existing context or the current work graph if uncertain. Skip exploratory implementation and redundant project checks.
 
 `node <skill>/scripts/core-request.mjs LAUNCH <stable-request-id> /absolute/project '{"goal":"Outcome","title":"Task","description":"Scope, constraints and acceptance checks"}'`
 
