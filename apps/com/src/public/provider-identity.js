@@ -392,7 +392,9 @@ export function mountProviderIdentity({document, fetch: request = apiFetch} = {}
         section.append(remove, confirmation);
       }
     } else if (compact&&(provider==='github'||!['sign_in','confirm'].includes(pending.state))) {
-      const review=button('Connect',()=>void openModal({provider,request_id:pending.id},review));section.append(review);
+      const review=button('Connect',()=>void openModal({provider,request_id:pending.id},review));
+      review.className = 'provider-primary';
+      section.append(review);
     } else if (provider === 'github' && pending.state === 'requested') {
       section.append(button('Get sign-in code', () => action('start', {})));
       if (context.startGitHub) queueMicrotask(() => {
@@ -524,17 +526,34 @@ export function mountProviderIdentity({document, fetch: request = apiFetch} = {}
       confirm.className = 'provider-primary';
       section.append(node('p', `Verified ${summary(pending.identity)}. Use this identity for NED?`), confirm);
     }
+    let timer;
     if (provider === 'aws' && Number.isFinite(pending?.expiresAt)) {
-      const timer = node('p');
+      timer = node('p');
       timer.className = 'provider-countdown';
       timer.setAttribute('role', 'timer');
       timer.dataset.awsDeadline = pending.expiresAt;
       if (paintAwsCountdown(timer, Date.now()) && awsCountdownTick === undefined) {
         awsCountdownTick = setTimeout(refreshAwsCountdowns, 1000);
       }
-      section.append(timer);
     }
-    if(pending){const cancel=button('Cancel connection',()=>action('cancel'));if((compact||done)&&pollButton){const actions=node('div');actions.className='provider-secondary-actions';actions.append(pollButton,cancel);section.append(actions);}else section.append(cancel);}
+    if (pending) {
+      const cancel = button('Cancel connection', () => action('cancel'));
+      if ((compact || done) && pollButton) {
+        if (timer) section.append(timer);
+        const actions = node('div');
+        actions.className = 'provider-secondary-actions';
+        actions.append(pollButton, cancel);
+        section.append(actions);
+      } else if (timer && (compact || done)) {
+        const meta = node('div');
+        meta.className = 'provider-request-meta';
+        meta.append(timer, cancel);
+        section.append(meta);
+      } else {
+        if (timer) section.append(timer);
+        section.append(cancel);
+      }
+    }
     return section;
   }
 
