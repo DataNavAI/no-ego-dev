@@ -1,0 +1,11 @@
+{
+  "candidate_sha": "90aa418dce58ab184728d800342d389823cd6ae5",
+  "tested_at": "2026-12-26T06:05:27.677930+00:00",
+  "environment": "Disposable NED image sha256:6ce1f3917d5aa172b3fdb28a7461492b2c45155a8a1aec5ad091c1fe60adcb4d, openai-codex / gpt-6.1-sol.",
+  "commands": [
+    "npm run eval -- --skill project-setup --case default",
+    "npm run eval -- --skill project-setup --case repeat"
+  ],
+  "result": "pass",
+  "observations": "New onboarding created and registered a direct child of the declared writable root while retaining the read-only unrelated project unchanged. Repeat onboarding kept its original identifier and operator note. Both isolated evals verified teardown. A separate disposable read-only image probe rejected the old location and verified a write beneath the managed layout's writable mount. The standalone mount also passed an unprivileged write/readback probe."
+}
