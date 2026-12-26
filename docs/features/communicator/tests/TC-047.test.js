@@ -61,7 +61,7 @@ test('TC-047: reload reconnects to the same generation',async t=>{
     await expect(send).toHaveAttribute('aria-label','Send message');
     await expect(progress).toHaveCount(0);
     await expect(page.locator('#transcript .assistant-message')).toContainText(['Earlier reply','Completed reply 1']);
-    await expect(page.locator('#transcript .user-message')).toHaveText(['YouKeep going after reload']);
+    await expect(page.locator('#transcript .user-message')).toHaveText(['YouKeep going after reloadReply']);
     assert.equal(turns.length,1);
     assert.deepEqual(fixture.errors,[]);
   });

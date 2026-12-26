@@ -81,7 +81,7 @@ test('TC-068: Chat and Goals share verified running and inactive state',{timeout
  await expect(notice).toBeFocused();
  await expect(activity).toContainText('NED · Alpha');
  await expect(activity).toContainText('Task · Done');
- await activity.getByRole('button',{name:'Ask about this task'}).click();
+ await activity.getByRole('button',{name:'Reply'}).click();
  await expect(page.locator('#chat-task-references')).toContainText(title);
  await expect(f.draft).toHaveValue('Keep my draft');
  assert.equal(f.turns.length,0);
