@@ -368,3 +368,54 @@ test('TC-007: Connect AWS verifies a private access key before saving the IAM us
   await expect.poll(()=>f.turns.length).toBe(1);
   f.turns[0].finish();
 });
+
+test('TC-007: ongoing AWS Connect shows the policy before approval and resumes Chat', async t => {
+  const id = '9f0c80b0-2f31-41ef-a6ab-a186214c437b';
+  const expiresAt = Date.now()+600000;
+  const identity = {account:'123456789012',role:'Observer',region:'us-east-1'};
+  const roleName = 'NED-'+id;
+  let connection = {provider:'aws',status:'disconnected',ongoingAvailable:true,request:{id,state:'requested',expiresAt}};
+  let approved = false;
+  const f = await browserChat(t,{existing:true,viewport:{width:390,height:844},
+    recordVideo:process.env.NED_AWS_ONGOING_DEMO_DIR && {dir:process.env.NED_AWS_ONGOING_DEMO_DIR},
+    rows:[{id:'aws-ongoing-card',role:'tool',tool_name:'ned',content:JSON.stringify({
+      success:true,action:'request_provider_auth',provider:'aws',request_id:id,expires_at:new Date(expiresAt).toISOString(),
+    })}],
+    async preparePage(page) {
+      await page.route('**/api/v1/identity', route=>route.fulfill({json:{connections:[connection]}}));
+      await page.route('**/api/v1/identity/aws/start', route=>{
+        assert.deepEqual(route.request().postDataJSON(),{mode:'ongoing'});
+        connection = {...connection,request:{id,expiresAt,state:'console_code',url:'https://signin.aws.amazon.com/authorize?mock=1'}};
+        return route.fulfill({json:connection});
+      });
+      await page.route('**/api/v1/identity/aws/complete', route=>{
+        assert.deepEqual(route.request().postDataJSON(),{code:'mock-auth-code'});
+        connection = {...connection,request:{id,expiresAt,state:'confirm',identity,
+          ongoing:{roleName,policy:'arn:aws:iam::aws:policy/job-function/ViewOnlyAccess'}}};
+        return route.fulfill({json:connection});
+      });
+      await page.route('**/api/v1/identity/aws/confirm', route=>{
+        approved = true;
+        connection = {...connection,status:'connected',ongoing:true,connectionId:'ongoing-grant',request:null,
+          identity:{...identity,role:roleName}};
+        return route.fulfill({json:connection});
+      });
+    }});
+  await f.ready();
+  await f.page.context().route('https://signin.aws.amazon.com/**',route=>route.fulfill({body:'Synthetic AWS authorization page'}));
+  const card = f.page.locator('.provider-auth-card');
+  await card.getByRole('button',{name:'Connect',exact:true}).click();
+  const dialog = f.page.getByRole('dialog',{name:'Connect AWS',exact:true});
+  await dialog.getByRole('button',{name:'Set up ongoing AWS access'}).click();
+  await dialog.getByLabel('Authorization code from AWS').fill('mock-auth-code');
+  await dialog.getByRole('button',{name:'Connect AWS',exact:true}).click();
+  await expect(dialog).toContainText('123456789012 · Observer');
+  await expect(dialog).toContainText('ViewOnlyAccess');
+  await expect(dialog).toContainText(roleName);
+  assert.equal(approved,false);
+  await dialog.getByRole('button',{name:'Approve ongoing access'}).click();
+  await expect(card).toContainText('Connected as');
+  assert.equal(approved,true);
+  await expect.poll(()=>f.turns.length).toBe(1);
+  f.turns[0].finish();
+});

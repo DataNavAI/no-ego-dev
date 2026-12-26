@@ -8,7 +8,7 @@ const unavailable = () => new IdentityError('aws_console_unavailable', 'AWS Cons
 const regionPattern = /^(?!us-(?:gov|iso)|cn-)[a-z]{2}(?:-[a-z]+)+-[1-9][0-9]?$/;
 export const validAwsRegion = region => typeof region === 'string' && regionPattern.test(region);
 
-function awsCli(args, env, {launch, signal, input, onOutput, timeout}) {
+export function awsCli(args, env, {launch, signal, input, onOutput, timeout}) {
   return new Promise((resolve, reject) => {
     if (signal.aborted) return reject(unavailable());
     const child = launch('aws', args, {cwd:env.HOME,env, stdio:['pipe','pipe','pipe']});
@@ -34,7 +34,11 @@ function awsCli(args, env, {launch, signal, input, onOutput, timeout}) {
       clearTimeout(timer);
       signal.removeEventListener('abort', stop);
       if (code === 0 && !failed) resolve(output);
-      else reject(unavailable());
+      else {
+        const error = unavailable();
+        if (!failed) error.awsCode = stderr.match(/(?:^|\n)An error occurred \(([A-Za-z0-9]+)\) when calling /)?.[1];
+        reject(error);
+      }
     });
     if (input) input.then(code => {
       if (!failed) child.stdin.end(code + '\n');
@@ -63,7 +67,7 @@ function deferred() {
   return {promise, resolve, reject};
 }
 
-function awsEnvironment(home, region, env) {
+export function awsEnvironment(home, region, env) {
   return {
     PATH:env?.PATH || process.env.PATH, LANG:'C.UTF-8', PYTHONUNBUFFERED:'1', HOME:home, USERPROFILE:home,
     XDG_CONFIG_HOME:home, AWS_CONFIG_FILE:join(home,'config'), AWS_SHARED_CREDENTIALS_FILE:join(home,'credentials'),
