@@ -5,47 +5,48 @@ export function claimLabel(phase){
 const labels={planned:'Planned',ready:'Ready',working:'In progress',claimed:'Claimed',blocked:'Blocked',done:'Done'};
 const validText=value=>typeof value==='string'&&value.trim()&&value.length<=1000;
 
-// Admit only recent events, but let readers finish an update without a timer.
-export function mountActivity({project,changed}){
-  let snapshots=[],selected,admitted=new Set();
-  function render(){
-    if(selected!==project.value){selected=project.value;admitted.clear();}
-    const owner=selected&&snapshots.find(row=>row.id===selected);
-    const entries=new Map(),now=Date.now();
-    if(owner&&validText(owner.name)&&Array.isArray(owner.activity)&&owner.activity.length<=64){
+const workKey=(projectId,itemId)=>JSON.stringify([projectId,itemId]);
+
+// Chat follows the whole workspace. Preview focus must not filter active work.
+export function mountActivity({changed}){
+  let admitted=new Set(),lastSnapshot=Infinity;
+  function update(projects){
+    const now=Date.now(),all=[];
+    for(const owner of projects){
+      if(!validText(owner.id)||!validText(owner.name)||!Array.isArray(owner.activity)||owner.activity.length>64)continue;
+      const entries=new Map();
       const parents=new Map((owner.items??[]).map(item=>[item.id,item.parentId]));
-      for(const update of owner.activity){
-        const {itemId,kind,status,phase,title,time,sequence}=update??{};
-        const age=now-Date.parse(time);
+      for(const event of owner.activity){
+        const {itemId,kind,status,phase,title,time,sequence}=event??{};
+        const timestamp=Date.parse(time);
         if(!['goal','task'].includes(kind)||!validText(itemId)||!validText(title)||!Object.hasOwn(labels,status)||
-           !Number.isSafeInteger(sequence)||sequence<1||!Number.isFinite(age)){
+           !Number.isSafeInteger(sequence)||sequence<1||!Number.isFinite(timestamp)){
           entries.clear();break;
         }
-        if(age<0||age>=90000&&!admitted.has(itemId)||entries.has(itemId))continue;
+        if(timestamp>now||entries.has(itemId))continue;
+        if(now-timestamp>=90000&&timestamp<lastSnapshot&&status!=='working'&&!admitted.has(workKey(owner.id,itemId)))continue;
         const state=status==='claimed'?claimLabel(phase):labels[status];
-        entries.set(itemId,{itemId,parentId:parents.get(itemId),kind,title,time,sequence,phase,projectId:selected,projectName:owner.name,
+        entries.set(itemId,{itemId,parentId:parents.get(itemId),kind,title,time,sequence,phase,projectId:owner.id,projectName:owner.name,
           label:(kind==='goal'?'Goal':'Task')+' · '+state});
       }
+      all.push(...entries.values());
     }
-    const cards=[...entries.values()].sort((a,b)=>Date.parse(a.time)-Date.parse(b.time)||a.sequence-b.sequence).slice(-20);
-    admitted=new Set(cards.map(card=>card.itemId));
+    lastSnapshot=now;
+    const cards=all.sort((a,b)=>Date.parse(a.time)-Date.parse(b.time)||a.sequence-b.sequence).slice(-20);
+    admitted=new Set(cards.map(card=>workKey(card.projectId,card.itemId)));
     changed(cards);
   }
-  project.addEventListener('change',render);
-  return {
-    update(projects){snapshots=projects;render();},
-    message(){snapshots=[];render();},
-  };
+  return {update,message(){changed([]);}};
 }
 
 // Only group updates between the same two chat messages.
 export function groupUpdates(items){
-  const goals=new Map(items.filter(item=>item.kind==='goal').map(item=>[item.itemId,{...item,children:[]}]));
+  const goals=new Map(items.filter(item=>item.kind==='goal').map(item=>[workKey(item.projectId,item.itemId),{...item,children:[]}]));
   const cards=new Set();
   for(const item of items){
-    const parent=item.kind==='task'&&goals.get(item.parentId);
+    const parent=item.kind==='task'&&goals.get(workKey(item.projectId,item.parentId));
     if(parent)parent.children.push(item);
-    const card=parent||(item.kind==='goal'?goals.get(item.itemId):item);
+    const card=parent||(item.kind==='goal'?goals.get(workKey(item.projectId,item.itemId)):item);
     cards.delete(card);
     cards.add(card);
   }

@@ -1,0 +1,11 @@
+{
+  "candidate_sha": "648eb5cfb1226a9645dfe2308920a46ec9db880c",
+  "result": "pass",
+  "tested_at": "2026-12-26T05:30:38.607010+00:00",
+  "environment": "Chromium desktop and mobile, disposable Core database and synthetic gateway",
+  "commands": [
+    "NED_RESUME_DESKTOP=1 NED_UI_VIDEO_DIR=<private> node --test --test-name-pattern=\"tab return\" docs/features/communicator/tests/TC-050.test.js",
+    "NED_UI_VIDEO_DIR=<private> node --test --test-name-pattern=\"tab return\" docs/features/communicator/tests/TC-050.test.js"
+  ],
+  "observations": "Reviewed local playback under chat-tab-resume/4ebb05a1d7ae4314211846a92a9dc7ca3ec09951 with the user-provided tab return error as reference. Chromium desktop 1280px and mobile 390px using simulated visibility changes. Both show one reconnect signal and intact draft around 1\u20133s, the missed reply at 4s after three failed history reads, a preserved streaming prefix at 5\u20136s, and one final answer at 7\u20138s. No gateway warning or Reload. TC-050 also verifies saved history recovery for expired event URLs and a reader scrolling during the refresh. desktop.mp4 SHA256 f6e0d39b8b7b955b1590d2a2e63c4e8fdf8b084cfc6a91bd9fcabe14fc167575. mobile.mp4 SHA256 9915e5eebbae9ee6da20a45f86a65280c62e0bc3591b82c67c0d986eced32301."
+}

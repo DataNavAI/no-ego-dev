@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import {fixture} from './fixtures.js';
 import {readActivity} from '../../../../apps/com/src/activity.js';
 import {messageParts} from '../../../../apps/com/src/public/message-content.js';
-import {mountActivity} from '../../../../apps/com/src/public/activity-ui.js';
+import {mountActivity,groupUpdates} from '../../../../apps/com/src/public/activity-ui.js';
 import {chatHarness} from './chat-harness.js';
 
 function event(f,projectId,id,type,status,title,sequence){
@@ -64,7 +64,7 @@ test('TC-029: hidden rows preserve history offsets and do not create empty bubbl
   await harness.respond({data:Array.from({length:50},(_,id)=>({id,role:'tool',content:'private'}))});
   assert.equal(harness.elements.get('transcript').children.length,1);
 });
-test('TC-029: selection clears prior status and ignores other project snapshots',()=>{
+test('TC-029: preview selection never hides work or mixes projects with overlapping IDs',()=>{
   const project=new EventTarget();
   let cards;
   const activity=mountActivity({project,changed:rows=>{cards=rows;}});
@@ -75,9 +75,16 @@ test('TC-029: selection clears prior status and ignores other project snapshots'
   assert.equal(cards[0].title,'Task A');
   assert.equal(cards[0].label,'Task · Claimed');
   select('project-1');
-  assert.deepEqual(cards,[]);
-  activity.update([{id:'project-0',name:'Private A',activity:[update]}]);
-  assert.deepEqual(cards,[]);
+  assert.equal(cards[0].projectName,'Alpha');
+  const old=new Date(Date.now()-180000).toISOString();
+  const owner=(id,name,activity)=>({id,name,activity,items:[{id:'task',parentId:'goal'}]});
+  const goal={...update,itemId:'goal',kind:'goal',title:'A goal'};
+  activity.update([owner('project-0','Alpha',[goal,update]),owner('project-1','Beta',[{...update,status:'working',time:old}])]);
+  assert.equal(cards.length,3);
+  const grouped=[...groupUpdates(cards)];
+  assert.equal(grouped.length,2);
+  assert.equal(grouped.find(item=>item.kind==='goal').children[0].projectName,'Alpha');
+  assert.equal(grouped.find(item=>item.kind==='task').projectName,'Beta');
   for(const data of [[],null,[{...update,status:'unknown'}],[{...update,time:'bad'}],Array(65).fill(update)]){
     activity.update([{id:'project-1',name:'Beta',activity:[update]}]);
     assert.equal(cards.length,1);
