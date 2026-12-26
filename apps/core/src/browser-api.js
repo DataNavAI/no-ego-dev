@@ -55,13 +55,11 @@ export function createBrowserApi({databasePath,home,env=process.env,chatGateway,
           return send(200,result);
         }
         if(pathname==='/api/projects/work'){
-          const {projects:registered}=projects.list();
+          const {projects:registered}=projects.list({forWork:true});
           const workspaces=await work.read(registered,{includeActivity:true});
-          return send(200,{projects:registered.map((project,index)=>{
-            const containerRoot=home==='/opt/data'&&project.displayPath.startsWith('~/projects/');
-            return {...project,...(containerRoot?{outputRoot:home+project.displayPath.slice(1)}:{}),
-              items:workspaces[index].items,activity:workspaces[index].activity};
-          })});
+          return send(200,{projects:registered.map((project,index)=>({
+            ...project,items:workspaces[index].items,activity:workspaces[index].activity,
+          }))});
         }
         const match=/^\/api\/projects\/([^/]+)\/work$/.exec(pathname);
         return send(200,match?(await work.read([{id:decodeURIComponent(match[1])}]))[0]:pathname==='/api/projects'?projects.list():await projects.detail(decodeURIComponent(pathname.slice('/api/projects/'.length)),controller.signal));

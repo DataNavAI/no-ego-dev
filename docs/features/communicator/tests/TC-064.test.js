@@ -1,3 +1,6 @@
+import os from 'node:os';
+import {DatabaseSync} from 'node:sqlite';
+import {createProjectReader} from '../../../../apps/core/src/projects.js';
 import sharp from 'sharp';
 import assert from 'node:assert/strict';
 import http from 'node:http';
@@ -270,4 +273,19 @@ test('TC-064: the workspace stream updates Goals when an agent stops and starts 
   await pauseForVideo();
   turns[0].finish();
   await expect(page.locator('#transcript')).toContainText('Completed reply 1');
+});
+
+test('TC-064: implicit container home resolves registered output paths for Chat only',async t=>{
+  const {databasePath}=await domainFixture(t);
+  const db=new DatabaseSync(databasePath);
+  const path='/opt/data/projects/pixel-diary-mobile';
+  try{db.prepare('UPDATE ned_projects SET path=?').run(path);}finally{db.close();}
+  t.mock.method(os,'homedir',()=>'/opt/data');
+  const reader=createProjectReader({databasePath});
+  t.after(()=>reader.close());
+  assert.equal(reader.list().projects[0].outputRoot,undefined);
+  assert.equal(reader.list({forWork:true}).projects[0].outputRoot,path);
+  const host=createProjectReader({databasePath,home:'/opt'});
+  t.after(()=>host.close());
+  assert.equal(host.list({forWork:true}).projects[0].outputRoot,undefined);
 });
