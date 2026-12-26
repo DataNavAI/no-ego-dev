@@ -8,6 +8,7 @@ const NED_VERSION=nedVersion();
 const assets = new Map([['/',['index.html','text/html']],['/styles.css',['styles.css','text/css']],['/app.js',['app.js','text/javascript']],['/state.js',['state.js','text/javascript']],['/chat-ui.js',['chat-ui.js','text/javascript']]]);
 assets.set('/preview-ui.js',['preview-ui.js','text/javascript']);
 assets.set('/model-setup.js',['model-setup.js','text/javascript']);
+assets.set('/model-picker.js',['model-picker.js','text/javascript']);
 assets.set('/idle-activity.js',['idle-activity.js','text/javascript']);
 assets.set('/agent-session.js',['agent-session.js','text/javascript']);
 assets.set('/chat-entry.js',['chat-entry.js','text/javascript']);

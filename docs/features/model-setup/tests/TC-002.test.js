@@ -11,7 +11,9 @@ import {browserChat,expect} from '../../communicator/tests/browser-chat-fixture.
 test('TC-002: served local provider setup clears secrets, preserves draft and bypasses configured profiles',{timeout:45000},async t=>{
   const root=await mkdtemp(path.join(tmpdir(),'ned-model-ui-'));t.after(()=>rm(root,{recursive:true,force:true}));
   let reject=true,calls=0;
-  const models=createModelSetup({modelCatalog,home:root,env:{HERMES_HOME:path.join(root,'profile')},fetch:async(url,options)=>{calls++;assert.equal(url,'https://openrouter.ai/api/v1/key');assert.equal(options.headers.Authorization,'Bearer synthetic-local-provider-key');return new Response('{}',{status:reject?401:200});}});
+  const models=createModelSetup({modelCatalog,home:root,env:{HERMES_HOME:path.join(root,'profile')},fetch:async(url,options)=>{calls++;assert.equal(options.headers.Authorization,'Bearer synthetic-local-provider-key');
+    if(url==='https://openrouter.ai/api/v1/models/user')return Response.json({data:[{id:'openai/fixture-new-chat'}]});
+    assert.equal(url,'https://openrouter.ai/api/v1/key');return new Response('{}',{status:reject?401:200});}});
   const chat=await browserChat(t,{modelSetup:models});await chat.ready();
   const card=chat.page.locator('#model-setup');await expect(card).toBeVisible();await expect(chat.page.locator('#chat-send')).toBeDisabled();
   await expect(card).toHaveAttribute('open','');
@@ -22,9 +24,12 @@ test('TC-002: served local provider setup clears secrets, preserves draft and by
   const capture=process.env.NED_MODEL_SCREENSHOT_DIR;
   if(capture)await mkdir(capture,{recursive:true});
   for(const viewport of [{width:1280,height:900},{width:320,height:740}]){await chat.page.setViewportSize(viewport);await expect(card).toBeVisible();const box=await card.boundingBox();assert.deepEqual({x:box.x,y:box.y,width:box.width,height:box.height},{x:0,y:0,...viewport});await chat.page.keyboard.press('Tab');assert(await card.evaluate(e=>e.contains(globalThis.document.activeElement)));assert.equal(await chat.page.evaluate(()=>globalThis.document.documentElement.scrollWidth>globalThis.innerWidth),false);if(capture)await chat.page.screenshot({path:path.join(capture,`setup-${viewport.width}.png`)});}
-  reject=false;await chat.page.getByLabel('API key',{exact:true}).fill('synthetic-local-provider-key');await chat.page.getByRole('button',{name:'Connect provider'}).click();await expect(card).toBeHidden();await expect(chat.page.locator('#chat-send')).toBeEnabled();await expect(chat.draft).toHaveValue('Keep this draft during setup');
-  await chat.page.reload();await chat.ready();await expect(card).toBeHidden();assert.equal(calls,2);assert(!(await chat.page.content()).includes('synthetic-local-provider-key'));assert(!(await chat.page.evaluate(()=>JSON.stringify({...localStorage,...sessionStorage}))).includes('synthetic-local-provider-key'));
-  const config=await readFile(path.join(root,'profile/config.yaml'),'utf8');assert(config.includes('synthetic-local-provider-key'));
+  reject=false;await chat.page.getByLabel('API key',{exact:true}).fill('synthetic-local-provider-key');
+  await chat.page.getByRole('button',{name:'Refresh models',exact:true}).click();
+  await expect(chat.page.getByLabel('Model',{exact:true})).toHaveValue('openai/fixture-new-chat');
+  await chat.page.getByRole('button',{name:'Connect provider'}).click();await expect(card).toBeHidden();await expect(chat.page.locator('#chat-send')).toBeEnabled();await expect(chat.draft).toHaveValue('Keep this draft during setup');
+  await chat.page.reload();await chat.ready();await expect(card).toBeHidden();assert.equal(calls,3);assert(!(await chat.page.content()).includes('synthetic-local-provider-key'));assert(!(await chat.page.evaluate(()=>JSON.stringify({...localStorage,...sessionStorage}))).includes('synthetic-local-provider-key'));
+  const config=await readFile(path.join(root,'profile/config.yaml'),'utf8');assert(config.includes('synthetic-local-provider-key'));assert(config.includes('openai/fixture-new-chat'));
   await chat.page.getByRole('button',{name:'Message options',exact:true}).click();
   await chat.page.getByRole('button',{name:'Model provider',exact:true}).click();await expect(card).toBeVisible();await chat.page.getByRole('button',{name:'Close model settings',exact:true}).click();await expect(card).toBeHidden();await expect(chat.page.locator('#model-setup-toggle')).toBeFocused();
   await chat.send('Configured local provider interaction');assert.deepEqual(chat.errors,[]);
