@@ -88,7 +88,7 @@ const outputUrls=new Map(),outputObservers=new Map();
 function cleanOutputs(){for(const [element,url] of outputUrls)if(!element.isConnected){URL.revokeObjectURL(url);outputUrls.delete(element);}for(const [element,observer] of outputObservers)if(!element.isConnected){observer.disconnect();outputObservers.delete(element);}}
 if(typeof MutationObserver==='function'&&typeof document!=='undefined')new MutationObserver(cleanOutputs).observe(document.documentElement,{childList:true,subtree:true});
 apiClient.onLost(()=>{for(const url of outputUrls.values())URL.revokeObjectURL(url);outputUrls.clear();for(const observer of outputObservers.values())observer.disconnect();outputObservers.clear();});
-async function outputBlob(resource){
+export async function outputBlob(resource){
   const response=await apiFetch(resource);if(!response.ok)throw new Error('Output unavailable.');
   const type=response.headers.get('content-type')??'';if(!/^(image\/png|text\/plain)(?:;|$)/i.test(type)){await response.body?.cancel();throw new Error('Output unavailable.');}
   const blob=await response.blob();if(blob.size>1048576)throw new Error('Output unavailable.');return blob;

@@ -15,7 +15,7 @@ UI-AC-25 / FR-061–062: Reuse the existing polite status line immediately above
 
 ## Chat progress revision
 History controls remain above the transcript. Goal and task updates scroll with messages.
-UI-AC-19: Keep tool output private. Use the user-provided goal completion screenshot as the pattern for inline updates. Show NED · project, a bold tappable status and title, then a rounded Ask about this goal or Ask about this task action.
+UI-AC-19: Keep tool output private. Use the user-provided goal completion screenshot as the pattern for inline updates. Show NED · project, a bold tappable status and title, then a compact curved arrow and Reply action matching the action beside Copy on ordinary messages. Show one removable reply preview above the draft.
 
 ## Composer refinement — 2026-10-28 (current scoped direction)
 UI-AC-16 governs only the composer inside the current left-tab workspace; it does not change shell geometry or message behavior. Reference: official [Antigravity Agent side panel](https://antigravity.google/docs/ide/agent-side-panel) and [published editor image](https://antigravity.google/assets/image/docs/editor/editor_agent_panel.png), visually inspected by the controller. Native signed-in inspection was unavailable because the Mac was locked. This direction adapts the documented card hierarchy, not feature or performance parity.

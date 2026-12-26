@@ -270,3 +270,18 @@ The Hub owner opens the private AWS dialog, chooses a sign-in method, approves i
 - When: ask Chat to list S3 buckets, open the trusted AWS connection card, submit the fixture code in the private dialog, and repeat the original request.
 - Then: the mock denies unapproved reads, NED shows the verified synthetic account and role after approval, and the real model reports a bucket returned by an independently observed authenticated mock call. The transcript omits the code and credential.
 - Cleanup: stop the disposable browser, COM and gateway, and remove the isolated profile, executable and synthetic evidence. Live AWS consent remains covered by TC-013.
+
+## Ongoing AWS access from Console sign-in
+
+- FR-026 ([#470](https://github.com/DataNavAI/no-ego-dev/issues/470)). An instance configured with a dedicated AWS workload principal and source CLI profile offers ongoing access as the primary AWS connection. After signing in once with an authorized AWS identity, the owner reviews the account, signed-in identity, role name and named AWS managed policy before approving. NED creates a role with a unique trust condition, attaches the displayed policy, verifies assumption from its workload identity and then saves the grant. The workload source configuration is operator-controlled. The default policy is ViewOnlyAccess. Unconfigured instances retain the existing choices.
+- FR-027. Scoped AWS commands request a fresh STS session using the saved role and its external ID. Temporary customer credentials remain in the pending process until approval finishes. An ordinary failure preserves the existing grant and NED attempts to remove any newly created role. If cleanup cannot be confirmed, the error names the role to remove in AWS. Disconnect clears the saved grant. AWS role deletion is the upstream revocation mechanism.
+
+### TC-015: Approve ongoing AWS access and renew after restart
+
+- Journey / requirements: CUJ-003 / FR-026–027.
+- Level / automation: integration, [TC-015](tests/TC-015.test.js).
+- Preconditions / fixtures: disposable private COM and mock AWS CLI with synthetic customer and workload identities, empty vault, and synthetic time.
+- Given a verified Console identity, when the owner reviews ongoing AWS access, then no IAM writes have occurred.
+- When the owner confirms, then creation uses the displayed policy and the configured principal with a unique external ID, and the saved connection requires no customer credentials to obtain fresh STS credentials after two days.
+- In the failure variant, when AWS denies creation or attaching the policy fails, then the saved connection is retained and a role created by this attempt is cleaned up.
+- Cleanup and pass evidence: close COM, remove mock CLI and vault, and use recorded synthetic AWS calls and API readback. Live assumption and provisioning require an authorized disposable AWS account and configured workload identity.

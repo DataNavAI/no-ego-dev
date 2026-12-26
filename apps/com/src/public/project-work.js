@@ -1,3 +1,4 @@
+import {goalOutputs,mountArtifacts} from './goal-artifacts.js';
 import {executionPlan} from './work-plan.js';
 import {dashboardModel} from './dashboard-model.js';
 import {mountGoalTasks} from './goals-tasks.js';
@@ -38,6 +39,7 @@ export function renderProjectWork(document,container,data,{showCompleted=false,o
   if(!plan.items.length){const empty=document.createElement('p');empty.className='work-empty';empty.textContent=plan.total?'All tasks completed.':'No goals or tasks yet.';container.replaceChildren(toolbar,empty);}else container.replaceChildren(toolbar,root);
 }
 export function mountProjectWork({document,fetch}){
+  mountArtifacts(document);
   const delivery=mountGoalTasks({document,fetch});
   document.addEventListener('ned-open-work',({detail})=>{
     document.getElementById('goals-shortcut')?.click();
@@ -90,6 +92,7 @@ export function mountProjectWork({document,fetch}){
     try{
       const response=await fetch('/api/v1/projects/work');const data=await response.json();
       if(!response.ok||!Array.isArray(data.projects))throw new Error();
+      const roots=new Map(data.projects.map(owner=>[owner.id,owner.outputRoot??owner.displayPath]));
       const items=data.projects.flatMap(owner=>{
         const key=id=>id===null?null:`${owner.id}:${id}`;
         return owner.items.map(item=>({...item,sourceId:item.id,id:key(item.id),parentId:key(item.parentId),
@@ -97,12 +100,17 @@ export function mountProjectWork({document,fetch}){
       });
       dashboardModel(items);
       showWorkers(items);
+      const descendants=new Map();
+      for(const item of items){
+        if(!descendants.has(item.parentId))descendants.set(item.parentId,[]);
+        descendants.get(item.parentId).push(item);
+      }
       latestOutcomes=items.filter(item=>item.completion&&item.type==='goal'&&item.status==='done')
         .sort((a,b)=>b.completion.sequence-a.completion.sequence).slice(0,20).reverse()
         .map(goal=>{
-          const children=items.filter(item=>item.parentId===goal.id&&item.status==='done');
+          const children=(descendants.get(goal.id)??[]).filter(item=>item.status==='done');
           return {projectId:goal.projectId,itemId:goal.sourceId,projectName:goal.projectName,title:goal.title,
-            ...goal.completion,count:children.length,tasks:children.slice(0,3).map(item=>({itemId:item.sourceId,title:item.title}))};
+            ...goal.completion,outputs:goalOutputs(goal,descendants,roots.get(goal.projectId)),count:children.length,tasks:children.slice(0,3).map(item=>({itemId:item.sourceId,title:item.title}))};
         });
       activity.update(data.projects);
       const next={projectId:'all-projects',items};

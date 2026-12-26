@@ -61,3 +61,30 @@ NED does not adopt ambient gh logins or copy another profile’s tokens. Each at
 Use `ned identity exec github -- gh api user` and an authorized relative repository API endpoint to check access. Identity verification alone does not prove private-repository or organization SSO access. Native gh must be installed; the image pins official gh2.88.1 with AMD64/ARM64 release archive checksums. Keep provider prompts and tokens out of chat/logs. [Official CLI login](https://cli.github.com/manual/gh_auth_login).
 
 Console connections use the remote sign-in command from AWS CLI 2.32.0 or later. NED stores the verified temporary credential until it expires and removes temporary CLI login files after the attempt. [AWS Console CLI sign-in](https://docs.aws.amazon.com/cli/latest/userguide/cli-configure-sign-in.html)
+
+### Enable ongoing AWS access on an instance
+
+Set the following in the instance's trusted runtime configuration, available
+to both private COM and scoped AWS CLI execution.
+
+| Setting | Value |
+| --- | --- |
+| `NED_AWS_WORKLOAD_ROLE_ARN` | IAM role ARN for the NED workload that can assume customer roles. |
+| `NED_AWS_WORKLOAD_PROFILE` | Dedicated AWS CLI profile that authenticates as that workload role. |
+| `NED_AWS_WORKLOAD_CONFIG_FILE` | Absolute path to the operator-managed AWS CLI config. |
+| `NED_AWS_WORKLOAD_CREDENTIALS_FILE` | Optional absolute path for explicitly configured source credentials. Prefer a renewable source. |
+| `NED_AWS_ONGOING_POLICY_ARN` | AWS managed policy shown to the customer at approval. Defaults to `arn:aws:iam::aws:policy/job-function/ViewOnlyAccess`. Choose the smallest policy that supports the workload. |
+
+The source profile must continue working after the customer's Console session
+expires. Configure its AWS permissions to assume only the intended NED customer
+roles. Supply AWS files as private instance configuration.
+
+In **Connect AWS**, choose **Set up ongoing AWS access**, complete a Console
+sign-in and review the account, role name and displayed policy. The signed-in
+identity needs permission to create the role and attach the policy. Grant
+`iam:DetachRolePolicy` and `iam:DeleteRole` for setup rollback. NED verifies
+assumption before saving. Instance operators can complete a live acceptance
+using an authorized disposable AWS account, and verify a scoped STS call after
+the initial customer credentials expire. Remove the test role in AWS IAM and
+disconnect in NED when finished. To revoke an ongoing grant in normal use,
+remove the role in AWS IAM. Disconnecting in NED removes the local grant.

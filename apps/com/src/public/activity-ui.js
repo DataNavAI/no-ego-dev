@@ -1,3 +1,4 @@
+import {appendOutputs} from './goal-artifacts.js';
 export function claimLabel(phase){
   return ({reviewing:'Reviewing',attention:'Needs attention',awaiting_verification:'Verifying',failed:'Needs attention',unknown:'Needs review',queued:'Queued',preparing:'Starting',dispatching:'Starting',succeeded:'Verified'})[phase]||'Claimed';
 }
@@ -81,11 +82,12 @@ export function workCard(document,item){
     }
     article.append(list);
   }
+  appendOutputs(document,article,item.outputs);
   const follow=document.createElement('button');
-  follow.type='button';follow.className='work-follow';
-  follow.textContent=item.kind==='task'?'Ask about this task':'Ask about this goal';
+  follow.type='button';follow.className='work-follow chat-reply';
+  follow.textContent='Reply';
   const {projectId,itemId,title,projectName}=item;
-  follow.addEventListener('click',()=>document.dispatchEvent(new CustomEvent('ned-reference-work',{detail:{projectId,itemId,title,projectName}})));
+  follow.addEventListener('click',()=>document.dispatchEvent(new CustomEvent('ned-reference-work',{detail:{projectId,itemId,title,projectName,reply:true}})));
   article.append(follow);
   return article;
 }

@@ -43,7 +43,16 @@ test('TC-042: delivery metadata is validated, idempotent, durable and project sc
   const screenshot=await fetch(app.url+base+'/outputs/screen');assert.equal(screenshot.status,200);assert.equal((await sharp(Buffer.from(await screenshot.arrayBuffer())).metadata()).width,4);
   const doc=await fetch(app.url+base+'/outputs/brief');assert.ok(doc.headers.get('content-type').startsWith('text/plain'));assert.equal(await doc.text(),input.outputs[0].text);
   assert.equal((await fetch(app.url+base+'?offset=-1')).status,400);assert.equal((await fetch(app.url+base.replace(f.projectId,'foreign'))).status,404);assert.equal((await fetch(app.url+base+'/attempts/foreign')).status,404);
+  const pinned=app.url+base+'/outputs/brief?revision='+work.delivery.revision;
+  assert.equal(await(await fetch(pinned)).text(),input.outputs[0].text);
+  assert.equal((await fetch(pinned+'&revision=1')).status,400);
+  assert.equal((await put({...input,outputs:[{...input.outputs[0],text:'Changed'},input.outputs[1]]},'changed')).status,200);
+  assert.equal((await fetch(pinned)).status,404);
   assert.equal((await put({impact:'Replaced'},'replace')).status,200);assert.equal((await fetch(app.url+base+'/outputs/screen')).status,404);assert.equal(readProjectWork(f.databasePath,f.projectId).items[0].delivery.remainingSeconds,null);
+  const documentOfSize=n=>({outputs:[{id:'source',kind:'document',title:'index.html',text:'x'.repeat(n)}]});
+  assert.equal((await put(documentOfSize(32768),'max-document')).status,200);
+  assert.equal((await put(documentOfSize(32769),'oversize-document')).status,400);
+  assert.equal((await(await fetch(app.url+base+'/outputs/source')).text()).length,32768);
 });
 
 test('TC-042: attempts paginate and only persisted same-gateway session bindings permit log reads',async t=>{

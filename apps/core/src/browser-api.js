@@ -40,7 +40,9 @@ export function createBrowserApi({databasePath,home,env=process.env,chatGateway,
       try{
         const outputRoute=/^\/api\/projects\/([A-Za-z0-9_-]{1,256})\/tasks\/([A-Za-z0-9_-]{1,256})\/outputs\/([A-Za-z0-9_-]{1,64})$/.exec(pathname);
         if(outputRoute){
-          const data=await readTaskDelivery({databasePath,home,env,gateway:chatGateway,projectId:outputRoute[1],taskId:outputRoute[2],signal:controller.signal});
+          const revisions=new URL(req.url,origin).searchParams.getAll('revision');
+          if(revisions.length>1||revisions.length&&!/^(0|[1-9]\d{0,15})$/.test(revisions[0]))return error(400,'invalid_revision','Invalid output revision.');
+          const data=await readTaskDelivery({databasePath,home,env,gateway:chatGateway,outputRevision:revisions[0],projectId:outputRoute[1],taskId:outputRoute[2],signal:controller.signal});
           const output=data.outputs.find(row=>row.id===outputRoute[3]);if(!output)return error(404,'output_unavailable','Output unavailable.');
           return send(200,output.kind==='image'?Buffer.from(output.image,'base64'):output.text,{},output.kind==='image'?'image/png':'text/plain');
         }
@@ -53,9 +55,11 @@ export function createBrowserApi({databasePath,home,env=process.env,chatGateway,
           return send(200,result);
         }
         if(pathname==='/api/projects/work'){
-          const {projects:registered}=projects.list();
+          const {projects:registered}=projects.list({forWork:true});
           const workspaces=await work.read(registered,{includeActivity:true});
-          return send(200,{projects:registered.map((project,index)=>({...project,items:workspaces[index].items,activity:workspaces[index].activity}))});
+          return send(200,{projects:registered.map((project,index)=>({
+            ...project,items:workspaces[index].items,activity:workspaces[index].activity,
+          }))});
         }
         const match=/^\/api\/projects\/([^/]+)\/work$/.exec(pathname);
         return send(200,match?(await work.read([{id:decodeURIComponent(match[1])}]))[0]:pathname==='/api/projects'?projects.list():await projects.detail(decodeURIComponent(pathname.slice('/api/projects/'.length)),controller.signal));

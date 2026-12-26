@@ -1,3 +1,7 @@
+import os from 'node:os';
+import {DatabaseSync} from 'node:sqlite';
+import {createProjectReader} from '../../../../apps/core/src/projects.js';
+import sharp from 'sharp';
 import assert from 'node:assert/strict';
 import http from 'node:http';
 import test from 'node:test';
@@ -86,7 +90,7 @@ test('TC-064: project and task API verify a bound run instead of equating a clai
 });
 
 
-test('TC-064: the workspace stream updates Goals when an agent stops and starts without task events',{timeout:20000},async t=>{
+test('TC-064: the workspace stream updates Goals when an agent stops and starts without task events',{timeout:20000+(process.env.NED_UI_VIDEO_DIR?12*750:0)},async t=>{
   const {core,projectId,databasePath,task}=await domainFixture(t);
   const goal=await core.createGoal(projectId,{title:'Launch the customer portal'},'goal');
   const item=await core.createTask(projectId,{title:'Build the sign-in flow',parentId:goal.id,priority:2},'managed');
@@ -101,6 +105,7 @@ test('TC-064: the workspace stream updates Goals when an agent stops and starts 
   const {page,ready,draft,turns}=await browserChat(t,{
     existing:true,rows:[
       {id:1,role:'user',content:'Check the portal'},
+      {id:3,role:'assistant',content:'Review `'+task.project.path+'/portal.html`. Ignore `/other/projects/project/portal.html`.'},
       {id:2,role:'user',content:'[ASYNC DELEGATION BATCH COMPLETE — deleg_2aa11a75]\nA background fan-out unit you dispatched earlier returned private evidence'},
     ],
     viewport,recordVideo:dir?{dir,size:viewport}:undefined,
@@ -195,23 +200,66 @@ test('TC-064: the workspace stream updates Goals when an agent stops and starts 
   await expect(outcome).toHaveCount(0);
   await task.startTask(review.id);
   await task.completeTask(review.id,'private check');
+  const image=await sharp(Buffer.from('<svg width="420" height="236" xmlns="http://www.w3.org/2000/svg"><rect width="420" height="236" fill="#e5f1fc"/><rect x="94" y="24" width="232" height="188" rx="15" fill="white"/><circle cx="210" cy="63" r="18" fill="#2173c6"/><path d="M196 68l9 7 16-21" stroke="white" fill="none" stroke-width="4"/><rect x="133" y="104" width="154" height="12" rx="6" fill="#24344a"/><rect x="154" y="130" width="112" height="6" rx="3" fill="#adbbc9"/><rect x="144" y="160" width="132" height="28" rx="14" fill="#2173c6"/></svg>')).png().toBuffer();
+  const source='<h1>Welcome</h1><script>throw Error("never execute")</script>';
+  await core.setDelivery(projectId,goal.id,{outputs:[{id:'brief',kind:'document',title:'Launch notes',text:'Navigation and sign-in checked.'}]},'goal-delivery');
+  await core.setDelivery(projectId,item.id,{outputs:[
+    {id:'screen',kind:'image',title:'Sign-in confirmation',image:'data:image/png;base64,'+image.toString('base64')},
+    {id:'brief',kind:'document',title:'portal.html',text:source},
+  ]},'task-delivery');
   await task.completeTask(goal.id,'private completion sentinel');
   await expect(outcome).toContainText('Launch the customer portal');
   await expect(outcome).toContainText('Build the sign-in flow');
   await expect(outcome).toContainText('Review the mobile layout');
   await expect(page.locator('#transcript .work-update').filter({hasText:/Build the sign-in flow|Launch the customer portal/})).toHaveCount(0);
   await expect(draft).toHaveValue('Keep this draft');
+  const panel=page.locator('#artifacts-panel');
+  const imageButton=outcome.getByRole('button',{name:'Sign-in confirmation'});
+  await expect(imageButton.locator('img')).toHaveJSProperty('naturalWidth',420);
+  if(dir)await page.screenshot({path:dir+'/completed.png'});
   await pauseForVideo();
+  await imageButton.click();
+  await expect(panel).toBeVisible();
+  await expect(panel.locator('img')).toHaveJSProperty('naturalWidth',420);
+  await pauseForVideo();
+  const back=async()=>{if(viewport.width<768)await page.locator('#mobile-chat-nav').click();};
+  await back();
+  await outcome.getByRole('button',{name:'Launch notes'}).click();
+  await expect(panel).toContainText('Navigation and sign-in checked.');
+  await pauseForVideo();
+  await back();
+  await expect(page.locator('#transcript .markdown-content')).toContainText('/other/projects/project/portal.html');
+  await page.locator('#transcript .markdown-content').getByRole('button',{name:'portal.html'}).click();
+  await expect(panel.locator('pre')).toHaveText(source);
+  await expect(panel.locator('script,h1')).toHaveCount(0);
+  await expect(panel.getByRole('link',{name:'Download'})).toHaveAttribute('download','portal.html');
+  await back();
+  await expect(draft).toHaveValue('Keep this draft');
   await page.reload();await page.clock.resume();await ready();
+  await page.route('**/outputs/brief?revision=*',r=>r.fulfill({status:404}),{times:1});
+  await outcome.getByRole('button',{name:'portal.html'}).click();
+  await expect(panel).toContainText('Output unavailable');
+  await panel.getByRole('button',{name:'Try again'}).click();
+  await expect(panel.locator('pre')).toHaveText(source);
+  await core.setDelivery(projectId,item.id,{outputs:[]},'remove-output');
+  await expect(outcome.getByRole('button',{name:'portal.html'})).toHaveCount(0);
+  await expect(panel.locator('pre')).toHaveCount(0);
+  await expect(page.locator('#transcript .artifact-reference')).toHaveCount(0);
+  await back();
+  assert.equal(turns.length,0);
   await expect(outcome).toHaveCount(1);
   await expect(page.locator('#transcript')).not.toContainText('private completion sentinel');
   await expect(draft).toBeEnabled();
-  await outcome.getByRole('button',{name:'Ask about this goal'}).click();
+  await draft.fill('Keep this draft');
+  await outcome.getByRole('button',{name:'Reply'}).click();
+  await expect(draft).toBeFocused();
+  await expect(draft).toHaveValue('Keep this draft');
   await expect(page.locator('#chat-task-references')).toContainText(goal.title);
   await pauseForVideo();
   page.once('dialog',dialog=>dialog.accept());
   await page.locator('#debug-reset-chat').evaluate(button=>button.click());
   await expect(page.locator('#debug-reset-status')).toHaveText('Fresh chat ready.');
+  await expect(page.locator('#chat-task-references')).toBeEmpty();
   await expect(outcome).toHaveCount(0);
   await expect(page.locator('#transcript .work-update')).toHaveCount(0);
   await draft.fill('What is next?');await draft.press('Enter');
@@ -229,4 +277,19 @@ test('TC-064: the workspace stream updates Goals when an agent stops and starts 
   await pauseForVideo();
   turns[0].finish();
   await expect(page.locator('#transcript')).toContainText('Completed reply 1');
+});
+
+test('TC-064: implicit container home resolves registered output paths for Chat only',async t=>{
+  const {databasePath}=await domainFixture(t);
+  const db=new DatabaseSync(databasePath);
+  const path='/opt/data/projects/pixel-diary-mobile';
+  try{db.prepare('UPDATE ned_projects SET path=?').run(path);}finally{db.close();}
+  t.mock.method(os,'homedir',()=>'/opt/data');
+  const reader=createProjectReader({databasePath});
+  t.after(()=>reader.close());
+  assert.equal(reader.list().projects[0].outputRoot,undefined);
+  assert.equal(reader.list({forWork:true}).projects[0].outputRoot,path);
+  const host=createProjectReader({databasePath,home:'/opt'});
+  t.after(()=>host.close());
+  assert.equal(host.list({forWork:true}).projects[0].outputRoot,undefined);
 });

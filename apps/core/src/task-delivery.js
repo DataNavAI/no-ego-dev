@@ -6,10 +6,21 @@ import {ProjectError} from '../../../src/project-error.js';
 import {readHistoryPage} from './chat-history.js';
 
 const unavailable=()=>new ProjectError('execution_unavailable',404,'Execution is unavailable.');
-export async function readTaskDelivery({databasePath,home,env,gateway={},projectId,taskId,attemptId,sessionId,offset=0,signal}){
+export async function readTaskDelivery({databasePath,home,env,gateway={},projectId,taskId,attemptId,sessionId,offset=0,signal,outputRevision}){
   if(!Number.isSafeInteger(offset)||offset<0||offset>100000)throw new ProjectError('invalid_page',400,'Invalid page.');
   const db=openNedDatabaseReadOnly({databasePath});
   try{
+    if(outputRevision!==undefined){
+      // Pin the bytes and their revision to one read snapshot. Never substitute
+      // the fallback attempt transcript for an expired published output.
+      return db.transaction(()=>{
+        const revision=db.prepare(`SELECT MAX(e.sequence) AS revision FROM ned_work_items w
+          JOIN ned_core_events e ON e.project_id=w.project_id AND e.entity_id=w.id AND e.entity_type='task'
+          WHERE w.project_id=? AND w.id=?`).get(projectId,taskId).revision;
+        if(!revision||String(revision)!==outputRevision)throw unavailable();
+        return {outputs:readDelivery(db,projectId,taskId)?.outputs??[]};
+      })();
+    }
     const item=db.prepare('SELECT id,description FROM ned_work_items WHERE project_id=? AND id=?').get(projectId,taskId);if(!item)throw unavailable();
     const delivery=readDelivery(db,projectId,taskId);
     const hasCore=Boolean(db.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name='ned_core_attempts'").get());

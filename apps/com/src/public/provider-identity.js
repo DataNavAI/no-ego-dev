@@ -302,7 +302,7 @@ export function mountProviderIdentity({document, fetch: request = apiFetch} = {}
       controls.forEach(control => {control.disabled = true;});
       if (!automatic) statusNode.textContent = provider === 'aws' && name === 'complete'
         ? 'Verifying your AWS sign-in…'
-        : '';
+        : pending?.ongoing && name === 'confirm' ? 'Setting up ongoing AWS access…' : '';
       let refreshCards = true;
       try {
         const result = await api(`/${provider}/${name}`, 'POST', body, name === 'disconnect' ? connection.connectionId : pending?.id);
@@ -416,7 +416,7 @@ export function mountProviderIdentity({document, fetch: request = apiFetch} = {}
         void action('start',values,{providerTab});
       }
       const connect = button('Continue to AWS', () => launch({mode:'console'}));
-      connect.className = 'provider-primary';
+      if (!connection.ongoingAvailable) connect.className = 'provider-primary';
       guidance.textContent = 'Sign in with an AWS Console IAM user or assumed role. Root accounts can’t connect.';
       guidance.id = `${prefix}-console-help`;
       connect.setAttribute('aria-describedby', guidance.id);
@@ -448,6 +448,13 @@ export function mountProviderIdentity({document, fetch: request = apiFetch} = {}
         void action('start',{mode:'access_key',...values});
       });
       setup.append(instructions,form);
+      if (connection.ongoingAvailable) {
+        const ongoing = button('Set up ongoing AWS access', () => launch({mode:'ongoing'}));
+        ongoing.className = 'provider-primary';
+        ongoing.setAttribute('aria-describedby', guidance.id);
+        connect.textContent = 'Sign in for temporary access';
+        section.append(ongoing);
+      }
       section.append(connect,setup);
     } else if (provider === 'aws' && pending.state === 'console_code') {
       if (done) guidance.textContent = 'Finish signing in on AWS, then paste the authorization code here.';
@@ -520,9 +527,16 @@ export function mountProviderIdentity({document, fetch: request = apiFetch} = {}
         pollButton=button('Check approval',()=>action('poll'));section.append(pollButton);
       }
     } else {
-      const confirm = button('Confirm connection', () => action('confirm'));
+      const ongoing = pending.ongoing;
+      const confirm = button(ongoing ? 'Approve ongoing access' : 'Confirm connection', () => action('confirm'));
       confirm.className = 'provider-primary';
-      section.append(node('p', `Verified ${summary(pending.identity)}. Use this identity for NED?`), confirm);
+      if (ongoing) {
+        const policy = ongoing.policy.split('/').at(-1);
+        section.append(node('p', `Signed in as ${summary(pending.identity)}.`),
+          node('p', `NED will create IAM role ${ongoing.roleName} with the AWS managed policy ${policy}.`),
+          node('p', 'NED can use this role after you sign out. You can remove access by deleting the role in AWS IAM.'));
+      } else section.append(node('p', `Verified ${summary(pending.identity)}. Use this identity for NED?`));
+      section.append(confirm);
     }
     let timer;
     if (provider === 'aws' && Number.isFinite(pending?.expiresAt)) {

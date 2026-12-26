@@ -53,7 +53,7 @@ export function messageParts(row){
   visit(value);
   return parts;
 }
-export function renderMessageContent(row,document,libraries){
+export function renderMessageContent(row,document,libraries,onReply){
   const root=document.createElement('div');root.className='message-content';
   const author=row.role==='user'?'User':'Assistant';
   root.setAttribute?.('role','group');root.setAttribute?.('aria-label',`${author} message`);
@@ -86,6 +86,15 @@ export function renderMessageContent(row,document,libraries){
     }
     if(part.kind==='secret-request'){root.append(renderSecretRequest(part.request,document));continue;}
     if(part.kind==='secret-share'){root.append(renderSecretCard(part.share,document));continue;}
+    if(part.kind==='text'&&row.role==='user'){
+      const match=/^> (NED|User): ([^\r\n]{1,240})\n\n/u.exec(part.text);
+      if(match){
+        const quote=document.createElement('blockquote');quote.className='reply-quote';
+        quote.textContent=(match[1]==='User'?'You':'NED')+': '+match[2];
+        root.append(quote);
+        part.text=part.text.slice(match[0].length);
+      }
+    }
     if(part.kind==='text'&&row.role!=='user'&&libraries){
       const section=document.createElement('div');section.className='markdown-content';
       try{
@@ -119,7 +128,17 @@ export function renderMessageContent(row,document,libraries){
         copy.dataset.state='failed';copy.setAttribute?.('aria-label','Copy failed. Try again');feedback.textContent='Copy failed. Try again.';
       }
     });
-    actions.append(feedback,copy);root.append(actions);
+    actions.append(feedback,copy);
+    if(onReply){
+      const reply=document.createElement('button');reply.type='button';reply.className='chat-reply';reply.textContent='Reply';
+      reply.addEventListener('click',()=>{
+        const text=Array.from(root.children).filter(node=>node!==actions&&node.className!=='reply-quote')
+          .map(node=>node.innerText).join(' ');
+        onReply(row.role==='user'?'User':'NED',text);
+      });
+      actions.append(reply);
+    }
+    root.append(actions);
   }
   return root;
 }
