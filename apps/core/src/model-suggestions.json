@@ -1,0 +1,13 @@
+{
+  "openai": ["gpt-6.2-sol", "gpt-6-luna", "gpt-5.4", "gpt-5.4-mini"],
+  "openrouter": [
+    "anthropic/claude-sonnet-5.6",
+    "google/gemini-4-hydrogen",
+    "openai/gpt-6.2-sol",
+    "anthropic/claude-fable-5.2",
+    "google/gemini-4-neon",
+    "openai/gpt-6-luna"
+  ],
+  "anthropic": ["claude-sonnet-5-6", "claude-opus-5-6", "claude-haiku-5-5"],
+  "gemini": ["gemini-4-hydrogen", "gemini-4-neon", "gemini-3.8-flash"]
+}
