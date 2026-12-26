@@ -186,6 +186,11 @@ Claude/Gemini subscription authentication is implemented as a Linux candidate in
 
 The native Communicator routes operator-authenticated connection requests through the Core browser API. Provider credentials live in a distinct encrypted runtime vault. Chat surfaces server-owned pending requests and the CLI consumes only confirmed identities. GitHub saves after verified provider approval. AWS and GoDaddy require confirmation in NED. Hub-registered standalone containers allow GitHub and AWS for the authenticated owner. Hosted COM, public relays and isolated native staging are excluded. See [provider identity](features/provider-identity/SPEC.md).
 
+Ongoing AWS connections provision a customer-account role after private review.
+The vault stores the role reference and its unique external ID. Scoped AWS
+execution obtains a new STS session through the configured instance workload
+identity. See [ongoing access configuration](features/provider-identity/USAGE.md#enable-ongoing-aws-access-on-an-instance).
+
 ## Product dashboards (candidate #289)
 
 Core's project-scoped dashboard registry (`apps/core/src/dashboards.js`) owns authenticated publication and private app delivery; it reuses Preview admission/CAS/listener validation with a separate selected-home/project namespace. Core never accepts SQL or shell commands. CLI uses the existing runtime/database handshake; COM mounts the app in the existing Dashboard tab and keeps its work-progress fallback when unpublished. Project/auth changes immediately detach the old frame. Preview remains independent.
