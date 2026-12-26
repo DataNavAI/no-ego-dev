@@ -15,7 +15,7 @@ export async function validateDelivery(input){
     if(!output||Object.keys(output).some(key=>!['id','kind','title','text','image'].includes(key))||typeof output.id!=='string'||!/^[A-Za-z0-9_-]{1,64}$/.test(output.id)||ids.has(output.id)||typeof output.title!=='string'||!output.title.trim()||output.title.length>120)invalid();
     ids.add(output.id);
     if(output.kind==='document'){
-      if(typeof output.text!=='string'||output.text.length>16384||output.image!==undefined)invalid();
+      if(typeof output.text!=='string'||output.text.length>32768||output.image!==undefined)invalid();
       sanitized.push({id:output.id,kind:'document',title:output.title,text:output.text});
     }else if(output.kind==='image'){
       if(output.text!==undefined||typeof output.image!=='string'||output.image.length>32768||!/^data:image\/(png|jpeg);base64,[A-Za-z0-9+/]+={0,2}$/.test(output.image))invalid();

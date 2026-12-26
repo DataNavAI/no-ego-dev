@@ -132,8 +132,9 @@ read requests may omit Origin. All require the same instance authentication.
 - `GET /projects/:project/tasks/:task/attempts/:attempt/sessions/:session/messages?offset=N`
   -> at most50 sanitized rows for a persisted binding matching the selected
   gateway/profile. Never attach by session title.
-- `GET /projects/:project/tasks/:task/outputs/:output` -> PNG bytes or plain text,
-  never a client-selected file path or remote URL. Project and task ownership
+- `GET /projects/:project/tasks/:task/outputs/:output` -> PNG bytes or plain text. Optional `?revision=N` checks the delivery revision from project work and rejects replaced outputs with 404. Invalid or repeated revisions return 400.
+  The endpoint never accepts a client-selected file path or remote URL.
+  For projects under the container home’s projects directory, the workspace work response includes `outputRoot` to match filenames in Chat. It grants no file access. Project and task ownership
   are revalidated; image metadata does not inline private paths.
 
 Retain raw IDs, `nextOffset` and registry cursors separately from labels. An
@@ -348,7 +349,7 @@ automatically. Use `--request-id` for identical retry recovery. Behavioral tests
 {"impact":"Reduce checkout abandonment.","remainingSeconds":1200,"estimatedFinish":"2026-11-20T12:00:00.000Z","outputs":[{"id":"brief","kind":"document","title":"Implementation brief","text":"Customers can check out with fewer fields."}]}
 ```
 
-Omitted fields reset on replacement: impact becomes empty, estimates null, outputs empty. Impact: single line≤240characters; remainingSeconds: null or integer0–31,536,000; estimatedFinish: null or canonical UTC ISO timestamp. Outputs:≤3 unique ASCII IDs1–64characters and titles1–120characters. Documents use `text`≤16,384characters. Images use `kind:"image"`, `image:"data:image/png;base64,..."` (or JPEG),≤32,768characters. The existing64KiB body cap applies. Images are decoded≤4million pixels, resized≤1024px, re-encoded as PNG; URLs, paths, SVG and arbitrary HTML are not accepted. Same key/body returns the original timestamp; different body under that key returns409. A new key atomically replaces the record and removes omitted outputs. Data stays in the runtime DB, with no filesystem copies or public uploads.
+Omitted fields reset on replacement: impact becomes empty, estimates null, outputs empty. Impact: single line≤240characters; remainingSeconds: null or integer0–31,536,000; estimatedFinish: null or canonical UTC ISO timestamp. Outputs:≤3 unique ASCII IDs1–64characters and titles1–120characters. Documents use `text`≤32,768 characters, always served as plain text. Images use `kind:"image"`, `image:"data:image/png;base64,..."` (or JPEG),≤32,768characters. The existing64KiB body cap applies. Images are decoded≤4million pixels, resized≤1024px, re-encoded as PNG; Image URLs, paths, SVG and HTML are not accepted as images. Same key/body returns the original timestamp; different body under that key returns409. A new key atomically replaces the record and removes omitted outputs. Data stays in the runtime DB, with no filesystem copies or public uploads.
 
 Work snapshots return compact `delivery`: impact, remainingSeconds, estimatedFinish, updatedAt, nullable trackedSeconds and output IDs/kinds/titles. Descriptions and output bodies stay out of bulk reads. Tracked time means claimed working intervals excluding recorded blockers, not CPU time or verified labor. Legacy work without history/metadata retains null estimates/time.
 
