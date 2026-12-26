@@ -323,3 +323,48 @@ test('TC-007: AWS Console opens the provider and displays the verified identity 
 
 test('TC-007: rejected AWS root identity explains the failure and offers a fresh sign-in', t=>
   awsConsoleFlow(t,'NED cannot connect an AWS root account. Start a new sign-in and choose an IAM user or assumed role.'));
+
+test('TC-007: Connect AWS verifies a private access key before saving the IAM user', async t => {
+  const requestId='b7b3af88-fcc4-4fa9-b424-6f3de0c2fad8';
+  const expiresAt=Date.now()+600000;
+  const identity={account:'123456789012',role:'workload',region:'us-east-1'};
+  let connection={provider:'aws',status:'disconnected',request:{id:requestId,state:'requested',expiresAt}};
+  const key='AKIA0000000000000001';
+  const secret='1'.padStart(40,'0');
+  let saved=false;
+  const f=await browserChat(t,{existing:true,viewport:{width:390,height:844},
+    recordVideo:process.env.NED_AWS_DEMO_DIR && {dir:process.env.NED_AWS_DEMO_DIR},
+    rows:[{id:'aws-key-card',role:'tool',tool_name:'ned',content:JSON.stringify({
+      success:true,action:'request_provider_auth',provider:'aws',request_id:requestId,expires_at:new Date(expiresAt).toISOString(),
+    })}],
+    async preparePage(page){
+      await page.route('**/api/v1/identity',route=>route.fulfill({json:{connections:[connection]}}));
+      await page.route('**/api/v1/identity/aws/start',route=>{
+        assert.deepEqual(route.request().postDataJSON(),{mode:'access_key',accessKeyId:key,secretAccessKey:secret});
+        connection={...connection,request:{id:requestId,state:'confirm',expiresAt,identity}};
+        return route.fulfill({json:connection});
+      });
+      await page.route('**/api/v1/identity/aws/confirm',route=>{
+        saved=true;
+        connection={provider:'aws',status:'connected',connectionId:'test-key-connection',request:null,identity};
+        return route.fulfill({json:connection});
+      });
+    }});
+  await f.ready();
+  const card=f.page.locator('.provider-auth-card');
+  await card.getByRole('button',{name:'Connect',exact:true}).click();
+  const dialog=f.page.getByRole('dialog',{name:'Connect AWS',exact:true});
+  await dialog.getByText('Use an access key for unattended access').click();
+  await dialog.getByLabel('Access key ID').fill(key);
+  await dialog.getByLabel('Secret access key').fill(secret);
+  await dialog.getByRole('button',{name:'Verify AWS access key'}).click();
+  await expect(dialog).toContainText('123456789012 · workload');
+  await expect(dialog.getByLabel('Secret access key')).toHaveCount(0);
+  assert.equal(saved,false);
+  await dialog.getByRole('button',{name:'Confirm connection'}).click();
+  await expect(card).toContainText('Connected as 123456789012 · workload');
+  assert.equal(saved,true);
+  await expect(f.page.getByText(secret,{exact:true})).toHaveCount(0);
+  await expect.poll(()=>f.turns.length).toBe(1);
+  f.turns[0].finish();
+});

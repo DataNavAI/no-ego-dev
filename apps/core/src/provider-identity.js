@@ -134,16 +134,16 @@ export function createIdentityHandler({home, env, enabled, allowedProviders = pr
         end(provider);
       } else if (action !== 'request') {
         if (action === 'start') {
-          const input = await body(req, fields[provider], provider === 'github' ? ['login'] : provider === 'aws' ? ['mode','region','startUrl','account','role'] : []);
+          const input = await body(req, fields[provider], provider === 'github' ? ['login'] : provider === 'aws' ? ['mode','region','startUrl','account','role','accessKeyId','secretAccessKey'] : []);
           checkActive(provider, current);
           if (!current.device && !current.candidate) {
             await progress(provider, current, async () => {
-              if (provider === 'aws' && input.mode !== 'console'
+              if (provider === 'aws' && !['console','access_key'].includes(input.mode)
                 && (input.mode !== undefined || !input.account || !input.role))
                 throw new IdentityError('invalid_input', 'Use AWS Console sign-in to connect.');
               const result = await adapters.start[provider](input, current.expiresAt,{requestId:current.id,signal:current.controller.signal});
               current.autoSave = provider === 'aws' && input.account === undefined;
-              if (provider === 'godaddy') current.candidate = result;
+              if (provider === 'godaddy' || input.mode === 'access_key') current.candidate = result;
               else {
                 current.device = result;
                 current.expiresAt = result.expiresAt;

@@ -21,6 +21,18 @@ case "$1 $2" in
     printf '{"Version":1,"AccessKeyId":"mock-console-key","SecretAccessKey":"mock-console-secret","SessionToken":"mock-console-session","Expiration":"2099-01-01T00:00:00Z"}\n'
     ;;
   'sts get-caller-identity')
+    if [ -z "${AWS_SESSION_TOKEN-}" ]; then
+      test "$AWS_EC2_METADATA_DISABLED" = true
+      case "$AWS_ACCESS_KEY_ID" in
+        AKIA0000000000000001)
+          test "$AWS_SECRET_ACCESS_KEY" = "$(printf '%040d' 1)"
+          printf '{"Account":"123456789012","Arn":"arn:aws:iam::123456789012:user/ned/workload"}\n'
+          ;;
+        AKIA0000000000000002) printf '{"Account":"123456789012","Arn":"arn:aws:iam::123456789012:root"}\n' ;;
+        *) exit 1 ;;
+      esac
+      exit 0
+    fi
     test "$AWS_SESSION_TOKEN" = 'mock-console-session'
     case "${NED_AWS_TEST_FAILURE-}" in
       verify)

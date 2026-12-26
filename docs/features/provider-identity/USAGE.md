@@ -12,7 +12,7 @@ Replace the example port with the actual port. A queued request also shows a pro
 | Provider | What to prepare | What NED verifies |
 | --- | --- | --- |
 | GitHub | Install gh (the NED container includes it). NED wraps gh auth login with isolated per-request configuration; no separate GitHub App setup is needed. An explicitly configured legacy `NED_GITHUB_APP_CLIENT_ID` remains supported. | NED checks the login returned by gh api user and then saves that connection. Repository permissions and organization SSO approval remain separate. |
-| AWS | An existing AWS Console sign-in as an IAM user or assumed role. | AWS confirms the Console session’s identity or issues temporary credentials for the selected work or school role. Configure the target service region on the AWS command if it differs from the Identity Center region. |
+| AWS | An AWS Console sign-in or a dedicated IAM user access key. | Console sign-in gives temporary access. A dedicated active IAM key supports unattended access across days. |
 | GoDaddy | A scoped Domains v3 PAT and the exact managed domain. The domain read requires `domains.domain:read`. | The provider returns the requested registered domain to the supplied PAT. NED does not infer broader domain permissions from this check. |
 
 Provider references: [GitHub App device flow](https://docs.github.com/en/apps/creating-github-apps/authenticating-with-a-github-app/generating-a-user-access-token-for-a-github-app#using-the-device-flow-to-generate-a-user-access-token), [AWS Identity Center](https://docs.aws.amazon.com/singlesignon/latest/OIDCAPIReference/API_StartDeviceAuthorization.html), [GoDaddy authentication](https://developer.godaddy.com/en/docs/api-users/auth).
@@ -35,6 +35,8 @@ From Chat on your instance in NED Hub, ask NED to use AWS. The instance runs
 `ned identity connect aws` locally. **Connect AWS** is available in Chat when AWS needs a connection. Select it and follow the
 sign-in in your browser. With **Continue to AWS**, choose your existing Console session and enter the authorization code from AWS in the private NED dialog. NED displays the verified connection and automatically continues the Chat task that requested it. The container includes AWS CLI; the selected identity
 applies through `ned identity exec aws -- aws …`.
+
+For unattended access, open **Use an access key for unattended access** and privately enter a dedicated IAM user key issued with the permissions for the work. Check the verified AWS account and user, then confirm. NED saves the key in the encrypted identity vault so it is available after restart. When changing keys, verify the replacement before revoking the previous key in AWS. Disconnect removes the local copy. Revoke the key in AWS to stop upstream use. Keep both key values out of Chat, issues, and logs.
 
 If an upgrade retains a previously seeded container profile, synchronize the provider identity skill from the new image before starting a fresh chat. Preserve operator-edited skill files.
 
