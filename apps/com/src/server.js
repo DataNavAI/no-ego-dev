@@ -32,6 +32,7 @@ assets.set('/goals-tasks.js',['goals-tasks.js','text/javascript']);
 assets.set('/workspace.css',['workspace.css','text/css']);
 assets.set('/base.css',['base.css','text/css']);
 assets.set('/work-entry.js',['work-entry.js','text/javascript']);
+assets.set('/goal-artifacts.js',['goal-artifacts.js','text/javascript']);
 assets.set('/activity-ui.js',['activity-ui.js','text/javascript']);
 assets.set('/message-reaction.js',['message-reaction.js','text/javascript']);
 assets.set('/conversation.css',['conversation.css','text/css']);

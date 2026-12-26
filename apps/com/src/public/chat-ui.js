@@ -1,3 +1,4 @@
+import {linkOutputs} from './goal-artifacts.js';
 import {groupUpdates,workCard} from './activity-ui.js';
 import {renderReaction} from './message-reaction.js';
 import {apiFetch as fetch} from './api-client.js';
@@ -55,19 +56,26 @@ export function mountChat(libraries) {
   let beforeSend=new Set();
   const eventKey=item=>JSON.stringify([item.projectId,item.itemId,item.sequence,item.time,item.phase]);
   function insertOutcomes(){
-    if(!sessionId||!outcomes.length)return;
+    if(!sessionId)return;
+    if(!outcomes.length){
+      if(transcript.querySelector?.('.artifact-reference'))linkOutputs(document,transcript,[]);
+      return;
+    }
     const messages=messageNodes();
     const earliest=older?(rows.find(row=>row.timestamp)?.timestamp??0)*1000:0;
     const latestLoaded=offset?(rows.findLast(row=>row.timestamp)?.timestamp??0)*1000:Infinity;
+    const files=[];
     const groups=new Map();
     for(const item of outcomes){
       const time=Date.parse(item.time);
       const boundary=item.phase?phaseBoundary:goalBoundary;
       if(item.sequence<=boundary||!Number.isFinite(time)||time<earliest||time>latestLoaded)continue;
+      if(item.outputs)files.push(...item.outputs);
       const next=messages.find(node=>node===pendingUser?beforeSend.has(eventKey(item)):node===liveArticle||Number(node.dataset.time)>time);
       if(!groups.has(next))groups.set(next,[]);
       groups.get(next).push(item);
     }
+    linkOutputs(document,transcript,files);
     for(const [next,items] of groups){
       for(const item of groupUpdates(items))transcript.insertBefore(workCard(document,item),next??null);
     }

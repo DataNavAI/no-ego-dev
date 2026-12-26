@@ -374,3 +374,22 @@
 [data-work-card] .work-link:hover{text-decoration:underline;text-underline-offset:3px}
 [data-work-card] .work-follow{display:block;min-height:44px;padding:6px 14px;border:1px solid var(--base-border);border-radius:22px;background:var(--chat-canvas);color:var(--text);font:inherit;cursor:pointer}
 [data-work-card] .work-follow:hover{border-color:var(--focus)}
+
+.goal-outputs{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;margin:12px 0;max-width:600px}
+.goal-gallery{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(134px,100%),1fr));gap:8px}
+.goal-gallery .goal-image:only-child img{height:auto;aspect-ratio:16/10;max-height:320px}
+.goal-outputs button,.artifact-view a,.artifact-view button{border:1px solid var(--base-border);border-radius:14px;background:var(--chat-canvas);color:var(--text);min-height:44px;font:inherit;cursor:pointer;overflow-wrap:anywhere}
+.goal-outputs button{min-width:0;padding:0;text-align:start;overflow:hidden}
+.goal-outputs span{display:block;padding:10px 12px;font-size:14px;line-height:1.4;font-weight:500}
+.goal-outputs button:hover,.artifact-view a:hover{border-color:var(--focus)}
+.goal-image img{display:block;width:100%;height:clamp(140px,28vh,280px);object-fit:contain;background:var(--chat-canvas)}
+.goal-document{grid-column:1/-1}
+.goal-document span{display:flex;align-items:center;gap:10px}
+.goal-document span::after{content:'›';font-size:20px;line-height:1;margin-inline-start:auto;color:var(--base-secondary)}
+.artifact-reference{border:0;background:none;font:inherit;color:var(--focus);cursor:pointer;text-decoration:underline;text-underline-offset:3px;overflow-wrap:anywhere;padding:0}
+.artifact-view{overflow-wrap:anywhere;min-width:0}
+.artifact-view small{color:var(--base-secondary)}
+.artifact-view h3{margin:6px 0 12px;font-size:18px}
+.artifact-view a,.artifact-view button{display:inline-flex;align-items:center;padding:8px 16px;text-decoration:none;font-size:14px}
+.artifact-view img{display:block;max-width:100%;margin:16px auto}
+.artifact-view pre{white-space:pre-wrap;overflow-wrap:anywhere;font:inherit;font-size:15px;line-height:1.65}

@@ -47,6 +47,8 @@ export function readProjectWork(databasePath=resolveDatabasePath(),projectId,{in
   let db;
   try{
     db=openNedDatabaseReadOnly({databasePath});
+    // Keep the metadata paired with the same revision as the output endpoint.
+    db.exec('BEGIN');
     if(!db.prepare('SELECT id FROM ned_projects WHERE id=?').get(projectId))throw new ProjectError('project_unavailable',404,'Project is unavailable.');
     const rows=db.prepare(`SELECT w.id,w.parent_id AS parentId,w.type,w.title,w.state,w.blocker,w.assignee,w.priority,w.created_at AS createdAt,
       EXISTS(SELECT 1 FROM ned_dependencies d JOIN ned_work_items p ON p.project_id=d.project_id AND p.id=d.depends_on_id WHERE d.project_id=w.project_id AND d.item_id=w.id AND p.state<>'done') AS dependencyBlocked
@@ -117,6 +119,7 @@ export function readProjectWork(databasePath=resolveDatabasePath(),projectId,{in
       const seen=new Set([item.id]);let parent=item.parentId;
       while(parent!==null){if(seen.has(parent)||!byId.has(parent))throw new Error('Invalid hierarchy');seen.add(parent);parent=byId.get(parent).parentId;}
     }
+    db.exec('COMMIT');
     return {projectId,items};
   }catch(error){if(error instanceof ProjectError)throw error;throw new ProjectError('work_unavailable',503,'Goals could not be loaded.');}
   finally{db?.close();}

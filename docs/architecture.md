@@ -219,3 +219,7 @@ Verification and completion still require explicit evidence.
 Main Chat merges workspace goal outcomes with the loaded transcript by time. The reset sequence is persisted alongside Chat selection. The outcome includes project and work titles only and never injects a synthetic user or assistant turn into Hermes.
 
 Chat passes server-validated main-session identity to the profile selector. Only that request receives [interactive model and reasoning settings](api.md#main-chat-reasoning). Core worker admission and recovery remain separate Hermes runs without planner overrides.
+
+### Goal outputs in Chat
+
+Chat groups explicit saved delivery descriptors from the workspace snapshot under completed goals. The Artifacts panel uses the same authenticated output endpoint as Goals. The browser renders document bytes as text and normalized images as local blobs. A path mentioned in prose never grants file access. See [Communicator FR-130](features/communicator/SPEC.md).
