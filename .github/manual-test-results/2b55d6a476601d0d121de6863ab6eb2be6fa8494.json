@@ -1,0 +1,13 @@
+{
+  "candidate_sha": "2b55d6a476601d0d121de6863ab6eb2be6fa8494",
+  "result": "pass",
+  "tested_at": "2026-12-26T09:28:39.467748+00:00",
+  "environment": "Chromium desktop and mobile, disposable Core database and synthetic gateway",
+  "commands": [
+    "NED_UI_VIDEO_DIR=<private> node --test docs/features/communicator/tests/TC-034.test.js",
+    "NED_GOALS_MOBILE=1 NED_UI_VIDEO_DIR=<private> node --test docs/features/communicator/tests/TC-034.test.js",
+    "NED_UI_VIDEO_DIR=<private> node --test docs/features/communicator/tests/TC-064.test.js",
+    "NED_GOALS_MOBILE=1 NED_UI_VIDEO_DIR=<private> node --test docs/features/communicator/tests/TC-064.test.js"
+  ],
+  "observations": "Reviewed local playback under chat-replies/4e07e60a0f8bc173a8597ba14b84d64f925f0875 against the supplied Chat design. TC-034 desktop and mobile Chromium playback shows the removable NED quote above the draft, the queued reply targeting You, then both distinct quotes after reload at around 4s. TC-064 playback shows compact Reply controls on updates and completion below the outputs, with the selected goal above the retained draft near the end. Compared with the supplied goal card and communicator UI brief. Browser assertions cover cancellation, replacement, queue limits and reset. No real model or credentials used for these tests. desktop.mp4 SHA256 e3e41fb47ed6abd9b9c95647fdbdbcc56efc77726c5daea09304451b0b2d5028. mobile.mp4 SHA256 669560f0a7c4b9593db374ae26a337e6680cba8742400d7fb5bc3550da4a8468. goal-desktop.mp4 SHA256 c4a8de5e30ff6b647fe1195ae0070b75bcdfaa45b7fc974b399050a0d7a96cf5. goal-mobile.mp4 SHA256 7fbc68b949dd0e205355665a6defdf94e60a958f72c975fc5b4cb433897ec4a9."
+}
