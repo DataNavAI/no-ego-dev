@@ -1,0 +1,11 @@
+{
+  "candidate_sha": "80309f1b25dc5806d5db10ecb65f9905eb932273",
+  "result": "pass",
+  "tested_at": "2026-12-26T08:34:54.435675+00:00",
+  "environment": "Chromium desktop and mobile, disposable Core database and synthetic gateway",
+  "commands": [
+    "NED_UI_VIDEO_DIR=<private> node --test docs/features/communicator/tests/TC-064.test.js",
+    "NED_GOALS_MOBILE=1 NED_UI_VIDEO_DIR=<private> node --test docs/features/communicator/tests/TC-064.test.js"
+  ],
+  "observations": "Reviewed local playback under goal-outputs/edda17b6d795285a689a41ddf5e03f7ee9b007c8 with the user-provided completion card as reference. Reviewed desktop and mobile TC-064 playback. Around 11s desktop and 13s mobile the completed goal contains a sign-in image, launch notes and portal.html. At 12\u201317s Artifacts displays the selected image, text and inert HTML. Draft preserved and one summary on reload. The removal, retry, same-name foreign path, stale revision and reset checks use the browser and API assertions. desktop.mp4 SHA256 eeb4f20fe1e9d80f89f410e7ff8d7b23a8903fdf32bf5d0dfc1b3380b5a7b900. mobile.mp4 SHA256 b3fa1d87967da5a6f3fe5a66f7306dc7aad4530a1fa1c13da6be8c3c23373d28."
+}
