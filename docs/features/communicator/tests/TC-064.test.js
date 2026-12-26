@@ -250,12 +250,16 @@ test('TC-064: the workspace stream updates Goals when an agent stops and starts 
   await expect(outcome).toHaveCount(1);
   await expect(page.locator('#transcript')).not.toContainText('private completion sentinel');
   await expect(draft).toBeEnabled();
-  await outcome.getByRole('button',{name:'Ask about this goal'}).click();
+  await draft.fill('Keep this draft');
+  await outcome.getByRole('button',{name:'Reply'}).click();
+  await expect(draft).toBeFocused();
+  await expect(draft).toHaveValue('Keep this draft');
   await expect(page.locator('#chat-task-references')).toContainText(goal.title);
   await pauseForVideo();
   page.once('dialog',dialog=>dialog.accept());
   await page.locator('#debug-reset-chat').evaluate(button=>button.click());
   await expect(page.locator('#debug-reset-status')).toHaveText('Fresh chat ready.');
+  await expect(page.locator('#chat-task-references')).toBeEmpty();
   await expect(outcome).toHaveCount(0);
   await expect(page.locator('#transcript .work-update')).toHaveCount(0);
   await draft.fill('What is next?');await draft.press('Enter');

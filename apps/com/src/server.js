@@ -36,6 +36,7 @@ assets.set('/goal-artifacts.js',['goal-artifacts.js','text/javascript']);
 assets.set('/activity-ui.js',['activity-ui.js','text/javascript']);
 assets.set('/message-reaction.js',['message-reaction.js','text/javascript']);
 assets.set('/conversation.css',['conversation.css','text/css']);
+assets.set('/reply.svg',['reply.svg','image/svg+xml']);
 for(const [name,type] of [['webawesome.js','text/javascript'],['webawesome-theme.css','text/css'],['webawesome-LICENSE.txt','text/plain'],['wa-check.svg','image/svg+xml'],['wa-chevron.svg','image/svg+xml']])assets.set('/vendor/'+name,['vendor/'+name,type]);
 assets.set('/bug-report.js',['bug-report.js','text/javascript']);
 const vendorAssets=new Map([

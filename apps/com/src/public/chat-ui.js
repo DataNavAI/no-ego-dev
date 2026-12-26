@@ -198,13 +198,14 @@ export function mountChat(libraries) {
   }
   const composerAvailable=()=>chatAvailable()&&!media.pending();
   const ownsTurn=turn=>Boolean(turn)&&turn===activeTurn&&!authLost&&!authReconnecting&&turn.accessEpoch===accessEpoch&&turn.session===sessionId;
+  const tooLong=()=>draft.value.length+references.prefix().length>8000;
   function renderSend(){
     libraries?.idleActivity?.changed({hasDraft:Boolean(draft.value.trim()||media.ready()||media.pending()||references.ready()||queued.length)});
     const send=element('chat-send'),sending=Boolean(activeTurn);
-    const hasContent=draft.value.trim()||media.ready()||references.ready();
-    send.disabled=sending ? activeTurn.stopRequested||!ownsTurn(activeTurn) : busy||queued.length>0||!composerAvailable()||!hasContent;
+    const hasContent=draft.value.trim()||media.ready()||references.hasWork();
+    send.disabled=sending ? activeTurn.stopRequested||!ownsTurn(activeTurn) : busy||queued.length>0||!composerAvailable()||!hasContent||tooLong();
     const blocked=element('chat-send-status');
-    const reason=!(busy&&returning)&&!sending&&hasContent&&send.disabled&&(
+    const reason=tooLong()?'Shorten your message or cancel the reply to stay within 8,000 characters.':!(busy&&returning)&&!sending&&hasContent&&send.disabled&&(
       authLost?'Reconnect to NED to send.':
       authReconnecting?'Reconnecting chat…':
       uncertain?'Reload chat to check the last message before sending again.':
@@ -220,7 +221,7 @@ export function mountChat(libraries) {
     const queueSend=element('chat-queue-send');
     if(queueSend){
       queueSend.hidden=!sending||!hasContent;
-      queueSend.disabled=!composerAvailable()||queueFull();
+      queueSend.disabled=!composerAvailable()||queueFull()||tooLong();
     }
   }
   function renderQueue(){
@@ -301,7 +302,7 @@ export function mountChat(libraries) {
       article.dataset.messageId=String(row.id);
       if(Number.isFinite(row.timestamp))article.dataset.time=String(row.timestamp*1000);
       const author = document.createElement('strong'); author.textContent = row.role === 'user' ? 'You' : assistantName;
-      const content = renderMessageContent(row,document,libraries);
+      const content = renderMessageContent(row,document,libraries,references.quote);
       article.append(author,content);
       if(row.role==='assistant'&&row.reaction_target){
         const actions=content.querySelector('.message-actions');
@@ -397,10 +398,15 @@ export function mountChat(libraries) {
     try{await api(`/${encodeURIComponent(turn.session)}/turns/${turn.id}/stop`,{});}
     catch{if(!ownsTurn(turn))return;turn.stopRequested=false;render();showActivity();status.textContent='Could not stop the response. Try Stop again.';}
   }
+  function turnText(entry){
+    const target=entry.taskRefs.find(ref=>ref.quote);
+    return (target?.quote??'')+entry.input;
+  }
   async function sendTurn(entry) {
-    const {input,files,taskRefs}=entry;
+    const {files,taskRefs}=entry;
+    const input=turnText(entry);
     const attachments=files.map(file=>file.id);
-    const references=taskRefs.map(({projectId,itemId})=>({projectId,itemId}));
+    const references=taskRefs.filter(ref=>!ref.quote).map(({projectId,itemId})=>({projectId,itemId}));
     const accepted=await api(`/${encodeURIComponent(entry.session)}/chat`,{input,...(references.length?{references}:{}),...(attachments.length?{attachments}:{})});
     if(!/^[a-f0-9-]{36}$/.test(accepted.turn?.id)||accepted.turn.status!=='pending')throw new Error('Unavailable');
     if(!ownsTurn(activeTurn))throw new Error('Chat access changed.');
@@ -458,7 +464,7 @@ export function mountChat(libraries) {
     if(!ownsTurn(turn))throw new Error('Chat access changed.');
     lastStopped=result.turn.status==='stopped';
     recordChatDiagnostic('completed');
-        if(liveArticle){const following=followingLatest();const top=transcript.scrollTop;liveArticle.dataset.state='completed';liveArticle.hidden=!messageParts(result.message).length;liveArticle.replaceChildren(liveArticle.firstElementChild,renderMessageContent(result.message,document,libraries));if(following)bottom();else{transcript.scrollTop=top;observedTop=transcript.scrollTop;}}
+        if(liveArticle){const following=followingLatest();const top=transcript.scrollTop;liveArticle.dataset.state='completed';liveArticle.hidden=!messageParts(result.message).length;liveArticle.replaceChildren(liveArticle.firstElementChild,renderMessageContent(result.message,document,libraries,references.quote));if(following)bottom();else{transcript.scrollTop=top;observedTop=transcript.scrollTop;}}
         return result;
   }
   async function action(work, mutation = false) {
@@ -719,13 +725,14 @@ export function mountChat(libraries) {
   draft.addEventListener('keydown',event=>{
     if(event.key!=='Enter'||event.shiftKey||event.isComposing||event.keyCode===229||event.repeat)return;
     event.preventDefault();
-    if(composerAvailable()&&(!busy||activeTurn)&&(draft.value.trim()||media.ready()||references.ready()))element('chat-form').requestSubmit();
+    if(composerAvailable()&&(!busy||activeTurn)&&(draft.value.trim()||media.ready()||references.hasWork()))element('chat-form').requestSubmit();
   });
   function submitTurn(input, fromComposer) {
     const waiting=Boolean(activeTurn);
     if(!composerAvailable()||busy&&!waiting||waiting&&!fromComposer||
       (waiting?queueFull():queued.length>0))return false;
-    if(fromComposer&&!input.trim()&&!media.ready()&&!references.ready())return false;
+    if(fromComposer&&tooLong())return false;
+    if(fromComposer&&!input.trim()&&!media.ready()&&!references.hasWork())return false;
     const entry={session:sessionId,accessEpoch,input,fromComposer,files:fromComposer?media.take():[],taskRefs:fromComposer?references.take():[]};
     if(fromComposer)draft.value='';
     fitDraft();
@@ -739,7 +746,7 @@ export function mountChat(libraries) {
   function runTurn(entry, fromQueue=false){
     const {input,fromComposer}=entry;
     clearTransientReferences();
-    activeTurn={id:null,stopRequested:false,fromQueue,accessEpoch:entry.accessEpoch,session:entry.session};showPending(input);showActivity('working');
+    activeTurn={id:null,stopRequested:false,fromQueue,accessEpoch:entry.accessEpoch,session:entry.session};showPending(turnText(entry));showActivity('working');
     void action(async()=>{
       try{
         const data=await sendTurn(entry);
