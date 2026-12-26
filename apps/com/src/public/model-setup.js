@@ -26,7 +26,10 @@ export function mountModelSetup({document,request=globalThis.fetch,changed=()=>{
   const subscriptions=['claude-subscription-directsdk-experimental','antigravity-subscription-directsdk'];
   const providers=['openai','openrouter','gemini','anthropic','openai-codex',...subscriptions];
   const loginCode=element('model-login-code');
-  const choices=()=>liveModels??modelChoices(state?.models,provider.value);
+  const choices=()=>liveModels??[...new Set([
+    ...modelChoices(state?.suggestedModels,provider.value),
+    ...modelChoices(state?.models,provider.value),
+  ])];
   const canDiscover=()=>['openai','openrouter'].includes(provider.value);
   const validKey=()=>/^[\x21-\x7e]{16,4096}$/.test(key.value);
   function populate(selected){
@@ -54,7 +57,7 @@ export function mountModelSetup({document,request=globalThis.fetch,changed=()=>{
     const listed=choices().includes(model.value);
     const catalogStatus=element('model-catalog-status');
     catalogStatus.hidden=form.hidden;
-    catalogStatus.textContent=catalogMessage||(liveModels?'Models available from your provider.':choices().length?'Suggested models from Hermes.':'Model list is unavailable.');
+    catalogStatus.textContent=catalogMessage||(liveModels?'Models available from your provider.':choices().length?'Suggested models.':'Model list is unavailable.');
     refreshList.hidden=!canDiscover();
     refreshList.disabled=busy||refreshingModels||Boolean(pending())||!nonce||!validKey();
     const device=provider.value==='openai-codex'||subscriptions.includes(provider.value);

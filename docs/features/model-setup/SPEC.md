@@ -41,6 +41,8 @@ No OpenAI hosted ChatGPT OAuth eligibility or paid inference is implied.
 
 - FR-016: Authenticated OpenAI API and OpenRouter owners can refresh their model choices through NED using the key entered for this setup. The provider list includes eligible text models beyond the bundled Hermes suggestions. Discovery neither saves the key nor modifies the profile. A discovered selection is bound to the same provider, key, and expiring setup intent. Subscription choices come from installed Hermes. A failed refresh leaves existing choices available.
 
+- FR-017: Before a key is entered, show a versioned set of suggested OpenAI, Claude, Gemini and OpenRouter models alongside installed choices. The catalog is shared with Hub at build time. Subscription choices come from Hermes. Direct Claude and Gemini suggestions require the native Hermes configuration adapter. Suggestions do not check provider entitlements.
+
 ## Critical user journeys
 
 ### CUJ-001: Configure before first chat
@@ -69,13 +71,14 @@ valid local overrides are retained. Workspace deletion is not part of setup.
 - Evidence: named assertions; synthetic endpoints do not certify hosted OAuth.
 
 ### TC-002: Rendered setup and configured bypass
-- Journey / requirements: CUJ-001; FR-005/013/014 and privacy.
+- Journey / requirements: CUJ-001; FR-005/013/014/017 and privacy.
 - Header procedure: load a configured synthetic model, change the saved status and refresh, choose an unsaved model, disconnect, fail status and revoke access. Assert current saved label, truthful empty/error states and hidden label after revocation; at320px assert no horizontal overflow. No model calls or configuration writes are triggered by viewing the label.
 - Level / automation: browser integration; tests/TC-002.test.js.
 - Given served COM with a temporary fresh profile and synthetic provider boundary.
 - When selecting/authenticating provider, recovering from failure and loading a
   configured profile. Then setup/composer states, labels, draft, secret clearing,
   desktop/320px geometry and no browser credential storage are verified.
+- Starter catalog variant: Given a new profile with a synthetic Hermes catalog limited to older model IDs, switch among OpenAI, Claude, Gemini and OpenRouter before entering any key. Assert each provider’s starter model is selectable, its installed legacy model remains offered, and zero provider calls occur.
 - Cleanup: owned browser/server/profile; captures are explicit synthetic evidence.
 
 ## Additional actual Hermes SDK acceptance
@@ -105,7 +108,7 @@ input. First-use setup is a full-screen interstitial; see [layout and interactio
 
 ## Coverage and acceptance
 
-FR-001–004/006/016 → CUJ-001/002 → TC-001; FR-007–010 → CUJ-003 → TC-003 and actual-Hermes adapter integration; FR-005/013/014 → CUJ-001 → TC-002;
+FR-001–004/006/016 → CUJ-001/002 → TC-001; FR-007–010 → CUJ-003 → TC-003 and actual-Hermes adapter integration; FR-005/013/014/017 → CUJ-001 → TC-002;
 actual SDK compatibility → CUJ-002 → the maintained actual-Hermes medium suite. Capture the implemented card and
 compare with this reused design direction before final commit. Canonical full
 checks, CI, merged default installation and actual container/test-cluster
@@ -169,6 +172,17 @@ Copy: “Loading models…”, “Models unavailable”, “Suggested models fro
 Bundled OpenAI suggestions use Hermes’ Chat Completions catalog. Live discovery filters known non-chat entries, uses modality metadata when available, and does not run inference or certify support for every feature of the selected model.
 
 First-time COM model setup defaults to **ChatGPT Subscription** (`openai-codex`) when installed Hermes device authentication is available. It uses the existing explicit device-login flow; no authentication starts automatically. Existing configured provider/model selections and user choices on status refresh are preserved. If device authentication is unavailable, fresh/unconfigured setup selects OpenAI API instead of a disabled subscription option. Provider IDs and the authenticated API contract remain unchanged. Tracked in [#202](https://github.com/DataNavAI/no-ego-dev/issues/202).
+
+### Starter catalog maintenance
+
+Edit the versioned [starter catalog](../../../apps/core/src/model-suggestions.json)
+when provider launch, retirement, or compatibility changes warrant it. Hub's
+`sync-model-picker.py` copies this file along with the picker module. Verify
+direct model IDs against [OpenAI](https://developers.openai.com/api/docs/models),
+[Anthropic](https://platform.claude.com/docs/en/models/overview) and
+[Google](https://aistudio.google.com/docs/choosing-a-model). Confirm routed IDs in
+the [OpenRouter model catalog](https://openrouter.ai/models). Distinguish
+starter suggestions from returned account entitlements in the UI.
 
 ### Shared model picker
 

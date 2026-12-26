@@ -224,3 +224,39 @@ test('TC-002: main Chat streams with low reasoning while the profile remains med
   assert.deepEqual(reset.payload.model_options,call.payload.model_options);
   if(dir)await chat.page.waitForTimeout(1000);
 });
+
+test('TC-002: first setup offers the starter catalog for OpenAI, Claude, Gemini and OpenRouter before a key is entered', {timeout:45000},async t=>{
+  const root=await mkdtemp(path.join(tmpdir(),'ned-model-suggestions-'));
+  t.after(()=>rm(root,{recursive:true,force:true}));
+  const profile=path.join(root,'profile');
+  let calls=0;
+  const installed=await modelCatalog();
+  const models=createModelSetup({
+    home:root,env:{HERMES_HOME:profile},
+    hermesAdapter:{available:async()=>true,catalog:async()=>installed},
+    fetch:async url=>{
+      calls++;
+      assert.equal(url,'https://api.openai.com/v1/models');
+      return Response.json({});
+    },
+  });
+  const chat=await browserChat(t,{modelSetup:models});await chat.ready();
+  const provider=chat.page.getByLabel('Provider',{exact:true});
+  const picker=chat.page.getByLabel('Model',{exact:true});
+  const expected=[
+    ['anthropic','claude-sonnet-5-6'],
+    ['gemini','gemini-4-hydrogen'],
+    ['openrouter','anthropic/claude-sonnet-5.6'],
+    ['openai','gpt-6.2-sol'],
+  ];
+  for(const [id,first] of expected){
+    await provider.selectOption(id);
+    await expect(picker).toHaveValue(first);
+    await expect(picker.locator('option[value="'+installed[id][0]+'"]')).toHaveCount(1);
+  }
+  assert.equal(calls,0);
+  await chat.page.getByLabel('API key',{exact:true}).fill('synthetic-starter-catalog-key');
+  await chat.page.getByRole('button',{name:'Connect provider',exact:true}).click();
+  await expect(chat.page.locator('#current-model')).toHaveText('gpt-6.2-sol');
+  assert.equal(calls,1);
+});
