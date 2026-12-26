@@ -38,9 +38,10 @@ export function mountModelSetup({document,request=globalThis.fetch,changed=()=>{
       currentModel.setAttribute('aria-label','Current model: '+name);
     }
     const visible=!closed&&authenticated&&(!ready||opened);
-    const heading=state?'Choose a model provider':busy?'Getting NED ready':'Model settings unavailable';
+    const heading=state?(ready?'Model provider':'Model access required'):busy?'Getting NED ready':'Model settings unavailable';
     if(title.textContent!==heading)title.textContent=heading;
     check.hidden=!state&&busy;
+    check.textContent=state?.source==='hub'?'Use account default':'Check connection';
     card.classList.toggle('model-onboarding',!ready);
     card.classList.toggle('model-loading',!state&&busy);
     closeButton.hidden=!ready;
@@ -81,7 +82,12 @@ export function mountModelSetup({document,request=globalThis.fetch,changed=()=>{
     if(typeof data.configured!=='boolean'||!['local','profile','hub'].includes(data.source))throw new Error('Model settings are unavailable. Check configuration and try again.');
     return data;
   }
-  async function refresh(forceOpen=false){
+  function connectionStatus(){
+    if(ready)return 'Model provider is configured.';
+    if(state?.source!=='hub')return 'Connect a provider to start chatting.';
+    return 'Connect a provider for this instance or use your NED Hub account default.';
+  }
+  async function refresh(forceOpen=false,unconfiguredStatus){
     if(forceOpen)opened=true;
     const current=++version;busy=true;
     if(!state)status.textContent='Checking model configuration…';
@@ -89,7 +95,7 @@ export function mountModelSetup({document,request=globalThis.fetch,changed=()=>{
     try{
       const data=await read();if(closed||current!==version)return;
       const first=!state,previousProvider=provider.value,previousModel=model.value;state=data;verificationFailed=false;nonce=data.nonce;ready=data.configured;key.value='';if(data.configured&&providers.includes(data.provider))provider.value=data.provider;else if(first||provider.value==='openai-codex'&&!data.deviceLogin)provider.value=data.deviceLogin?'openai-codex':'openai';populate(typeof data.model==='string'&&data.configured?data.model:previousProvider===provider.value&&choices().includes(previousModel)?previousModel:undefined);if(data.login){login=data.login;if(providers.includes(login.provider)){provider.value=login.provider;populate(login.model);}if(pending())opened=true;schedulePoll();}
-      status.textContent=ready?'Model provider is configured.':'Model provider is required before chatting.';
+      status.textContent=!ready&&unconfiguredStatus?unconfiguredStatus:connectionStatus();
     }catch{if(!closed&&current===version){ready=false;verificationFailed=true;status.textContent='Model settings are unavailable. Check configuration and try again.';}}
     finally{if(!closed&&current===version){busy=false;render();}}
   }
@@ -103,7 +109,7 @@ export function mountModelSetup({document,request=globalThis.fetch,changed=()=>{
         const failure=await response.json();
         if(failure.error?.code==='model_setup_required'){
           if(closed||current!==version)return;
-          await refresh();
+          await refresh(false,'No account default is available. Connect a provider to start chatting.');
           return;
         }
       }
@@ -111,8 +117,18 @@ export function mountModelSetup({document,request=globalThis.fetch,changed=()=>{
       if(response.status===202){const data=await response.json();login=data.login;schedulePoll();status.textContent='Waiting for provider sign-in…';return;}
       const data=await read();if(closed||current!==version)return;
       state=data;verificationFailed=false;nonce=data.nonce;ready=data.configured;opened=!ready;
-      status.textContent=ready?'Model provider is configured.':'Model provider is required before chatting.';
-    }catch{if(!closed&&current===version){ready=false;verificationFailed=true;nonce=null;status.textContent='Provider connection could not be saved. Check the credentials and try again.';}}
+      status.textContent=connectionStatus();
+    }catch{
+      if(closed||current!==version)return;
+      nonce=null;
+      if(body.action==='inherit'){
+        await refresh(false,'Could not use your NED Hub account default. Connect a provider or try again.');
+        return;
+      }
+      ready=false;
+      verificationFailed=true;
+      status.textContent='Provider connection could not be saved. Check the credentials and try again.';
+    }
     finally{if(!closed&&current===version){busy=false;render();}}
   }
   function schedulePoll(){clearTimeout(pollTimer);if(!closed&&pending())pollTimer=setTimeout(()=>void poll(),1500);}
