@@ -533,6 +533,8 @@ Model setup rechecks the current NED API credential and caller connection after 
 
 ### Instance device authentication and disconnect (#191)
 
+Before saving, authenticated clients may POST `{action:"discover",nonce,provider:"openai"|"openrouter",apiKey}` to `/api/v1/model-setup`. The response is `{provider,models:string[],source:"provider"}`. The same intent and key can submit a discovered model through the standard setup POST. The lookup is read-only, uses fixed provider model endpoints with bounded responses, and uses the same Host, Origin, credential and header checks as setup. 400 denotes invalid or expired input, 422 provider authentication failure, and 503 unavailable discovery.
+
 All operations retain the model-setup authentication, Host, Origin, privacy header and JSON bounds above. Device authentication is offered only when the installed Hermes adapter is available; it delegates to Hermes's OpenAI Codex device flow, not a Hub OAuth registration. Other provider login methods are not inferred from OpenAI support.
 
 - `POST /api/v1/model-setup` with `{action:"login",nonce,provider:"openai-codex",model,replace?:boolean}` returns202 `{login:{id,state,expiresAt}}`. One active job per runtime;409 rejects a concurrent start. Preserve the opaque UUID exactly. The nonce/snapshot and explicit replacement protect existing configuration.

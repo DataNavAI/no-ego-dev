@@ -1,8 +1,12 @@
+import {modelChoices, renderModelPicker} from './model-picker.js';
+
 export function mountModelSetup({document,request=globalThis.fetch,changed=()=>{}}={}){
   const card=document.getElementById('model-setup'),toggle=document.getElementById('model-setup-toggle');
   if(!card||!toggle)return {ready:()=>true,refresh:async()=>{}};
   const element=id=>document.getElementById(id),status=element('model-setup-status'),form=element('model-setup-form'),provider=element('model-provider'),model=element('model-name'),key=element('model-key'),check=element('model-check');
   let state,ready=false,busy=false,opened=false,nonce,closed=false,version=0,login,pollTimer,verificationFailed=false;
+  let liveModels,refreshingModels=false,catalogMessage='';
+  const refreshList=element('model-refresh-list');
   let authenticated=!document.getElementById('app-shell')?.hidden;
   const closeButton=element('model-setup-close'),title=element('model-setup-title');
   function dismiss(){if(!ready)return;opened=false;render();toggle.focus();}
@@ -16,19 +20,17 @@ export function mountModelSetup({document,request=globalThis.fetch,changed=()=>{
     else if(event.shiftKey&&(active===first||!controls.includes(active))){event.preventDefault();last.focus();}
     else if(!event.shiftKey&&(active===last||!controls.includes(active))){event.preventDefault();first.focus();}
   });
-  document.addEventListener('ned-auth-lost',()=>{authenticated=false;version++;ready=false;busy=false;opened=false;state=null;nonce=null;login=null;clearTimeout(pollTimer);key.value='';element('model-login-code').value='';render();});
+  document.addEventListener('ned-auth-lost',()=>{authenticated=false;version++;ready=false;busy=false;opened=false;state=null;nonce=null;login=null;liveModels=undefined;catalogMessage='';refreshingModels=false;clearTimeout(pollTimer);key.value='';element('model-login-code').value='';render();});
   document.addEventListener('ned-auth-entered',()=>{const recheck=!authenticated;authenticated=true;if(recheck)void discover();else render();});
   const pending=()=>login&&['starting','waiting','authorizing'].includes(login.state);
   const subscriptions=['claude-subscription-directsdk-experimental','antigravity-subscription-directsdk'];
   const providers=['openai','openrouter','gemini','anthropic','openai-codex',...subscriptions];
   const loginCode=element('model-login-code');
-  const choices=()=>Array.isArray(state?.models?.[provider.value])?state.models[provider.value].filter(id=>typeof id==='string'&&/^[a-zA-Z0-9][a-zA-Z0-9._:/-]{0,199}$/.test(id)).slice(0,100):[];
+  const choices=()=>liveModels??modelChoices(state?.models,provider.value);
+  const canDiscover=()=>['openai','openrouter'].includes(provider.value);
+  const validKey=()=>/^[\x21-\x7e]{16,4096}$/.test(key.value);
   function populate(selected){
-    model.replaceChildren();const ids=choices();
-    for(const id of ids){const option=document.createElement('option');option.value=id;option.textContent=id;model.append(option);}
-    if(selected&&!ids.includes(selected)){const option=document.createElement('option');option.value=selected;option.textContent=selected+' (current configuration)';option.disabled=true;model.prepend(option);}
-    if(!model.options.length){const option=document.createElement('option');option.value='';option.textContent='Models unavailable';model.append(option);}
-    model.value=selected??ids[0]??'';
+    renderModelPicker(model,choices(),selected);
   }
   function render(){
     const currentModel=element('current-model');
@@ -52,13 +54,15 @@ export function mountModelSetup({document,request=globalThis.fetch,changed=()=>{
     const listed=choices().includes(model.value);
     const catalogStatus=element('model-catalog-status');
     catalogStatus.hidden=form.hidden;
-    catalogStatus.textContent=choices().length?'Models supported by this NED installation. Access depends on your provider account.':'Model list is unavailable. Check connection to try again.';
+    catalogStatus.textContent=catalogMessage||(liveModels?'Models available from your provider.':choices().length?'Suggested models from Hermes.':'Model list is unavailable.');
+    refreshList.hidden=!canDiscover();
+    refreshList.disabled=busy||refreshingModels||Boolean(pending())||!nonce||!validKey();
     const device=provider.value==='openai-codex'||subscriptions.includes(provider.value);
     key.closest('.model-key-field').hidden=device;key.required=!device;
     provider.querySelector('[value="openai-codex"]').disabled=!state?.deviceLogin;
     for(const id of subscriptions)provider.querySelector('[value="'+id+'"]').disabled=!state?.models?.[id]?.length;
-    for(const input of [provider,model,key,element('model-connect')])input.disabled=busy||Boolean(pending());
-    element('model-connect').disabled=busy||Boolean(pending())||!nonce||!listed;
+    for(const input of [provider,model,key,element('model-connect')])input.disabled=busy||refreshingModels||Boolean(pending());
+    element('model-connect').disabled=busy||refreshingModels||Boolean(pending())||!nonce||!listed;
     element('model-connect').textContent=device?provider.value==='openai-codex'?'Sign in with OpenAI':provider.value.startsWith('claude-')?'Sign in with Claude':'Sign in with Google':'Connect provider';
     element('model-login-cancel').hidden=!pending();element('model-login-cancel').disabled=busy||login?.state==='authorizing';
     const panel=element('model-device');panel.hidden=!pending()||!login.verificationUri;
@@ -69,7 +73,7 @@ export function mountModelSetup({document,request=globalThis.fetch,changed=()=>{
     element('model-login-code-field').hidden=!manual||!login.acceptsCode;
     loginCode.disabled=busy||!login?.acceptsCode;
     element('model-login-submit').disabled=busy||!login?.acceptsCode||!/^[\x21-\x7e]{6,4096}$/.test(loginCode.value);
-    check.disabled=busy||Boolean(pending());
+    check.disabled=busy||refreshingModels||Boolean(pending());
     element('model-disconnect').hidden=!state?.canDisconnect;element('model-disconnect').disabled=busy||Boolean(pending());
     toggle.setAttribute('aria-expanded',String(!card.hidden));
     changed();
@@ -83,7 +87,7 @@ export function mountModelSetup({document,request=globalThis.fetch,changed=()=>{
   }
   async function refresh(forceOpen=false){
     if(forceOpen)opened=true;
-    const current=++version;busy=true;
+    const current=++version;busy=true;liveModels=undefined;catalogMessage='';refreshingModels=false;
     if(!state)status.textContent='Checking model configuration…';
     render();
     try{
@@ -94,8 +98,8 @@ export function mountModelSetup({document,request=globalThis.fetch,changed=()=>{
     finally{if(!closed&&current===version){busy=false;render();}}
   }
   async function write(body){
-    if(busy||closed)return;
-    const current=++version;busy=true;key.value='';loginCode.value='';render();
+    if(busy||refreshingModels||closed)return;
+    const current=++version;busy=true;key.value='';liveModels=undefined;catalogMessage='';loginCode.value='';render();
     try{
       const response=await request('/api/v1/model-setup',{method:'POST',headers:{'Content-Type':'application/json','X-NED-Models':'1'},body:JSON.stringify(body),signal:AbortSignal.timeout(20000)});
       if(closed||current!==version)return;
@@ -127,10 +131,40 @@ export function mountModelSetup({document,request=globalThis.fetch,changed=()=>{
     if(busy||!pending())return;const current=version;busy=true;render();
     try{const response=await request('/api/v1/model-setup',{method:'POST',headers:{'Content-Type':'application/json','X-NED-Models':'1'},body:JSON.stringify({action:'cancel-login',id:login.id}),signal:AbortSignal.timeout(15000)});if(closed||current!==version)return;if(!response.ok)throw Error();login=null;clearTimeout(pollTimer);await refresh(true);status.textContent='Provider sign-in cancelled.';}catch{status.textContent='Check connection before retrying sign-in.';}finally{busy=false;render();}
   });
-  form.addEventListener('submit',event=>{event.preventDefault();if(!nonce||busy||!choices().includes(model.value))return;const body={nonce,provider:provider.value,model:model.value,replace:state?.source!=='local',...(provider.value==='openai-codex'||subscriptions.includes(provider.value)?{action:'login'}:{apiKey:key.value})};nonce=null;void write(body);});
+  refreshList.addEventListener('click',async()=>{
+    if(busy||refreshingModels||!nonce||!validKey()||!canDiscover())return;
+    const current=version,selected=provider.value;
+    refreshingModels=true;
+    catalogMessage='Checking available models…';
+    render();
+    try{
+      const response=await request('/api/v1/model-setup',{
+        method:'POST',headers:{'Content-Type':'application/json','X-NED-Models':'1'},
+        body:JSON.stringify({action:'discover',nonce,provider:selected,apiKey:key.value}),
+        signal:AbortSignal.timeout(12000),
+      });
+      if(!response.ok)throw new Error('Discovery failed');
+      const data=await response.json();
+      if(closed||current!==version)return;
+      if(data.provider!==selected||data.source!=='provider'||!Array.isArray(data.models))throw new Error('Invalid models');
+      const previous=model.value;
+      liveModels=data.models;
+      populate(choices().includes(previous)?previous:undefined);
+      catalogMessage=choices().length?'':'Your provider returned no models for chat.';
+    }catch{
+      if(!closed&&current===version)catalogMessage=liveModels?'Could not refresh. Showing the last available models.':'Could not refresh. Check your API key or try again.';
+    }finally{
+      if(!closed&&current===version){refreshingModels=false;render();}
+    }
+  });
+  key.addEventListener('input',()=>{
+    if(liveModels){liveModels=undefined;populate();}
+    catalogMessage='';render();
+  });
+  form.addEventListener('submit',event=>{event.preventDefault();if(!nonce||busy||refreshingModels||!choices().includes(model.value))return;const body={nonce,provider:provider.value,model:model.value,replace:state?.source!=='local',...(provider.value==='openai-codex'||subscriptions.includes(provider.value)?{action:'login'}:{apiKey:key.value})};nonce=null;void write(body);});
   loginCode.addEventListener('input',render);
   element('model-login-submit').addEventListener('click',()=>{if(busy||!login?.acceptsCode||!/^[\x21-\x7e]{6,4096}$/.test(loginCode.value))return;void write({action:'submit-login-code',id:login.id,code:loginCode.value});});
-  provider.addEventListener('change',()=>{key.value='';populate();render();});
+  provider.addEventListener('change',()=>{key.value='';liveModels=undefined;catalogMessage='';populate();render();});
   model.addEventListener('change',render);
   check.addEventListener('click',()=>{if(busy)return;if(state?.source==='hub')void write({action:'inherit'});else void refresh();});
   toggle.addEventListener('click',()=>{opened=!opened;render();if(opened)void refresh();});

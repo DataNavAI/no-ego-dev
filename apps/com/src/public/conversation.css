@@ -29,6 +29,7 @@
 #model-setup-form { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap: 12px; }
 .model-field { display: grid; gap: 4px; min-width: 0; font-size: 14px; }
 .model-key-field { grid-column: 1 / -1; }
+#model-refresh-list { justify-self: start; margin-top: 4px; }
 #model-setup input, #model-setup select { box-sizing: border-box; width: 100%; min-width: 0; min-height: 44px; padding: 10px 12px; font: inherit; color: var(--text); background: var(--surface); border: 1px solid var(--border); border-radius: 8px; }
 .model-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
 #model-setup button { min-height: 44px; padding: 8px 12px; border: 0; border-radius: 8px; font: inherit; font-size: 13px; color: var(--text); background: var(--hover); }

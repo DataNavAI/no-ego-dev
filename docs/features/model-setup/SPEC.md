@@ -1,6 +1,6 @@
 # Feature: Model setup and Hub inheritance
 
-Status: implemented source; release/cluster acceptance remains separate. Related: no-ego-dev#191, historical #182, DataNavAI/ned-hub#135–137.
+Status: implemented source; release/cluster acceptance remains separate. Related: no-ego-dev#445, no-ego-dev#191, historical #182, DataNavAI/ned-hub#135–137.
 Canonical APIs: [NED API v1](../../api.md); [architecture](../../architecture.md).
 
 ## User outcome and scope
@@ -39,6 +39,8 @@ No OpenAI hosted ChatGPT OAuth eligibility or paid inference is implied.
 
 - FR-013: The authenticated workspace header shows the saved current instance model from model status, never an unsaved selection. It updates after successful configuration/refresh, shows “No model configured” when unconfigured and “Model unavailable” after failed verification, and clears on access loss. Long IDs remain readable via accessible label/title without horizontal overflow.
 
+- FR-016: Authenticated OpenAI API and OpenRouter owners can refresh their model choices through NED using the key entered for this setup. The provider list includes eligible text models beyond the bundled Hermes suggestions. Discovery neither saves the key nor modifies the profile. A discovered selection is bound to the same provider, key, and expiring setup intent. Subscription choices come from installed Hermes. A failed refresh leaves existing choices available.
+
 ## Critical user journeys
 
 ### CUJ-001: Configure before first chat
@@ -55,13 +57,14 @@ valid local overrides are retained. Workspace deletion is not part of setup.
 ## Detailed test cases
 
 ### TC-001: Private configuration and Core API boundaries
-- Journey / requirements: CUJ-001/002; FR-001–004,FR-006.
+- Journey / requirements: CUJ-001/002; FR-001–004,FR-006/016.
 - Level / automation: integration; tests/TC-001.test.js.
 - Given fresh/existing profiles and synthetic provider/Hub HTTP boundaries.
 - When status, key setup, inheritance, stale/replayed writes and revocation occur.
 - Then assert private atomic persistence, unchanged unrelated fields, no raw
   provider grant in inherited profile/readback, exact model/capability and denial
   before chat. Reject unsafe files, Origin/media/header/path and unauthenticated exposure.
+- Discovery variant: Given a fresh profile and a synthetic provider returning `fixture-new-chat` plus a non-chat model, POST `action: discover` under the current intent. Assert 200 with the provider model ID only, no profile write or key readback, 400 for a different key when selecting the discovered model, and successful configuration with the same provider/key under a fresh discovered intent. Unauthenticated and cross-origin requests reach no provider; provider errors use fixed messages.
 - Cleanup: close owned listeners, abort requests and remove temporary profiles.
 - Evidence: named assertions; synthetic endpoints do not certify hosted OAuth.
 
@@ -102,7 +105,7 @@ input. First-use setup is a full-screen interstitial; see [layout and interactio
 
 ## Coverage and acceptance
 
-FR-001–004/006 → CUJ-001/002 → TC-001; FR-007–010 → CUJ-003 → TC-003 and actual-Hermes adapter integration; FR-005/013/014 → CUJ-001 → TC-002;
+FR-001–004/006/016 → CUJ-001/002 → TC-001; FR-007–010 → CUJ-003 → TC-003 and actual-Hermes adapter integration; FR-005/013/014 → CUJ-001 → TC-002;
 actual SDK compatibility → CUJ-002 → the maintained actual-Hermes medium suite. Capture the implemented card and
 compare with this reused design direction before final commit. Canonical full
 checks, CI, merged default installation and actual container/test-cluster
@@ -157,15 +160,23 @@ Shutdown also fences interpreter discovery before spawn and awaits pending commi
 - CUJ-001 / TC-002 also cover FR-011. Serve the actual COM UI with synthetic provider boundaries; assert desktop/mobile viewport coverage, keyboard focus containment, Escape cannot bypass missing config, success restores workspace, a held configured status shows neutral loading then bypasses the picker, reload bypass, optional settings dismissal, error recovery and access-loss/reconnect. Remove only test-owned profiles/listeners. Design: [interstitial](design/interstitial.md); captures in design/. No live provider claims.
 
 ## Provider-specific model selection — #200
-FR-011: NED model setup has no Hub configuration link. Model is a required native select populated from the installed Hermes provider catalog (OpenAI API, OpenRouter, Gemini, Claude and OpenAI ChatGPT device login), with a supported default. Provider changes clear any typed key, replace choices and reset to that provider's first model. No free-text new model entry. Catalog membership describes installed support, not account entitlement or live provider availability. Authentication/account permissions remain separate.
+FR-011: NED model setup has no Hub configuration link. Model is a required native select. It starts with installed Hermes suggestions for OpenAI API, OpenRouter, Gemini, Claude and OpenAI ChatGPT device login. OpenAI API and OpenRouter can refresh from the connected provider during setup under FR-016. Provider changes clear any typed key, replace choices and reset to that provider's first model. No free-text new model entry. Catalog membership describes installed support, not account entitlement or live provider availability. Authentication/account permissions remain separate.
 
-The authenticated status response includes `models` (provider → bounded model ID array) and `catalogSource: installed-hermes`. The nonce binds this snapshot; unsupported/cross-provider new choices fail 400 before authentication or profile writes. Existing configured models outside the catalog remain visible as the current disabled option, preserve chat readiness and are never silently rewritten; a supported model must be selected to replace them. Empty/unavailable lists disable Connect and offer Check connection. No new paid/provider calls are made to populate the picker; the installed Hermes catalog changes with Hermes upgrades/server restart. Legacy `settingsUrl` remains API-compatible but has no UI consumer.
+The authenticated status response includes `models` (provider → bounded model ID array) and `catalogSource: installed-hermes`. The nonce binds this snapshot and any successful discovery for the same provider and key. Unsupported or cross-provider new choices fail 400 before credential validation or profile writes. Existing configured models outside the catalog remain visible as the current disabled option, preserve chat readiness and are never silently rewritten; a supported model must be selected to replace them. Empty/unavailable lists disable Connect and offer Check connection. Opening the picker uses installed suggestions. Refresh models performs a metadata-only provider request with the entered key. Legacy `settingsUrl` remains API-compatible but has no UI consumer.
 
-Copy: “Loading models…”, “Models unavailable”, “Models supported by this NED installation. Access depends on your provider account.”, “Model list is unavailable. Check connection to try again.”, and model ID followed by “(current configuration)” for an existing unlisted model. TC-001 covers provider/nonce membership, TC-002 served UI covers switching/empty/retry/preservation and absent link, TC-003 actual Hermes covers the installed catalog boundary.
+Copy: “Loading models…”, “Models unavailable”, “Suggested models from Hermes.”, “Models available from your provider.”, “Model list is unavailable.”, and model ID followed by “(current configuration)” for an existing unlisted model. TC-001 covers provider/nonce membership, TC-002 served UI covers switching/empty/retry/preservation and absent link, TC-003 actual Hermes covers the installed catalog boundary.
 
-OpenAI API choices use Hermes’ native Chat Completions catalog, matching NED’s current local OpenAI transport; Responses-only picker entries are excluded. Other providers retain their native Hermes catalog/transport.
+Bundled OpenAI suggestions use Hermes’ Chat Completions catalog. Live discovery filters known non-chat entries, uses modality metadata when available, and does not run inference or certify support for every feature of the selected model.
 
 First-time COM model setup defaults to **ChatGPT Subscription** (`openai-codex`) when installed Hermes device authentication is available. It uses the existing explicit device-login flow; no authentication starts automatically. Existing configured provider/model selections and user choices on status refresh are preserved. If device authentication is unavailable, fresh/unconfigured setup selects OpenAI API instead of a disabled subscription option. Provider IDs and the authenticated API contract remain unchanged. Tracked in [#202](https://github.com/DataNavAI/no-ego-dev/issues/202).
+
+### Shared model picker
+
+NED and Hub use the same select renderer for provider model choices. Each
+caller controls which API supplies the list and whether an existing unlisted
+model is selectable. NED keeps the current configuration visible and uses
+the existing disabled placeholder for unavailable choices. TC-002 covers
+provider switching, empty lists, saved choices, and discovery.
 
 ## Claude and Gemini subscription upgrade (#206)
 
