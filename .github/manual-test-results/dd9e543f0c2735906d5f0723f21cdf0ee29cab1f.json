@@ -1,0 +1,19 @@
+{
+  "candidate_sha": "dd9e543f0c2735906d5f0723f21cdf0ee29cab1f",
+  "tested_at": "2026-12-26T13:03:33Z",
+  "environment": "macOS arm64, Node 25.6.1 and local Chromium, 1280x900 desktop and 390x844 mobile, isolated NED profiles with synthetic installed Hermes choices",
+  "result": "pass",
+  "commands": [
+    "npm run test:spec -- --all",
+    "npm run lint",
+    "python -m pytest",
+    "npm run test:all",
+    "NED_DEMO_DIR=<outside-checkout> node --test <artifact-dir>/demo.mjs",
+    "ffmpeg playback frame sampling and visual review on both captures"
+  ],
+  "observations": "Reviewed desktop and mobile playback shows direct GPT-6.2 Sol at about 0s, Claude Sonnet 5.6 at about 1s, Gemini 4 Hydrogen at about 2s, OpenRouter Claude at about 3s and the selected OpenRouter Gemini option at about 4s, with the API key field empty throughout. The recording fixture asserted zero provider calls. Feature specs confirm that legacy installed choices are preserved and an entered API key can save a selected starter model. Tests used synthetic provider boundaries.",
+  "playback_sha256": {
+    "desktop": "e687c0af3d4e3ddc83b90ac0f637a0229681db216ce51704b021a706f79947a5",
+    "mobile": "3cc107c3f333a7a6a3adaf25f501bd03314705b71b981755879bfdc6aebea4de"
+  }
+}
