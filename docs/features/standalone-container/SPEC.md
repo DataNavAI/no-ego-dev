@@ -170,7 +170,7 @@ Actor: developer. Critical because Docker context excludes `.git` and a bare Doc
 - Level / automation: integration; [tests/TC-011.test.js](tests/TC-011.test.js).
 - Preconditions / fixtures: synthetic Docker inventory with current source revision, legacy and corrected registration, and synthetic account verification outcomes.
 - Given: a running owned container with a current revision.
-- When: run `npm run test:spec -- --feature standalone-container --case TC-011`.
+- When: run `npm run test:spec -- --feature standalone-container --case TC-011`. Include a current-revision container with the legacy profile-only write guard. The verified promotion path must run, and the replacement must restrict Hermes writes to `/opt/data` and `/projects`. The database and image filesystem remain outside those roots.
 - Then: the correct registration is unchanged, identity drift is eligible for promotion, and a wrong account blocks before maintenance or downtime.
 - Variants / negative cases: incorrect name, origin, token mount, or writable token mount. Missing token or unavailable Hub blocks the credential preflight.
 - Cleanup: no live registry, credentials, container, or volumes are changed in the automated case.

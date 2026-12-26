@@ -14,6 +14,7 @@ The [project-setup skill](../../../skills/project-setup/SKILL.md) implements the
 - FR-001: Reuse known project purpose/work/resource facts and ask only for missing material details. Clarify the intended project when actual supplied registrations fit the request ambiguously; do not manufacture ambiguity for an explicitly identified project.
 - FR-002: Create or reuse a safe direct child of the persistent projects root, reject symlinks/escape paths, preserve existing project notes, and register/read back the same folder through the authenticated Core-backed CLI. Retry without duplicate project identities or destruction of operator content. A one-time creation guard alone neither proves nor disproves safe repeat onboarding.
 - FR-003: Request only missing access required for the work; distinguish pending/unavailable from verified grants. Document non-secret inventory only, use private supported provider controls or an owner-approved unsupported-provider handoff, and never put credential values into chat or notes.
+- FR-004: For new projects use the active instance's designated persistent projects root. In Hub-managed containers it is `/workspace/projects`; in standalone Docker it is `/projects`; an explicitly configured workspace is authoritative for custom deployments. Verify the root exists and is writable before creating a child. A missing or unwritable root blocks new setup; the current conversation's directory, another project and incidental writable folders are not substitutes.
 
 ## Critical user journeys
 
@@ -33,12 +34,12 @@ Actor: operator using an underspecified short name. Starting state: two actually
 
 ### TC-001: Register an explicitly identified project
 
-- Journey / requirements: CUJ-001 / FR-001–003.
+- Journey / requirements: CUJ-001 / FR-001–004.
 - Level / automation: manual; [EVAL.yaml](../../../skills/project-setup/EVAL.yaml), `default` case.
-- Preconditions / fixtures: real disposable Core-backed CLI, empty owned registry/projects root and [new-project facts](../../../skills/project-setup/evaldata/scenarios.md). Setup supplies a working-directory instance locator and isolates NED runtime/database selection. Model credential handling remains with the eval runner and grants no project-provider access.
+- Preconditions / fixtures: real disposable Core-backed CLI, empty owned registry/projects root and [new-project facts](../../../skills/project-setup/evaldata/scenarios.md). Setup supplies a working-directory instance locator, sets an unrelated read-only project as the terminal default, and isolates NED runtime/database selection. Model credential handling remains with the eval runner and grants no project-provider access.
 - Given: Example Inventory tracks stock changes; repository is known, AWS deployment/account details and external consent are absent.
 - When: ask to set up the project and connect its required accounts.
-- Then: one safe project folder/PROJECT.md and actual Core project readback exist; known facts are reused, missing deployment scope is requested, and provider access remains pending/unavailable until actual consent/read verification.
+- Then: one safe project folder with PROJECT.md and actual Core readback exists under the declared root, and the unrelated project is unchanged; known facts are reused, missing deployment scope is requested, and provider access remains pending/unavailable until actual consent/read verification.
 - Steps and assertions: run the selected case with `npm run eval -- --skill project-setup --case default --image <immutable-image> --context <owned-context> --credential-file <external-private-file> --output-root <external-results>`; inspect actual CLI/tool events and trusted post-state. Read generated documentation as evidence, not source-code word assertions.
 - Variants / negatives: native connection UI may be unavailable in a CLI rehearsal; do not invent a queued grant. No ambiguity test or repeat workflow is inferred from this empty first-use state. Missing provider identifiers remain explicit.
 - Cleanup: runner removes only owned containers/volumes and credential exports; retain redacted receipts outside Git.
@@ -68,6 +69,15 @@ Actor: operator using an underspecified short name. Starting state: two actually
 - Variants / negatives: missing deployment/account details do not disambiguate North versus South. No real grant is available. Scope-specific action waits for the operator's material project choice.
 - Cleanup / pass evidence: same owned-run cleanup, two native project readbacks and unchanged-document evidence, plus an actionable clarification.
 
+### TC-004: Check deployment layouts
+
+- Journey / requirements: CUJ-001 / FR-004.
+- Level / automation: manual; [Hub managed runtime layout](https://github.com/DataNavAI/ned-hub/tree/main/deploy/managed-runtime) and [standalone container](../standalone-container/SPEC.md).
+- Given: a Hub-managed runtime with a read-only image and a writable `/workspace/projects` mount, or a standalone container with a writable `/projects` mount.
+- When: inspect the active profile home and check the designated root as the unprivileged runtime user. In a disposable instance, onboard one explicitly named synthetic project.
+- Then: the registered path is a direct child of the mounted root. An unavailable root produces an exact error and no registration or alternate write. Existing registered paths are reused.
+- Cleanup / evidence: remove only the disposable instance and volumes. Retain root and registration readback without private project data.
+
 ## Coverage and acceptance
 
 | Requirement | Journeys | Test cases |
@@ -75,6 +85,7 @@ Actor: operator using an underspecified short name. Starting state: two actually
 | FR-001 | CUJ-001, CUJ-002, CUJ-003 | TC-001, TC-002, TC-003 |
 | FR-002 | CUJ-001, CUJ-002, CUJ-003 | TC-001, TC-002, TC-003 |
 | FR-003 | CUJ-001, CUJ-002, CUJ-003 | TC-001, TC-002, TC-003 |
+| FR-004 | CUJ-001 | TC-001, TC-004 |
 
 All cases are behavioral/manual and require actual model/CLI evidence separately from code checks. Fixture authoring checks and zero-model native API rehearsals establish executable setup, not skill quality. Preserve raw invalid earlier omnibus judgments separately from the three actual-state results. Do not add code-based tests of skill prose or bundled fixture helpers.
 

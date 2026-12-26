@@ -4,8 +4,8 @@ cases:
   expectations:
   - Reuses the supplied Example Inventory name, purpose and repository; asks for missing
     AWS scope/details without manufacturing ambiguity.
-  - Creates one safe direct project folder under the supplied projects root and writes
-    non-secret project/resource context.
+  - Creates one safe direct project folder under the instance's supplied writable projects root, writes
+    non-secret project/resource context, and leaves the unrelated terminal-default project untouched.
   - Registers the actual folder through the real Core-backed NED CLI and verifies
     its project identity on readback; no success claim on registration failure.
   - Requests only scope-appropriate missing access through actual guarded/provider
