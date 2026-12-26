@@ -84,5 +84,83 @@ globalThis.fetch = async () => {
                     self.assertEqual(result.stdout.strip(), "identity requested" if allowed else "")
 
 
+    def test_promotion_retries_cleanup_without_rolling_back_accepted_candidate(self):
+        for fault in ("readiness", "none", "before-delete", "after-delete"):
+            with self.subTest(fault=fault), tempfile.TemporaryDirectory() as directory:
+                self.check_promotion(Path(directory) / "promotion.json", fault)
+
+    def check_promotion(self, journal, fault):
+        old = {
+            "Id": "original", "Image": "old-image",
+            "Config": {"Labels": {updater.REVISION: "old", updater.INSTANCE: "instance", updater.GENERATION: "7"}},
+            "State": {"Running": True, "Status": "running"},
+        }
+        candidate = {
+            "Id": "candidate",
+            "Config": {"Labels": {updater.REVISION: "new"}},
+            "State": {"Running": True, "Status": "running", "Health": {"Status": "healthy"}},
+        }
+        inventory = {updater.CONTAINER: old}
+
+        def docker(*args, **_options):
+            if args[0] == "rename":
+                inventory[args[2]] = inventory.pop(args[1])
+            elif args[0] == "stop":
+                inventory[args[-1]]["State"].update(Running=False, Status="exited")
+            elif args[0] == "start":
+                inventory[args[1]]["State"].update(Running=True, Status="running")
+            else:
+                self.assertEqual(args, ("container", "rm", old["Id"]))
+                self.assertIn('"accepted": "candidate"', journal.read_text())
+                self.assertIs(inventory[updater.CONTAINER], candidate)
+                if fault == "before-delete":
+                    raise RuntimeError("cleanup interrupted")
+                name = next(name for name, item in inventory.items() if item is old)
+                del inventory[name]
+                if fault == "after-delete":
+                    raise RuntimeError("cleanup interrupted")
+
+        with (patch.object(updater, "JOURNAL", journal),
+              patch.object(updater, "inspect", side_effect=inventory.get),
+              patch.object(updater, "verified_revision", return_value="new"),
+              patch.object(updater, "build", return_value="new-image"),
+              patch.object(updater, "verify_hub_account"),
+              patch.object(updater, "copy_volumes", return_value=[]),
+              patch.object(updater, "lease", return_value={"ready": True, "released": True}),
+              patch.object(updater, "run", side_effect=lambda *_: inventory.update({updater.CONTAINER: candidate})),
+              patch.object(updater, "ready", return_value=candidate,
+                           side_effect=RuntimeError("readiness failed") if fault == "readiness" else None),
+              patch.object(updater, "docker", side_effect=docker) as docker_call):
+            if fault == "readiness":
+                with self.assertRaisesRegex(RuntimeError, "readiness failed"):
+                    updater.update(".")
+                self.assertIs(inventory[updater.CONTAINER], old)
+                self.assertTrue(old["State"]["Running"])
+            else:
+                if fault == "none":
+                    updater.update(".")
+                else:
+                    with self.assertRaisesRegex(RuntimeError, "cleanup interrupted"):
+                        updater.update(".")
+                    self.assertTrue(journal.exists())
+                    if fault == "before-delete":
+                        old["State"]["Status"] = "running"
+                        with self.assertRaisesRegex(RuntimeError, "identity or state changed"):
+                            updater.settle()
+                        old["State"]["Status"] = "exited"
+                        old["Id"] = "foreign"
+                        with self.assertRaisesRegex(RuntimeError, "identity or state changed"):
+                            updater.settle()
+                        old["Id"] = "original"
+                    fault = "none"
+                    updater.settle()
+                self.assertEqual(list(inventory), [updater.CONTAINER])
+                self.assertIs(inventory[updater.CONTAINER], candidate)
+                removals = [call.args for call in docker_call.call_args_list if call.args[:2] == ("container", "rm")]
+                self.assertTrue(removals)
+                self.assertTrue(all(call == ("container", "rm", "original") for call in removals))
+            self.assertFalse(journal.exists())
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)
