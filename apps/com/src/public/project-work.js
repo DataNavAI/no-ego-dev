@@ -57,7 +57,7 @@ export function mountProjectWork({document,fetch}){
     workers.hidden=!count;
   }
   let latestOutcomes=[],updates=[];
-  const activity=mountActivity({project,changed:cards=>{updates=cards;publishOutcomes();}});
+  const activity=mountActivity({changed:cards=>{updates=cards;publishOutcomes();}});
   function publishOutcomes(){
     if(!document.defaultView?.CustomEvent)return;
     // A completed goal replaces its live card and the tasks named in its summary.
