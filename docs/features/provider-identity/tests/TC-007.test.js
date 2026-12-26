@@ -197,7 +197,7 @@ async function awsConsoleFlow(t, failure) {
   const receipt={success:true,action:'request_provider_auth',provider:'aws',request_id:requestId,expires_at:new Date(expiresAt).toISOString()};
   const url='https://us-east-1.signin.aws.amazon.com/v1/authorize?synthetic=1';
   let connection={provider:'aws',status:'disconnected',request:{id:requestId,state:'requested',expiresAt}};
-  let submissions=0, statusUnavailable=false;
+  let submissions=0, statusUnavailable=false, visits=0;
   const {promise:verification, resolve:finishVerification}=Promise.withResolvers();
   const demoDir=process.env.NED_AWS_DEMO_DIR;
   const desktop = !failure && !process.env.NED_AWS_DEMO_MOBILE;
@@ -207,7 +207,11 @@ async function awsConsoleFlow(t, failure) {
     rows:[{id:'console-card',role:'tool',tool_name:'ned',content:JSON.stringify(receipt)}],
     async preparePage(page){
       await page.addInitScript(now=>{Date.now=()=>now;},now);
-      await page.context().route(url,route=>route.fulfill({body:'AWS provider sign-in'}));
+      await page.context().grantPermissions(['clipboard-read','clipboard-write']);
+      await page.context().route(url,route=>{
+        if (!failure && visits++ === 0) return route.fulfill({status:400,body:'400 Bad Request'});
+        return route.fulfill({body:'AWS provider sign-in'});
+      });
       await page.route('**/api/v1/identity', route=>{
         return statusUnavailable
           ? route.fulfill({status:503,json:{error:{message:'Status unavailable'}}})
@@ -263,10 +267,25 @@ async function awsConsoleFlow(t, failure) {
   const opened=page.context().waitForEvent('page');
   await dialog.getByRole('button',{name:'Continue to AWS'}).click();
   const provider=await opened;
-  await expect(provider.getByText('AWS provider sign-in')).toBeVisible();
+  await expect(provider.getByText(failure ? 'AWS provider sign-in' : '400 Bad Request')).toBeVisible();
   await provider.close();
   await expect(dialog.getByRole('timer')).toHaveText('Expires in 2:00');
   await expect(dialog).toContainText('paste the authorization code here');
+  if (!failure) {
+    await dialog.getByText('AWS showed an error or no code',{exact:true}).click();
+    await expect(dialog).toContainText('new private browser window');
+    await dialog.getByRole('button',{name:'Copy AWS sign-in link'}).click();
+    await expect(dialog.getByRole('status')).toContainText('AWS sign-in link copied');
+    const copied = await page.evaluate(()=>navigator.clipboard.readText());
+    assert.equal(copied,url);
+    await captureFrame();
+    const retry = await page.context().newPage();
+    await retry.goto(copied);
+    await expect(retry.getByText('AWS provider sign-in')).toBeVisible();
+    await retry.close();
+    await expect(dialog.getByRole('timer')).toHaveText('Expires in 2:00');
+    assert.equal(submissions,0);
+  }
   await dialog.getByLabel('Authorization code from AWS').focus();
   await page.keyboard.insertText(authorizationCode);
   await expect(dialog.getByLabel('Authorization code from AWS')).toHaveValue(authorizationCode);
