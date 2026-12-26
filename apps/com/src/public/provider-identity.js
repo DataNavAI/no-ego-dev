@@ -477,7 +477,19 @@ export function mountProviderIdentity({document, fetch: request = apiFetch} = {}
         input.value = '';
         void action('complete',{code});
       });
-      section.append(form);
+      const recovery = node('details');
+      recovery.className = 'provider-access-key';
+      recovery.append(node('summary','AWS showed an error or no code'),
+        node('p','If AWS shows “400 Bad Request” or “Unable to complete your request”, copy the sign-in link and open it in a new private browser window. Sign in there, then paste the authorization code into this dialog before the timer expires.'),
+        button('Copy AWS sign-in link', async () => {
+          try {
+            await globalThis.navigator.clipboard.writeText(pending.url);
+            statusNode.textContent = 'AWS sign-in link copied. Paste it into the private window.';
+          } catch {
+            statusNode.textContent = 'Copy the address from the Open AWS sign-in link using its context menu.';
+          }
+        }));
+      section.append(form,recovery);
     } else if (provider === 'aws' && pending.state === 'choose') {
       for (const {account,label,role} of pending.choices) {
         section.append(button(`${label} · ${account} · ${role}`, () => action('select',{account,role})));
