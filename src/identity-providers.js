@@ -1,4 +1,4 @@
-import {startAwsConsole, validAwsRegion} from './aws-console-auth.js';
+import {startAwsConsole, validAwsRegion, verifyAwsAccessKey} from './aws-console-auth.js';
 import {IdentityError} from './identity-errors.js';
 import {createGithubCliAuth} from './github-cli-auth.js';
 import {resolveRuntimeHome} from './runtime-home.js';
@@ -110,6 +110,7 @@ export function createIdentityProviders({fetch: request = fetch, clock = Date.no
   }
 
   async function awsStart(input, limit, {signal} = {}) {
+    if (input.mode === 'access_key') return verifyAwsAccessKey({...input, env, signal});
     if (input.mode === 'console') return startAwsConsole({region:input.region || 'us-east-1', env, signal, clock, expiresAt:limit});
     const {account, role} = input;
     const startUrl = input.startUrl?.trim().replace(/[#?].*$/, '');
@@ -147,7 +148,7 @@ export function createIdentityProviders({fetch: request = fetch, clock = Date.no
   }
 
   async function awsCredentials({method, credentials, token, identity: {account, role, region}}) {
-    if (method === 'console') return {...credentials, AWS_REGION:region, AWS_DEFAULT_REGION:region};
+    if (method === 'console' || method === 'access_key') return {...credentials, AWS_REGION:region, AWS_DEFAULT_REGION:region};
     const url = awsHosts(region).portal + '/federation/credentials?' + new URLSearchParams({account_id: account, role_name: role});
     const {ok, data} = await json(url, {headers: {'x-amz-sso_bearer_token': token}});
     const c = data.roleCredentials;

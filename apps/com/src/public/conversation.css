@@ -187,6 +187,11 @@
 .provider-auth-modal::backdrop { background: rgb(0 0 0 / .48); }
 .provider-auth-modal #provider-auth-title { margin: 0 0 12px; font-size: 1.5rem; line-height: 1.25; font-weight: 650; }
 .provider-auth-modal p { margin: 0 0 12px; color: var(--muted); line-height: 1.5; overflow-wrap: anywhere; }
+.provider-access-key > summary {
+  min-block-size: 44px;
+  padding-block: 12px;
+  cursor: pointer;
+}
 .provider-auth-modal [role=status]:empty { display: none; }
 .provider-auth-modal form { display: grid; gap: 8px; margin-block: 12px; }
 .provider-auth-modal label { font-size: .8125rem; font-weight: 600; }

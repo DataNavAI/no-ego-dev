@@ -265,6 +265,49 @@ test('TC-001: Core forwards a full-length AWS Console code after rejecting over-
   assert.equal(connected.body.identity.account, '123456789012');
 });
 
+test('TC-001: a verified IAM key persists across days, rejects root replacement and disconnects', async t => {
+  const bin = await mkdtemp(join(tmpdir(), 'ned-test-aws-key-'));
+  t.after(() => rm(bin, {recursive:true, force:true}));
+  const executable = join(bin, 'aws');
+  await copyFile(new URL('./fake-aws-console.sh', import.meta.url), executable);
+  await chmod(executable, 0o700);
+  const env = {...process.env, PATH:bin};
+  const f = await setup(t, {env});
+  const payload = {mode:'access_key',accessKeyId:'AKIA0000000000000001',secretAccessKey:'1'.padStart(40,'0')};
+  const assertPrivate = body => {
+    assert.ok(!JSON.stringify(body).includes(payload.secretAccessKey));
+    assert.ok(!JSON.stringify(body).includes(payload.accessKeyId));
+  };
+  await f.api('/aws/request');
+  const review = await f.api('/aws/start', {payload});
+  assert.equal(review.status, 200);
+  assert.equal(review.body.status, 'disconnected');
+  assert.equal(review.body.request.state, 'confirm');
+  assert.equal(review.body.request.identity.role, 'workload');
+  assertPrivate(review.body);
+  const saved = await f.api('/aws/confirm');
+  assert.equal(saved.body.status, 'connected');
+  assert.equal(saved.body.expiresAt, null);
+  assertPrivate(saved.body);
+  f.advance(2 * 86400_000);
+  const reopened = await f.makeApp({env});
+  const context = {target:reopened, origin:reopened.url};
+  const readback = (await f.api('', context)).body.connections.find(c=>c.provider==='aws');
+  assert.equal(readback.status,'connected');
+  assert.equal(readback.connectionId,saved.body.connectionId);
+  assertPrivate(readback);
+  assert.equal((await f.cli(['exec','aws','--','aws','sts','get-caller-identity'])).code,0);
+  assert.equal(f.spawned.at(-1).env.AWS_ACCESS_KEY_ID,payload.accessKeyId);
+  assert.equal(f.spawned.at(-1).env.AWS_SESSION_TOKEN,undefined);
+  await f.api('/aws/request', context);
+  const rejected = await f.api('/aws/start', {...context,payload:{...payload,accessKeyId:'AKIA0000000000000002'}});
+  assert.equal(rejected.status,400);
+  assertPrivate(rejected.body);
+  assert.equal((await f.api('', context)).body.connections.find(c=>c.provider==='aws').connectionId,saved.body.connectionId);
+  assert.equal((await f.api('/aws/disconnect', context)).body.status,'disconnected');
+  assert.equal((await f.cli(['exec','aws','--','aws','sts','get-caller-identity'])).code,1);
+});
+
 test('TC-001: AWS Console remote login verifies the returned credential without passing code in arguments', async t => {
   const bin = await mkdtemp(join(tmpdir(), 'ned-test-aws-bin-'));
   t.after(() => rm(bin,{recursive:true,force:true}));

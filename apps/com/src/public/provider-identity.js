@@ -420,7 +420,35 @@ export function mountProviderIdentity({document, fetch: request = apiFetch} = {}
       guidance.textContent = 'Sign in with an AWS Console IAM user or assumed role. Root accounts can’t connect.';
       guidance.id = `${prefix}-console-help`;
       connect.setAttribute('aria-describedby', guidance.id);
-      section.append(connect);
+      const setup = node('details');
+      setup.className = 'provider-access-key';
+      setup.append(node('summary','Use an access key for unattended access'));
+      const instructions = node('p','Use a dedicated IAM user key with only the permissions NED needs. NED stores it privately until you disconnect or rotate it.');
+      const form = node('form');
+      form.autocomplete = 'off';
+      for (const [name, text, length] of [['accessKeyId','Access key ID',20],['secretAccessKey','Secret access key',40]]) {
+        const field = node('input');
+        field.type = 'password';
+        field.name = name;
+        field.id = `${prefix}-aws-${name}`;
+        field.required = true;
+        field.maxLength = length;
+        field.autocomplete = 'off';
+        const label = node('label',text);
+        label.htmlFor = field.id;
+        form.append(label,field);
+      }
+      const verify = node('button','Verify AWS access key');
+      verify.type = 'submit';
+      form.append(verify);
+      form.addEventListener('submit', event => {
+        event.preventDefault();
+        const values = Object.fromEntries(new FormData(form));
+        form.reset();
+        void action('start',{mode:'access_key',...values});
+      });
+      setup.append(instructions,form);
+      section.append(connect,setup);
     } else if (provider === 'aws' && pending.state === 'console_code') {
       if (done) guidance.textContent = 'Finish signing in on AWS, then paste the authorization code here.';
       section.append(link(pending.url, 'Open AWS sign-in'));
