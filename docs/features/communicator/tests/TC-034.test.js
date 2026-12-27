@@ -68,6 +68,11 @@ test('TC-034: uncertain delivery retains references and locks replay/removal',as
  get('chat-message').value='Keep draft';get('chat-form').dispatch('submit');
  const id='00000000-0000-0000-0000-000000000002';await h.respond({turn:{id,status:'pending'}});await h.respond({},503);
  assert.equal(h.requests[0].url,`/api/v1/chat/sessions/nedcom-main/turns/${id}/events`);await h.respond({},503);
+ for(const delay of [250,750,1500]){
+   assert.equal(h.delays()[0],delay);
+   await h.tick();assert.equal(h.requests[0].url,`/api/v1/chat/sessions/nedcom-main/turns/${id}/events`);
+   await h.respond({},503);
+ }
  assert.equal(get('chat-task-references').children.length,1);assert.equal(get('chat-message').value,'');assert.equal(get('chat-send').disabled,true);
  get('chat-task-references').children[0].children[2].click();assert.equal(get('chat-task-references').children.length,1);get('chat-form').dispatch('submit');assert.equal(h.requests.length,0);
 });
@@ -104,6 +109,12 @@ test('TC-034: Reply previews visible text and keeps queued quotes with their own
  const reply=role=>page.locator('#transcript .'+role+'-message').first().getByRole('button',{name:'Reply',exact:true});
  const preview=page.locator('#chat-task-references');
  await draft.fill('Show me the second one');
+ const action=reply('assistant');
+ await expect(action).toHaveText('');
+ await expect(action).toHaveAttribute('title','Reply');
+ const bounds=await action.boundingBox();
+ const copy=await page.locator('#transcript .assistant-message .message-copy').first().boundingBox();
+ assert.deepEqual([bounds.width,bounds.height,bounds.y],[copy.width,copy.height,copy.y]);
  await reply('user').click();
  await expect(preview).toContainText('Check the layout');
  await reply('assistant').click();
@@ -115,6 +126,15 @@ test('TC-034: Reply previews visible text and keeps queued quotes with their own
  await expect(draft).toHaveValue('Show me the second one');
  assert.equal(turns.length,0);
  await reply('assistant').click();
+ const checkCorners=async button=>{
+   const form=await page.locator('#chat-form').boundingBox();
+   const top=await preview.locator('.reply-preview').boundingBox();
+   const bottom=await page.locator(button).boundingBox();
+   assert.ok(Math.min(top.x-form.x,top.y-form.y,form.x+form.width-top.x-top.width,
+     form.x+form.width-bottom.x-bottom.width,form.y+form.height-bottom.y-bottom.height)>=10,
+     'reply and primary action stay inset from the composer corners');
+ };
+ await checkCorners('#chat-send');
  if(dir)await page.screenshot({path:dir+'/completed.png'});
  await pause();
  await draft.press('Enter');
@@ -134,6 +154,7 @@ test('TC-034: Reply previews visible text and keeps queued quotes with their own
  await draft.fill(atLimit);
  await expect(page.locator('#chat-queue-send')).toBeEnabled();
  await draft.fill('Check mobile too');
+ await checkCorners('#chat-queue-send');
  await pause();
  await draft.press('Enter');
  await expect(page.locator('#chat-queue')).toBeVisible();

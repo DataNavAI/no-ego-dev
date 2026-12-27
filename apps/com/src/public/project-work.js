@@ -98,7 +98,9 @@ export function mountProjectWork({document,fetch}){
         return owner.items.map(item=>({...item,sourceId:item.id,id:key(item.id),parentId:key(item.parentId),
           dependsOn:item.dependsOn.map(key),projectId:owner.id,projectName:owner.name}));
       });
-      dashboardModel(items);
+      const model=dashboardModel(items);
+      const goalStates=new Map(model.items.filter(item=>item.type==='goal'||item.type==='subgoal')
+        .map(item=>[item.id,item.status]));
       showWorkers(items);
       const descendants=new Map();
       for(const item of items){
@@ -112,7 +114,7 @@ export function mountProjectWork({document,fetch}){
           return {projectId:goal.projectId,itemId:goal.sourceId,projectName:goal.projectName,title:goal.title,
             ...goal.completion,outputs:goalOutputs(goal,descendants,roots.get(goal.projectId)),count:children.length,tasks:children.slice(0,3).map(item=>({itemId:item.sourceId,title:item.title}))};
         });
-      activity.update(data.projects);
+      activity.update(data.projects,goalStates,data.activityTime);
       const next={projectId:'all-projects',items};
       if(previous&&JSON.stringify(previous)===JSON.stringify(next))return;
       snapshot=next;draw();

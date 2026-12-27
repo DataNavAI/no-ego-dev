@@ -169,6 +169,14 @@ export function createChatGateway(options = {}) {
           if(resets.has(origin))return send(409,{error:{code:'chat_reset_pending',message:'Chat is being reset.'}});
         }
         if([...turns.values()].some(existing=>existing.session===match[1]&&existing.origin===origin&&existing.status==='pending'))return send(409,{error:{code:'turn_pending',message:'Hermes is responding.'}});
+        // The bounded replay cache must never throttle a busy conversation.
+        if(turns.size>=16){
+          let oldest;
+          for(const candidate of turns.values()){
+            if(candidate.status!=='pending'&&(!oldest||candidate.finished<oldest.finished))oldest=candidate;
+          }
+          if(oldest)turns.delete(oldest.id);
+        }
         if(turns.size>=16)return send(503,{error:{code:'gateway_unavailable',message:'Hermes gateway is unavailable.'}});
         turn={id:randomUUID(),session:match[1],origin,context:identity,status:'pending',startedAt:new Date(now()).toISOString(),activity:'working',activityVersion:1,abort,waiters:new Set(),listeners:new Set()};turns.set(turn.id,turn);
         prepared.consume();

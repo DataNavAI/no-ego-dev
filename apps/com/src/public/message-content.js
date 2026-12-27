@@ -130,7 +130,7 @@ export function renderMessageContent(row,document,libraries,onReply){
     });
     actions.append(feedback,copy);
     if(onReply){
-      const reply=document.createElement('button');reply.type='button';reply.className='chat-reply';reply.textContent='Reply';
+      const reply=document.createElement('button');reply.type='button';reply.className='chat-reply';reply.setAttribute('aria-label','Reply');reply.title='Reply';
       reply.addEventListener('click',()=>{
         const text=Array.from(root.children).filter(node=>node!==actions&&node.className!=='reply-quote')
           .map(node=>node.innerText).join(' ');

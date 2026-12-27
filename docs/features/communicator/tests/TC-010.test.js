@@ -94,7 +94,7 @@ test('TC-010: Enter sends once while newline, composition, held keys and empty d
 });
 async function selected(options){const harness=await chatHarness(options);await harness.respond({session:{id:'nedcom-main',title:'NED Chat',source:'api_server'}});await harness.respond({data:page(950)});return harness;}
 
-test('TC-010: controller sends once, keeps an acknowledged message out of the draft and reconciles before another send',async()=>{
+test('TC-010: controller sends once, keeps an acknowledged message out of the draft and refreshes confirmed history without replay',async()=>{
   const harness=await selected();const {elements,requests,respond}=harness;
   elements.get('chat-message').value='Retain this message';
   elements.get('chat-form').dispatch('submit');elements.get('chat-form').dispatch('submit');
@@ -104,10 +104,13 @@ test('TC-010: controller sends once, keeps an acknowledged message out of the dr
   await respond({turn:{id:turnId,status:'completed'},message:{content:'Delivered'},session_id:'nedcom-main'});
   assert.equal(requests[0].url,'/api/v1/chat/sessions/nedcom-main/messages?offset=0');
   await exhaustUnavailable(harness);
-  assert.equal(elements.get('chat-message').value,'');assert.equal(elements.get('chat-send').disabled,true);
-  elements.get('chat-form').dispatch('submit');assert.equal(requests.length,0);
-  elements.get('chat-retry').dispatch('click');
-  await respond({session:{id:'nedcom-main',title:'NED Chat',source:'api_server'}});await respond({data:page(952)});
+  await harness.tick();await respond({},503);
+  assert.equal(elements.get('chat-message').value,'');
+  assert.equal(elements.get('chat-retry').hidden,true);
+  assert.match(elements.get('chat-status').textContent,/History is out of date/);
+  elements.get('latest').dispatch('click');
+  assert.equal(requests[0].url,'/api/v1/chat/sessions/nedcom-main/messages?offset=0');
+  await respond({data:page(952)});
   assert.equal(elements.get('chat-message').value,'');assert.equal(requests.length,0);
   elements.get('chat-message').value='New draft';elements.get('chat-message').dispatch('input');
   assert.equal(elements.get('chat-send').disabled,false);

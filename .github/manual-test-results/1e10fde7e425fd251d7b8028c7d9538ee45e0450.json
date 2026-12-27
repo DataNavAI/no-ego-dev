@@ -1,0 +1,13 @@
+{
+  "candidate_sha": "1e10fde7e425fd251d7b8028c7d9538ee45e0450",
+  "result": "pass",
+  "tested_at": "2026-12-27T01:07:42.793323+00:00",
+  "environment": "Chromium desktop and mobile, disposable Core database and synthetic gateway",
+  "commands": [
+    "NED_UI_VIDEO_DIR=<private> node --test docs/features/communicator/tests/TC-064.test.js",
+    "NED_GOALS_MOBILE=1 NED_UI_VIDEO_DIR=<private> node --test docs/features/communicator/tests/TC-064.test.js",
+    "NED_UI_VIDEO_DIR=<private> node --test --test-name-pattern='busy conversation' docs/features/communicator/tests/TC-038.test.js",
+    "NED_GOALS_MOBILE=1 NED_UI_VIDEO_DIR=<private> node --test --test-name-pattern='busy conversation' docs/features/communicator/tests/TC-038.test.js"
+  ],
+  "observations": "Reviewed local playback under delivery-recovery/078e6ca4e50006977b01501e6f5911038c8683b1 against the supplied Chat design. On both layouts, a live goal changes from in progress to blocked in Chat, new queued work appears under Release notes, and completion includes a preview and artifact controls. The composer remains visible below the messages. Both recovery recordings show a single seventeenth reply, no manual reload prompt and the next draft retained as Send becomes available. The fixture checks exact counts and simulates two event GET failures and three history failures. Genuine upstream failure remains a separate explicit recovery case. desktop.mp4 SHA256 8f089e53574afb427f8c3e22ca80281fe5917619b602cd2acad4162025e0ae54. mobile.mp4 SHA256 5b6bdecd55b2b7ff946963652215cfbdd8527fd40531e1c27661c0f9645c3b16. desktop-recovery.mp4 SHA256 b24203fc20c375178c6a907f85641ea458eccdf84e5fce6bf27bcca63afacc87. mobile-recovery.mp4 SHA256 33cb76f455d5593afaf5baa3b5d28713e3e59fe637d442a56b090d1173e3c42e."
+}
