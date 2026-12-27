@@ -89,12 +89,25 @@ test('TC-010: Enter sends once while newline, composition, held keys and empty d
   draft.value='Keyboard message';assert.equal(draft.dispatch('keydown',{key:'Enter'}).defaultPrevented,true);
   assert.equal(requests.length,1);assert.equal(JSON.parse(requests[0].options.body).input,'Keyboard message');
   draft.dispatch('keydown',{key:'Enter'});assert.equal(requests.length,1);
+  assert.match(elements.get('transcript').textContent,/Keyboard message/);
   await respond({},503);assert.equal(elements.get('chat-send').disabled,true);
+  assert.doesNotMatch(elements.get('transcript').textContent,/Keyboard message/);
   draft.dispatch('keydown',{key:'Enter'});assert.equal(requests.length,0);assert.equal(draft.value,'Keyboard message');
 });
 async function selected(options){const harness=await chatHarness(options);await harness.respond({session:{id:'nedcom-main',title:'NED Chat',source:'api_server'}});await harness.respond({data:page(950)});return harness;}
 
-test('TC-010: controller sends once, keeps an acknowledged message out of the draft and reconciles before another send',async()=>{
+test('TC-010: uncertain admission keeps the submitted message when a newer draft occupies the composer',async()=>{
+  const {elements,requests,respond}=await selected();const draft=elements.get('chat-message');
+  draft.value='Original submission';elements.get('chat-form').dispatch('submit');
+  draft.value='New unsent draft';draft.dispatch('input');
+  await respond({},503);
+  assert.equal(draft.value,'New unsent draft');
+  assert.match(elements.get('transcript').textContent,/Original submission/);
+  assert.doesNotMatch(elements.get('transcript').textContent,/New unsent draft/);
+  assert.equal(elements.get('chat-send').disabled,true);assert.equal(requests.length,0);
+});
+
+test('TC-010: controller sends once, keeps an acknowledged message out of the draft and refreshes confirmed history without replay',async()=>{
   const harness=await selected();const {elements,requests,respond}=harness;
   elements.get('chat-message').value='Retain this message';
   elements.get('chat-form').dispatch('submit');elements.get('chat-form').dispatch('submit');
@@ -104,10 +117,13 @@ test('TC-010: controller sends once, keeps an acknowledged message out of the dr
   await respond({turn:{id:turnId,status:'completed'},message:{content:'Delivered'},session_id:'nedcom-main'});
   assert.equal(requests[0].url,'/api/v1/chat/sessions/nedcom-main/messages?offset=0');
   await exhaustUnavailable(harness);
-  assert.equal(elements.get('chat-message').value,'');assert.equal(elements.get('chat-send').disabled,true);
-  elements.get('chat-form').dispatch('submit');assert.equal(requests.length,0);
-  elements.get('chat-retry').dispatch('click');
-  await respond({session:{id:'nedcom-main',title:'NED Chat',source:'api_server'}});await respond({data:page(952)});
+  await harness.tick();await respond({},503);
+  assert.equal(elements.get('chat-message').value,'');
+  assert.equal(elements.get('chat-retry').hidden,true);
+  assert.match(elements.get('chat-status').textContent,/History is out of date/);
+  elements.get('latest').dispatch('click');
+  assert.equal(requests[0].url,'/api/v1/chat/sessions/nedcom-main/messages?offset=0');
+  await respond({data:page(952)});
   assert.equal(elements.get('chat-message').value,'');assert.equal(requests.length,0);
   elements.get('chat-message').value='New draft';elements.get('chat-message').dispatch('input');
   assert.equal(elements.get('chat-send').disabled,false);

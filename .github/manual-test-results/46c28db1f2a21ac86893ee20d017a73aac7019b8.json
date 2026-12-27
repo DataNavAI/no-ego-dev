@@ -1,0 +1,19 @@
+{
+  "candidate_sha": "46c28db1f2a21ac86893ee20d017a73aac7019b8",
+  "tested_at": "2026-12-26T12:36:56Z",
+  "environment": "macOS arm64, Node 25.6.1, local Chromium at 1280x900 and 390x844, disposable NED profiles, synthetic provider metadata and chat gateway",
+  "result": "pass",
+  "commands": [
+    "npm run test:spec -- --all",
+    "python -m pytest",
+    "npm run lint",
+    "npm run test:all",
+    "NED_DEMO_DIR=<outside-checkout> node --test <artifact-dir>/demo.mjs",
+    "ffmpeg playback frame sampling, reviewed for both captures"
+  ],
+  "observations": "Desktop OpenAI and mobile OpenRouter playback starts on the installed suggestions with the new model absent, shows model discovery in progress at about 1s, selection of the returned model at about 2s, and the configured model and completed synthetic reply at about 4–5s. Browser and API checks confirm discovery did not write the profile and the subsequent setup saved the selected model. The affected feature specs and pinned Hermes integration passed. No hosted runtime or live provider entitlement was tested.",
+  "playback_sha256": {
+    "desktop": "6370c504c15b9cc87cb1735655ef3a41d0f36944b6a7241439dc39039251dbcf",
+    "mobile": "8f88f84873935f3ceed4d0489abe0161249556af296adb3892541deee870455b"
+  }
+}

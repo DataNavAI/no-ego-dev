@@ -1,0 +1,12 @@
+{
+  "candidate_sha": "d9cd3c570044b1cf7fb4b175aeb476352b61d73f",
+  "result": "pass",
+  "tested_at": "2026-12-26T04:41:13Z",
+  "environment": "macOS arm64, isolated Chromium and mocked AWS CLI, synthetic credentials only",
+  "commands": [
+    "node --test docs/features/provider-identity/tests/TC-{001,006,007}.test.js",
+    "NED_AWS_DEMO_DIR=<external> node --test --test-name-pattern=\"Connect AWS verifies a private access key\" docs/features/provider-identity/tests/TC-007.test.js",
+    "ffmpeg slowed playback and frame inspection"
+  ],
+  "observations": "Reviewed exact-candidate recordings. The first clip at 00:02 shows masked key entry and at 00:03 shows the IAM user for review. The second clip holds the final frame and at 00:02 shows AWS connected and the automatic continuation. Synthetic Core acceptance read the same connected identity after advancing two days and opening a fresh server, then verified scoped use, root rejection, and disconnect. /Volumes/Agent/Codex/worktrees/aws-persistent-access/demo/connect.mp4 SHA-256 69bae9474a299aef980289282bb2ed26dd9e33ad2615a549b964163d2b456b4f. /Volumes/Agent/Codex/worktrees/aws-persistent-access/demo-final/connect.mp4 SHA-256 6ede4e102b8ac5e1b81369b03ece0249761f43396fb0e1496d09b7091909c310."
+}

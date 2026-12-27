@@ -20,29 +20,17 @@ test('TC-036: mobile shows Chat first and switches to the preserved workspace ta
   assert.equal(elements.get('left-pane').hidden,false);
   assert.equal(elements.get('preview').hidden,false);
 });
-function node(){
-  const target=new EventTarget();target.children=[];target.dataset={};target.attributes={};
-  target.setAttribute=(name,value)=>{target.attributes[name]=value;};target.removeAttribute=name=>delete target.attributes[name];
-  target.append=(...nodes)=>{for(const child of nodes){child.parentElement?.children.splice(child.parentElement.children.indexOf(child),1);child.parentElement=target;target.children.push(child);}};
-  target.insertBefore=(child,next)=>{target.append(child);target.children.pop();const index=target.children.indexOf(next);target.children.splice(index<0?target.children.length:index,0,child);};
-  target.replaceChildren=(...nodes)=>{target.children=nodes;target.mutations=(target.mutations||0)+1;target.textContent='';};
-  target.contains=child=>target.children.includes(child);return target;
-}
-test('TC-036: repeated notices remain dismissed, changed updates reappear and stale project events cannot leak',()=>{
-  const nodes=new Map(['chat-activity','chat-activity-content','project','chat-activity-dismiss'].map(id=>[id,node()]));
-  const document={getElementById:id=>nodes.get(id),createElement:node};
-  const project=nodes.get('project'),panel=nodes.get('chat-activity'),content=nodes.get('chat-activity-content');project.value='alpha';
-  const activity=mountActivity({document});
-  const update={itemId:'task',kind:'task',title:'<script>literal</script>',status:'blocked',time:new Date().toISOString()};
-  const send=(id,updates)=>activity.update([{id,activity:updates}]);
-  send('alpha',[update]);assert.equal(panel.hidden,false);assert.equal(content.children[0].children[1].textContent,update.title);
-  nodes.get('chat-activity-dismiss').dispatchEvent(new Event('click'));const mutations=content.mutations;
-  send('alpha',[update]);assert.equal(panel.hidden,true);assert.equal(content.mutations,mutations);
-  send('alpha',[{...update,status:'done'}]);assert.equal(panel.hidden,false);
-  project.value='beta';project.dispatchEvent(new Event('change'));assert.equal(panel.hidden,true);assert.equal(content.children.length,0);
-  send('alpha',[update]);assert.equal(panel.hidden,true);
-  send('beta',[]);assert.equal(panel.hidden,true);
-  activity.message();assert.equal(panel.hidden,false);assert.equal(content.textContent,'Updates unavailable.');
-  nodes.get('chat-activity-dismiss').dispatchEvent(new Event('click'));activity.message();assert.equal(panel.hidden,true);
-  activity.dispose();
+test('TC-036: inline updates coalesce by item, retain admitted work and cap bursts',()=>{
+  const project=new EventTarget();project.value='alpha';
+  let cards;
+  const activity=mountActivity({project,changed:rows=>{cards=rows;}});
+  const send=updates=>activity.update([{id:'alpha',name:'Alpha',activity:updates}]);
+  const now=Date.now();
+  const update={itemId:'task',kind:'task',title:'<script>literal</script>',status:'blocked',time:new Date(now).toISOString(),sequence:1};
+  send([update]);assert.equal(cards[0].title,update.title);
+  send([{...update,status:'done'}]);assert.equal(cards.length,1);assert.equal(cards[0].label,'Task · Done');
+  send(Array.from({length:25},(_,i)=>({...update,itemId:String(i),sequence:i+1})));
+  assert.equal(cards.length,20);assert.ok(cards.some(row=>row.itemId==='24'));
+  send([{...update,itemId:'old',time:new Date(now-91000).toISOString()},{...update,time:new Date(now+60000).toISOString()}]);
+  assert.deepEqual(cards,[]);
 });

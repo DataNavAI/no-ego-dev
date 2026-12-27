@@ -1,7 +1,6 @@
 import {createHash} from 'node:crypto';
 import {createHermesGateway} from './hermes.js';
 import {readProjectWork,readWorkspaceRunBindings} from './work.js';
-import {readActivity} from './activity.js';
 
 const active=new Set(['running','stopping','waiting_for_approval']);
 const maxConcurrent=4;
@@ -25,7 +24,7 @@ export function createVerifiedWorkReader({databasePath,home,env,gateway}={}){
     return result;
   }
   async function read(projects,{includeActivity=false}={}){
-    const snapshots=projects.map(project=>readProjectWork(databasePath,project.id,{includeRunBindings:true}));
+    const snapshots=projects.map(project=>readProjectWork(databasePath,project.id,{includeRunBindings:true,includeActivity}));
     await Promise.all(snapshots.flatMap(project=>project.items.filter(item=>item.status==='working').map(async item=>{
       const binding=item.runBinding;
       delete item.runBinding;
@@ -38,7 +37,7 @@ export function createVerifiedWorkReader({databasePath,home,env,gateway}={}){
     if(includeActivity)for(const project of snapshots){
       try{
         const items=new Map(project.items.map(item=>[item.id,item]));
-        project.activity=readActivity(databasePath,project.projectId,32).updates.map(update=>{
+        project.activity=project.activity.map(update=>{
           const item=items.get(update.itemId);
           if(!item)throw new Error('Activity item unavailable');
           return {...update,title:item.title,status:item.status};

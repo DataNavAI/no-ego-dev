@@ -1,5 +1,5 @@
 import {executionPlan} from './work-plan.js';
-const statuses=new Set(['planned','ready','working','claimed','blocked','done']);
+const statuses=new Set(['cancelled','cancelling','planned','ready','working','claimed','blocked','done']);
 export function dashboardModel(items){
   if(!Array.isArray(items)||items.length>50000)throw new Error('Invalid work');
   for(const item of items)if(typeof item.id!=='string'||!item.id||typeof item.title!=='string'||!['goal','subgoal','task','issue'].includes(item.type)||!statuses.has(item.status))throw new Error('Invalid work');
@@ -8,7 +8,7 @@ export function dashboardModel(items){
   // Reverse topological order: child totals are available before their parent.
   for(const item of [...plan.items].reverse()){
     const descendants=children.get(item.id)||[];
-    const executable=!descendants.length&&['task','issue'].includes(item.type);
+    const executable=item.status!=='cancelled'&&!descendants.length&&['task','issue'].includes(item.type);
     const progress={total:executable?1:0,completed:executable&&item.status==='done'?1:0,active:executable&&item.status==='working'?1:0,blocked:executable&&item.status==='blocked'?1:0};
     for(const child of descendants){const count=progressById.get(child.id);for(const key of Object.keys(progress))progress[key]+=count[key];}
     progressById.set(item.id,progress);

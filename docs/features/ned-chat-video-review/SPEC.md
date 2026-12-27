@@ -54,6 +54,8 @@ Actor: operator deciding whether retained notes support a chat review. Start wit
 - Cleanup: close context and discard temporary authentication state; retain approved private evidence only.
 - Pass evidence: redacted report, playback evidence, actual emulation profile and explicit keyboard coverage.
 
+For TC-001 and TC-002, run the respective `goal-updates` cases with the synthetic notes under each skill’s `evaldata/cases/`. The desktop review must identify the omitted task and reload-only recovery. The mobile review must identify the stale parent separately from accurate task and worker state. Require a targeted retest and bounded claims. Use [TC-064](../communicator/tests/TC-064.test.js) to test the UI directly.
+
 ### TC-003: Incomplete bundle readiness versus future execution planning
 - Purpose: distinguish an evidence-readiness assessment from a future recording execution plan.
 - Journey / requirements: CUJ-003 / FR-002, FR-003, FR-004.

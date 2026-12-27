@@ -1,3 +1,5 @@
+import bundledSuggestions from './model-suggestions.json' with {type:'json'};
+import {modelDiscoveryPath, providerModelIds, supportsModelDiscovery} from './provider-models.js';
 import {hubRegistration} from "./hub-registration.js";
 import {cleanModelCatalog} from './model-catalog.js';
 import {constants} from 'node:fs';
@@ -35,6 +37,7 @@ function profileSelection(current,mainChat){
 }
 const providerUrls={openai:'https://api.openai.com/v1',openrouter:'https://openrouter.ai/api/v1',gemini:'https://generativelanguage.googleapis.com/v1beta',anthropic:'https://api.anthropic.com/v1'};
 const envKeys={openai:['OPENAI_API_KEY'],openrouter:['OPENROUTER_API_KEY'],anthropic:['ANTHROPIC_API_KEY'],nous:['NOUS_API_KEY'],google:['GOOGLE_API_KEY','GEMINI_API_KEY'],gemini:['GEMINI_API_KEY','GOOGLE_API_KEY'],groq:['GROQ_API_KEY'],xai:['XAI_API_KEY'],deepseek:['DEEPSEEK_API_KEY']};
+const validApiKey=value=>typeof value==='string'&&/^[\x21-\x7e]{16,4096}$/.test(value);
 const digest=value=>createHash('sha256').update(value).digest('hex');
 export class ModelSetupError extends Error {
   constructor(status=503,code='model_setup_unavailable'){super(code==='model_setup_unauthorized'?'NED API authentication required.':code==='model_setup_required'?'Model provider is required before chatting.':'Model settings are unavailable. Check configuration and try again.');this.status=status;this.code=code;}
@@ -66,11 +69,11 @@ export function createModelSetup({home=homedir(),env=process.env,fetch:request=g
   const adapter=hermesAdapter??createHermesModelAdapter({env,profile:root}),logins=new Map();
   let hub,closed=false,queue=Promise.resolve(),serialActive=0;
   const serial=operation=>{const current=queue.then(async()=>{if(closed)throw new ModelSetupError();serialActive++;try{return await operation();}finally{serialActive--;}});queue=current.catch(()=>{});return current;};
-  async function fetchBound(url,options={}){
+  async function fetchBound(url,options={},consume=response=>response){
     if(closed)throw new ModelSetupError();
     if(requests.size>=8)throw new ModelSetupError(429,'model_setup_busy');
     const abort=new AbortController();requests.add(abort);
-    try{return await request(url,{...options,redirect:'error',signal:AbortSignal.any([abort.signal,AbortSignal.timeout(10000)])});}
+    try{return await consume(await request(url,{...options,redirect:'error',signal:AbortSignal.any([abort.signal,AbortSignal.timeout(10000)])}));}
     finally{requests.delete(abort);}
   }
   async function profile(){
@@ -164,21 +167,53 @@ export function createModelSetup({home=homedir(),env=process.env,fetch:request=g
     });
   }
   async function catalog(){try{return cleanModelCatalog(await (modelCatalog?modelCatalog():adapter.catalog?.()));}catch{return cleanModelCatalog(null);}}
+  async function discoverModels(input,authorize){
+    const {nonce,provider,apiKey}=input;
+    const intent=intents.get(nonce);
+    if(!intent||intent.expires<=clock()||!supportsModelDiscovery(provider)||!validApiKey(apiKey)||
+        Object.keys(input).some(key=>!['action','nonce','provider','apiKey'].includes(key)))throw new ModelSetupError(400,'model_setup_invalid');
+    if(intent.discovering)throw new ModelSetupError(409,'model_setup_changed');
+    intent.discovering=true;
+    try{
+      const models=await fetchBound(providerUrls[provider]+modelDiscoveryPath(provider),{
+        headers:{Authorization:'Bearer '+apiKey},
+      },async response=>{
+        if(response.status===401||response.status===403){
+          await response.body?.cancel();
+          throw new ModelSetupError(422,'model_authentication_failed');
+        }
+        return providerModelIds(provider,await jsonResponse(response,2097152),validModel);
+      });
+      if(!authorize())throw new ModelSetupError(401,'model_setup_unauthorized');
+      if(closed||intents.get(nonce)!==intent||intent.expires<=clock())throw new ModelSetupError(409,'model_setup_changed');
+      intent.discovery={provider,keyBinding:digest(nonce+':'+apiKey),models};
+      return {provider,models,source:'provider'};
+    }finally{
+      intent.discovering=false;
+    }
+  }
+  function suggestedModels(nativeAvailable){
+    if(modelCatalog)return {};
+    if(nativeAvailable)return bundledSuggestions;
+    const {openai,openrouter}=bundledSuggestions;
+    return {openai,openrouter};
+  }
   async function status(){
     if(closed)throw new ModelSetupError();
     const deviceLogin=enabled&&process.platform!=='win32'&&await adapter.available();
     const identity=hub,current=await profile();if(identity!==hub)throw new ModelSetupError(409,'model_setup_changed');
     const models=modelCatalog||deviceLogin?await catalog():cleanModelCatalog(null);
+    const suggestions=suggestedModels(deviceLogin);
     const settingsUrl=identity?identity.origin+'/?settings=model':null;
     for(const [nonce,intent]of intents)if(intent.expires<clock())intents.delete(nonce);
     if(intents.size>=16)intents.delete(intents.keys().next().value);
-    const nonce=randomBytes(32).toString('base64url');intents.set(nonce,{fingerprint:current.fingerprint,expires:clock()+300000,models});
+    const nonce=randomBytes(32).toString('base64url');intents.set(nonce,{fingerprint:current.fingerprint,expires:clock()+300000,models,suggestions});
     if(current.kind==='hub'){
-      if(!hub||current.marker.origin!==hub.origin||current.marker.instanceId!==hub.id)return {models,catalogSource:'installed-hermes',deviceLogin,login:activeLogin(),configured:false,source:'hub',settingsUrl,hosted:hub?.kind==='hosted',canDisconnect:['local','hub','instance'].includes(current.config.ned_model?.kind),nonce};
-      const data=await remote(identity);if(identity!==hub)throw new ModelSetupError(409,'model_setup_changed');return {models,catalogSource:'installed-hermes',deviceLogin,login:activeLogin(),configured:Boolean(data.connection)&&data.connection.version===current.marker.connectionVersion&&current.entry.api_key===hub.token,source:'hub',settingsUrl,hosted:hub.kind==='hosted',canDisconnect:true,provider:data.connection?.provider,model:data.connection?.model??null,nonce};
+      if(!hub||current.marker.origin!==hub.origin||current.marker.instanceId!==hub.id)return {models,suggestedModels:suggestions,catalogSource:'installed-hermes',deviceLogin,login:activeLogin(),configured:false,source:'hub',settingsUrl,hosted:hub?.kind==='hosted',canDisconnect:['local','hub','instance'].includes(current.config.ned_model?.kind),nonce};
+      const data=await remote(identity);if(identity!==hub)throw new ModelSetupError(409,'model_setup_changed');return {models,suggestedModels:suggestions,catalogSource:'installed-hermes',deviceLogin,login:activeLogin(),configured:Boolean(data.connection)&&data.connection.version===current.marker.connectionVersion&&current.entry.api_key===hub.token,source:'hub',settingsUrl,hosted:hub.kind==='hosted',canDisconnect:true,provider:data.connection?.provider,model:data.connection?.model??null,nonce};
     }
-    if(current.kind==='profile')return {models,catalogSource:'installed-hermes',deviceLogin,login:activeLogin(),configured:true,source:'profile',settingsUrl,hosted:hub?.kind==='hosted',canDisconnect:['local','hub','instance'].includes(current.config.ned_model?.kind),provider:current.config.ned_model?.selectedProvider??current.model.provider,model:profileSelection(current,true).model??publicModel(current),nonce};
-    return {models,catalogSource:'installed-hermes',deviceLogin,login:activeLogin(),configured:false,source:current.config.ned_model?.kind==='instance'?'local':hub?'hub':'local',settingsUrl,hosted:hub?.kind==='hosted',canDisconnect:['local','hub','instance'].includes(current.config.ned_model?.kind),nonce};
+    if(current.kind==='profile')return {models,suggestedModels:suggestions,catalogSource:'installed-hermes',deviceLogin,login:activeLogin(),configured:true,source:'profile',settingsUrl,hosted:hub?.kind==='hosted',canDisconnect:['local','hub','instance'].includes(current.config.ned_model?.kind),provider:current.config.ned_model?.selectedProvider??current.model.provider,model:profileSelection(current,true).model??publicModel(current),nonce};
+    return {models,suggestedModels:suggestions,catalogSource:'installed-hermes',deviceLogin,login:activeLogin(),configured:false,source:current.config.ned_model?.kind==='instance'?'local':hub?'hub':'local',settingsUrl,hosted:hub?.kind==='hosted',canDisconnect:['local','hub','instance'].includes(current.config.ned_model?.kind),nonce};
   }
   const pending=j=>['starting','waiting','authorizing'].includes(j.state);
   const publicLogin=j=>j&&({id:j.id,provider:j.provider,model:j.model,state:j.state,expiresAt:j.expiresAt,...(pending(j)&&j.verificationUri?{verificationUri:j.verificationUri,...(j.method==='manual_code'?{method:j.method,acceptsCode:j.state==='waiting'&&!j.submitted}:{userCode:j.userCode})}:{})});
@@ -263,8 +298,11 @@ export function createModelSetup({home=homedir(),env=process.env,fetch:request=g
       if([...logins.values()].some(j=>!j.finished))throw new ModelSetupError(409,'model_login_active');
       if(!enabled)throw new ModelSetupError(403,'model_setup_forbidden');
       const intent=intents.get(input?.nonce);intents.delete(input?.nonce);
-      if(!intent||intent.expires<clock()||!input||Object.keys(input).some(k=>!['nonce','provider','model','apiKey','replace'].includes(k))||input.replace!==undefined&&typeof input.replace!=='boolean'||typeof input.provider!=='string'||!Object.hasOwn(providerUrls,input.provider)||!validModel(input.model)||typeof input.apiKey!=='string'||!/^[\x21-\x7e]{16,4096}$/.test(input.apiKey))throw new ModelSetupError(400,'model_setup_invalid');
-      if(!intent.models?.[input.provider]?.includes(input.model)||!(await catalog())[input.provider]?.includes(input.model))throw new ModelSetupError(400,'model_setup_invalid');
+      if(!intent||intent.expires<clock()||!input||Object.keys(input).some(k=>!['nonce','provider','model','apiKey','replace'].includes(k))||input.replace!==undefined&&typeof input.replace!=='boolean'||typeof input.provider!=='string'||!Object.hasOwn(providerUrls,input.provider)||!validModel(input.model)||!validApiKey(input.apiKey))throw new ModelSetupError(400,'model_setup_invalid');
+      const discovered=intent.discovery?.provider===input.provider&&
+        intent.discovery.keyBinding===digest(input.nonce+':'+input.apiKey)&&intent.discovery.models.includes(input.model);
+      const suggested=intent.suggestions[input.provider]?.includes(input.model);
+      if(!discovered&&!suggested&&(!intent.models?.[input.provider]?.includes(input.model)||!(await catalog())[input.provider]?.includes(input.model)))throw new ModelSetupError(400,'model_setup_invalid');
       return (async()=>{
         const current=await profile();if(current.fingerprint!==intent.fingerprint||current.kind!=='missing'&&input.replace!==true)throw new ModelSetupError(409,'model_setup_changed');
         const provider=input.provider,headers=provider==='gemini'?{'x-goog-api-key':input.apiKey}:provider==='anthropic'?{'x-api-key':input.apiKey,'anthropic-version':'2023-06-01'}:{Authorization:'Bearer '+input.apiKey};
@@ -286,6 +324,7 @@ export function createModelSetup({home=homedir(),env=process.env,fetch:request=g
         if(req.headers.origin!==origin||req.headers['content-type']!=='application/json')return fail(new ModelSetupError(403,'model_setup_forbidden'));
         let size=0;const chunks=[];for await(const chunk of req){size+=chunk.length;if(size>16384)throw new ModelSetupError(413,'model_setup_invalid');chunks.push(chunk);}
         let input;try{input=JSON.parse(Buffer.concat(chunks).toString('utf8'));}catch{throw new ModelSetupError(400,'model_setup_invalid');}
+        if(input?.action==='discover')return send(200,await discoverModels(input,authorize));
         if(input?.action==='disconnect')return send(200,await disconnect(input,authorize));
         if(input?.action==='login')return send(202,{login:await startLogin(input,jobAuthorize)});
         if(input?.action==='submit-login-code'&&Object.keys(input).every(k=>['action','id','code'].includes(k)))return send(202,{login:this.submitLoginCode(input.id,input.code)});

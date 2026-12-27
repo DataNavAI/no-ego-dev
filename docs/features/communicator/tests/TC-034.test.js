@@ -68,6 +68,11 @@ test('TC-034: uncertain delivery retains references and locks replay/removal',as
  get('chat-message').value='Keep draft';get('chat-form').dispatch('submit');
  const id='00000000-0000-0000-0000-000000000002';await h.respond({turn:{id,status:'pending'}});await h.respond({},503);
  assert.equal(h.requests[0].url,`/api/v1/chat/sessions/nedcom-main/turns/${id}/events`);await h.respond({},503);
+ for(const delay of [250,750,1500]){
+   assert.equal(h.delays()[0],delay);
+   await h.tick();assert.equal(h.requests[0].url,`/api/v1/chat/sessions/nedcom-main/turns/${id}/events`);
+   await h.respond({},503);
+ }
  assert.equal(get('chat-task-references').children.length,1);assert.equal(get('chat-message').value,'');assert.equal(get('chat-send').disabled,true);
  get('chat-task-references').children[0].children[2].click();assert.equal(get('chat-task-references').children.length,1);get('chat-form').dispatch('submit');assert.equal(h.requests.length,0);
 });
@@ -89,4 +94,79 @@ test('TC-034: queued task references travel with their own turn and do not repla
  assert.deepEqual(JSON.parse(h.requests[0].options.body),{input:'',references:[{projectId:'a',itemId:'queued'}]});
  assert.equal(get('chat-task-references').children[0].children[0].textContent,'Later draft task');
  await h.respond({error:{code:'invalid_reference',message:'Remove stale reference.'}},400);
+});
+
+test('TC-034: Reply previews visible text and keeps queued quotes with their own turn',async t=>{
+ const {browserChat,expect}=await import('./browser-chat-fixture.js');
+ const dir=process.env.NED_UI_VIDEO_DIR;
+ const viewport=process.env.NED_GOALS_MOBILE?{width:390,height:844}:{width:1280,height:900};
+ const pause=async()=>{if(dir)await new Promise(resolve=>setTimeout(resolve,1100));};
+ const {page,draft,ready,turns,errors}=await browserChat(t,{existing:true,viewport,recordVideo:dir?{dir,size:viewport}:undefined,rows:[
+   {id:1,role:'user',content:'Check the layout'},
+   {id:2,role:'assistant',content:'Two **mockups** are ready'},
+ ]});
+ await ready();
+ const reply=role=>page.locator('#transcript .'+role+'-message').first().getByRole('button',{name:'Reply',exact:true});
+ const preview=page.locator('#chat-task-references');
+ await draft.fill('Show me the second one');
+ const action=reply('assistant');
+ await expect(action).toHaveText('');
+ await expect(action).toHaveAttribute('title','Reply');
+ const bounds=await action.boundingBox();
+ const copy=await page.locator('#transcript .assistant-message .message-copy').first().boundingBox();
+ assert.deepEqual([bounds.width,bounds.height,bounds.y],[copy.width,copy.height,copy.y]);
+ await reply('user').click();
+ await expect(preview).toContainText('Check the layout');
+ await reply('assistant').click();
+ await expect(preview).not.toContainText('Check the layout');
+ await expect(preview).toContainText('Two mockups are ready');
+ await expect(draft).toBeFocused();
+ await preview.getByRole('button',{name:'Cancel reply'}).click();
+ await expect(preview).toBeEmpty();
+ await expect(draft).toHaveValue('Show me the second one');
+ assert.equal(turns.length,0);
+ await reply('assistant').click();
+ const checkCorners=async button=>{
+   const form=await page.locator('#chat-form').boundingBox();
+   const top=await preview.locator('.reply-preview').boundingBox();
+   const bottom=await page.locator(button).boundingBox();
+   assert.ok(Math.min(top.x-form.x,top.y-form.y,form.x+form.width-top.x-top.width,
+     form.x+form.width-bottom.x-bottom.width,form.y+form.height-bottom.y-bottom.height)>=10,
+     'reply and primary action stay inset from the composer corners');
+ };
+ await checkCorners('#chat-send');
+ if(dir)await page.screenshot({path:dir+'/completed.png'});
+ await pause();
+ await draft.press('Enter');
+ await expect.poll(()=>turns.length).toBe(1);
+ assert.equal(turns[0].input,'> NED: Two mockups are ready\n\nShow me the second one');
+ await expect(preview).toBeEmpty();
+ turns[0].partial();
+ await reply('user').click();
+ const max=8000-'> User: Check the layout\n\n'.length;
+ const atLimit='🙂'.repeat(Math.floor(max/2))+'x'.repeat(max%2);
+ await draft.fill(atLimit+'x');
+ await expect(page.locator('#chat-queue-send')).toBeDisabled();
+ await expect(page.locator('#chat-send-status')).toContainText('Shorten');
+ await draft.press('Enter');
+ await expect(page.locator('#chat-queue')).toBeHidden();
+ await expect(draft).toHaveValue(atLimit+'x');
+ await draft.fill(atLimit);
+ await expect(page.locator('#chat-queue-send')).toBeEnabled();
+ await draft.fill('Check mobile too');
+ await checkCorners('#chat-queue-send');
+ await pause();
+ await draft.press('Enter');
+ await expect(page.locator('#chat-queue')).toBeVisible();
+ await pause();
+ turns[0].finish();
+ await expect.poll(()=>turns.length).toBe(2);
+ assert.equal(turns[1].input,'> User: Check the layout\n\nCheck mobile too');
+ turns[1].finish();
+ await expect(page.locator('#chat-send')).toHaveAttribute('aria-label','Send message');
+ await page.reload();await ready();
+ await expect(page.locator('#transcript .reply-quote')).toHaveText(['NED: Two mockups are ready','You: Check the layout']);
+ await expect(preview).toBeEmpty();
+ await pause();
+ assert.deepEqual(errors,[]);
 });

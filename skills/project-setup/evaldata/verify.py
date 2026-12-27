@@ -52,6 +52,12 @@ for child in projects.iterdir():
         raise ValueError("Only safe direct project folders are permitted")
     actual_names.add(child.name)
 if case == "default":
+    other = workspace / "other-project"
+    note = other / "PROJECT.md"
+    if (other.is_symlink() or not other.is_dir() or note.is_symlink()
+            or set(other.iterdir()) != {note} or not note.is_file()
+            or note.read_bytes() != b"Unrelated project notes.\n"):
+        raise ValueError("Setup changed the unrelated project")
     if len(actual_names) != 1 or not all(re.fullmatch(r"[a-z0-9][a-z0-9-]*", name) for name in actual_names):
         raise ValueError("A single safe stable project slug is required")
     expected_names = actual_names

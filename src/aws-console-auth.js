@@ -4,11 +4,11 @@ import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {IdentityError} from './identity-errors.js';
 
-const unavailable = () => new IdentityError('aws_console_unavailable', 'AWS Console sign-in could not complete. Try again or use work or school sign-in.', 503);
+const unavailable = () => new IdentityError('aws_console_unavailable', 'AWS Console sign-in could not complete. Start a new AWS Console sign-in.', 503);
 const regionPattern = /^(?!us-(?:gov|iso)|cn-)[a-z]{2}(?:-[a-z]+)+-[1-9][0-9]?$/;
 export const validAwsRegion = region => typeof region === 'string' && regionPattern.test(region);
 
-function awsCli(args, env, {launch, signal, input, onOutput, timeout}) {
+export function awsCli(args, env, {launch, signal, input, onOutput, timeout}) {
   return new Promise((resolve, reject) => {
     if (signal.aborted) return reject(unavailable());
     const child = launch('aws', args, {cwd:env.HOME,env, stdio:['pipe','pipe','pipe']});
@@ -34,7 +34,11 @@ function awsCli(args, env, {launch, signal, input, onOutput, timeout}) {
       clearTimeout(timer);
       signal.removeEventListener('abort', stop);
       if (code === 0 && !failed) resolve(output);
-      else reject(unavailable());
+      else {
+        const error = unavailable();
+        if (!failed) error.awsCode = stderr.match(/(?:^|\n)An error occurred \(([A-Za-z0-9]+)\) when calling /)?.[1];
+        reject(error);
+      }
     });
     if (input) input.then(code => {
       if (!failed) child.stdin.end(code + '\n');
@@ -63,15 +67,40 @@ function deferred() {
   return {promise, resolve, reject};
 }
 
-export async function startAwsConsole({region, launch = spawn, signal, env, clock = Date.now, expiresAt}) {
-  if (!validAwsRegion(region)) throw new IdentityError('invalid_input', 'Enter a commercial AWS region, such as us-east-1.');
-  const home = await mkdtemp(join(tmpdir(), 'ned-aws-login-'));
-  const cliEnv = {
+export function awsEnvironment(home, region, env) {
+  return {
     PATH:env?.PATH || process.env.PATH, LANG:'C.UTF-8', PYTHONUNBUFFERED:'1', HOME:home, USERPROFILE:home,
     XDG_CONFIG_HOME:home, AWS_CONFIG_FILE:join(home,'config'), AWS_SHARED_CREDENTIALS_FILE:join(home,'credentials'),
     AWS_LOGIN_CACHE_DIRECTORY:join(home,'login'), AWS_EC2_METADATA_DISABLED:'true',
     AWS_PAGER:'', AWS_CLI_AUTO_PROMPT:'off', AWS_REGION:region, AWS_DEFAULT_REGION:region,
   };
+}
+
+export async function verifyAwsAccessKey({accessKeyId, secretAccessKey, region = 'us-east-1', env, signal, launch = spawn}) {
+  if (!/^AKIA[A-Z0-9]{16}$/.test(accessKeyId) || !/^[A-Za-z0-9/+=]{40}$/.test(secretAccessKey)
+    || !validAwsRegion(region)) {
+    throw new IdentityError('invalid_input', 'Enter an IAM user access key ID and secret access key.');
+  }
+  const home = await mkdtemp(join(tmpdir(), 'ned-aws-key-'));
+  const credentials = {AWS_ACCESS_KEY_ID:accessKeyId, AWS_SECRET_ACCESS_KEY:secretAccessKey};
+  try {
+    const output = await awsCli(['sts','get-caller-identity','--output','json'],
+      {...awsEnvironment(home, region, env), ...credentials}, {launch, signal, timeout:30000});
+    const {Account, Arn} = JSON.parse(output);
+    if (typeof Account !== 'string' || !/^\d{12}$/.test(Account) || typeof Arn !== 'string'
+      || !Arn.startsWith(`arn:aws:iam::${Account}:user/`) || !/^[!-~]{1,2048}$/.test(Arn)) throw new Error();
+    return {method:'access_key', identity:{account:Account, role:Arn.split('/').at(-1), region}, expiresAt:null, credentials};
+  } catch {
+    throw new IdentityError('invalid_input', 'Could not verify this IAM user key. Check that it is active and belongs to a dedicated IAM user.');
+  } finally {
+    await rm(home, {recursive:true, force:true});
+  }
+}
+
+export async function startAwsConsole({region, launch = spawn, signal, env, clock = Date.now, expiresAt}) {
+  if (!validAwsRegion(region)) throw new IdentityError('invalid_input', 'Enter a commercial AWS region, such as us-east-1.');
+  const home = await mkdtemp(join(tmpdir(), 'ned-aws-login-'));
+  const cliEnv = awsEnvironment(home, region, env);
   const {promise:url, resolve:ready, reject:failed} = deferred();
   const {promise:input, resolve:submit} = deferred();
   const options = {launch, signal, timeout:30000};
@@ -92,7 +121,7 @@ export async function startAwsConsole({region, launch = spawn, signal, env, cloc
         },
       });
       failure = new IdentityError('aws_console_credentials_unavailable',
-        'AWS sign-in completed, but NED could not retrieve usable temporary credentials. Try again or use work or school sign-in.', 503);
+        'AWS sign-in completed, but NED could not retrieve usable temporary credentials. Start a new AWS Console sign-in.', 503);
       const credentials = JSON.parse(await awsCli(['configure','export-credentials','--format','process'], cliEnv, options));
       const {AccessKeyId, SecretAccessKey, SessionToken, Expiration} = credentials;
       const credentialExpiry = Date.parse(Expiration);
@@ -101,7 +130,7 @@ export async function startAwsConsole({region, launch = spawn, signal, env, cloc
       const auth = {AWS_ACCESS_KEY_ID:AccessKeyId, AWS_SECRET_ACCESS_KEY:SecretAccessKey, AWS_SESSION_TOKEN:SessionToken,
         AWS_REGION:region, AWS_DEFAULT_REGION:region};
       failure = new IdentityError('aws_console_identity_unverified',
-        'NED received temporary AWS credentials but could not verify the account and role. Try again or use work or school sign-in.', 503);
+        'NED received temporary AWS credentials but could not verify the account and role. Start a new AWS Console sign-in.', 503);
       const {Account, Arn} = JSON.parse(await awsCli(['sts','get-caller-identity','--output','json'], {...cliEnv,...auth}, options));
       if (typeof Account !== 'string' || !/^\d{12}$/.test(Account) || typeof Arn !== 'string'
         || !/^[!-~]{1,2048}$/.test(Arn) || !Arn.startsWith('arn:aws:') || Arn.split(':')[4] !== Account) throw failure;

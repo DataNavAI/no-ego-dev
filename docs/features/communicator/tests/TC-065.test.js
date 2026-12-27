@@ -10,7 +10,7 @@ test('TC-065: goal disclosures stay independent and keep their state and focus o
   const {page,ready}=await browserChat(t,{preparePage:page=>page.route('**/api/v1/projects/work',route=>
     route.fulfill({json:{projects:[{id:'alpha',name:'Alpha',items}]}}))});
   await ready();
-  await page.locator('#goals-pane-tab').click();
+  await page.locator('#goals-shortcut').click();
   const goals=page.locator('#goals-panel');
   const release=goals.getByRole('button',{name:'Release',exact:true});
   const monitor=goals.getByRole('button',{name:'Monitor',exact:true});

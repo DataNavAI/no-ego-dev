@@ -336,7 +336,7 @@ def load_eval(path: str | Path, case_id: str | None = None) -> EvalSpec:
     if "toolsets" in parameters:
         toolsets = parameters["toolsets"]
         if not isinstance(toolsets, list) or not toolsets or len(toolsets) > 4 or any(
-            not isinstance(name, str) or name not in {"terminal", "skills", "ned", "vision"} for name in toolsets
+            not isinstance(name, str) or name not in {"terminal", "skills", "ned", "vision", "file"} for name in toolsets
         ) or len(toolsets) != len(set(toolsets)) or "skills" not in toolsets:
             raise ValueError("parameters.toolsets must select distinct supported isolated toolsets")
     verification_script, verification_program, expected_artifacts = _load_post_agent_verifier(

@@ -8,14 +8,11 @@ import {fixture} from './fixtures.js';
 import {validatePreviewUrl} from '../../../../apps/com/src/projects.js';
 import {initialState,settleLoad,selectProject,selectSection,settleDetail,beginDetail,view} from '../../../../apps/com/src/public/state.js';
 import {clientHarness} from './client-harness.js';
-test('TC-006: delayed detail for the previous project cannot replace the new preview',async()=>{
-  const {elements,requests,respond}=await clientHarness();
-  elements.get('preview-retry').dispatch('click');const stale=requests.shift();
+test('TC-006: following a project does not probe preview details',async()=>{
+  const {elements,requests}=await clientHarness();
   const project=elements.get('project');project.value='b';project.dispatch('change');
-  await respond({project:{id:'b'},preview:{status:'unconfigured'}});
-  stale.resolve({ok:true,json:async()=>({project:{id:'a'},preview:{status:'available',url:'http://127.0.0.1:4321'}})});
-  await new Promise(resolve=>setImmediate(resolve));
-  assert.equal(project.value,'b');assert.equal(elements.get('preview-open').hidden,true);
+  assert.equal(project.dataset.name,'Beta');
+  assert.equal(requests.length,0);
 });
 test('TC-006: strict raw local URL policy',()=>{
   for(const value of ['http://localhost:80/','http://127.1:80/','http://2130706433:80/','http://127.0.0.1/','http://127.0.0.1:0/','http://127.0.0.1:65536/','http://127.0.0.1:80/?token=secret','http://u:p@127.0.0.1:80/','http://127.0.0.1:80/#x','https://127.0.0.1:80/','http://[::1]:80/','http://127.0.0.1:80/\\remote','http://127.0.0.1:80/\n']) assert.equal(validatePreviewUrl(value),null,value);
@@ -62,17 +59,4 @@ test('TC-006: deferred older response cannot restore link after registry reload 
   state=selectProject(state,'b');state=settleDetail(state,state.requestGeneration,{preview:{status:'unconfigured'}});
   resolve({preview:{status:'available',url:'http://127.0.0.1:99/'}});await response;
   assert.equal(state.projectId,'b');assert.equal(state.detail.preview.status,'unconfigured');
-});
-
-
-test('TC-006: preview retry restores focus to result without stealing intentional navigation',async()=>{
-  for(const intentional of [false,true]){
-    const {elements,document,respond}=await clientHarness();const retry=elements.get('preview-retry');
-    retry.focus();retry.dispatch('click');
-    assert.equal(retry.disabled,true);
-    if(intentional)elements.get('preview-tab').focus();
-    await respond({preview:{status:'available',url:'http://127.0.0.1:4321/'}});
-    assert.equal(elements.get('preview-open').hidden,false);assert.equal(retry.hidden,true);
-    assert.equal(document.activeElement,elements.get(intentional?'preview-tab':'preview-heading'));
-  }
 });

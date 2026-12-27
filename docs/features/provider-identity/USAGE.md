@@ -12,7 +12,7 @@ Replace the example port with the actual port. A queued request also shows a pro
 | Provider | What to prepare | What NED verifies |
 | --- | --- | --- |
 | GitHub | Install gh (the NED container includes it). NED wraps gh auth login with isolated per-request configuration; no separate GitHub App setup is needed. An explicitly configured legacy `NED_GITHUB_APP_CLIENT_ID` remains supported. | NED checks the login returned by gh api user and then saves that connection. Repository permissions and organization SSO approval remain separate. |
-| AWS | An existing AWS Console sign-in, or your organization’s AWS access portal and its region for work or school sign-in. | AWS confirms the Console session’s identity or issues temporary credentials for the selected work or school role. Configure the target service region on the AWS command if it differs from the Identity Center region. |
+| AWS | An AWS Console sign-in or a dedicated IAM user access key. | Console sign-in gives temporary access. A dedicated active IAM key supports unattended access across days. |
 | GoDaddy | A scoped Domains v3 PAT and the exact managed domain. The domain read requires `domains.domain:read`. | The provider returns the requested registered domain to the supplied PAT. NED does not infer broader domain permissions from this check. |
 
 Provider references: [GitHub App device flow](https://docs.github.com/en/apps/creating-github-apps/authenticating-with-a-github-app/generating-a-user-access-token-for-a-github-app#using-the-device-flow-to-generate-a-user-access-token), [AWS Identity Center](https://docs.aws.amazon.com/singlesignon/latest/OIDCAPIReference/API_StartDeviceAuthorization.html), [GoDaddy authentication](https://developer.godaddy.com/en/docs/api-users/auth).
@@ -33,8 +33,10 @@ Native provider connections are bound to the selected OS runtime home. The Hub-c
 
 From Chat on your instance in NED Hub, ask NED to use AWS. The instance runs
 `ned identity connect aws` locally. **Connect AWS** is available in Chat when AWS needs a connection. Select it and follow the
-sign-in in your browser. With **Continue to AWS**, choose your existing Console session and enter the authorization code from AWS in the private NED dialog. With **Use work or school AWS**, open the saved portal or enter your organization’s portal details once, approve in AWS, and choose an account and role if AWS returns more than one. NED displays the verified connection. Retry the original request. The container includes AWS CLI; the selected identity
+sign-in in your browser. With **Continue to AWS**, choose your existing Console session and enter the authorization code from AWS in the private NED dialog. NED displays the verified connection and automatically continues the Chat task that requested it. The container includes AWS CLI; the selected identity
 applies through `ned identity exec aws -- aws …`.
+
+For unattended access, open **Use an access key for unattended access** and privately enter a dedicated IAM user key issued with the permissions for the work. Check the verified AWS account and user, then confirm. NED saves the key in the encrypted identity vault so it is available after restart. When changing keys, verify the replacement before revoking the previous key in AWS. Disconnect removes the local copy. Revoke the key in AWS to stop upstream use. Keep both key values out of Chat, issues, and logs.
 
 If an upgrade retains a previously seeded container profile, synchronize the provider identity skill from the new image before starting a fresh chat. Preserve operator-edited skill files.
 
@@ -59,3 +61,30 @@ NED does not adopt ambient gh logins or copy another profile’s tokens. Each at
 Use `ned identity exec github -- gh api user` and an authorized relative repository API endpoint to check access. Identity verification alone does not prove private-repository or organization SSO access. Native gh must be installed; the image pins official gh2.88.1 with AMD64/ARM64 release archive checksums. Keep provider prompts and tokens out of chat/logs. [Official CLI login](https://cli.github.com/manual/gh_auth_login).
 
 Console connections use the remote sign-in command from AWS CLI 2.32.0 or later. NED stores the verified temporary credential until it expires and removes temporary CLI login files after the attempt. [AWS Console CLI sign-in](https://docs.aws.amazon.com/cli/latest/userguide/cli-configure-sign-in.html)
+
+### Enable ongoing AWS access on an instance
+
+Set the following in the instance's trusted runtime configuration, available
+to both private COM and scoped AWS CLI execution.
+
+| Setting | Value |
+| --- | --- |
+| `NED_AWS_WORKLOAD_ROLE_ARN` | IAM role ARN for the NED workload that can assume customer roles. |
+| `NED_AWS_WORKLOAD_PROFILE` | Dedicated AWS CLI profile that authenticates as that workload role. |
+| `NED_AWS_WORKLOAD_CONFIG_FILE` | Absolute path to the operator-managed AWS CLI config. |
+| `NED_AWS_WORKLOAD_CREDENTIALS_FILE` | Optional absolute path for explicitly configured source credentials. Prefer a renewable source. |
+| `NED_AWS_ONGOING_POLICY_ARN` | AWS managed policy shown to the customer at approval. Defaults to `arn:aws:iam::aws:policy/job-function/ViewOnlyAccess`. Choose the smallest policy that supports the workload. |
+
+The source profile must continue working after the customer's Console session
+expires. Configure its AWS permissions to assume only the intended NED customer
+roles. Supply AWS files as private instance configuration.
+
+In **Connect AWS**, choose **Set up ongoing AWS access**, complete a Console
+sign-in and review the account, role name and displayed policy. The signed-in
+identity needs permission to create the role and attach the policy. Grant
+`iam:DetachRolePolicy` and `iam:DeleteRole` for setup rollback. NED verifies
+assumption before saving. Instance operators can complete a live acceptance
+using an authorized disposable AWS account, and verify a scoped STS call after
+the initial customer credentials expire. Remove the test role in AWS IAM and
+disconnect in NED when finished. To revoke an ongoing grant in normal use,
+remove the role in AWS IAM. Disconnecting in NED removes the local grant.

@@ -54,6 +54,38 @@ test('TC-001: Core-owned model setup rejects missing Origin/header, unauthentica
   const denied=createCommunicatorServer({home:f.root,env:{HERMES_HOME:f.profile},databasePath:path.join(f.root,'ned.sqlite'),secretsEnabled:false});await denied.listen();t.after(()=>denied.close());assert.equal((await fetch(denied.url+'/api/v1/model-setup',{headers:{Authorization:'Bearer '+denied.apiCredential,'X-NED-Models':'1'}})).status,403);
 });
 
+test('TC-001: live discovery is read-only and binds new choices to the requesting setup key',async t=>{
+  const apiKey='synthetic-catalog-provider-key', model='fixture-new-chat';
+  let calls=0;
+  const f=await fixture(t,{fetch:async(url,options)=>{
+    calls++;
+    assert.equal(url,'https://api.openai.com/v1/models');
+    assert.equal(options.redirect,'error');
+    assert.equal(options.headers.Authorization,'Bearer '+apiKey);
+    return Response.json({data:[{id:model},{id:'text-embedding-fixture'},{id:model}]});
+  }});
+  const app=createCommunicatorServer({home:f.root,env:{HERMES_HOME:f.profile},databasePath:path.join(f.root,'ned.sqlite'),initializeDatabase:true,modelSetup:f.models});
+  await app.listen();t.after(()=>app.close());
+  const url=app.url+'/api/v1/model-setup';
+  const headers={Authorization:'Bearer '+app.apiCredential,'X-NED-Models':'1','Content-Type':'application/json',Origin:app.url};
+  const read=async()=>(await (await fetch(url,{headers})).json()).nonce;
+  const post=(body,overrides={})=>fetch(url,{method:'POST',headers:{...headers,...overrides},body:JSON.stringify(body)});
+  const nonce=await read(),input={nonce,provider:'openai',apiKey};
+  assert.equal((await post({action:'discover',...input},{Authorization:''})).status,401);
+  assert.equal((await post({action:'discover',...input},{Origin:'https://foreign.invalid'})).status,403);
+  assert.equal(calls,0);
+  const response=await post({action:'discover',...input});
+  assert.equal(response.status,200);
+  assert.deepEqual(await response.json(),{provider:'openai',models:[model],source:'provider'});
+  await assert.rejects(readFile(f.file),error=>error.code==='ENOENT');
+  assert.equal((await post({...input,model,apiKey:'synthetic-different-provider-key'})).status,400);
+  assert.equal(calls,1);
+  input.nonce=await read();
+  assert.equal((await post({action:'discover',...input})).status,200);
+  assert.equal((await post({...input,model})).status,200);
+  assert.equal(parse(await readFile(f.file,'utf8')).model.default,model);
+});
+
 test('TC-001: API credential revocation during provider validation prevents profile mutation',async t=>{
   let f;
   f=await fixture(t,{config:'agent: {max_turns: 5}\n',fetch:async()=>{await writeFile(path.join(f.root,'.ned/core/operator-token'),'b'.repeat(64)+'\n',{mode:0o600});return new Response('{}');}});

@@ -2,7 +2,6 @@ import {apiFetch} from './api-client.js';
 
 const names = {github: 'GitHub', aws: 'AWS', godaddy: 'GoDaddy'};
 const fields = {
-  aws: [['startUrl', 'AWS access portal URL'], ['region', 'Identity Center region (if your portal URL doesn’t include it)']],
   godaddy: [['domain', 'Managed domain'], ['token', 'GoDaddy personal access token', 'password']],
 };
 
@@ -303,7 +302,7 @@ export function mountProviderIdentity({document, fetch: request = apiFetch} = {}
       controls.forEach(control => {control.disabled = true;});
       if (!automatic) statusNode.textContent = provider === 'aws' && name === 'complete'
         ? 'Verifying your AWS sign-in…'
-        : '';
+        : pending?.ongoing && name === 'confirm' ? 'Setting up ongoing AWS access…' : '';
       let refreshCards = true;
       try {
         const result = await api(`/${provider}/${name}`, 'POST', body, name === 'disconnect' ? connection.connectionId : pending?.id);
@@ -314,6 +313,16 @@ export function mountProviderIdentity({document, fetch: request = apiFetch} = {}
         if (JSON.stringify(result) === JSON.stringify(connection)) {
           if (automatic) refreshCards = false;
           else statusNode.textContent = 'Still waiting for provider approval.';
+          return;
+        }
+        const completed = pending && ['complete','confirm','poll','select'].includes(name)
+          && result.provider === provider && result.status === 'connected' && !result.request
+          && result.connectionId && result.connectionId !== connection.connectionId;
+        const resumed = completed && !document.dispatchEvent(new CustomEvent('ned-provider-verified', {
+          cancelable: true, detail: {provider, requestId: pending.id},
+        }));
+        if (resumed && done) {
+          done();
           return;
         }
         if (done && !result.request) {
@@ -392,7 +401,9 @@ export function mountProviderIdentity({document, fetch: request = apiFetch} = {}
         section.append(remove, confirmation);
       }
     } else if (compact&&(provider==='github'||!['sign_in','confirm'].includes(pending.state))) {
-      const review=button('Connect',()=>void openModal({provider,request_id:pending.id},review));section.append(review);
+      const review=button('Connect',()=>void openModal({provider,request_id:pending.id},review));
+      review.className = 'provider-primary';
+      section.append(review);
     } else if (provider === 'github' && pending.state === 'requested') {
       section.append(button('Get sign-in code', () => action('start', {})));
       if (context.startGitHub) queueMicrotask(() => {
@@ -405,50 +416,46 @@ export function mountProviderIdentity({document, fetch: request = apiFetch} = {}
         void action('start',values,{providerTab});
       }
       const connect = button('Continue to AWS', () => launch({mode:'console'}));
-      connect.className = 'provider-primary';
-      const work = button('Use work or school AWS', () => {
-        if (connection.portal) launch({mode:'sso',...connection.portal});
-        else { form.hidden = false; work.hidden = true; form.querySelector('input').focus(); }
-      });
+      if (!connection.ongoingAvailable) connect.className = 'provider-primary';
+      guidance.textContent = 'Sign in with an AWS Console IAM user or assumed role. Root accounts can’t connect.';
+      guidance.id = `${prefix}-console-help`;
+      connect.setAttribute('aria-describedby', guidance.id);
+      const setup = node('details');
+      setup.className = 'provider-access-key';
+      setup.append(node('summary','Use an access key for unattended access'));
+      const instructions = node('p','Use a dedicated IAM user key with only the permissions NED needs. NED stores it privately until you disconnect or rotate it.');
       const form = node('form');
-      form.hidden = true;
-      for (const [name,label] of fields.aws) {
-        const input = node('input');
-        input.name = name;
-        input.id = `${prefix}-aws-${name}`;
-        input.required = name === 'startUrl';
-        input.maxLength = 253;
-        input.autocapitalize = 'none';
-        const field = node('label',label);
-        field.htmlFor = input.id;
-        form.append(field,input);
+      form.autocomplete = 'off';
+      for (const [name, text, length] of [['accessKeyId','Access key ID',20],['secretAccessKey','Secret access key',40]]) {
+        const field = node('input');
+        field.type = 'password';
+        field.name = name;
+        field.id = `${prefix}-aws-${name}`;
+        field.required = true;
+        field.maxLength = length;
+        field.autocomplete = 'off';
+        const label = node('label',text);
+        label.htmlFor = field.id;
+        form.append(label,field);
       }
-      const submit = node('button','Continue to work or school sign-in');
-      submit.type = 'submit';
-      form.append(submit);
+      const verify = node('button','Verify AWS access key');
+      verify.type = 'submit';
+      form.append(verify);
       form.addEventListener('submit', event => {
         event.preventDefault();
-        launch({mode:'sso',...Object.fromEntries(new FormData(form))});
+        const values = Object.fromEntries(new FormData(form));
+        form.reset();
+        void action('start',{mode:'access_key',...values});
       });
-      if (done) {
-        guidance.textContent = 'Choose how you sign in to AWS.';
-        const choices = node('div');
-        choices.className = 'aws-sign-in-choices';
-        for (const [control, description] of [
-          [connect, 'Use an IAM user or assumed role from the AWS Console. Root accounts can’t connect.'],
-          [work, 'Use your organization’s AWS access portal.'],
-        ]) {
-          const label = node('span', control.textContent);
-          control.setAttribute('aria-label', label.textContent);
-          const detail = node('span', description);
-          detail.className = 'aws-sign-in-description';
-          detail.id = `${prefix}-${control === connect ? 'console' : 'work'}-help`;
-          control.setAttribute('aria-describedby', detail.id);
-          control.replaceChildren(label, detail);
-          choices.append(control);
-        }
-        section.append(choices, form);
-      } else section.append(connect, work, form);
+      setup.append(instructions,form);
+      if (connection.ongoingAvailable) {
+        const ongoing = button('Set up ongoing AWS access', () => launch({mode:'ongoing'}));
+        ongoing.className = 'provider-primary';
+        ongoing.setAttribute('aria-describedby', guidance.id);
+        connect.textContent = 'Sign in for temporary access';
+        section.append(ongoing);
+      }
+      section.append(connect,setup);
     } else if (provider === 'aws' && pending.state === 'console_code') {
       if (done) guidance.textContent = 'Finish signing in on AWS, then paste the authorization code here.';
       section.append(link(pending.url, 'Open AWS sign-in'));
@@ -470,7 +477,19 @@ export function mountProviderIdentity({document, fetch: request = apiFetch} = {}
         input.value = '';
         void action('complete',{code});
       });
-      section.append(form);
+      const recovery = node('details');
+      recovery.className = 'provider-access-key';
+      recovery.append(node('summary','AWS showed an error or no code'),
+        node('p','If AWS shows “400 Bad Request” or “Unable to complete your request”, copy the sign-in link and open it in a new private browser window. Sign in there, then paste the authorization code into this dialog before the timer expires.'),
+        button('Copy AWS sign-in link', async () => {
+          try {
+            await globalThis.navigator.clipboard.writeText(pending.url);
+            statusNode.textContent = 'AWS sign-in link copied. Paste it into the private window.';
+          } catch {
+            statusNode.textContent = 'Copy the address from the Open AWS sign-in link using its context menu.';
+          }
+        }));
+      section.append(form,recovery);
     } else if (provider === 'aws' && pending.state === 'choose') {
       for (const {account,label,role} of pending.choices) {
         section.append(button(`${label} · ${account} · ${role}`, () => action('select',{account,role})));
@@ -520,21 +539,45 @@ export function mountProviderIdentity({document, fetch: request = apiFetch} = {}
         pollButton=button('Check approval',()=>action('poll'));section.append(pollButton);
       }
     } else {
-      const confirm = button('Confirm connection', () => action('confirm'));
+      const ongoing = pending.ongoing;
+      const confirm = button(ongoing ? 'Approve ongoing access' : 'Confirm connection', () => action('confirm'));
       confirm.className = 'provider-primary';
-      section.append(node('p', `Verified ${summary(pending.identity)}. Use this identity for NED?`), confirm);
+      if (ongoing) {
+        const policy = ongoing.policy.split('/').at(-1);
+        section.append(node('p', `Signed in as ${summary(pending.identity)}.`),
+          node('p', `NED will create IAM role ${ongoing.roleName} with the AWS managed policy ${policy}.`),
+          node('p', 'NED can use this role after you sign out. You can remove access by deleting the role in AWS IAM.'));
+      } else section.append(node('p', `Verified ${summary(pending.identity)}. Use this identity for NED?`));
+      section.append(confirm);
     }
+    let timer;
     if (provider === 'aws' && Number.isFinite(pending?.expiresAt)) {
-      const timer = node('p');
+      timer = node('p');
       timer.className = 'provider-countdown';
       timer.setAttribute('role', 'timer');
       timer.dataset.awsDeadline = pending.expiresAt;
       if (paintAwsCountdown(timer, Date.now()) && awsCountdownTick === undefined) {
         awsCountdownTick = setTimeout(refreshAwsCountdowns, 1000);
       }
-      section.append(timer);
     }
-    if(pending){const cancel=button('Cancel connection',()=>action('cancel'));if((compact||done)&&pollButton){const actions=node('div');actions.className='provider-secondary-actions';actions.append(pollButton,cancel);section.append(actions);}else section.append(cancel);}
+    if (pending) {
+      const cancel = button('Cancel connection', () => action('cancel'));
+      if ((compact || done) && pollButton) {
+        if (timer) section.append(timer);
+        const actions = node('div');
+        actions.className = 'provider-secondary-actions';
+        actions.append(pollButton, cancel);
+        section.append(actions);
+      } else if (timer && (compact || done)) {
+        const meta = node('div');
+        meta.className = 'provider-request-meta';
+        meta.append(timer, cancel);
+        section.append(meta);
+      } else {
+        if (timer) section.append(timer);
+        section.append(cancel);
+      }
+    }
     return section;
   }
 

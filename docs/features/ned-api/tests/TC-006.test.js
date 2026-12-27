@@ -46,6 +46,7 @@ test('TC-006: direct UI validates before loading data, remembers access and forg
 
 test('TC-006: API401 clears stale access, preserves the draft and never resends messages',{timeout:45000},async context=>{
   const fixture=await browserChat(context);await fixture.ready();await fixture.draft.fill('Keep this unsent draft');
+  await fixture.page.locator('#context-toggle').click();
   await writeFile(path.join(fixture.home,'.ned/core/operator-token'),'c'.repeat(64)+'\n',{mode:0o600});
   await fixture.page.locator('#debug-tab').click();await expect(fixture.page.locator('#access-gate')).toBeVisible();
   assert.equal(await fixture.page.evaluate(()=>localStorage.getItem('ned.instance-access.v1')),null);
@@ -74,6 +75,7 @@ test('TC-006: Hub connection hides private credentials from initial paint throug
     await page.reload({waitUntil:'domcontentloaded'});await requested;
     await expect(page.locator('#access-gate')).toBeVisible();await expect(page.locator('#access-token')).toBeHidden();await expect(page.locator('#access-submit')).toBeHidden();
     release();await fixture.ready();await expect(page.locator('#access-token')).toBeHidden();assert.equal(await page.evaluate(()=>localStorage.getItem('ned.instance-access.v1')),null);
+    await page.locator('#context-toggle').click();
     await page.route('**/api/v1/health',route=>route.fulfill({status:401,headers:{'x-ned-hub-access':'1'},body:'{}'}));
     await page.locator('#debug-tab').click();await expect(page.locator('#access-gate')).toBeVisible();await expect(page.locator('#access-token')).toBeHidden();await expect(page.locator('#access-retry')).toBeVisible();assert.equal(fixture.turns.length,0);
   }finally{release();}

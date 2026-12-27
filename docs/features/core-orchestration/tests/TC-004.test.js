@@ -185,3 +185,19 @@ test('TC-004: delayed session and capability decisions cannot revive a stopped p
     release();await ticking;assert.deepEqual(fixture.core.getAttempt(fixture.projectId,attempt.id),before);assert.equal(fixture.runs.size,0);assert.equal(fixture.core.getAttempt(fixture.projectId,attempt.id).bindings.length,0);
   });
 });
+
+test('TC-004: cancelling the task requests a real worker stop and retains cancellation after the run settles',async t=>{
+  const fixture=await runtimeFixture(t);
+  const attempt=await fixture.attempt();
+  await fixture.tick();
+  const {core,projectId,runtime,runs,task}=fixture;
+  const row=core.getAttempt(projectId,attempt.id);
+  await core.cancelTask(projectId,row.taskId,{},'cancel-task');
+  await runtime.maintenance();
+  assert.equal(runs.get(row.runId).stopRequested,true);
+  assert.equal(core.getAttempt(projectId,row.id).state,'stopping');
+  runs.get(row.runId).status='cancelled';
+  await runtime.maintenance();
+  assert.equal(core.getAttempt(projectId,row.id).state,'cancelled');
+  assert.equal((await task.getItem(row.taskId)).status,'cancelled');
+});

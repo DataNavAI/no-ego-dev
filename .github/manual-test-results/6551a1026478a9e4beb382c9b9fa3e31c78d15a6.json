@@ -1,0 +1,11 @@
+{
+  "candidate_sha": "6551a1026478a9e4beb382c9b9fa3e31c78d15a6",
+  "result": "pass",
+  "tested_at": "2026-12-24T22:14:04.867629+00:00",
+  "environment": "Chromium desktop and mobile, disposable Core database and synthetic gateway",
+  "commands": [
+    "NED_UI_VIDEO_DIR=<private> node --test docs/features/communicator/tests/TC-064.test.js",
+    "NED_GOALS_MOBILE=1 NED_UI_VIDEO_DIR=<private> node --test docs/features/communicator/tests/TC-064.test.js"
+  ],
+  "observations": "Reviewed local playback under inline-goals/94790d483d3e453b205772029788f98305c5aea1 with the user-provided completion card as reference. No top activity toast. Mobile 5\u201311s and desktop 5\u201310s show two task states under one goal, two independent tasks, worker count and preserved draft. At 12\u201313s mobile and 11\u201312s desktop a single summary survives reload and Ask adds a reference. After reset at 14\u201315s mobile and 13\u201314s desktop the new completion sits between the question and visible streaming reply. desktop.mp4 SHA256 b6b8a821a133f3b97c927831a011f9b449ac8ad1d9c1c24b92c65c31445b5254. mobile.mp4 SHA256 a6d22401fa99ac6f8c06a8c93099492ee753f8e65b5dc9704c2831d3f8eae044."
+}

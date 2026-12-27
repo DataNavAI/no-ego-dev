@@ -5,6 +5,12 @@ const namespace='communicator-chat';
 export const defaultChatId='nedcom-main';
 export const validChatId=id=>typeof id==='string'&&/^(?:nedcom-main|nedcom-main-[a-f0-9-]{36})$/.test(id);
 
+// Attempt events use a separate sequence space from task/goal events.
+function phaseSequence(sql){
+  if(!sql.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name='ned_core_events'").get())return 0;
+  return sql.prepare('SELECT COALESCE(MAX(sequence),0) AS seq FROM ned_core_events').get().seq;
+}
+
 export function chatSelection(databasePath,identity,change){
   if(!databasePath||databasePath===':memory:'){if(change)throw new Error('Chat storage unavailable');return defaultChatId;}
   if(!change){
@@ -29,29 +35,36 @@ export function chatSelection(databasePath,identity,change){
       db.setFeatureValue(namespace,identity,change.next);
       const boundary=db.connection.prepare('SELECT COALESCE(MAX(sequence),0) AS seq FROM ned_task_events').get();
       db.setFeatureValue('chat-goal-boundary',change.next,boundary.seq);
+      db.setFeatureValue('chat-phase-boundary',change.next,phaseSequence(db.connection));
       return true;
     });
   }finally{db.close();}
 }
 
-export function goalBoundary(databasePath,session){
-  if(session===defaultChatId)return 0;
+export function workBoundaries(databasePath,session){
   const db=openNedDatabaseReadOnly({databasePath});
   try{
-    const row=db.prepare("SELECT value FROM ned_feature_data WHERE namespace='chat-goal-boundary' AND key=?").get(session);
-    if(row)return JSON.parse(row.value);
-    // Upgrade an existing reset session without importing earlier completions.
-    const writable=openNedDatabase({databaseUrl:databasePath});
-    try{
-      return writable.write(()=>{
-        const previous=writable.getFeatureValue('chat-goal-boundary',session);
-        if(previous!==null)return previous;
-        const value=writable.connection.prepare('SELECT COALESCE(MAX(sequence),0) AS seq FROM ned_task_events').get().seq;
-        writable.setFeatureValue('chat-goal-boundary',session,value);
-        return value;
-      });
-    }finally{writable.close();}
+    const read=db.prepare('SELECT value FROM ned_feature_data WHERE namespace=? AND key=?');
+    const goal=read.get('chat-goal-boundary',session),phase=read.get('chat-phase-boundary',session);
+    if(goal&&phase)return {goalBoundary:JSON.parse(goal.value),phaseBoundary:JSON.parse(phase.value)};
   }finally{db.close();}
+  // Upgrade an existing reset session without importing earlier activity.
+  const writable=openNedDatabase({databaseUrl:databasePath});
+  try{
+    return writable.write(()=>{
+      function boundary(key,current){
+        const previous=writable.getFeatureValue(key,session);
+        if(previous!==null)return previous;
+        const value=current();
+        writable.setFeatureValue(key,session,value);
+        return value;
+      }
+      return {
+        goalBoundary:boundary('chat-goal-boundary',()=>writable.connection.prepare('SELECT COALESCE(MAX(sequence),0) AS seq FROM ned_task_events').get().seq),
+        phaseBoundary:boundary('chat-phase-boundary',()=>phaseSequence(writable.connection)),
+      };
+    });
+  }finally{writable.close();}
 }
 
 export function coreAgentActivity(databasePath){

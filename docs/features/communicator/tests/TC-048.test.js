@@ -12,10 +12,10 @@ test('TC-048: mobile navigation and authenticated reaction persistence',async t=
   const navigation=page.locator('#navigation-toggle');
   await expect(navigation).toHaveAccessibleName('More');
   const chat=page.locator('#chat');
-  await expect(page.locator('#dashboard-shortcut')).toBeHidden();
-  await navigation.press('Enter');await expect(page.locator('#dashboard-shortcut')).toBeVisible();
-  await page.locator('#dashboard-shortcut').press('Escape');await expect(navigation).toBeFocused();
-  await expect(page.locator('#dashboard-shortcut')).toBeHidden();
+  await expect(page.locator('#artifacts-shortcut')).toBeHidden();
+  await navigation.press('Enter');await expect(page.locator('#artifacts-shortcut')).toBeVisible();
+  await page.locator('#artifacts-shortcut').press('Escape');await expect(navigation).toBeFocused();
+  await expect(page.locator('#artifacts-shortcut')).toBeHidden();
   await page.locator('#mobile-project-toggle').click();await expect(chat).toBeHidden();await expect(page.locator('#preview')).toBeVisible();
   await page.locator('#context-close').click();await expect(page.locator('#mobile-project-toggle')).toBeFocused();await expect(chat).toBeVisible();
   await expect(page.locator('.user-message .message-reaction')).toHaveCount(0);
@@ -67,7 +67,7 @@ test('TC-048: mobile navigation and authenticated reaction persistence',async t=
   await expect(chat).toBeFocused();
   await expect(navigation).toBeHidden();
   await expect(chat).toBeVisible();
-  await expect(page.locator('#preview')).toBeVisible();
+  await expect(page.locator('#preview')).toBeHidden();
   assert.deepEqual(fixture.turns,[]);
   assert.deepEqual(fixture.errors,[]);
 });

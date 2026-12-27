@@ -41,7 +41,12 @@ test('TC-046: chat roles and primary action use a distinct, readable palette',{t
     assert.deepEqual(active.bg,user.bg);
     assert.notDeepEqual(active.bg,disabled.bg);
     assert.ok(contrast(active.fg,active.bg)>=3);
-    assert.ok(contrast((await style('#chat-form')).outline,canvas.bg)>=3);
+    const form=page.locator('#chat-form');
+    const {outline}=await style('#chat-form');
+    assert.ok(contrast(outline,canvas.bg)>=3);
+    assert.equal(new Set(outline).size,1,'composer focus uses a neutral color');
+    await expect(form).toHaveCSS('outline-offset','-2px');
+    await expect(draft).toHaveCSS('outline-style','none');
     assert.equal(await page.evaluate(()=>globalThis.document.documentElement.scrollWidth<=globalThis.innerWidth),true);
     if(process.env.NED_UI_EVIDENCE_DIR)await page.screenshot({path:join(process.env.NED_UI_EVIDENCE_DIR,device+'-palette.png')});
   });

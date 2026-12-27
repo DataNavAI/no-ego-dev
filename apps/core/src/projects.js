@@ -68,7 +68,11 @@ export function createProjectReader({databasePath,home,env=process.env} = {}) {
     });
   }
   return {
-    list:()=>({projects:registry().map(metadata)}),
+    list:({forWork=false}={})=>({projects:registry().map(row=>{
+      const project=metadata(row);
+      if(forWork&&home==='/opt/data'&&row.path.startsWith('/opt/data/projects/'))project.outputRoot=row.path;
+      return project;
+    })}),
     async detail(id,signal) {
       if(typeof id!=='string' || !/^[A-Za-z0-9_-]{1,256}$/.test(id))throw new ProjectError('project_unavailable',404,'Project is unavailable.');
       const row=registry(id);if(!row)throw new ProjectError('project_unavailable',404,'Project is unavailable.');

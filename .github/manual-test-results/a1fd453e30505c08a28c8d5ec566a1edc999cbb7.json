@@ -1,0 +1,10 @@
+{
+  "candidate_sha": "a1fd453e30505c08a28c8d5ec566a1edc999cbb7",
+  "result": "pass",
+  "tested_at": "2026-12-26T13:43:43.861Z",
+  "environment": "Disposable private COM and mobile Chromium with synthetic AWS sign-in",
+  "commands": [
+    "node --test --test-name-pattern \"AWS Console opens\" docs/features/provider-identity/tests/TC-007.test.js"
+  ],
+  "observations": "Reviewed the exact-candidate recording linked in PR #478. At 0:06 the code form shows the recovery disclosure. At 0:07–0:09 recovery explains private-window retry and confirms copying the same URL with the timer intact. At 0:11 Chat resumes after successful synthetic authorization. A fresh live request from the deployed CLI opened the devbot account login form. The expired browser session prevented completing live authentication."
+}

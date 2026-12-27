@@ -106,7 +106,7 @@ def main():
         return json.loads(value.stdout)
 
     # The only tracking mutation the fixture performs is project initialization.
-    cli("task", "init")
+    project_id = cli("task", "init")["projectId"]
     if cli("goal", "list") or cli("task", "list"):
         raise AssertionError("Completion acceptance must start without seeded work")
     gateway = """
@@ -147,7 +147,11 @@ process.on('SIGTERM',()=>void app.close());
         children.enter_context(process(["node", "--input-type=module", "-e", node], env, project))
         wait(lambda: listen(com_origin, "/api/v1/health", token), 15, "Infrastructure: COM unavailable")
         prefix = "/api/v1/chat/sessions"
-        session = request(com_origin, prefix, token, {})["session"]["id"]
+        # Generic sessions skip the interactive planner configuration.
+        opened = request(com_origin, f"{prefix}/fixed", token, {})
+        session = opened["session"]["id"]
+        if session != "nedcom-main" or opened.get("active_turn"):
+            raise AssertionError("Expected fresh main Chat with no active turn")
         route = f"{prefix}/{session}"
         started = time.monotonic()
         turn = request(com_origin, route + "/chat", token,
@@ -271,6 +275,27 @@ process.on('SIGTERM',()=>void app.close());
                 if len(closed) != 1 or len(child_done_times) != len(tasks) or any(t > closed[0]["createdAt"] for t in child_done_times):
                     failures.append("goal closed after verified task completions")
             return failures
+
+        # Full CLI snapshots spawn several processes. Keep them off the initial
+        # timing path, then verify the entire history and delivery as usual.
+        project_route = f"/api/core/v1/projects/{project_id}"
+        while time.monotonic() - started < 30:
+            current = request(com_origin, f"{route}/turns/{turn['id']}", token)
+            if current.get("stream", {}).get("text", "").strip():
+                mark("visible_text")
+            if current["turn"]["status"] != "pending":
+                break
+            if "goal" not in timing:
+                work = request(com_origin, project_route + "/work", token)["data"]
+                if any(item["type"] == "goal" for item in work["items"]):
+                    mark("goal")
+            if "worker" not in timing:
+                attempts = request(com_origin, project_route + "/attempts", token)["data"]
+                if any(a.get("runId") and a.get("sessionId") and a["sessionId"] != session for a in attempts):
+                    mark("worker")
+            if "worker" in timing:
+                break
+            time.sleep(0.25)
 
         chat_status = "pending"
         while True:

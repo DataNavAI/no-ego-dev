@@ -2,21 +2,61 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {browserChat,expect} from './browser-chat-fixture.js';
 const item=(id,type='task',status='ready',parentId=null)=>({id,title:id,type,status,parentId,priority:2,createdAt:'2026-11-07',dependsOn:[]});
-const work={projectId:'alpha',items:[item('Launch','goal','planned'),item('Design','task','done','Launch'),item('Build','task','working','Launch'),item('Review','task','blocked','Launch')]};
-
-test('TC-041: Goals retains work progress while Dashboard has only a project-specific server empty state',async t=>{
- const f=await browserChat(t);await f.ready();const {page}=f;
- await page.route('**/api/v1/projects',route=>route.fulfill({json:{projects:[{id:'alpha',name:'Alpha'},{id:'beta',name:'Beta'}]}}));
- await page.route('**/api/v1/projects/*',route=>route.fulfill({json:{preview:{status:'none'}}}));
- await page.route('**/api/v1/projects/work',route=>route.fulfill({json:{projects:[{id:'alpha',name:'Alpha',items:work.items}]}}));
- await page.route('**/api/v1/dashboards/*',route=>route.fulfill({json:{dashboard:null,revision:0}}));
- await page.reload();await f.ready();await f.draft.fill('Keep this draft');
- const select=id=>page.locator('#project').evaluate((node,id)=>{node.value=id;node.dispatchEvent(new Event('change'));},id);
- await select('alpha');await page.locator('#dashboard-tab').click();await expect(page.locator('#dashboard')).toContainText('No dashboard registered');await expect(page.locator('#dashboard .dashboard-summary')).toHaveCount(0);
- await page.locator('#goals-pane-tab').click();await expect(page.locator('#goals-panel')).toContainText('Build');await page.getByRole('button',{name:'Reference task: Build',exact:true}).click();await expect(page.locator('#chat-task-references')).toContainText('Build');
- await page.locator('#dashboard-tab').click();await page.locator('#preview-tab').click();await page.locator('#preview-panel').evaluate(node=>{node.dataset.sentinel='preserved';});await page.locator('#preview-tab').press('ArrowRight');await expect(page.locator('#dashboard')).toBeVisible();
- await select('beta');await expect(page.locator('#dashboard')).toContainText('No dashboard registered');await select('');await expect(page.locator('#dashboard')).toContainText('Choose a project');
- assert.equal(await page.locator('#preview-panel').getAttribute('data-sentinel'),'preserved');await expect(f.draft).toHaveValue('Keep this draft');assert.equal(f.turns.length,0);assert.deepEqual(f.errors,[]);
+test('TC-041: Projects shows the most recent change, follows live updates and links back to Goals',async t=>{
+ const dir=process.env.NED_PROJECTS_VIDEO_DIR;
+ const viewport=process.env.NED_PROJECTS_MOBILE?{width:390,height:844}:{width:1280,height:900};
+ const pause=async()=>{if(dir)await new Promise(resolve=>setTimeout(resolve,1050));};
+ const projects=[
+  {id:'studio',name:'Sketchbook',items:[]},
+  {id:'news',name:'Korean Ground News',items:[
+    {...item('launch','goal','planned'),title:'Launch the daily edition'},
+    {...item('story','task','blocked','launch'),title:'Restore the morning edition',blocker:{reason:'Choose a publishing schedule.'}}
+  ],activity:[{itemId:'story',sequence:1,time:'2026-12-23T12:00:00Z'}]},
+  {id:'garden',name:'Pocket Garden',items:[{...item('story','task','done'),title:'Added weekly watering reminders',delivery:{impact:'Gardeners can now set a reminder for each plant.',updatedAt:'2026-12-24T12:10:00Z'}}],
+   activity:[{itemId:'story',sequence:2,time:'2026-12-24T12:00:00Z'}]},
+ ];
+ let error=false;
+ const f=await browserChat(t,{viewport,recordVideo:dir?{dir,size:viewport}:undefined,existing:true,
+  rows:[{id:1,role:'user',content:'What changed this week?'},{id:2,role:'assistant',content:'Open Projects to see the latest update for each project.'}],
+  preparePage:page=>page.route('**/api/v1/projects/work',route=>route.fulfill(error?{status:503,json:{}}:{json:{projects}}))});
+ await f.ready();const {page}=f;
+ await f.draft.fill('Keep this draft');
+ await page.locator(viewport.width<768?'#mobile-projects-nav':'#projects-shortcut').click();
+ const panel=page.locator('#projects-panel'),names=panel.locator('h3');
+ await expect(names).toHaveText(['Pocket Garden','Korean Ground News','Sketchbook']);
+ await expect(panel).toContainText('No updates yet.');
+ await expect(panel).toContainText('Gardeners can now set a reminder for each plant.');
+ await expect(panel.locator('time').first()).toHaveAttribute('datetime','2026-12-24T12:10:00.000Z');
+ await expect(panel).toContainText('Choose a publishing schedule.');
+ await expect(page.locator('#preview-tab,#dashboard-tab,#preview-panel,#dashboard')).toHaveCount(0);
+ await pause();
+ if(dir)await page.screenshot({path:dir+'/projects.png'});
+ const refresh=()=>page.locator('#project').evaluate(node=>node.dispatchEvent(new Event('ned-work-refresh')));
+ const news=projects[1],story=news.items[1];
+ story.status='working';news.activity[0].time='2026-12-25T12:00:00Z';
+ await refresh();
+ await expect(names.first()).toHaveText(news.name);
+ await expect(panel).not.toContainText('Choose a publishing schedule.');
+ await expect(panel).toContainText('In progress');
+ await pause();
+ await panel.getByRole('button',{name:/Restore the morning/}).click();
+ await expect(page.locator('#goals-panel').getByRole('heading',{name:story.title})).toBeFocused();
+ await pause();
+ await page.locator('#projects-tab').click();
+ story.title='<img src=x onerror=alert(1)>';await refresh();
+ await expect(panel).toContainText(story.title);await expect(panel.locator('img')).toHaveCount(0);
+ error=true;await refresh();await expect(panel).toContainText('Could not load projects');
+ error=false;story.title='Restore the morning edition';await panel.getByText('Retry').click();
+ await expect(names).toHaveCount(3);
+ await pause();
+ await page.setViewportSize({width:320,height:760});
+ if(viewport.width>=768)await expect(page.locator('#mobile-chat-nav')).toHaveAttribute('aria-current','page');
+ await page.locator('#mobile-projects-nav').click();
+ await expect(panel).toBeVisible();
+ assert.equal(await panel.evaluate(node=>node.scrollWidth<=node.clientWidth+1),true);
+ await page.locator('#mobile-chat-nav').click();
+ await expect(f.draft).toHaveValue('Keep this draft');
+ assert.deepEqual(f.errors,[]);
 });
 
 test('TC-041: progress counts executable leaves once and handles empty, completed and invalid graphs',async()=>{

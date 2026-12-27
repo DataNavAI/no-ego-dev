@@ -1,4 +1,4 @@
-import {goalBoundary,chatSelection,coreAgentActivity,defaultChatId,validChatId} from './chat-debug.js';
+import {workBoundaries,chatSelection,coreAgentActivity,defaultChatId,validChatId} from './chat-debug.js';
 import {decorateReactions,saveReaction} from './chat-reactions.js';
 import {ModelSetupError} from './model-setup.js';
 import {resolveWorkReferences} from './work-references.js';
@@ -169,6 +169,14 @@ export function createChatGateway(options = {}) {
           if(resets.has(origin))return send(409,{error:{code:'chat_reset_pending',message:'Chat is being reset.'}});
         }
         if([...turns.values()].some(existing=>existing.session===match[1]&&existing.origin===origin&&existing.status==='pending'))return send(409,{error:{code:'turn_pending',message:'Hermes is responding.'}});
+        // The bounded replay cache must never throttle a busy conversation.
+        if(turns.size>=16){
+          let oldest;
+          for(const candidate of turns.values()){
+            if(candidate.status!=='pending'&&(!oldest||candidate.finished<oldest.finished))oldest=candidate;
+          }
+          if(oldest)turns.delete(oldest.id);
+        }
         if(turns.size>=16)return send(503,{error:{code:'gateway_unavailable',message:'Hermes gateway is unavailable.'}});
         turn={id:randomUUID(),session:match[1],origin,context:identity,status:'pending',startedAt:new Date(now()).toISOString(),activity:'working',activityVersion:1,abort,waiters:new Set(),listeners:new Set()};turns.set(turn.id,turn);
         prepared.consume();
@@ -214,7 +222,7 @@ export function createChatGateway(options = {}) {
         }
         if(![200,201].includes(result.status)||!valid(result,fixedSession))throw new Error('Invalid fixed session');
         const activeTurn=[...turns.values()].find(turn=>turn.session===fixedSession.id&&turn.context===identity&&turn.status==='pending');
-        return send(200,{session:fixedSession,...(fixedSession.id!==defaultChatId?{goalBoundary:goalBoundary(options.databasePath,fixedSession.id)}:{}),...(activeTurn?{active_turn:{id:activeTurn.id,status:'pending'}}:{})});
+        return send(200,{session:fixedSession,...(fixedSession.id!==defaultChatId?workBoundaries(options.databasePath,fixedSession.id):{}),...(activeTurn?{active_turn:{id:activeTurn.id,status:'pending'}}:{})});
       }
       const path = match[1] ? `/api/sessions/${match[1]}/${match[2]}${turn?'/stream':''}` : '/api/sessions';
       if(!mutation&&match[2]==='messages'){

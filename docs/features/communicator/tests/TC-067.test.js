@@ -7,7 +7,7 @@ test('TC-067: visible activation refreshes immediately and coalesces overlapping
  const events=new Map(),windowEvents=new Map(),timers=new Map(),requests=[];
  const node=()=>({replaceChildren(){},contains(){return false;},setAttribute(){},append(){},addEventListener(){}});
  const panel={...node(),hidden:true,ancestorHidden:false,closest(){return this.ancestorHidden?{}:null;}};
- const document={hidden:false,createElement:node,getElementById:id=>id==='goals-panel'?panel:id==='left-pane'?null:node(),addEventListener:(key,fn)=>events.set(key,fn),defaultView:{addEventListener:(key,fn)=>windowEvents.set(key,fn),setInterval:(fn,ms)=>timers.set(ms,fn)}};
+ const document={hidden:false,createElement:node,getElementById:id=>id==='goals-panel'?panel:['projects-panel','left-pane'].includes(id)?null:node(),addEventListener:(key,fn)=>events.set(key,fn),defaultView:{addEventListener:(key,fn)=>windowEvents.set(key,fn),setInterval:(fn,ms)=>timers.set(ms,fn)}};
  mountProjectWork({document,fetch:url=>new Promise(resolve=>requests.push({url,resolve}))});
  const finish=async()=>{requests.at(-1).resolve({ok:false,json:async()=>({})});await new Promise(resolve=>setImmediate(resolve));};
  await finish();
@@ -30,9 +30,9 @@ test('TC-067: opening Goals and focusing renders current work without waiting fo
   await page.route('**/api/v1/projects/work',route=>route.fulfill({json:{projects:[{id:'alpha',name:'Alpha',items:[{id:'goal',title,type:'goal',status:'planned',parentId:null,dependsOn:[]},{id:'task',title:'Build',type:'task',status:'working',parentId:'goal',dependsOn:[]}]}]}}));
  }});
  await f.ready();const {page}=f;
- await page.locator('#goals-pane-tab').click();await expect(page.getByRole('button',{name:title,exact:true})).toBeVisible();
+ await page.locator('#goals-shortcut').click();await expect(page.getByRole('button',{name:title,exact:true})).toBeVisible();
  await page.clock.pauseAt(await page.evaluate(()=>Date.now()+1000));
- await f.draft.fill('Keep this draft');await page.locator('#preview-tab').click();
+ await f.draft.fill('Keep this draft');await page.locator('#projects-tab').click();
  title='Updated while away';await page.locator('#goals-pane-tab').click();await expect(page.getByRole('button',{name:title,exact:true})).toBeVisible({timeout:2000});
  title='Updated on focus';await page.evaluate(()=>globalThis.dispatchEvent(new Event('focus')));await expect(page.getByRole('button',{name:title,exact:true})).toBeVisible({timeout:2000});
  title='Updated by fallback';await page.clock.runFor(5000);await expect(page.getByRole('button',{name:title,exact:true})).toBeVisible();

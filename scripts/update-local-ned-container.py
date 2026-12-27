@@ -26,6 +26,7 @@ HUB_VOLUME = "ned-local-mac-hub-andrew"
 HUB_MOUNT = "/run/ned-hub"
 HUB_TOKEN = HUB_MOUNT + "/token"
 DATA = ("/opt/data", "/var/lib/ned", "/projects")
+WRITE_SAFE_ROOTS = ":".join((DATA[0], DATA[2]))
 JOURNAL = ROOT / "promotion.json"
 MAINTENANCE = "/opt/ned/scripts/container/local-maintenance.mjs"
 
@@ -139,6 +140,10 @@ def hub_configuration_matches(container):
                     for item in container["Mounts"]))
 
 
+def write_policy_matches(container):
+    return f"HERMES_WRITE_SAFE_ROOT={WRITE_SAFE_ROOTS}" in container["Config"].get("Env", [])
+
+
 def verify_hub_account(image):
     check = """
 const {constants, openSync, fstatSync, readSync, closeSync} = require('node:fs');
@@ -186,6 +191,7 @@ def run(revision, image, instance, generation, volumes):
             "--env", "NED_LOCAL_MAINTENANCE=1", "--env", f"NED_MANAGED_INSTANCE_ID={instance}",
             "--env", f"NED_MANAGED_GENERATION={generation}", "--env", f"NED_HUB_TOKEN_FILE={HUB_TOKEN}",
             "--env", f"NED_HUB_URL={HUB_ORIGIN}", "--env", f"NED_INSTANCE_NAME={HUB_NAME}",
+            "--env", f"HERMES_WRITE_SAFE_ROOT={WRITE_SAFE_ROOTS}",
             "--volume", f"{HUB_VOLUME}:{HUB_MOUNT}:ro"]
     for origin, destination in zip(volumes, DATA, strict=True):
         args.extend(["--volume", f"{origin}:{destination}"])
@@ -212,7 +218,8 @@ def copy_volumes(old, image, generation, suffix):
 def ready():
     for _ in range(60):
         current = inspect(CONTAINER)
-        if current and hub_configuration_matches(current) and current["State"]["Health"]["Status"] == "healthy":
+        if (current and hub_configuration_matches(current) and write_policy_matches(current)
+                and current["State"]["Health"]["Status"] == "healthy"):
             lines = docker("logs", "--since", current["State"]["StartedAt"], CONTAINER).splitlines()
             states = [line for line in lines if line.startswith("NED Hub: ")]
             if states and states[-1] == "NED Hub: online":
@@ -230,7 +237,7 @@ def update(repo):
     revision = verified_revision(repo)
     if not revision:
         return print("Deferred: current main still needs successful CI")
-    if revision == labels[REVISION] and hub_configuration_matches(current):
+    if revision == labels[REVISION] and hub_configuration_matches(current) and write_policy_matches(current):
         return print("Unchanged: " + revision)
     if not labels.get(INSTANCE) or not labels.get(GENERATION):
         return print("Deferred: the running container predates local maintenance")

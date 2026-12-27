@@ -108,7 +108,7 @@ export async function runIdentityCli(args, io, dependencies = {}) {
     const exec = action === 'exec' && allowedProviders.includes(provider) && provider !== 'godaddy' && separator === '--';
     if (domain || exec) {
       const store = createIdentityStore(dependencies.home, dependencies.env);
-      const adapters = createIdentityProviders(dependencies.identityOptions);
+      const adapters = createIdentityProviders({home:dependencies.home,env:dependencies.env,...dependencies.identityOptions});
       if (domain) {
         io.log(JSON.stringify(await adapters.domain(requireConnection(store, 'godaddy', clock))));
         return 0;

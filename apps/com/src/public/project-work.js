@@ -1,8 +1,10 @@
+import {mountProjectList} from './project-list.js';
+import {goalOutputs,mountArtifacts} from './goal-artifacts.js';
 import {executionPlan} from './work-plan.js';
 import {dashboardModel} from './dashboard-model.js';
 import {mountGoalTasks} from './goals-tasks.js';
 import {mountActivity} from './activity-ui.js';
-const labels={planned:'Planned',ready:'Ready',working:'In progress',claimed:'Claimed',blocked:'Blocked',done:'Done'};
+const labels={cancelled:'Cancelled',cancelling:'Cancelling',planned:'Planned',ready:'Ready',working:'In progress',claimed:'Claimed',blocked:'Blocked',done:'Done'};
 export function renderProjectWork(document,container,data,{showCompleted=false,onReference=()=>{},onFilter=()=>{},filterId='goals-show-completed',progressById,counts}={}){
   if(!Array.isArray(data.items)||data.items.length>50000)throw new Error('Invalid work');
   const plan=executionPlan(data.items,showCompleted);
@@ -38,12 +40,13 @@ export function renderProjectWork(document,container,data,{showCompleted=false,o
   if(!plan.items.length){const empty=document.createElement('p');empty.className='work-empty';empty.textContent=plan.total?'All tasks completed.':'No goals or tasks yet.';container.replaceChildren(toolbar,empty);}else container.replaceChildren(toolbar,root);
 }
 export function mountProjectWork({document,fetch}){
+  mountArtifacts(document);
+  const projects=mountProjectList(document,()=>void load());
   const delivery=mountGoalTasks({document,fetch});
-  const activity=mountActivity({document,onOpen:(owner,id)=>{
-    const shortcut=document.getElementById('goals-shortcut');
-    shortcut?.click();
-    delivery.reveal(`${owner}:${id}`);
-  }});
+  document.addEventListener('ned-open-work',({detail})=>{
+    document.getElementById('goals-shortcut')?.click();
+    delivery.reveal(detail.projectId+':'+detail.itemId);
+  });
   const project=document.getElementById('project');
   const workers=document.getElementById('chat-workers');
   function showWorkers(items){
@@ -57,10 +60,19 @@ export function mountProjectWork({document,fetch}){
     if(workers.textContent!==text)workers.textContent=text;
     workers.hidden=!count;
   }
-  let latestOutcomes;
+  let latestOutcomes=[],updates=[];
+  const activity=mountActivity({changed:cards=>{updates=cards;publishOutcomes();}});
   function publishOutcomes(){
-    if(latestOutcomes&&document.defaultView?.CustomEvent)
-      document.dispatchEvent(new document.defaultView.CustomEvent('ned-goal-outcomes',{detail:latestOutcomes}));
+    if(!document.defaultView?.CustomEvent)return;
+    // A completed goal replaces its live card and the tasks named in its summary.
+    const summarized=new Set();
+    for(const goal of latestOutcomes){
+      summarized.add(goal.projectId+':'+goal.itemId);
+      for(const task of goal.tasks)summarized.add(goal.projectId+':'+task.itemId);
+    }
+    const detail=updates.filter(item=>!summarized.has(item.projectId+':'+item.itemId))
+      .concat(latestOutcomes).sort((a,b)=>Date.parse(a.time)-Date.parse(b.time)||a.sequence-b.sequence);
+    document.dispatchEvent(new document.defaultView.CustomEvent('ned-goal-outcomes',{detail}));
   }
   document.addEventListener('ned-request-outcomes',publishOutcomes);
   let snapshot;let pending=false;let refreshQueued=false;
@@ -82,27 +94,36 @@ export function mountProjectWork({document,fetch}){
     try{
       const response=await fetch('/api/v1/projects/work');const data=await response.json();
       if(!response.ok||!Array.isArray(data.projects))throw new Error();
+      const roots=new Map(data.projects.map(owner=>[owner.id,owner.outputRoot??owner.displayPath]));
       const items=data.projects.flatMap(owner=>{
         const key=id=>id===null?null:`${owner.id}:${id}`;
         return owner.items.map(item=>({...item,sourceId:item.id,id:key(item.id),parentId:key(item.parentId),
           dependsOn:item.dependsOn.map(key),projectId:owner.id,projectName:owner.name}));
       });
-      dashboardModel(items);
+      const model=dashboardModel(items);
+      const goalStates=new Map(model.items.filter(item=>item.type==='goal'||item.type==='subgoal')
+        .map(item=>[item.id,item.status]));
+      projects.update(data.projects,goalStates);
       showWorkers(items);
+      const descendants=new Map();
+      for(const item of items){
+        if(!descendants.has(item.parentId))descendants.set(item.parentId,[]);
+        descendants.get(item.parentId).push(item);
+      }
       latestOutcomes=items.filter(item=>item.completion&&item.type==='goal'&&item.status==='done')
         .sort((a,b)=>b.completion.sequence-a.completion.sequence).slice(0,20).reverse()
         .map(goal=>{
-          const children=items.filter(item=>item.parentId===goal.id&&item.status==='done');
+          const children=(descendants.get(goal.id)??[]).filter(item=>item.status==='done');
           return {projectId:goal.projectId,itemId:goal.sourceId,projectName:goal.projectName,title:goal.title,
-            ...goal.completion,count:children.length,tasks:children.slice(0,3).map(item=>item.title)};
+            ...goal.completion,outputs:goalOutputs(goal,descendants,roots.get(goal.projectId)),count:children.length,tasks:children.slice(0,3).map(item=>({itemId:item.sourceId,title:item.title}))};
         });
-      publishOutcomes();
-      activity?.update(data.projects);
+      activity.update(data.projects,goalStates,data.activityTime);
       const next={projectId:'all-projects',items};
       if(previous&&JSON.stringify(previous)===JSON.stringify(next))return;
       snapshot=next;draw();
     }catch{
-      activity?.message();
+      projects.error();
+      activity.message();
       showWorkers([]);
       snapshot=undefined;message('Progress could not be loaded.',true);
     }finally{
@@ -114,7 +135,7 @@ export function mountProjectWork({document,fetch}){
   document.addEventListener('ned-auth-restored',load);
   const refreshVisible=()=>{
     const visible=id=>{const pane=document.getElementById(id);return pane&&!pane.hidden&&!pane.closest('[hidden]');};
-    if(!document.hidden&&(visible('goals-panel')||visible('left-pane')))void load();
+    if(!document.hidden&&(visible('projects-panel')||visible('goals-panel')||visible('left-pane')))void load();
   };
   document.addEventListener('ned-context-layout',refreshVisible);
   document.addEventListener('visibilitychange',refreshVisible);

@@ -1,0 +1,12 @@
+{
+  "candidate_sha": "aa0da379ebf0362629d8a59d1cfb2b3b1b04df03",
+  "result": "pass",
+  "tested_at": "2026-12-24T18:10:26Z",
+  "environment": "macOS arm64, isolated Chromium fixtures at desktop and 320 CSS px; synthetic codes and identities",
+  "commands": [
+    "node --test docs/features/provider-identity/tests/TC-{001,006,007}.test.js",
+    "NED_AWS_DEMO_DIR=<external> node --test --test-name-pattern=<selected AWS success or recovery> docs/features/provider-identity/tests/TC-007.test.js",
+    "ffmpeg slowed playback and frame inspection"
+  ],
+  "observations": "Reviewed exact-candidate playback. Mobile at 00:01 showed the single Console action and no portal form; at 00:02 the root rejection and new sign-in action fit on screen. Desktop at 00:02 the private code step appeared and by 00:03 the verified identity appeared. The owner-Hub fixture confirmed the paused mode returns 400 and Console approval enables the protected read. desktop video /Volumes/Agent/Codex/worktrees/aws-console-only/demo/desktop/connect.mp4 SHA-256 35b51df677f677c945b4a80944f84aac340822858f203fa279a2ea1c9afd4005. mobile video /Volumes/Agent/Codex/worktrees/aws-console-only/demo/mobile/connect.mp4 SHA-256 cffe6a358216a98733ceebe089c43c1e5f10febed3a85b72aabd0b97d103753b."
+}

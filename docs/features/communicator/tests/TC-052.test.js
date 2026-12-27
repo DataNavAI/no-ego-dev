@@ -3,10 +3,11 @@ import assert from 'node:assert/strict';
 import {join} from 'node:path';
 import {browserChat,expect} from './browser-chat-fixture.js';
 
-test('TC-052: Muse-style rail and project pane preserve chat and preview across collapse and mobile navigation',async t=>{
+test('TC-052: Muse-style rail and project pane preserve chat and projects across collapse and mobile navigation',async t=>{
   const f=await browserChat(t,{existing:true,viewport:{width:1440,height:900},rows:[{id:'u',role:'user',content:'Help me plan the next release.'},{id:'a',role:'assistant',content:'We can review the remaining tasks and check the preview.'}]});await f.ready();const {page}=f;
   await expect(page.locator('.workspace-toolbar > button:visible')).toHaveCount(0);
   await expect(page.locator('#context-toggle')).toBeVisible();
+  await page.locator('#context-toggle').click();
   const box=async id=>page.locator('#'+id).boundingBox();
   const chatBefore=await box('chat'),context=await box('preview');
   assert.ok(chatBefore.width>720);assert.ok(context.width>=450&&context.width<=560);
@@ -14,11 +15,11 @@ test('TC-052: Muse-style rail and project pane preserve chat and preview across 
   await f.draft.fill('Keep my draft');
   await page.evaluate(()=>globalThis.document.dispatchEvent(new CustomEvent('ned-reference-work',{detail:{projectId:'sample',itemId:'task',title:'Review task',projectName:'Sample'}})));
   await expect(page.locator('#chat-task-references')).toContainText('Review task');
-  await page.locator('#preview-tab').click();await page.locator('#preview-panel').evaluate(node=>{node.dataset.retained='yes';});
+  await page.locator('#projects-tab').click();await page.locator('#projects-panel').evaluate(node=>{node.dataset.retained='yes';});
   await page.locator('#context-close').click();await expect(page.locator('#preview')).toBeHidden();
   await expect(page.locator('#context-toggle')).toBeFocused();assert.ok((await box('chat')).width>chatBefore.width);
-  await page.locator('#context-toggle').press('Enter');await expect(page.locator('#preview-panel')).toBeVisible();
-  assert.equal(await page.locator('#preview-panel').getAttribute('data-retained'),'yes');await expect(f.draft).toHaveValue('Keep my draft');
+  await page.locator('#context-toggle').press('Enter');await expect(page.locator('#projects-panel')).toBeVisible();
+  assert.equal(await page.locator('#projects-panel').getAttribute('data-retained'),'yes');await expect(f.draft).toHaveValue('Keep my draft');
   const prior=(await box('chat')).width;await page.locator('#pane-divider').focus();await page.locator('#pane-divider').press('ArrowLeft');assert.equal((await box('chat')).width,prior-16);
   await page.locator('#artifacts-pane-tab').click();await expect(page.locator('#artifacts-panel')).toBeVisible();
   await page.locator('#goals-shortcut').click();await expect(page.locator('#goals-panel')).toBeVisible();

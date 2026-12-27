@@ -22,6 +22,7 @@ test('TC-054: real chat-triggered task registration feeds the all-project Goals 
     return 'Saved the work.';
   }});
   await f.ready();
+  await f.page.locator('#goals-shortcut').click();
   const goals=f.page.locator('#goals-panel');
   await expect(goals).toContainText('No goals or tasks yet.');
   for(const [index,name] of ['inventory','storefront'].entries()){
@@ -32,9 +33,9 @@ test('TC-054: real chat-triggered task registration feeds the all-project Goals 
     await expect(goals).toContainText(name+' verification');
   }
   await expect(goals).toContainText('inventory verification');
-  await f.page.locator('#dashboard-tab').click();
-  const dashboard=f.page.locator('#dashboard');
-  await expect(dashboard).toContainText('No dashboard registered');
+  await f.page.locator('#projects-tab').click();
+  const projects=f.page.locator('#projects-panel');
+  await expect(projects).toContainText('inventory');
   await f.page.locator('#goals-pane-tab').click();
   await goals.getByRole('button',{name:/Reference task: inventory verification/}).click();
   await expect(f.page.locator('#chat-task-references')).toContainText('inventory verification');

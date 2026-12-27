@@ -10,7 +10,7 @@ test('TC-068: Chat and Goals share verified running and inactive state',{timeout
  const projects=()=>[{id:'alpha',name:'Alpha',items:[
   {id:'goal',type:'goal',title:goalTitle,status:goalStatus,parentId:null,dependsOn:[]},
   {id:'task',type:'task',title,status,parentId:'goal',dependsOn:[],executionState:status==='working'?'running':'unbound',sessions:status==='working'?[{sessionId:'worker',role:'worker'},{sessionId:'child',role:'child'}]:[]},
- ],activity:[{itemId:'task',kind:'task',title,status,time:eventTime,sequence:1}]}];
+ ],activity:[{itemId:'task',kind:'task',title:'Previous title',status:'ready',time:eventTime,sequence:1}]}];
  const f=await browserChat(t,{viewport:{width,height:900},preparePage:async page=>{
   await page.clock.install();
   await page.route('**/api/v1/projects',route=>route.fulfill({json:{projects:[{id:'alpha',name:'Alpha'}]}}));
@@ -19,8 +19,9 @@ test('TC-068: Chat and Goals share verified running and inactive state',{timeout
  }});
  const {page}=f;await f.ready();
  await page.locator('#project').evaluate(node=>{node.value='alpha';node.dispatchEvent(new Event('change'));});
- const activity=page.locator('#chat-activity-content'),goals=page.locator('#goals-panel');
- await expect(page.locator('#chat-activity')).toBeHidden();
+ const activity=page.locator('#transcript .work-update'),goals=page.locator('#goals-panel');
+ await expect(page.locator('#chat-activity')).toHaveCount(0);
+ await expect(activity).toHaveCount(0);
  eventTime=await page.evaluate(()=>new Date().toISOString());
  await page.locator('#project').evaluate(node=>node.dispatchEvent(new Event('ned-work-refresh')));
  await expect(activity).toContainText('Task · Claimed');await expect(activity).not.toContainText('In progress');
@@ -40,6 +41,9 @@ test('TC-068: Chat and Goals share verified running and inactive state',{timeout
  await openChat();
  status='working';await page.clock.runFor(5000);
  await expect(activity).toContainText('Task · In progress');
+ await expect(activity).toContainText('Goal · In progress');
+ await expect(activity).not.toContainText('Previous title');
+ await expect(activity).toHaveCount(1);
  await expect(page.locator('#chat-workers')).toContainText('2 subagents running');
  await expect(goals.locator('article')).toContainText('Working');
  status='claimed';await page.clock.runFor(5000);
@@ -49,15 +53,15 @@ test('TC-068: Chat and Goals share verified running and inactive state',{timeout
  if(process.env.NED_UI_EVIDENCE_DIR)await page.screenshot({path:join(process.env.NED_UI_EVIDENCE_DIR,`consistent-goals-${width}.png`)});
  failure=true;await page.locator('#project').evaluate(node=>node.dispatchEvent(new Event('ned-work-refresh')));
  await expect(page.locator('#chat-workers')).toBeHidden();
- await expect(activity).toHaveText('Updates unavailable.');await expect(goals).toContainText('Progress could not be loaded.');
+ await expect(activity).toHaveCount(0);await expect(goals).toContainText('Progress could not be loaded.');
  failure=false;await page.locator('#project').evaluate(node=>node.dispatchEvent(new Event('ned-work-refresh')));
  await expect(activity).toContainText('Task · Claimed');await expect(goals.locator('article')).toContainText('Claimed');
  await openChat();await expect(f.draft).toHaveValue('Keep my draft');
  if(process.env.NED_UI_EVIDENCE_DIR)await page.screenshot({path:join(process.env.NED_UI_EVIDENCE_DIR,`consistent-chat-${width}.png`)});
  await page.clock.runFor(90000);
- await expect(page.locator('#chat-activity')).toBeHidden();
+ await expect(activity).toHaveCount(1);
  await page.locator('#project').evaluate(node=>node.dispatchEvent(new Event('ned-work-refresh')));
- await expect(page.locator('#chat-activity')).toBeHidden();
+ await expect(activity).toHaveCount(1);
  status='done';goalStatus='done';
  eventTime=await page.evaluate(()=>new Date(Date.now()-89500).toISOString());
  await page.locator('#project').evaluate(node=>node.dispatchEvent(new Event('ned-work-refresh')));
@@ -76,8 +80,14 @@ test('TC-068: Chat and Goals share verified running and inactive state',{timeout
  const previousReads=reads;
  await page.clock.runFor(600);
  assert.equal(reads,previousReads);
- await expect(page.locator('#chat-activity')).toBeHidden();
- await expect(page.locator('#chat-heading')).toBeFocused();
+ await expect(activity).toHaveCount(1);
+ await expect(notice).toBeFocused();
+ await expect(activity).toContainText('NED · Alpha');
+ await expect(activity).toContainText('Task · Done');
+ await activity.getByRole('button',{name:'Reply'}).click();
+ await expect(page.locator('#chat-task-references')).toContainText(title);
+ await expect(f.draft).toHaveValue('Keep my draft');
+ assert.equal(f.turns.length,0);
  assert.ok(!f.network.includes('/api/v1/activity/events'),'no independent status stream');assert.deepEqual(f.errors,[]);
 });
 });

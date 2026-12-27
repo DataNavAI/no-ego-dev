@@ -1,4 +1,5 @@
-import {startAwsConsole, validAwsRegion} from './aws-console-auth.js';
+import {createOngoingAwsAuth} from './aws-ongoing-auth.js';
+import {startAwsConsole, validAwsRegion, verifyAwsAccessKey} from './aws-console-auth.js';
 import {IdentityError} from './identity-errors.js';
 import {createGithubCliAuth} from './github-cli-auth.js';
 import {resolveRuntimeHome} from './runtime-home.js';
@@ -40,6 +41,7 @@ function tokenString(value) {
 }
 
 export function createIdentityProviders({fetch: request = fetch, clock = Date.now, githubClientId = process.env.NED_GITHUB_APP_CLIENT_ID,home,env=process.env,githubCliFactory=createGithubCliAuth} = {}) {
+  const awsOngoing = createOngoingAwsAuth({env,clock});
   let githubCli;
   const cli=()=>githubCli??=githubCliFactory({home:resolveRuntimeHome({home,env}),env,clock});
   async function json(url, {headers, body, form, signal} = {}) {
@@ -110,6 +112,7 @@ export function createIdentityProviders({fetch: request = fetch, clock = Date.no
   }
 
   async function awsStart(input, limit, {signal} = {}) {
+    if (input.mode === 'access_key') return verifyAwsAccessKey({...input, env, signal});
     if (input.mode === 'console') return startAwsConsole({region:input.region || 'us-east-1', env, signal, clock, expiresAt:limit});
     const {account, role} = input;
     const startUrl = input.startUrl?.trim().replace(/[#?].*$/, '');
@@ -146,8 +149,10 @@ export function createIdentityProviders({fetch: request = fetch, clock = Date.no
     };
   }
 
-  async function awsCredentials({method, credentials, token, identity: {account, role, region}}) {
-    if (method === 'console') return {...credentials, AWS_REGION:region, AWS_DEFAULT_REGION:region};
+  async function awsCredentials(connection) {
+    const {method, credentials, token, identity: {account, role, region}} = connection;
+    if (method === 'assume_role') return awsOngoing.credentials(connection);
+    if (method === 'console' || method === 'access_key') return {...credentials, AWS_REGION:region, AWS_DEFAULT_REGION:region};
     const url = awsHosts(region).portal + '/federation/credentials?' + new URLSearchParams({account_id: account, role_name: role});
     const {ok, data} = await json(url, {headers: {'x-amz-sso_bearer_token': token}});
     const c = data.roleCredentials;
@@ -223,5 +228,5 @@ export function createIdentityProviders({fetch: request = fetch, clock = Date.no
     return connection;
   }
 
-  return {start: {github: githubStart, aws: awsStart, godaddy}, poll: {github: githubPoll, aws: awsPoll}, awsCredentials, awsSelect, domain,cancel:(provider,id)=>{if(provider==='github')githubCli?.cancel(id);},isBusy:()=>githubCli?.isBusy()===true,initialize:()=>!githubClientId?cli().initialize():Promise.resolve(),close:()=>githubCli?.close()};
+  return {start: {github: githubStart, aws: awsStart, godaddy}, poll: {github: githubPoll, aws: awsPoll}, awsCredentials, awsOngoing, awsSelect, domain,cancel:(provider,id)=>{if(provider==='github')githubCli?.cancel(id);},isBusy:()=>githubCli?.isBusy()===true,initialize:()=>!githubClientId?cli().initialize():Promise.resolve(),close:()=>githubCli?.close()};
 }

@@ -1,77 +1,113 @@
+import {appendOutputs} from './goal-artifacts.js';
 export function claimLabel(phase){
   return ({reviewing:'Reviewing',attention:'Needs attention',awaiting_verification:'Verifying',failed:'Needs attention',unknown:'Needs review',queued:'Queued',preparing:'Starting',dispatching:'Starting',succeeded:'Verified'})[phase]||'Claimed';
 }
 
-export function mountActivity({document,onOpen=()=>{}}){
-  const panel=document.getElementById('chat-activity');
-  const content=document.getElementById('chat-activity-content');
-  const project=document.getElementById('project');
-  const dismiss=document.getElementById('chat-activity-dismiss');
-  if(!panel||!content||!project)return;
-  const window=document.defaultView;
-  const recentMs=90000;
-  let snapshots=[],signature='',timer,currentKeys=[];
-  const dismissed=new Map();
-  const cancel=()=>window?.clearTimeout?.(timer);
-  const labels={planned:'Planned',ready:'Ready',working:'In progress',claimed:'Claimed',blocked:'Blocked',done:'Done'};
-  function render(){
-    if(!project.value)return clear();
-    try{
-      const owner=snapshots.find(owner=>owner.id===project.value);
-      if(!owner)return clear();
-      if(!Array.isArray(owner.activity)||owner.activity.length>64)throw new Error();
-      const now=Date.now();
-      for(const [key,expires] of dismissed)if(expires<=now)dismissed.delete(key);
-      const updates=owner.activity.map(update=>{
-        if(!['goal','task'].includes(update.kind)||typeof update.title!=='string'||update.title.length>1000||!Object.hasOwn(labels,update.status)||!Number.isFinite(Date.parse(update.time)))throw new Error();
-        if(typeof update.itemId!=='string'||!update.itemId||update.itemId.length>1000)throw new Error();
-        return {kind:update.kind,itemId:update.itemId,title:update.title,status:update.status,time:update.time,sequence:update.sequence,phase:update.phase};
-      }).filter(update=>{const age=now-Date.parse(update.time);return age>=0&&age<recentMs;});
-      const ownerId=project.value;
-      const pending=updates.map(update=>({update,key:JSON.stringify([ownerId,update]),expires:Date.parse(update.time)+recentMs}))
-        .filter(entry=>!dismissed.has(entry.key));
-      if(pending.length>2)pending.sort((a,b)=>Date.parse(b.update.time)-Date.parse(a.update.time)||b.update.sequence-a.update.sequence);
-      const entries=pending.slice(0,2);
-      const next=JSON.stringify([ownerId,pending.length>2,entries.map(entry=>entry.key)]);
-      if(next===signature)return;
-      cancel();
-      currentKeys=entries;
-      if(entries.length)timer=window?.setTimeout?.(()=>{
-        if(pending.length>2)for(const entry of entries)dismissed.set(entry.key,entry.expires);
-        render();
-      },Math.min(pending.length>2?5000:recentMs,...entries.map(entry=>entry.expires-now)));
-      signature=next;
-      const active=document.activeElement;
-      const focused=active&&content.contains(active)?active.dataset.noticeKey:null;
-      const rows=entries.map(({update,key})=>{
-        const row=document.createElement('button');row.type='button';row.dataset.noticeKey=key;row.addEventListener('click',()=>onOpen(ownerId,update.itemId));row.className='activity-row';row.dataset.status=update.status;
-        const status=document.createElement('span');status.className='activity-status';status.textContent=`${update.kind==='goal'?'Goal':'Task'} · ${update.status==='claimed'?claimLabel(update.phase):labels[update.status]}`;
-        const title=document.createElement('span');title.className='activity-title';title.textContent=update.title;
-        const time=document.createElement('time');time.className='sr-only';time.dateTime=update.time;time.textContent=new Date(update.time).toLocaleString();
-        row.append(status,title,time);return row;
-      });
-      content.replaceChildren(...rows);panel.hidden=!rows.length;
-      if(focused||active&&active===dismiss&&panel.hidden)
-        (rows.find(row=>row.dataset.noticeKey===focused)??rows[0]??document.getElementById('chat-heading'))?.focus({preventScroll:true});
-    }catch{unavailable();}
-  }
-  function clear(){cancel();currentKeys=[];signature='';content.replaceChildren();panel.hidden=true;}
-  function unavailable(){cancel();currentKeys=[];if(!project.value)return clear();const next=project.value+':unavailable';if(signature===next)return;signature=next;content.textContent='Updates unavailable.';panel.hidden=false;}
-  const select=()=>{clear();render();};
-  const hide=()=>{
-    for(const {key,expires} of currentKeys)dismissed.set(key,expires);
-    if(currentKeys.length)render();
-    else{
-      panel.hidden=true;
-      if(document.activeElement===dismiss)document.getElementById('chat-heading')?.focus({preventScroll:true});
+const labels={cancelled:'Cancelled',cancelling:'Cancelling',planned:'Planned',ready:'Ready',working:'In progress',claimed:'Claimed',blocked:'Blocked',done:'Done'};
+const validText=value=>typeof value==='string'&&value.trim()&&value.length<=1000;
+
+const workKey=(projectId,itemId)=>JSON.stringify([projectId,itemId]);
+
+// Chat follows the whole workspace. Preview focus must not filter active work.
+export function mountActivity({changed}){
+  let admitted=new Set(),lastSnapshot=Infinity;
+  function update(projects,goalStates=new Map(),activityTime){
+    const now=Number.isFinite(activityTime)?activityTime:Date.now(),all=[];
+    for(const owner of projects){
+      if(!validText(owner.id)||!validText(owner.name)||!Array.isArray(owner.activity)||owner.activity.length>64)continue;
+      const entries=new Map();
+      const items=new Map((owner.items??[]).map(item=>[item.id,item]));
+      function goalLabel(id,status){
+        const derived=goalStates.get(owner.id+':'+id);
+        // All children finishing does not by itself close the goal.
+        return labels[derived&&derived!=='done'?derived:status];
+      }
+      for(const event of owner.activity){
+        const {itemId,kind,time,sequence}=event??{};
+        // Events place the card in the conversation. The current work snapshot owns its content.
+        const current=items.get(itemId);
+        const status=current?.status??event?.status,title=current?.title??event?.title;
+        const phase=current?current.attemptPhase?.state:event?.phase;
+        const timestamp=Date.parse(time);
+        if(!['goal','task'].includes(kind)||!validText(itemId)||!validText(title)||!Object.hasOwn(labels,status)||
+           !Number.isSafeInteger(sequence)||sequence<1||!Number.isFinite(timestamp)){
+          entries.clear();break;
+        }
+        if(timestamp>now||entries.has(itemId))continue;
+        if(now-timestamp>=90000&&timestamp<lastSnapshot&&status!=='working'&&!admitted.has(workKey(owner.id,itemId)))continue;
+        const state=kind==='goal'?goalLabel(itemId,status):status==='claimed'?claimLabel(phase):labels[status];
+        entries.set(itemId,{itemId,parentId:items.get(itemId)?.parentId,kind,title,time,sequence,phase,projectId:owner.id,projectName:owner.name,
+          label:(kind==='goal'?'Goal':'Task')+' · '+state});
+      }
+      // A child can be the only recent event for a goal. Carry its clock
+      // and reset boundary into the heading, without replaying old siblings.
+      for(const child of [...entries.values()]){
+        const parent=items.get(child.parentId);
+        if(!parent||!['goal','subgoal'].includes(parent.type)||parent.status==='done')continue;
+        const prior=entries.get(parent.id);
+        if(prior&&Date.parse(prior.time)>=Date.parse(child.time))continue;
+        entries.set(parent.id,{itemId:parent.id,parentId:parent.parentId,kind:'goal',title:parent.title,
+          time:child.time,sequence:child.sequence,phase:child.phase,projectId:owner.id,projectName:owner.name,
+          label:'Goal · '+goalLabel(parent.id,parent.status)});
+      }
+      all.push(...entries.values());
     }
-  };
-  dismiss?.addEventListener('click',hide);
-  project.addEventListener('change',select);
-  clear();
-  return {
-    update(projects){snapshots=projects;render();},
-    message(){snapshots=[];unavailable();},
-    dispose(){cancel();project.removeEventListener('change',select);dismiss?.removeEventListener('click',hide);},
-  };
+    lastSnapshot=now;
+    const cards=all.sort((a,b)=>Date.parse(a.time)-Date.parse(b.time)||a.sequence-b.sequence).slice(-20);
+    admitted=new Set(cards.map(card=>workKey(card.projectId,card.itemId)));
+    changed(cards);
+  }
+  return {update,message(){changed([]);}};
+}
+
+// Only group updates between the same two chat messages.
+export function groupUpdates(items){
+  const goals=new Map(items.filter(item=>item.kind==='goal').map(item=>[workKey(item.projectId,item.itemId),{...item,children:[]}]));
+  const cards=new Set();
+  for(const item of items){
+    const parent=item.kind==='task'&&goals.get(workKey(item.projectId,item.parentId));
+    if(parent)parent.children.push(item);
+    const card=parent||(item.kind==='goal'?goals.get(workKey(item.projectId,item.itemId)):item);
+    cards.delete(card);
+    cards.add(card);
+  }
+  return cards;
+}
+
+export function workCard(document,item){
+  const article=document.createElement('article');
+  const completed=Boolean(item.tasks);
+  article.className='chat-message assistant-message '+(completed?'goal-outcome':'work-update');
+  article.dataset.workCard=JSON.stringify([item.projectId,item.itemId]);
+  if(completed)article.dataset.goalOutcome=String(item.sequence);
+  const author=document.createElement('strong');
+  author.textContent='NED · '+item.projectName;
+  function link(text,itemId){
+    const button=document.createElement('button');
+    button.dataset.itemId=itemId;button.type='button';button.className='work-link';button.textContent=text;
+    button.addEventListener('click',()=>document.dispatchEvent(new CustomEvent('ned-open-work',{detail:{projectId:item.projectId,itemId}})));
+    return button;
+  }
+  const heading=document.createElement('p');
+  heading.append(link((completed?'Goal completed':item.label)+' — '+item.title,item.itemId));
+  article.append(author,heading);
+  const tasks=item.tasks??item.children;
+  if(tasks?.length){
+    const list=document.createElement('ul');
+    for(const task of tasks){
+      const entry=document.createElement('li');entry.append(link(completed?task.title:task.label+' — '+task.title,task.itemId));list.append(entry);
+    }
+    if(completed&&item.count>item.tasks.length){
+      const more=document.createElement('li');more.textContent='And '+(item.count-item.tasks.length)+' more';list.append(more);
+    }
+    article.append(list);
+  }
+  appendOutputs(document,article,item.outputs);
+  const follow=document.createElement('button');
+  follow.type='button';follow.className='work-follow chat-reply';
+  follow.setAttribute('aria-label','Reply');follow.title='Reply';
+  const {projectId,itemId,title,projectName}=item;
+  follow.addEventListener('click',()=>document.dispatchEvent(new CustomEvent('ned-reference-work',{detail:{projectId,itemId,title,projectName,reply:true}})));
+  article.append(follow);
+  return article;
 }

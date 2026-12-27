@@ -13,7 +13,7 @@ spec.loader.exec_module(updater)
 
 class LocalIdentity(unittest.TestCase):
     def test_same_revision_correct_identity_skips_and_drift_takes_verified_path(self):
-        for drift in ("none", "name", "origin", "volume", "writable"):
+        for drift in ("none", "name", "origin", "volume", "writable", "write-policy"):
             with self.subTest(drift=drift):
                 current = {
                     "Image": "sha256:current",
@@ -23,6 +23,7 @@ class LocalIdentity(unittest.TestCase):
                         "NED_INSTANCE_NAME=" + ("moonk-local-ned" if drift == "name" else "andrew-local-ned"),
                         "NED_HUB_URL=" + ("https://example.com" if drift == "origin" else "https://staging.ned.datanav.app"),
                         "NED_HUB_TOKEN_FILE=/run/ned-hub/token",
+                        "HERMES_WRITE_SAFE_ROOT=" + ("/opt/data" if drift == "write-policy" else "/opt/data:/projects"),
                     ]},
                     "Mounts": [{"Destination": "/run/ned-hub", "Type": "volume",
                                 "Name": "legacy" if drift == "volume" else "ned-local-mac-hub-andrew",
@@ -46,6 +47,15 @@ class LocalIdentity(unittest.TestCase):
                         self.assertEqual(verify.call_args.args, ("sha256:current",))
                         self.assertEqual(lease.call_args.args[1], "prepare")
                     build.assert_not_called()
+
+    def test_owned_launch_allows_project_and_profile_writes_within_the_guard(self):
+        with patch.object(updater, "docker") as docker:
+            updater.run("revision", "sha256:image", "id", 8, ("profile", "database", "projects"))
+        args = docker.call_args.args
+        self.assertEqual([value for value in args if value.startswith("HERMES_WRITE_SAFE_ROOT=")],
+                         ["HERMES_WRITE_SAFE_ROOT=/opt/data:/projects"])
+        self.assertIn("projects:/projects", args)
+        self.assertLess(args.index("--env-file"), args.index("HERMES_WRITE_SAFE_ROOT=/opt/data:/projects"))
 
     def test_wrong_account_blocks_without_exposing_the_upstream_error(self):
         with patch.object(updater, "docker", side_effect=["", subprocess.CalledProcessError(1, ["docker"])]) as docker:

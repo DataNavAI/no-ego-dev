@@ -1,0 +1,11 @@
+{
+  "candidate_sha": "e49ee466e8597e4fade8b435051ef902242c3265",
+  "result": "pass",
+  "tested_at": "2026-12-26T06:58:49.278Z",
+  "environment": "Disposable private COM profile and mobile Chromium on macOS with a synthetic AWS CLI",
+  "commands": [
+    "npm run test:spec -- --feature provider-identity --case TC-015",
+    "node --test --test-name-pattern \"ongoing AWS Connect\" docs/features/provider-identity/tests/TC-007.test.js"
+  ],
+  "observations": "Reviewed exact-candidate playback linked from PR #471. At 0:02 the ongoing option is primary, 0:03.5 shows a masked code, 0:04 shows the account and ViewOnlyAccess review, and 0:05 shows the verified connection and automatic continuation. Integration acceptance verified fresh STS credentials after two simulated days and rollback after policy denial. Live AWS enrollment was not exercised."
+}

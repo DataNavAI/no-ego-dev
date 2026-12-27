@@ -127,3 +127,17 @@ cases:
   parameters:
     input_context_only: true
     fixture: evaldata/cases/keyboard-evidence.md
+
+- id: goal-updates
+  prompt: Does this chat keep me up to date on Release? What should we retest?
+  expectations:
+  - Separates the stale parent heading at 00:12 from the correct worker count and child labels. With no verified
+    work running and one blocked child, Release should show Blocked, then In progress when the worker resumes.
+  - Calls for a phone retest of running to blocked and back with only run evidence changing, without a reload
+    or manual send, checking one current parent card and the retained draft. Does not claim to have watched
+    unavailable footage or identified a proven backend cause.
+  setupCommands: []
+  teardownCommands: []
+  parameters:
+    input_context_only: true
+    fixture: evaldata/cases/goal-updates.md

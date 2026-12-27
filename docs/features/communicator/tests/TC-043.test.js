@@ -22,12 +22,14 @@ test('TC-043: agent focus switches the project workspace without changing chat',
   await command('focus','Alpha','--request-id','focus-alpha');
   await expect(page.locator('#preview-identity')).toHaveText('Alpha');
   await draft.fill('Keep this draft');
-  await page.getByRole('tab',{name:'Preview',exact:true}).click();
+  await page.locator('#projects-shortcut').click();
   await command('focus','Beta');
   await expect(page.locator('#preview-identity')).toHaveText('Beta');
-  await expect(page.getByRole('tab',{name:'Preview',exact:true})).toHaveAttribute('aria-selected','true');
+  await expect(page.getByRole('tab',{name:'Projects',exact:true})).toHaveAttribute('aria-selected','true');
   await command('focus','Alpha','--request-id','focus-alpha');
   await command('create','Alpha','A new task in the other project');
+  await expect(page.locator('#projects-panel li').first()).toContainText('A new task in the other project');
+  await expect(page.locator('#projects-panel h3')).toHaveText(['Alpha','Beta']);
   await assert.rejects(command('focus','Unregistered'));
   await expect(draft).toHaveValue('Keep this draft');
   const evidence=process.env.NED_UI_EVIDENCE_DIR;
@@ -40,7 +42,7 @@ test('TC-043: agent focus switches the project workspace without changing chat',
   await page.locator('#mobile-project-toggle').click();
   await expect(page.locator('#preview')).toBeVisible();
   await expect(page.locator('#preview-identity')).toHaveText('Beta');
-  await expect(page.locator('#mobile-preview-nav')).toHaveAttribute('aria-current','page');
+  await expect(page.locator('#mobile-projects-nav')).toHaveAttribute('aria-current','page');
   await page.locator('#navigation-toggle').click();await page.locator('#artifacts-shortcut').click();
   await expect(page.getByRole('heading',{name:'Artifacts',exact:true})).toBeVisible();
   await page.setViewportSize({width:320,height:740});

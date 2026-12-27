@@ -30,7 +30,14 @@ with (home / ".env").open("a") as handle:
                  + env["NED_DATABASE_URL"] + "\n")
 config_path = home / "config.yaml"
 config = yaml.safe_load(config_path.read_text())
-config.setdefault("terminal", {})["cwd"] = str(workspace)
+terminal_cwd = workspace
+if case == "default":
+    terminal_cwd = workspace / "other-project"
+    terminal_cwd.mkdir(mode=0o700)
+    (terminal_cwd / "PROJECT.md").write_text("Unrelated project notes.\n")
+    (terminal_cwd / "PROJECT.md").chmod(0o400)
+    terminal_cwd.chmod(0o500)
+config.setdefault("terminal", {})["cwd"] = str(terminal_cwd)
 config_path.write_text(yaml.safe_dump(config, sort_keys=False))
 
 
