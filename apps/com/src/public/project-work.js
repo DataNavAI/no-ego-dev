@@ -1,3 +1,4 @@
+import {mountProjectList} from './project-list.js';
 import {goalOutputs,mountArtifacts} from './goal-artifacts.js';
 import {executionPlan} from './work-plan.js';
 import {dashboardModel} from './dashboard-model.js';
@@ -40,6 +41,7 @@ export function renderProjectWork(document,container,data,{showCompleted=false,o
 }
 export function mountProjectWork({document,fetch}){
   mountArtifacts(document);
+  const projects=mountProjectList(document,()=>void load());
   const delivery=mountGoalTasks({document,fetch});
   document.addEventListener('ned-open-work',({detail})=>{
     document.getElementById('goals-shortcut')?.click();
@@ -101,6 +103,7 @@ export function mountProjectWork({document,fetch}){
       const model=dashboardModel(items);
       const goalStates=new Map(model.items.filter(item=>item.type==='goal'||item.type==='subgoal')
         .map(item=>[item.id,item.status]));
+      projects.update(data.projects,goalStates);
       showWorkers(items);
       const descendants=new Map();
       for(const item of items){
@@ -119,6 +122,7 @@ export function mountProjectWork({document,fetch}){
       if(previous&&JSON.stringify(previous)===JSON.stringify(next))return;
       snapshot=next;draw();
     }catch{
+      projects.error();
       activity.message();
       showWorkers([]);
       snapshot=undefined;message('Progress could not be loaded.',true);
@@ -131,7 +135,7 @@ export function mountProjectWork({document,fetch}){
   document.addEventListener('ned-auth-restored',load);
   const refreshVisible=()=>{
     const visible=id=>{const pane=document.getElementById(id);return pane&&!pane.hidden&&!pane.closest('[hidden]');};
-    if(!document.hidden&&(visible('goals-panel')||visible('left-pane')))void load();
+    if(!document.hidden&&(visible('projects-panel')||visible('goals-panel')||visible('left-pane')))void load();
   };
   document.addEventListener('ned-context-layout',refreshVisible);
   document.addEventListener('visibilitychange',refreshVisible);

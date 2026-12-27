@@ -195,3 +195,7 @@ Desktop Settings follow-up #274 groups existing access/provider/secret controls 
 Use five horizontally scrollable Project tabs: Goals, Artifacts, Preview, Dashboard, Debug. Debug is ordinary Project content, never a third pane/modal. Dashboard is a full-height registered-server canvas with compact reload/open toolbar; empty state uses a centered heading and one sentence, not progress cards. Remove Settings navigation. Preserve private Secrets and Connections dialogs under Chat Message options; return focus to their trigger, clear sensitive fields on close, maintain44px controls and320px fit. Keep the existing light theme and current tab typography.
 
 FR-057 and FR-129 supersede earlier activity banners and dismissal controls. Use the inline pattern at every width, including with a mobile keyboard. Preserve the separate running worker count.
+
+## Current workspace navigation
+
+Projects replaces both Preview and Dashboard in all earlier layouts. Keep Goals, Artifacts, Projects and Debug in the tab strip. Use Chat, Goals, Projects and More on mobile. Give each project a heading, a local update time and a concise link to its latest work. Keep the latest change first and use a quiet empty state for projects without activity.

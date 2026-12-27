@@ -1,22 +1,12 @@
-import {mountPreview,mountProductDashboard} from './preview-ui.js';
-import {initialState,beginLoad,settleLoad,selectProject,beginDetail,settleDetail,view,followTaskProject} from './state.js';
+import {initialState,beginLoad,settleLoad,selectProject,followTaskProject} from './state.js';
 import {apiFetch as fetch,ApiEventSource as EventSource} from './api-client.js';
 let state = initialState();
-let previewRetryFocus=false;
+
 const project = document.getElementById('project');
 function render() {
-  const previewModel=view({...state,section:'WIP app'});
-  for(const [id,value] of [['preview-heading',previewModel.title],['preview-message',previewModel.body],['preview-identity',previewModel.projectName]])document.getElementById(id).textContent=value;
-  const previewLink=document.getElementById('preview-open');previewLink.hidden=!previewModel.url;previewLink.removeAttribute('href');if(previewModel.url)previewLink.href=previewModel.url;document.getElementById('preview-note').hidden=!previewModel.url;
-  const previewRetry=document.getElementById('preview-retry');const previewWasFocused=document.activeElement===previewRetry;previewRetry.hidden=!previewModel.retry;previewRetry.disabled=state.status==='loading'||state.detailLoading;
-  if(!state.detailLoading&&state.status!=='loading'&&previewRetryFocus){
-    if(previewWasFocused||document.activeElement===document.body){if(previewRetry.hidden)document.getElementById('preview-heading').focus();else previewRetry.focus();}
-    previewRetryFocus=false;
-  }
-  project.dataset.name=previewModel.projectName;
-  const artifactsModel=view({...state,section:'Artifacts'});
-  const artifactsStatus=document.getElementById('artifacts-status');
-  if(artifactsStatus)artifactsStatus.textContent=state.status==='loading'||state.detailLoading?artifactsModel.title:state.error?[artifactsModel.title,artifactsModel.body].filter(Boolean).join(' '):state.projectId?artifactsModel.body||'Artifact browsing is not available yet.':'Choose a project to view artifacts.';
+  const name=state.projects.find(row=>row.id===state.projectId)?.name||'';
+  project.dataset.name=name;
+  document.getElementById('preview-identity').textContent=name;
 }
 async function json(resource) {
   const response=await fetch(resource);const data=await response.json();if(!response.ok)throw Object.assign(new Error('Unavailable'),{code:data.error?.code});return data;
@@ -30,20 +20,10 @@ async function load() {
   } catch(error) {state=settleLoad(state,generation,null,error.code ?? 'inventory');}
   render();
   if(!state.error)startWorkspace();
-  if(generation===state.requestGeneration && state.projectId && !state.error){state=beginDetail(state);render();void loadDetail();}
 }
-async function loadDetail() {
-  const generation=state.requestGeneration;const id=state.projectId;
-  try {const detail=await json('/api/v1/projects/'+encodeURIComponent(id));state=settleDetail(state,generation,detail);}
-  catch(error){state=settleDetail(state,generation,null,error.code ?? 'inventory');}
-  render();
-}
-project.addEventListener('change',() => {
-  previewRetryFocus=false;
+project.addEventListener('change',()=>{
   state=selectProject(state,project.value);
-  if(!project.value)state={...state,error:null};
   render();
-  if(state.projectId)void loadDetail();
 });
 const chat=document.getElementById('chat');
 const preview=document.getElementById('preview');
@@ -77,9 +57,8 @@ const mobileBottom=document.getElementById('mobile-bottom-nav');
 const navigationHome=mobileNavigation.parentElement;
 
 let canvasView='Goals';
-const canvasTabs=[document.getElementById('goals-pane-tab'),document.getElementById('artifacts-pane-tab'),document.getElementById('preview-tab'),document.getElementById('dashboard-tab'),document.getElementById('debug-tab')].filter(Boolean);
+const canvasTabs=[document.getElementById('goals-pane-tab'),document.getElementById('artifacts-pane-tab'),document.getElementById('projects-tab'),document.getElementById('debug-tab')].filter(Boolean);
 function selectCanvas(tab,focus=false){
-  previewRetryFocus=false;
   canvasView=tab.textContent;contextOpen=true;workspace='preview';
   for(const item of canvasTabs){const active=item===tab;item.setAttribute('aria-selected',String(active));item.tabIndex=active?0:-1;document.getElementById(item.getAttribute('aria-controls')).hidden=!active;}
   syncNavigation();if(focus){if(mobileViewport?.matches)canvasHeading().focus();else tab.focus();}if(!mobileViewport?.matches)tab.scrollIntoView?.({block:'nearest',inline:'nearest'});
@@ -91,7 +70,8 @@ for(const tab of canvasTabs){
     event.preventDefault();selectCanvas(next,true);
   });
 }
-const canvasHeading=()=>canvasView==='Artifacts'?document.getElementById('artifacts-panel'):canvasView==='Goals'?document.getElementById('goals-pane-heading')||document.getElementById('goals-panel'):canvasView==='Preview'?document.querySelector('#preview-panel.managed-active')||document.getElementById('preview-heading'):canvasView==='Debug'?document.getElementById('debug-pane'):document.querySelector('#dashboard.managed-active')||document.getElementById('dashboard-heading')||document.getElementById('dashboard');
+const canvasHeading=()=>canvasView==='Goals'&&document.getElementById('goals-pane-heading')||
+  document.getElementById(canvasTabs.find(tab=>tab.textContent===canvasView).getAttribute('aria-controls'));
 function syncNavigation(){
   const mobile=Boolean(mobileViewport?.matches);
   if(mobileBottom){const parent=mobile?mobileBottom:navigationHome;if(mobileNavigation.parentElement!==parent)parent.append(mobileNavigation);}
@@ -112,8 +92,8 @@ function syncNavigation(){
   leftToggle.setAttribute('aria-pressed',String(workspace==='left'));
   previewToggle.setAttribute('aria-pressed',String(workspace==='preview'));
   const selected=workspace==='left'?'chat':canvasView.toLowerCase();
-  for(const name of ['chat','goals','preview']){const button=document.getElementById(`mobile-${name}-nav`);if(button){if(name===selected)button.setAttribute('aria-current','page');else button.removeAttribute('aria-current');}}
-  if(mobile&&!['chat','goals','preview'].includes(selected))navigationToggle.setAttribute('aria-current','page');else navigationToggle.removeAttribute('aria-current');
+  for(const name of ['chat','goals','projects']){const button=document.getElementById(`mobile-${name}-nav`);if(button){if(name===selected)button.setAttribute('aria-current','page');else button.removeAttribute('aria-current');}}
+  if(mobile&&!['chat','goals','projects'].includes(selected))navigationToggle.setAttribute('aria-current','page');else navigationToggle.removeAttribute('aria-current');
 }
 const focusContextControl=()=> (mobileViewport?.matches?(mobileProjectToggle||navigationToggle):contextToggle).focus();
 mobileProjectToggle?.addEventListener('click',()=>{workspace='preview';contextOpen=true;mobileNavigation.open=false;syncNavigation();canvasHeading().focus();});
@@ -123,18 +103,14 @@ contextToggle.addEventListener('click',()=>{
   if(!preview.hidden)closeContext();
   else{contextOpen=true;workspace='preview';syncNavigation();}
 });
-for(const [id,target] of [['goals-shortcut','goals-pane-tab'],['preview-shortcut','preview-tab'],['dashboard-shortcut','dashboard-tab'],['artifacts-shortcut','artifacts-pane-tab']]){
+for(const [id,target] of [['goals-shortcut','goals-pane-tab'],['projects-shortcut','projects-tab'],['artifacts-shortcut','artifacts-pane-tab']]){
   document.getElementById(id)?.addEventListener('click',()=>{selectCanvas(document.getElementById(target),true);});
 }
-for(const [name,target] of [['goals','goals-pane-tab'],['preview','preview-tab']]){document.getElementById(`mobile-${name}-nav`)?.addEventListener('click',()=>selectCanvas(document.getElementById(target),true));}
+for(const [name,target] of [['goals','goals-pane-tab'],['projects','projects-tab']]){document.getElementById(`mobile-${name}-nav`)?.addEventListener('click',()=>selectCanvas(document.getElementById(target),true));}
 document.getElementById('mobile-chat-nav')?.addEventListener('click',()=>leftToggle.click());
 leftToggle.addEventListener('click',()=>{workspace='left';mobileNavigation.open=false;syncNavigation();chat.focus();});
 document.getElementById('workspace-skip')?.addEventListener('click',()=>{workspace='preview';contextOpen=true;syncNavigation();preview.focus();});
 previewToggle.addEventListener('click',()=>{workspace='preview';contextOpen=true;mobileNavigation.open=false;syncNavigation();canvasHeading().focus();});
-document.getElementById('preview-retry').addEventListener('click',()=>{
-  const next=state.projectId?beginDetail(state):beginLoad(state);if(next===state)return;
-  previewRetryFocus=document.activeElement===document.getElementById('preview-retry');state=next;render();void(state.projectId?loadDetail():load());
-});
 mobileViewport?.addEventListener?.('change',()=>{
   const active=document.activeElement;
   const focusInBottom=Boolean(mobileBottom?.contains(active))||active===document.body&&bottomHadFocus;
@@ -174,6 +150,3 @@ function startWorkspace(){
     project.dispatchEvent(new Event('ned-work-refresh'));
   };
 }
-
-mountPreview({document});
-mountProductDashboard({document});

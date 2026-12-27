@@ -6,7 +6,7 @@ import {readFile} from 'node:fs/promises';
 import {nedVersion} from '../../../src/version.js';
 const NED_VERSION=nedVersion();
 const assets = new Map([['/',['index.html','text/html']],['/styles.css',['styles.css','text/css']],['/app.js',['app.js','text/javascript']],['/state.js',['state.js','text/javascript']],['/chat-ui.js',['chat-ui.js','text/javascript']]]);
-assets.set('/preview-ui.js',['preview-ui.js','text/javascript']);
+assets.set('/project-list.js',['project-list.js','text/javascript']);
 assets.set('/model-setup.js',['model-setup.js','text/javascript']);
 assets.set('/model-picker.js',['model-picker.js','text/javascript']);
 assets.set('/idle-activity.js',['idle-activity.js','text/javascript']);
