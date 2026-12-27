@@ -233,6 +233,16 @@ def test_custom_oneshot_command_does_not_receive_hermes_only_quiet_flag():
     assert command == ["python", "fake_hermes.py", "-q", "judge exactly"]
 
 
+def test_load_eval_accepts_native_file_toolset(tmp_path):
+    path = tmp_path / "EVAL.yaml"
+    path.write_text(
+        "prompt: Edit the project note.\n"
+        "expectations: [The note is updated.]\n"
+        "parameters:\n  toolsets: [skills, file]\n"
+    )
+    assert load_eval(path).parameters["toolsets"] == ["skills", "file"]
+
+
 def test_load_eval_validates_required_fields(tmp_path):
     path = tmp_path / "EVAL.yaml"
     path.write_text("prompt: Build it\nexpectations:\n  - result exists\nparameters:\n  repo: local\n")
