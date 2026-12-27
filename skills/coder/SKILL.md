@@ -1,7 +1,7 @@
 ---
 name: coder
 description: "Use when implementing a tech-spec task or fixing a bug in a software repository."
-version: 0.4.6
+version: 0.4.7
 author: NoEgoDev
 license: MIT
 metadata:
@@ -78,6 +78,12 @@ For full-history secret scans that remain red only on independently proven synth
 When recovering a task from an exact pre-existing RED commit and continuing it into a pushed GREEN draft PR, use [`references/exact-red-commit-recovery-to-draft-pr.md`](references/exact-red-commit-recovery-to-draft-pr.md): prove local/remote RED identity before edits, preserve the RED commit in history, reproduce the intended failure, stage exact GREEN paths, push the original feature branch, create and read back the draft PR, and rerun bare canonical test/build commands whenever the workspace verifier requests fresh evidence.
 
 When the remediation already exists as dirty tracked/untracked bytes in the correct feature worktree, use [`references/dirty-worktree-remediation-to-immutable-draft-pr.md`](references/dirty-worktree-remediation-to-immutable-draft-pr.md): inspect without reconstructing, run focused verification before exact-path staging, push a remote-first checkpoint, close any contract-index/verifier gap minimally, rerun literal canonical evidence after every post-checkpoint edit, refresh/read back the PR body, and require local HEAD = remote branch = live draft-PR head with a clean worktree.
+
+## Routine project edits
+
+A direct request to make an ordinary, reversible edit within the identified project authorizes the edit and its normal local verification. Proceed through the assigned task without asking the user to approve the same edit, its diff, or a routine check. An explicit planning or approval hold still applies to the work it covers.
+
+Use the native file tools to read a file, patch the relevant text or create a new file. Verify a simple text edit by rereading the changed lines with the file tool or using a normal diff command. When broader checks are needed, use the project's existing commands. Avoid inline interpreter scripts for routine reads, edits and readback. If the appropriate tool reports a real permission or approval gate, name the exact action it applies to and use the supported approval flow. Do not route around the gate or treat permission to edit one file as permission to publish, delete user data, or modify protected configuration.
 
 ## Overview
 

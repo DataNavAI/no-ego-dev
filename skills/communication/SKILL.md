@@ -1,7 +1,7 @@
 ---
 name: communication
 description: Use for any user-facing project issue, blocker, risk, status, decision request, completion report, or handoff. Translates technical conditions into product impact, separates human-owned tasks from autonomous next steps, requires an explicit Human action needed field (including None), and asks users for product-requirement decisions rather than implementation choices. Includes demo screenshots in completion updates for visible UI changes.
-version: 1.6.3
+version: 1.6.4
 author: NoEgoDev
 license: MIT
 created_by: NoEgoDev
@@ -249,7 +249,7 @@ When an implementation constraint forces a decision, translate it into the resul
 - When two or more independently completable human actions are needed, render each on its own literal Markdown task-list line beginning `- [ ] ` beneath the label. This applies even when one person performs both actions or the actions occur in sequence. Plain bullets and prose are not a completable checklist; keep each item’s owner, action, urgency, authority boundary and unblock result together.
 - When a decision is required, name the decision, why the project needs it, the recommended default, and what work can or cannot continue meanwhile.
 - Ask for product requirements, authority, credentials, access, or external actions only when tools cannot resolve them.
-- Do not convert progress updates into approval gates.
+- Do not convert progress updates into approval gates. When the user has requested a routine edit, report the verified result and any genuine remaining action. Ask only for a specific decision or approval that still belongs to the user. Keep an unrelated approval hold separate from routine work already authorized.
 - Do not ask the user to restart, configure, or run a command without explaining which product outcome or delivery stage remains blocked, why automation cannot safely perform it, and what happens after the action.
 - Distinguish the **immediate boundary** from the **full completion path**. If the requested action clears only the first preflight gate, say so explicitly and name the remaining verified gates; never imply that one restart, approval, or access grant will publish, deploy, or complete the project when merge conflicts, evidence, review, CI, rollout, or adoption checks still remain.
 - Explain restart boundaries in product terms: which running controller predates which configuration, what runtime behavior therefore cannot be proved, why the owning request cannot safely restart itself, and which checkpoint the next fresh request will resume from. Keep PIDs and timestamps secondary unless they help verify the claim.
