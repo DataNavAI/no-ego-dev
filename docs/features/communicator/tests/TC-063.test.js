@@ -2,14 +2,14 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {join} from 'node:path';
 import {browserChat,expect} from './browser-chat-fixture.js';
-test('TC-063: Project owns Debug and Dashboard without Settings or a separate Debug view',async t=>{
+test('TC-063: Project owns Debug and Projects without Settings or a separate Debug view',async t=>{
  const f=await browserChat(t);await f.ready();const {page}=f;
  await expect(page.getByRole('tab',{name:'Settings',exact:true})).toHaveCount(0);
  await expect(page.locator('#debug-toggle')).toHaveCount(0);
- await expect(page.getByRole('tablist',{name:'Project view'}).getByRole('tab')).toHaveText(['Goals','Artifacts','Preview','Dashboard','Debug']);
+ await expect(page.getByRole('tablist',{name:'Project view'}).getByRole('tab')).toHaveText(['Goals','Artifacts','Projects','Debug']);
  for(const width of [1280,390,320]){
   await page.setViewportSize({width,height:844});if(width<768)await page.locator('#mobile-project-toggle').click();
-  await page.getByRole('tab',{name:'Dashboard',exact:true}).click();await expect(page.locator('#dashboard')).toContainText('Choose a project');await expect(page.locator('#dashboard .dashboard-summary')).toHaveCount(0);if(process.env.NED_UI_EVIDENCE_DIR)await page.screenshot({path:join(process.env.NED_UI_EVIDENCE_DIR,`empty-dashboard-${width}.png`)});
+  await page.getByRole('tab',{name:'Projects',exact:true}).click();await expect(page.locator('#projects-panel')).toContainText('No projects yet');await expect(page.locator('#dashboard .dashboard-summary')).toHaveCount(0);if(process.env.NED_UI_EVIDENCE_DIR)await page.screenshot({path:join(process.env.NED_UI_EVIDENCE_DIR,`empty-projects-${width}.png`)});
   await page.getByRole('tab',{name:'Debug',exact:true}).click();await expect(page.locator('#preview #debug-pane')).toBeVisible();await expect(page.locator('#debug-health')).toHaveText('Available');await expect(page.locator('dialog#debug-pane')).toHaveCount(0);if(process.env.NED_UI_EVIDENCE_DIR)await page.screenshot({path:join(process.env.NED_UI_EVIDENCE_DIR,`embedded-debug-${width}.png`)});
   assert.equal(await page.evaluate(()=>globalThis.document.documentElement.scrollWidth>globalThis.innerWidth),false);
   if(width<768)await page.locator('#context-close').click();

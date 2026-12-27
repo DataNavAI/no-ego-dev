@@ -50,9 +50,8 @@ test('TC-031: shipped controller stores the new project identity before followin
  const harness=await clientHarness({EventSource});const project=harness.elements.get('project');
  const snapshot={projects:[{id:'a',name:'Alpha'},{id:'b',name:'Beta'},{id:'new',name:'New project',displayPath:'/private/project/path'}],latestTask:{projectId:'new',sequence:100},revision:100};
  streams[0].onmessage({data:JSON.stringify(snapshot)});
- assert.equal(project.value,'new');assert.equal(project.dataset.name,'New project');assert.equal(harness.requests.at(-1).url,'/api/v1/projects/new');
- await harness.respond({preview:{status:'unconfigured'}});
- project.value='a';project.dispatch('change');await harness.respond({preview:{status:'unconfigured'}});
+ assert.equal(project.value,'new');assert.equal(project.dataset.name,'New project');assert.equal(harness.requests.length,0);
+ project.value='a';project.dispatch('change');
  streams[0].onmessage({data:JSON.stringify(snapshot)});assert.equal(project.value,'a');assert.equal(harness.requests.length,0);
 });
 

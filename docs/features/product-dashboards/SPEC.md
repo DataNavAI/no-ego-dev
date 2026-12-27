@@ -1,6 +1,6 @@
 # Feature: Product dashboards
 
-Status: implemented
+Status: API supported. The Projects list supersedes earlier embedded Dashboard UI requirements. The workspace no longer requests app grants or mounts frames.
 Related issues: [NED #289](https://github.com/DataNavAI/no-ego-dev/issues/289), [example-service evals #308](https://github.com/DataNavAI/no-ego-dev/issues/308), [NED #315](https://github.com/DataNavAI/no-ego-dev/issues/315)
 
 ## Skill workflow retirement (#373)
@@ -59,15 +59,11 @@ Actor: contributor/evaluator. Start without host Hermes, pass model credential p
 - Then: separate origin and exact IDs; no control credential forwarded; grant single-use and unauthorized requests rejected; removal revokes; CLI prints truthful state and starts no process. Preview/dashboard coexist locally; negotiated Hub multi-app behavior is covered in the companion Hub integration suite. Shared transport expiry/listener/WS policies retain existing Preview regression coverage.
 - Steps and assertions: verify HTTP and WS where inherited transport is used; validate malformed targets/manifests before changes, bounded counts and shutdown. Real hosted Hub acceptance remains separate live evidence.
 - Cleanup: reap fixture children, close relay/Hub and remove synthetic homes. Pass evidence: exact output/status plus existing shared transport regression suite.
-### TC-003: Project Dashboard UI and navigation
-- Journey / requirements: CUJ-001–002 / FR-009–010.
-- Level / automation: browser integration; [TC-003.test.js](tests/TC-003.test.js).
-- Preconditions / fixtures: real served COM with synthetic projects, app registration/status/access responses and a rendered fixture app; published/unregistered project fixtures and a Chat draft.
-- Given: Dashboard selected in desktop/mobile layouts.
-- When: publish app, switch project during delayed access/status, reload access and forget authentication.
-- Then: published app in the existing tab, no stale app/content on switch or auth loss, truthful unregistered state before publication, retained draft and320px/200% toolbar reflow. Shared Preview tests cover unavailable/retry/new-tab and generic keyboard controls. No bearer URL/storage leaks.
-- Steps and assertions: capture1280×900,390×844 and320×740; check actual iframe-ready identity rather than screenshot alone. Also run through the actual container adapter with differing internal/public ports: render both apps, verify WebSocket echo, foreign bootstrap/WS Origin denial, unknown alias denial, credential stripping, clear revocation, independent Preview and bounded shutdown while an app WebSocket stays open. Inspect captures against existing Base/Muse guideline. Auth restoration and stopped-dashboard recovery remain shared-controller acceptance rather than new direct assertions in this file.
-- Cleanup: browser and servers closed; screenshots outside source. Pass evidence: browser assertions and inspected captures; actual Hub browser capture is live acceptance.
+### TC-003: Dashboard API isolation from Projects
+- Given a registered server, open Projects and confirm it lists the project without dashboard requests, tabs or frames.
+- Verify the container listener with a separate API client that obtains a private frame grant. Check control credentials, WebSocket forwarding, origin enforcement, revocation and shutdown in the disposable browser fixture.
+- Run [TC-003](tests/TC-003.test.js) and communicator TC-041/063/066. Close all fixture processes and browsers.
+
 ### TC-004: Real dashboard development and output evaluation
 - Journey / requirements: CUJ-001–004 / FR-001–004, FR-012–014.
 - Level / automation: manual; live-agent evaluation; [development skill](https://github.com/DataNavAI/no-ego-dev/blob/d3888db7531fc3c27118c85bc13f568dae4cbcfa/skills/product-dashboard-dev/EVAL.yaml), [output evaluator](https://github.com/DataNavAI/no-ego-dev/blob/d3888db7531fc3c27118c85bc13f568dae4cbcfa/skills/product-dashboard-evaluator/EVAL.yaml), [workflow](https://github.com/DataNavAI/no-ego-dev/blob/d3888db7531fc3c27118c85bc13f568dae4cbcfa/skills/product-dashboard-dev/EVAL.yaml).
@@ -109,7 +105,7 @@ All automated cases must pass; skill evaluations and rendered/live acceptance ar
 Live eval evidence (2026-11-27): development `ned-eval-bad9b1d05702fd88c677a04c`; evaluator `ned-eval-028434f6424dc7eb30105337`; workflow `ned-eval-e06a92f52725d9c7314c851b`. All passed with `cleanup_verified:true`; redacted reports remain outside Git. No live product correctness is claimed.
 
 ## Dedicated Dashboard view (#309)
-FR-015: Dashboard is exclusively the active project's registered dashboard server, delivered through the existing private relay. Remove NED's built-in progress summary fallback; Goals owns work progress. No selection and no registration have distinct truthful empty states, with no grant request or iframe until registration is available. Existing TC-003 covers project selection, registered content, relay behavior and switching; communicator TC-041/062 cover empty state/navigation. FR-015 → CUJ-002 → TC-003 and communicator TC-063. Existing auth/host/grant constraints remain unchanged.
+FR-015: Projects replaces the dashboard tab. Preserve the private dashboard relay for authorized API clients. TC-003 and communicator TC-063 verify this separation.
 
 TC-005 evidence (2026-11-28): the frozen `ba7d2c2` five-case baseline passed4/5; marketplace failed its browser period/table wait after source/numeric/freshness checks, with the original cause unresolved. The stronger SaaS internal-organization variant passed at `b595128`, and the targeted marketplace rerun passed at `12d016a`. All used pinned NED `59a093a5406d22526b07729dde56f9dee1b63256` and verified engine/controller cleanup. Each app type has a successful live result across these separate revisions; there was no uniform5/5 run of the newest verifier. Source/browser harness CI and code tests are separate from skill scores. Raw redacted reports remain outside Git; the example repository retains the historical failures and detailed input identities.
 

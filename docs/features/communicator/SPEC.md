@@ -665,24 +665,24 @@ Actor: chat user. Critical because tool work may delay the first visible reply. 
 
 Coverage: FR-061–062 → CUJ-022 → TC-040.
 
-## Project progress dashboard (#158)
-- FR-063: The main/right workspace offers Preview and Dashboard tabs sharing one area, retaining the left Chat/Goals/Artifacts tabs. Switching views preserves Preview DOM/state, chat draft, attachments and reference pills. Tabs support arrows, Home/End and selected/focus semantics; mobile navigation opens the last selected workspace view.
-- FR-064: Dashboard reads the selected project's existing `/api/projects/:id/work` snapshot without creating a second tracker or writing work state. Display open goals with nested open tasks in existing execution-plan order, readable statuses, and project/per-goal completed/total leaf-task counts. Progress measures completed executable leaves (tasks/issues), not effort or elapsed time. Completed items are hidden by default and may be revealed; retained ancestors provide context. No-task goals have no fabricated percentage.
-- FR-065: Dashboard and Goals share one snapshot refresh and request generation. Selection clears previous data immediately; late responses cannot expose another project. Workspace events refresh counts. Loading, no selection, no work, all completed and failure states are distinct. Failure has explicit Retry. Dashboard task/goal selection stages the existing project-bound reference pill; it never sends automatically.
+## Projects and latest updates
+- FR-063: The workspace offers Goals, Artifacts, Projects and Debug. Projects replaces both embedded app views across the desktop rail, workspace tabs and mobile navigation. This supersedes earlier navigation and preview guidance. Keep the private application APIs available separately.
+- FR-064: Show all registered projects, most recently updated first. For each project select its latest recorded work event, worker phase, delivery update or item creation and use the current title and status. Show local time and a short recorded blocker or delivery impact when available. Show “No updates yet” without inventing activity.
+- FR-065: Use the shared Goals and Chat work snapshot and workspace refresh. Navigating to an update opens its project-scoped item in Goals without changing the draft. Render plain text and redact the panel in bug reports.
 
-### CUJ-023: Review selected-project progress beside chat
-Actor: project user. Critical because an overview should expose remaining work without interrupting a conversation or preview. Start with a selected project, a draft and task data. Choose Dashboard; inspect completed/total progress, open goals and ordered work; reference a task; return to Preview and Chat with state retained. Refresh updates progress. Switching projects clears prior work; failed reads offer Retry; empty and all-completed projects remain distinguishable. Supported layouts: 1280×900, 390×844, 320×844 and enlarged text.
+### CUJ-023: Review project updates beside chat
+A user scans recent changes across projects, opens the corresponding work in Goals and returns to the same chat.
 
-### TC-041: Project dashboard progress, isolation and workspace continuity
+### TC-041: Project updates, isolation and workspace continuity
 - Journey / requirements: CUJ-023 / FR-063–065.
 - Level / automation: unit and end-to-end; [tests/TC-041.test.js](tests/TC-041.test.js).
-- Purpose: prove honest leaf progress, assembled workspace navigation and no stale project leakage while preserving chat/reference/preview state.
-- Preconditions / fixtures: synthetic hierarchical goal with done/working/blocked/ready leaves, empty and completed variants; existing isolated browser-chat fixture with intercepted project/work responses, no real credentials. Fresh temporary DB/home and browser.
-- Given: two registered synthetic projects, loaded chat and a draft.
-- When: choose Dashboard, reveal completed work, reference a task, switch Preview/Dashboard by keyboard, refresh work, switch projects during a deferred read, fail/retry a read and use mobile layout.
-- Then: exact completed/total counts and statuses match the snapshot; completed tasks hide by default; references retain authoritative project/item IDs; no automatic send; draft and Preview DOM survive; only selected-project data appears; loading/error/empty/all-complete copy is truthful; retry recovers.
-- Steps and assertions: `node --test docs/features/communicator/tests/TC-041.test.js`. Unit fixtures cover nested leaves, zero-task goals, dependencies and malicious titles. Browser assertions cover tabs, reference pills, draft, in-place Preview node, updates, stale deferred response, failure/recovery, keyboard selection, no page errors and no horizontal overflow at desktop/390/320px. Capture rendered desktop/mobile evidence outside the repository; inspect against UI-AC-26.
-- Variants / negative cases: wrong project response and malformed work fail closed; empty and all-complete are distinct; repeat tab switches never remount Preview or send messages. No new provider/authentication behavior; existing HTTP project isolation coverage remains authoritative. Read-only actions have no writes; existing adapter tests own DB side effects.
+- Purpose: verify ordering, live state, scope and draft preservation.
+- Preconditions / fixtures: isolated browser with three projects including shared task IDs and one empty project.
+- Given: a blocked task, a completed delivery and a draft.
+- When: open Projects, change the blocked task to working, refresh and follow the update.
+- Then: order, status and time reflect the newest event. The correct task receives focus. The draft remains intact.
+- Steps and assertions: run the linked test, check current project order, delivery impact, recovery and narrow width. TC-043 verifies real project registration and task events.
+- Variants / negative cases: empty inventory, missing activity, literal hostile titles, failure and retry, simultaneous refreshes.
 - Cleanup: close browser/server and remove fixture-owned temporary state; no host sessions changed.
 - Pass evidence: actual unit/browser assertions and inspected captures; written cases are not passes.
 
@@ -982,7 +982,7 @@ Status: implemented. The [guidance images](design/desktop-pane-polish/README.md)
 - FR-097: Desktop project tabs remain on one horizontal row at default and minimum resized pane widths; overflow scrolls locally. All five existing destinations retain 44px targets and keyboard/selected-tab visibility. No view is removed.
 - FR-098: Without a saved preference, the right pane uses 40% of available desktop width, bounded to 360–560px and the existing chat/pane minimums. Explicit saved resize preferences retain precedence. Project identity is the primary header, with a quiet Project label. Hide/reopen, Debug, resize and mobile transitions preserve existing state/focus contracts.
 - FR-099: Desktop Goals and Dashboard use consistent compact task hierarchy, metadata rhythm, restrained current-work emphasis and bounded metrics. Metrics adapt their column count to available container/text width so enlarged labels remain readable in the minimum pane. Preserve task order, completed filtering, references, details, output/auth access and truthful missing estimates.
-- FR-100: Desktop Preview places its loading/empty/error/ready state in a deliberate bounded card near the top of its canvas. Preserve exact state/action semantics and existing preview nodes; no configuration/startup capability is implied or added.
+- FR-100: Desktop Projects uses a compact scrollable list below the tab row and supports keyboard navigation at minimum pane width.
 - FR-101: Desktop Settings separates access, provider connections and secret fields with consistent section/card spacing and the established title scale. Keep existing labels, private fields,44px controls, authentication/reveal/clear semantics and all credential storage boundaries unchanged. Narrow resizing and enlarged text retain field/action reachability.
 
 ### CUJ-035: Review project work beside a desktop conversation
@@ -1015,7 +1015,7 @@ Traceability: the unmerged desktop draft used FR-096–100/CUJ-034/TC-054–055;
 
 ## Muse-inspired mobile navigation (#279)
 Status: implemented. [Visual guidance and benchmark](design/mobile-muse/README.md) refine mobile FR-090/093/094 while retaining desktop FR-097–101, data, privacy and single-session contracts.
-- FR-102: Below768px, show a safe-area-aware bottom navigation with labeled44px-or-larger Chat, Goals, Preview and More destinations. Indicate the current destination. More exposes Dashboard, Artifacts, Settings and Debug. Project tabs remain the desktop navigation; avoid a duplicate mobile tab strip. Return to the same chat/draft/reference/media/scroll and mounted Preview nodes.
+- FR-102: Below768px, show a safe-area-aware bottom navigation with labeled44px-or-larger Chat, Goals, Projects and More destinations. Indicate the current destination. More exposes Dashboard, Artifacts, Settings and Debug. Project tabs remain the desktop navigation; avoid a duplicate mobile tab strip. Return to the same chat/draft/reference/media/scroll and mounted Preview nodes.
 - FR-103: Mobile uses a quiet white conversation canvas, blue user bubbles and muted assistant prose surfaces with secondary actions outside the prose surface. Trusted authorization/secret cards remain distinct with their existing behavior. Keep accessible author labels, Markdown/code/media and streaming. Composer sits directly above navigation; controls stay44px.
 - FR-104: Floating identity/project/back controls and the existing jump-to-latest pill use restrained rounded surfaces, visible focus and adequate contrast. Keep version/current model on Chat, project identity in Project, and existing actions only. Do not copy unsupported call, gift, avatar-personality or voice features.
 - FR-105: Navigation respects safe-area padding and yields space to the composer when a keyboard-sized visual viewport is active; restoration retains navigation state. Menus dismiss on selection/outside/Escape, restore focus and remain usable from Chat or Project. Mobile/desktop changes preserve menu nodes, draft/selected view and focus without hidden targets. Enlarged text may increase control height but must not overflow the page or cover the composer.
@@ -1137,20 +1137,20 @@ An operator opens Goals, sees the working tasks, and opens a bound session to se
 Coverage: FR-111–113 → CUJ-040 → TC-062; TC-054 verifies registered inactive work by default. TC-041/042 and TC-057 retain their navigation and project coverage.
 
 ## Project views cleanup (#309)
-- FR-114: Project tabs are Goals, Artifacts, Preview, Dashboard and Debug. Remove Settings view and all Settings/standalone Debug navigation buttons. Debug remains inside Project at every width, with the same health, diagnostic events, activity and reset controls. Hidden Debug stops polling and ignores late replies; selecting it resumes fresh reads. It never reserves a third pane or traps focus in a dialog.
-- FR-115: Dashboard exclusively proxies the selected project's dashboard registered via NED API using the existing isolated authenticated relay. No built-in progress-summary fallback. Without selection show “Choose a project”; without registration show “No dashboard registered” and explain that NED can register the project's dashboard. Preserve stopped/unavailable/reload/open states, iframe teardown and project isolation. Goals retains task progress/reference behavior.
+- FR-114: Project tabs are Goals, Artifacts, Projects and Debug. Debug stays in the project panel. Keep private controls in Chat.
+- FR-115: Projects lists all registered projects without opening applications, requesting relay grants or embedding frames.
 - FR-116: Private Secrets and Connections management remain available as focused dialogs in Chat Message options, alongside model provider configuration and existing trusted chat cards. There is no Settings workspace. Canonical SOUL maps legacy Settings instructions to these supported current dialogs and names the Project tabs. Closing/auth loss clears sensitive inputs; close returns focus to the trigger only when the user has not already focused another control. Requests and drafts retain existing privacy/identity contracts.
-- CUJ-041: Operator selects Project → Dashboard to view a registered server, switches to Debug to inspect activity/reset, returns to Chat and uses private Secrets/Connections actions. Critical because removing navigation must not break provider consent, secret entry or troubleshooting. Repeat on desktop and320/390 mobile, with no registration, server failure and project switch.
+- CUJ-041: Open Projects, inspect Debug and return to Chat with the draft preserved.
 
-### TC-063: Simplified Project navigation and registered Dashboard
+### TC-063: Simplified Project navigation and Projects list
 - Journey / requirements: CUJ-041 / FR-114–116.
 - Level / automation: integration/browser; [TC-063.test.js](tests/TC-063.test.js), existing TC-032 (diagnostic lifecycle), TC-041 (Goals progress and empty Dashboard), TC-052/053/059 (responsive navigation/reset), product-dashboards TC-003 (actual registered relay), secret-management TC-003/008 and provider-identity TC-004/007/009 (private dialogs/cards).
 - Preconditions / fixtures: disposable browserChat profiles, Chromium, synthetic projects/registered loopback dashboard and private provider/secret fixtures. Existing user state is never used.
-- Given: desktop or320/390 mobile workspace with and without registered dashboard.
-- When: traverse tabs by click/arrows/Home/End, select/switch projects, inspect Debug then hide Project, use private chat tools and close/reopen them.
-- Then: no Settings view or standalone Debug button/dialog; exactly one selected Project tab; Debug uses Project's scroll/focus layout and only polls while visible; Dashboard has no work-summary elements and uses authenticated project-specific relay or truthful empty/error state; no horizontal overflow; drafts, secret isolation and reset fences preserved.
-- Steps and assertions: run linked cases via spec runner, inspect synthetic desktop/mobile screenshots; verify registered server body in iframe, no stale iframe after project switch, health/activity text and reset behavior, absence of removed navigation, no console errors. Existing relay cases cover auth denial and host isolation; existing private-control cases cover late replies/cancel/retry/storage.
-- Variants: missing/no selection, stopped server, unavailable API, delayed old-project response, hiding/reopening Project, auth loss, narrow viewport and keyboard traversal. No new provider grants or persistence format.
+- Given: a desktop or mobile workspace.
+- When: traverse the four tabs, open Debug and return to Chat.
+- Then: the empty inventory is explicit, Debug remains embedded, and Chat tools remain reachable.
+- Steps and assertions: run linked cases at 1280, 390 and 320 pixels.
+- Variants: keyboard, mouse, touch, private dialogs and focus restoration.
 - Cleanup: browserChat/relay fixtures close owned servers/processes and delete disposable homes; retain synthetic screenshots outside repository.
 - Pass evidence: named automated assertions plus rendered screen inspection; real provider consent is separate NOT RUN unless authorized.
 
@@ -1195,20 +1195,20 @@ From a populated Goals pane, collapse one goal, inspect another and expand the o
 Coverage: FR-119 → CUJ-043 → TC-065.
 
 ## Compact project canvas (#314)
-- FR-120: Project uses one compact navigation row, without a Project/project-name banner or an embedded app title/status header. The row retains accessible close, reload and open actions; only the selected registered app exposes its actions. App identity and connection status remain available to assistive technology. The tab strip preserves full visible44px targets and horizontal touch/keyboard scrolling even with native non-overlay scrollbars; its scrollbar chrome must not create vertical scrolling or reduce the row. Empty or failed app notices remain visible. The embedded app's own branding is unchanged.
+- FR-120: Keep the workspace tabs and Close action in a single compact row. Tabs remain reachable by keyboard and touch at narrow widths.
 
 ### CUJ-044: Use the full Project canvas
-An operator opens a registered Dashboard or Preview on desktop or mobile and immediately sees app content below the tab row. They reload the selected app, switch tabs, and return to Chat. This is critical because redundant wrappers obscure product metrics on small screens.
+An operator opens Projects on desktop or mobile, moves through the tab row and returns to Chat.
 
-### TC-066: Compact project navigation and app actions
+### TC-066: Compact project navigation
 - Journey / requirements: CUJ-044 / FR-120.
-- Level / automation: browser integration; product-dashboards [TC-003](../product-dashboards/tests/TC-003.test.js) and communicator [TC-066](tests/TC-066.test.js).
-- Preconditions / fixtures: isolated browserChat profile and real synthetic registered dashboard server, Chromium; no existing user state.
-- Given: a project with a registered app and an unsent chat draft.
-- When: open Project at1280,390,320px, select Dashboard, reload, switch projects and lose authentication; enlarge text to200%.
-- Then: a single compact tab/action row precedes the frame, no duplicate banner/title header; only active app actions are visible, accessible controls retain44px targets, no page overflow, no blank message gap, and project/auth changes destroy stale app frames.
-- Steps and assertions: run linked cases; assert actual frame geometry, accessible Reload/Open/Close controls, absent wrapper banners and preserved draft. Capture desktop/mobile screenshots outside Git. Existing TC-003 covers late authorization, teardown, project isolation and negative relay cases.
-- Variants: registered, empty and unavailable app; desktop/mobile, native non-overlay scrollbar rendering and enlarged text; hidden tab actions. No persistence format or authentication changes.
+- Level / automation: browser integration in communicator TC-066 and product-dashboards TC-003.
+- Preconditions / fixtures: disposable browser profiles and synthetic projects.
+- Given: the workspace and an unsent chat draft.
+- When: open Projects at 1280, 390 and 320 pixels, navigate with Home and move through every tab.
+- Then: the compact tab row and Close control remain accessible. No embedded app appears.
+- Steps and assertions: verify geometry, focus, keyboard selection and horizontal overflow.
+- Variants: native non-overlay scrollbars, empty inventory and registered servers.
 - Cleanup: fixtures close browser/server/processes and delete disposable homes.
 - Pass evidence: named assertions and inspection of synthetic screenshots; no production data required.
 

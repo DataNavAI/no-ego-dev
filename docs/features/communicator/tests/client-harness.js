@@ -26,12 +26,12 @@ export async function clientHarness({EventSource}={}) {
     };
     elements.set(id, node); return node;
   }
-  for (const id of ['project','retry','heading','announcement','message','identity','open-app','new-tab-note','navigation-hint','card','app-shell','sidebar-toggle','mobile-sidebar-toggle','sidebar','content','chat','drawer-scrim','project-detail-toggle','aux-toggle','detail-close','preview','preview-tab','dashboard-tab','preview-panel','dashboard','preview-heading','preview-message','preview-identity','preview-open','preview-note','preview-retry','debug-tab','settings','debug-pane','preview-toggle','left-pane','left-toggle','mobile-navigation','navigation-toggle','context-toggle','context-close','mobile-project-toggle','artifacts-status','goals-shortcut','preview-shortcut','dashboard-shortcut','settings-shortcut']) element(id);
+  for (const id of ['project','retry','heading','announcement','message','identity','open-app','new-tab-note','navigation-hint','card','app-shell','sidebar-toggle','mobile-sidebar-toggle','sidebar','content','chat','drawer-scrim','project-detail-toggle','aux-toggle','detail-close','preview','projects-tab','dashboard-tab','projects-panel','dashboard','preview-heading','preview-message','preview-identity','preview-open','preview-note','preview-retry','debug-tab','settings','debug-pane','preview-toggle','left-pane','left-toggle','mobile-navigation','navigation-toggle','context-toggle','context-close','mobile-project-toggle','artifacts-status','goals-shortcut','projects-shortcut','dashboard-shortcut','settings-shortcut']) element(id);
   elements.get('content').hidden=true;elements.get('drawer-scrim').hidden=true;
   for(const id of ['sidebar-toggle','project-detail-toggle'])elements.get(id).parentElement=elements.get('sidebar');
   elements.get('chat').parentElement=elements.get('left-pane');elements.get('content').parentElement=elements.get('left-pane');
   const sections = ['Tasks','Artifacts'].map(name => { const node = element(name); node.dataset.section = name;node.id=name==='Tasks'?'goals-tab':'artifacts-tab';node.textContent=name==='Tasks'?'Goals':'Artifacts';return node; });
-  elements.get('preview-tab').setAttribute('aria-controls','preview-panel');elements.get('dashboard-tab').setAttribute('aria-controls','dashboard');
+  elements.get('projects-tab').textContent='Projects';elements.get('projects-tab').setAttribute('aria-controls','projects-panel');elements.get('dashboard-tab').setAttribute('aria-controls','dashboard');
   document.getElementById = id => elements.get(id);
   document.querySelector = () => null;
   document.querySelectorAll = () => sections;
@@ -42,7 +42,7 @@ export async function clientHarness({EventSource}={}) {
   elements.get('debug-tab').textContent='Debug';elements.get('debug-tab').setAttribute('aria-controls','debug-pane');
   element('goals-pane-tab').textContent='Goals';elements.get('goals-pane-tab').setAttribute('aria-controls','goals-panel');element('goals-panel');element('goals-pane-heading');element('artifacts-pane-tab').textContent='Artifacts';elements.get('artifacts-pane-tab').setAttribute('aria-controls','artifacts-panel');element('artifacts-panel');
   const source = await readFile(new URL('../../../../apps/com/src/public/app.js', import.meta.url), 'utf8');
-  runInNewContext(source.replace(/^import[^\n]+\n/gm, ''), { ...state, mountPreview:()=>{}, mountProductDashboard:()=>{}, document, fetch, Option: class {constructor(label,value){this.textContent=label;this.value=value;}},EventSource,Event:class{constructor(type){this.type=type;}}, encodeURIComponent,matchMedia:()=>viewport,getComputedStyle:()=>({display:'block',visibility:'visible'}) });
+  runInNewContext(source.replace(/^import[^\n]+\n/gm, ''), { ...state, document, fetch, Option: class {constructor(label,value){this.textContent=label;this.value=value;}},EventSource,Event:class{constructor(type){this.type=type;}}, encodeURIComponent,matchMedia:()=>viewport,getComputedStyle:()=>({display:'block',visibility:'visible'}) });
   const flush = () => new Promise(resolve => setImmediate(resolve));
   async function respond(data, status = 200) {
     const request = requests.shift();
@@ -52,6 +52,6 @@ export async function clientHarness({EventSource}={}) {
   await respond({ capabilities: { projects: true } });
   await respond({ projects: [{ id: 'a', name: 'Alpha' }, { id: 'b', name: 'Beta' }] });
   const project = elements.get('project'); project.value = 'a'; project.dispatch('change');
-  await respond({ preview: { status: 'unconfigured' } });
+
   return { elements, document, requests, respond, setMobile };
 }
