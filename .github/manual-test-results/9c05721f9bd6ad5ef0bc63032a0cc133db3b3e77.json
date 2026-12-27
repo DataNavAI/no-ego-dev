@@ -1,0 +1,13 @@
+{
+  "candidate_sha": "9c05721f9bd6ad5ef0bc63032a0cc133db3b3e77",
+  "result": "pass",
+  "tested_at": "2026-12-27T02:15:56.001736+00:00",
+  "environment": "Chromium desktop and mobile, disposable Core database and synthetic gateway",
+  "commands": [
+    "NED_UI_VIDEO_DIR=<private> node --test docs/features/communicator/tests/TC-064.test.js",
+    "NED_GOALS_MOBILE=1 NED_UI_VIDEO_DIR=<private> node --test docs/features/communicator/tests/TC-064.test.js",
+    "NED_CANCEL_VIDEO_DIR=<private> node --test --test-name-pattern='confirm cancellation' docs/features/communicator/tests/TC-064.test.js",
+    "NED_GOALS_MOBILE=1 NED_CANCEL_VIDEO_DIR=<private> node --test --test-name-pattern='confirm cancellation' docs/features/communicator/tests/TC-064.test.js"
+  ],
+  "observations": "Reviewed local playback under goals-refresh/d966e56583f3ff45f6e205402bfb27a2533ff6d6 against the supplied Chat design. On desktop and mobile, task rows sit below a compact progress meter, blocker text expands, and the cancellation prompt offers Keep task and Confirm cancellation. Confirming reduces three remaining tasks to two and the same Chat card shows Cancelled once. The separate live-work recording shows In progress changing to Blocked, added tasks under an older goal, and completion with artifact controls. Verified against the Goals and Chat journeys using synthetic data. desktop.mp4 SHA256 d517e17721caa154e8755f2181ba2d864b7c10e7fdd41c881fe3577e8c6a789b. mobile.mp4 SHA256 a1107785873a7aae862bea8bbdf5930873aac6604fc69d9e263efb25f239889e. desktop-cancel.mp4 SHA256 f50bfeec13ed3b08ce614cd2dbc34307f6d5a07695eae8a5e1112f499ba38cf1. mobile-cancel.mp4 SHA256 55f8967b05ee3a2f8a0c22b94f2a9776fd6983bdc635448d0d19dd194d9780ac."
+}

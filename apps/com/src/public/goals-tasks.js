@@ -1,8 +1,9 @@
 import {claimLabel} from './activity-ui.js';
 import {hydrateOutput,openOutput} from './api-client.js';
 import {compareWorkPriority} from './work-plan.js';
-const inactiveExecution={unbound:'No Hermes session linked',queued:'Waiting for Hermes',inactive:'Hermes run ended',unverified:'Hermes status unavailable'};
-const states={working:'Working',claimed:'Claimed',ready:'Ready',blocked:'Blocked',done:'Done',planned:'Planned'};
+const inactiveExecution={unbound:'No session linked',queued:'Waiting for a worker',inactive:'Session ended',unverified:'Session status unavailable'};
+const closed=item=>['done','cancelled'].includes(item.status);
+const states={cancelled:'Cancelled',cancelling:'Cancelling',working:'Working',claimed:'Claimed',ready:'Ready',blocked:'Blocked',done:'Done',planned:'Planned'};
 export const duration=seconds=>seconds===null||seconds===undefined?'Not recorded':seconds<60?'<1m':seconds<3600?`${Math.floor(seconds/60)}m`:`${Math.floor(seconds/3600)}h ${Math.floor(seconds%3600/60)}m`;
 export function goalGroups(items){
   const byId=new Map(items.map(item=>[item.id,item]));const groups=new Map();
@@ -13,7 +14,7 @@ export function goalGroups(items){
     const key=goal?.id||'';if(!groups.has(key))groups.set(key,{goal,tasks:[]});groups.get(key).tasks.push(item);
   }
   for(const item of items)if(item.type==='goal'&&!groups.has(item.id)&&item.status!=='done')groups.set(item.id,{goal:item,tasks:[]});
-  const rank=group=>group.tasks.some(item=>item.status==='working')?0:group.tasks.some(item=>item.status!=='done')?1:2;
+  const rank=group=>group.tasks.some(item=>item.status==='working')?0:group.tasks.some(item=>!closed(item))?1:2;
   return [...groups.values()].sort((a,b)=>rank(a)-rank(b));
 }
 
@@ -33,8 +34,8 @@ export function mountGoalTasks({document,fetch}){
     const current=generation,root=base(item),owner=item.projectId??projectId;container.replaceChildren(node('p','Loading details…','delivery-muted'));
     try{
       const data=await request(`${root}?offset=${offset}`,current,owner);if(!data||requests.get(container)!==token)return;
-      const impact=node('p',data.impact||data.description||'Impact not recorded.','task-impact');
-      container.replaceChildren(impact);
+      container.replaceChildren();
+      if(data.impact||data.description)container.append(node('p',data.impact||data.description,'task-impact'));
       const outputs=node('div',undefined,'task-outputs');
       for(const output of data.outputs||[]){
         const resource=`${root}/outputs/${encodeURIComponent(output.id)}`;
@@ -47,8 +48,8 @@ export function mountGoalTasks({document,fetch}){
         else if(output.kind==='document')preview.append(node('pre',output.text||''));
         outputs.append(preview);
       }
-      if(!outputs.childElementCount)outputs.append(node('p','No output yet.','delivery-muted'));
-      container.append(outputs,node('h4','Execution'));
+      if(outputs.childElementCount)container.append(outputs);
+      if(data.attempts?.length)container.append(node('h4','Execution'));
       for(const attempt of data.attempts||[]){
         const detail=node('details');detail.dataset.attempt=attempt.id;const summary=node('summary',`Attempt ${attempt.number} · ${attempt.state.replaceAll('_',' ')}`);summary.dataset.deliveryFocus=`attempt:${attempt.id}`;detail.append(summary);
         const body=node('div');detail.append(body);let loaded=false;
@@ -83,7 +84,7 @@ export function mountGoalTasks({document,fetch}){
         container.append(detail);
         if(expanded.has(attempt.id))detail.open=true;
       }
-      if(!data.attempts?.length)container.append(node('p','No execution attempts recorded.','delivery-muted'));
+      if(!container.childElementCount&&!item.sessions?.length)container.append(node('p','No other details yet.','delivery-muted'));
       if(offset>0)container.append(button('Newer attempts',()=>void taskDetails(item,container,Math.max(0,offset-20))));
       if(data.nextOffset!==null)container.append(button('Older attempts',()=>void taskDetails(item,container,data.nextOffset)));
       restoreFocus();
@@ -124,6 +125,39 @@ export function mountGoalTasks({document,fetch}){
   }
   document.defaultView?.setInterval(()=>{if(!panel.hidden)updateElapsed();},15000);
 
+  const cancelling=new Set(),expandedReasons=new Set();
+  function cancelControl(item,context){
+    if(closed(item)||item.status==='cancelling')return;
+    const actions=node('div',undefined,'task-cancel');
+    const error=node('p');error.setAttribute('role','status');
+    const cancel=button('Cancel task',()=>{
+      const keep=button('Keep task',()=>{actions.replaceChildren(cancel);cancel.focus();});
+      const confirm=button('Confirm cancellation',async()=>{
+        if(cancelling.has(item.id))return;
+        cancelling.add(item.id);
+        confirm.disabled=keep.disabled=true;
+        try{
+          const response=await fetch(base(item)+'/cancel',{method:'POST',headers:{'Content-Type':'application/json','Idempotency-Key':crypto.randomUUID()},body:'{}'});
+          if(response.status===409){
+            actions.replaceChildren(node('p','Task changed or worker status is unknown. Ask NED to check before cancelling.'));
+            document.getElementById('project').dispatchEvent(new Event('ned-work-refresh'));
+            return;
+          }
+          if(!response.ok)throw new Error();
+          actions.replaceChildren(node('span','Cancellation requested'));
+          document.getElementById('project').dispatchEvent(new Event('ned-work-refresh'));
+        }catch{
+          error.textContent='Could not confirm cancellation. Check the task and try again.';
+          confirm.disabled=keep.disabled=false;
+        }finally{cancelling.delete(item.id);}
+      });
+      confirm.className='cancel-confirm';
+      actions.replaceChildren(node('p','Stop this task? Work already done will stay.'),keep,confirm,error);
+      keep.focus();
+    });
+    cancel.disabled=cancelling.has(item.id);
+    actions.append(cancel);context.append(actions);
+  }
   function draw(){
     const active=document.activeElement,focusKey=active?.dataset?.deliveryFocus;
     const completedOpen=new Set([...panel.querySelectorAll('.delivery-completed[open]')].map(element=>element.dataset.goalKey));
@@ -131,7 +165,7 @@ export function mountGoalTasks({document,fetch}){
     const heading=node('h2','Goals');heading.id='goals-pane-heading';heading.tabIndex=-1;
     panel.replaceChildren(heading);
     if(!snapshot?.items.length){panel.append(node('p','No goals or tasks yet.','delivery-muted'));return;}
-    const groups=goalGroups(snapshot.items).filter(({goal,tasks})=>(goal&&goal.status!=='done')||tasks.some(item=>item.status!=='done'||item.id===requestedId));
+    const groups=goalGroups(snapshot.items).filter(({goal,tasks})=>(goal&&goal.status!=='done')||tasks.some(item=>!closed(item)||item.id===requestedId));
     const targeted=snapshot.items.find(item=>item.id===requestedId);
     if(targeted&&['goal','subgoal'].includes(targeted.type)&&!groups.some(group=>group.goal?.id===requestedId))
       groups.unshift({goal:targeted,tasks:[]});
@@ -149,7 +183,7 @@ export function mountGoalTasks({document,fetch}){
       if(item.status!=='blocked')continue;
       const waiting=(item.dependsOn??[]).map(id=>workItems.get(id)).filter(parent=>parent&&parent.status!=='done'&&parent.id!==item.id&&parent.projectId===item.projectId);
       prerequisites.set(item.id,waiting);
-      const blocker=waiting.find(parent=>tasks.has(parent.id));
+      const blocker=waiting.find(parent=>tasks.has(parent.id)&&!closed(parent));
       if(!blocker)continue;
       let cursor=blocker.id;
       while(cursor&&cursor!==item.id)cursor=blockers.get(cursor);
@@ -190,13 +224,19 @@ export function mountGoalTasks({document,fetch}){
       }else heading.textContent=title;
       section.append(heading);
       const finish=group.goal?.delivery?.estimatedFinish;
-      const complete=group.tasks.filter(item=>item.status==='done');
-      const remaining=group.tasks.filter(item=>item.status!=='done').sort(compareWorkPriority);
+      const complete=group.tasks.filter(closed);
+      const cancelled=complete.filter(item=>item.status==='cancelled').length;
+      const remaining=group.tasks.filter(item=>!closed(item)).sort(compareWorkPriority);
       const working=remaining.filter(item=>item.status==='working').length;
-      const progress=working ? `${working} working · ${remaining.length} left` : `${remaining.length} left`;
+      const progress=working?`${working} working · ${remaining.length} left`:`${remaining.length} left`;
       const estimate=finish ? `Est. finish ${new Date(finish).toLocaleString(undefined,{dateStyle:'medium',timeStyle:'short'})}` : '';
-      section.append(node('p',[group.goal?.projectName,progress,estimate].filter(Boolean).join(' · '),'delivery-muted'));
-      const completed=node('details',undefined,'delivery-completed');completed.dataset.goalKey=key;completed.open=completedOpen.has(key);completed.append(node('summary',`${complete.length} completed`));
+      const meta=node('div',undefined,'goal-progress');
+      const meter=node('progress');meter.max=remaining.length+complete.length-cancelled||1;
+      meter.value=complete.length-cancelled;meter.setAttribute('aria-label','Tasks completed');
+      if(group.goal?.projectName)meta.append(node('span',group.goal.projectName));
+      if(estimate)meta.title=estimate;
+      meta.append(meter,node('span',progress));section.append(meta);
+      const completed=node('details',undefined,'delivery-completed');completed.dataset.goalKey=key;completed.open=completedOpen.has(key);completed.append(node('summary',[`${complete.length-cancelled} completed`,cancelled?`${cancelled} cancelled`:''].filter(text=>text&&text!=='0 completed').join(' · ')));
       for(const item of [...remaining,...complete]){
         const card=node('article',undefined,'delivery-task');card.dataset.status=item.status;card.dataset.workItem=item.id;
         const title=node('h4'),reference=button(item.title,()=>document.dispatchEvent(new CustomEvent('ned-reference-work',{detail:{projectId:item.projectId??projectId,itemId:item.sourceId??item.id,title:item.title,projectName:item.projectName}})));reference.className='delivery-task-title';reference.setAttribute('aria-label',`Reference task: ${item.title}`);title.tabIndex=-1;title.dataset.deliveryFocus=`work:${item.id}`;title.setAttribute('aria-label',item.title);title.append(reference);const status=node('span',item.status==='claimed'?claimLabel(item.attemptPhase?.state):states[item.status]||item.status,'delivery-status');
@@ -206,34 +246,55 @@ export function mountGoalTasks({document,fetch}){
           const waiting=prerequisites.get(item.id);
           if(item.blocker||waiting.length){
             guidance.append(node('strong',item.blocker?.requiresUserAction?'Your action needed':'To unblock'));
-            if(item.blocker)guidance.append(node('p',item.blocker.reason));
+            if(item.blocker){
+              const reason=item.blocker.reason;
+              const text=node('p',reason);
+              if(reason.length>100){
+                const preview=reason.slice(0,97).replace(/\s+\S*$/,'')+'…';
+                if(!expandedReasons.has(item.id))text.textContent=preview;
+                const more=button(expandedReasons.has(item.id)?'Show less':'Show more',()=>{
+                  const expand=more.getAttribute('aria-expanded')!=='true';
+                  if(expand)expandedReasons.add(item.id);else expandedReasons.delete(item.id);
+                  text.textContent=expand?reason:preview;
+                  more.textContent=expand?'Show less':'Show more';
+                  more.setAttribute('aria-expanded',String(expand));
+                });
+                more.setAttribute('aria-expanded',String(expandedReasons.has(item.id)));
+                guidance.append(text,more);
+              }else guidance.append(text);
+            }
             if(waiting.length){
               const list=node('ul');
-              for(const task of waiting)list.append(node('li',`Finish “${task.title}”`));
+              for(const task of waiting)list.append(node('li',task.status==='cancelled'?`Replace cancelled prerequisite “${task.title}”`:`Finish “${task.title}”`));
               guidance.append(list);
             }
           }else guidance.append(node('p','No next step has been recorded.'));
           card.append(guidance);
         }
-        if(item.status==='claimed'&&item.attemptPhase?.state==='attention')card.append(node('p','Ask NED to check this attempt before continuing.','delivery-muted'));
-        if(item.status==='claimed'&&claimLabel(item.attemptPhase?.state)==='Claimed'&&inactiveExecution[item.executionState])card.append(node('p',inactiveExecution[item.executionState],'delivery-muted'));
         if(!group.goal&&item.projectName) card.append(node('p',item.projectName,'delivery-muted'));
         const delivery=item.delivery||{};
         const context=node('div',undefined,'delivery-task-context');
-        context.append(node('p',`${delivery.trackedSeconds==null?'Time not recorded':`${duration(delivery.trackedSeconds)} tracked`} · ${delivery.remainingSeconds==null?'Not estimated':`~${duration(delivery.remainingSeconds)} left`}`,'delivery-muted'));
+        const timing=[delivery.trackedSeconds!=null&&`${duration(delivery.trackedSeconds)} tracked`,delivery.remainingSeconds!=null&&`~${duration(delivery.remainingSeconds)} left`].filter(Boolean);
+        if(timing.length)context.append(node('p',timing.join(' · '),'delivery-muted'));
+        if(item.status==='claimed'&&item.attemptPhase?.state==='attention')context.append(node('p','Ask NED to check this attempt before continuing.','delivery-muted'));
+        if(item.status==='claimed'&&claimLabel(item.attemptPhase?.state)==='Claimed'&&inactiveExecution[item.executionState])context.append(node('p',inactiveExecution[item.executionState],'delivery-muted'));
+        const previous=retained.get(item.id);
+        const controls=previous?.querySelector('.task-cancel');
+        if(controls?.querySelector('button')&&!closed(item)&&item.status!=='cancelling')context.append(controls);
+        else cancelControl(item,context);
         sessionDetails(item,context);
-        const previous=retained.get(item.id),signature=JSON.stringify([delivery.revision,delivery.updatedAt,delivery.executionRevision]);
+        const signature=JSON.stringify([delivery.revision,delivery.updatedAt,delivery.executionRevision]);
         if(previous){
           previous.children[1].replaceWith(context);
           if(previous.dataset.signature!==signature){previous.dataset.signature=signature;if(previous.open)void taskDetails(item,previous.lastElementChild,0,focusKey);else previous.lastElementChild.replaceChildren();}
-          card.append(previous);place(item,card,item.status==='done'?completed:taskList);continue;
+          card.append(previous);place(item,card,closed(item)?completed:taskList);continue;
         }
         const detail=node('details',undefined,'delivery-details');detail.dataset.taskId=item.id;detail.dataset.signature=signature;
-        const summary=node('summary','Details');summary.dataset.deliveryFocus=item.id;
+        const summary=node('summary');summary.setAttribute('aria-label','Details');summary.title='Details';summary.dataset.deliveryFocus=item.id;
         const body=node('div');detail.append(summary,context,body);
         detail.addEventListener('toggle',()=>{if(detail.open){opened.add(item.id);if(!body.childElementCount)void taskDetails(item,body);}else opened.delete(item.id);});
         if(opened.has(item.id))detail.open=true;
-        card.append(detail);place(item,card,item.status==='done'?completed:taskList);
+        card.append(detail);place(item,card,closed(item)?completed:taskList);
       }
       if(complete.length)taskList.append(completed);
       if(taskList.childElementCount)section.append(taskList);

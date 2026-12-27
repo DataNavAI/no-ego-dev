@@ -10,7 +10,7 @@ test('TC-068: Chat and Goals share verified running and inactive state',{timeout
  const projects=()=>[{id:'alpha',name:'Alpha',items:[
   {id:'goal',type:'goal',title:goalTitle,status:goalStatus,parentId:null,dependsOn:[]},
   {id:'task',type:'task',title,status,parentId:'goal',dependsOn:[],executionState:status==='working'?'running':'unbound',sessions:status==='working'?[{sessionId:'worker',role:'worker'},{sessionId:'child',role:'child'}]:[]},
- ],activity:[{itemId:'task',kind:'task',title,status,time:eventTime,sequence:1}]}];
+ ],activity:[{itemId:'task',kind:'task',title:'Previous title',status:'ready',time:eventTime,sequence:1}]}];
  const f=await browserChat(t,{viewport:{width,height:900},preparePage:async page=>{
   await page.clock.install();
   await page.route('**/api/v1/projects',route=>route.fulfill({json:{projects:[{id:'alpha',name:'Alpha'}]}}));
@@ -41,6 +41,9 @@ test('TC-068: Chat and Goals share verified running and inactive state',{timeout
  await openChat();
  status='working';await page.clock.runFor(5000);
  await expect(activity).toContainText('Task · In progress');
+ await expect(activity).toContainText('Goal · In progress');
+ await expect(activity).not.toContainText('Previous title');
+ await expect(activity).toHaveCount(1);
  await expect(page.locator('#chat-workers')).toContainText('2 subagents running');
  await expect(goals.locator('article')).toContainText('Working');
  status='claimed';await page.clock.runFor(5000);

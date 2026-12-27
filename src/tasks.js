@@ -59,6 +59,7 @@ export async function createTaskService({
   }
   function snapshot() {
     const rows = sql.prepare('SELECT * FROM ned_work_items WHERE project_id=?').all(projectId);
+    const cancelled = new Set(sql.prepare("SELECT item_id FROM ned_task_events WHERE project_id=? AND type='cancelled'").all(projectId).map(row=>row.item_id));
     const links = sql.prepare('SELECT * FROM ned_dependencies WHERE project_id=?').all(projectId);
     const byId = new Map(rows.map((row) => [row.id, row]));
     for (const row of rows) {
@@ -83,10 +84,10 @@ export async function createTaskService({
           .sort();
         const blocker = row.blocker ? JSON.parse(row.blocker) : null;
         const blocked =
-          Boolean(blocker) || dependencies.some((id) => byId.get(id)?.state !== 'done');
+          Boolean(blocker) || dependencies.some((id) => cancelled.has(id) || byId.get(id)?.state !== 'done');
         const status =
           row.state === 'done'
-            ? 'done'
+            ? (cancelled.has(row.id) ? 'cancelled' : 'done')
             : blocked
               ? 'blocked'
               : row.state === 'working'
@@ -151,7 +152,7 @@ export async function createTaskService({
       const children = items.filter((child) => child.parentId === entry.id).map(node);
       const leaves = children.length
         ? children.flatMap((child) => child.leaves)
-        : ['task', 'issue'].includes(entry.type)
+        : ['task', 'issue'].includes(entry.type) && entry.status !== 'cancelled'
           ? [entry]
           : [];
       const completed = leaves.filter((leaf) => leaf.status === 'done').length;
@@ -332,6 +333,19 @@ export async function createTaskService({
         return after;
       });
     },
+    cancelTask(id) {
+      return inProject(true, () => {
+        const before = item(id);
+        if (before.status === 'cancelled') return before;
+        if (!['task', 'issue'].includes(before.type) || before.status === 'done')
+          fail('invalid_transition', 'Only unfinished tasks can be cancelled.');
+        // The existing schema stores closure separately from the event that explains it.
+        sql.prepare("UPDATE ned_work_items SET state='done', blocker=NULL, updated_at=? WHERE project_id=? AND id=?")
+          .run(now(), projectId, id);
+        event(id, 'cancelled', before, {...item(id), status:'cancelled'});
+        return item(id);
+      });
+    },
     completeTask(id, reason = '') {
       if (typeof reason !== 'string' || reason.length > 20_000)
         fail('invalid_reason', 'Completion reason must be at most 20,000 characters.');
@@ -339,6 +353,7 @@ export async function createTaskService({
         const entry = raw(id),
           before = item(id);
         own(entry);
+        if (before.status === 'cancelled') fail('invalid_transition', 'Task was cancelled.');
         if (entry.state === 'done') return before;
         if (sql.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name='ned_core_attempts'").get()) {
           const latest = sql.prepare('SELECT state FROM ned_core_attempts WHERE project_id=? AND task_id=? ORDER BY number DESC LIMIT 1').get(projectId,id);

@@ -3,7 +3,7 @@ export function claimLabel(phase){
   return ({reviewing:'Reviewing',attention:'Needs attention',awaiting_verification:'Verifying',failed:'Needs attention',unknown:'Needs review',queued:'Queued',preparing:'Starting',dispatching:'Starting',succeeded:'Verified'})[phase]||'Claimed';
 }
 
-const labels={planned:'Planned',ready:'Ready',working:'In progress',claimed:'Claimed',blocked:'Blocked',done:'Done'};
+const labels={cancelled:'Cancelled',cancelling:'Cancelling',planned:'Planned',ready:'Ready',working:'In progress',claimed:'Claimed',blocked:'Blocked',done:'Done'};
 const validText=value=>typeof value==='string'&&value.trim()&&value.length<=1000;
 
 const workKey=(projectId,itemId)=>JSON.stringify([projectId,itemId]);
@@ -23,7 +23,11 @@ export function mountActivity({changed}){
         return labels[derived&&derived!=='done'?derived:status];
       }
       for(const event of owner.activity){
-        const {itemId,kind,status,phase,title,time,sequence}=event??{};
+        const {itemId,kind,time,sequence}=event??{};
+        // Events place the card in the conversation. The current work snapshot owns its content.
+        const current=items.get(itemId);
+        const status=current?.status??event?.status,title=current?.title??event?.title;
+        const phase=current?current.attemptPhase?.state:event?.phase;
         const timestamp=Date.parse(time);
         if(!['goal','task'].includes(kind)||!validText(itemId)||!validText(title)||!Object.hasOwn(labels,status)||
            !Number.isSafeInteger(sequence)||sequence<1||!Number.isFinite(timestamp)){

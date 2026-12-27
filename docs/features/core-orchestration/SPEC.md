@@ -92,6 +92,9 @@ The following cases have executable Node tests under this feature's `tests/` dir
 - Pass evidence: reopened DB plus exact upstream payload/key/execution counts.
 
 ### TC-004: Independent run, child binding, stop and verification
+
+Cancelling a task closes it without counting a success. Retain the cancellation event, remove pending dispatch and prevent automatic retry. Use the coordinator stop path for running attempts. Verify that the synthetic gateway observes Stop before a terminal status and that the cancellation survives that status.
+
 - Journey / requirements: CUJ-001, CUJ-002 / FR-005, FR-010, FR-011, FR-013.
 - Level / automation: integration; `tests/TC-004.test.js`.
 - Preconditions / fixtures: deferred run SSE, fragmented text/child/terminal events and stop acknowledgement.
