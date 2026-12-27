@@ -80,6 +80,16 @@ export async function createCoreService(options={}) {
       return operation==='block'?task.sync.blockTask(row.taskId,input):task.sync.unblockTask(row.taskId);
     });
   }
+  function stopAttempt(projectId,id){
+    const row=store.getAttempt(projectId,id);
+    sql.prepare("UPDATE ned_core_reviews SET stop_requested=1, state=CASE WHEN state='pending' THEN 'paused' ELSE state END WHERE attempt_id=? AND state IN ('pending','sending','running')").run(id);
+    if(['queued','preparing'].includes(row.state)&&!row.admissionSentAt){
+      sql.prepare("UPDATE ned_core_outbox SET state='cancelled' WHERE attempt_id=?").run(id);
+      return store.updateAttempt(projectId,id,{state:'cancelled',stopRequested:true,errorCode:'stopped_before_admission'});
+    }
+    if(['running','dispatching','stopping'].includes(row.state))return store.updateAttempt(projectId,id,{state:'stopping',stopRequested:true});
+    return row;
+  }
   const service={store,database:db,mutate,maintenance,
     context(){return {runtime:hash(resolveRuntimeHome(options)),database:hash(db.filename)};},
     taskCommand:createTaskCommand({store,mutate,saveDelivery,workReader}),
@@ -97,8 +107,23 @@ export async function createCoreService(options={}) {
     getAttempt:store.getAttempt,
     listAttempts(projectId,query={}){const rows=store.listAttempts({projectId,limit:1001});return page(projectId,`attempts:${query.state||''}`,query.state?rows.filter(row=>row.state===query.state):rows,query);},
     result(projectId,id){const row=store.getAttempt(projectId,id);return {id,text:row.resultText,complete:Boolean(row.resultComplete),truncated:Boolean(row.resultTruncated),evidence:row.evidence||[]};},
-    stop(projectId,id,input,key){return mutate(`${projectId}/${id}/stop`,key,input,()=>{const row=store.getAttempt(projectId,id);sql.prepare("UPDATE ned_core_reviews SET stop_requested=1, state=CASE WHEN state='pending' THEN 'paused' ELSE state END WHERE attempt_id=? AND state IN ('pending','sending','running')").run(id);
-      if(['queued','preparing'].includes(row.state)&&!row.admissionSentAt){sql.prepare("UPDATE ned_core_outbox SET state='cancelled' WHERE attempt_id=?").run(id);return store.updateAttempt(projectId,id,{state:'cancelled',stopRequested:true,errorCode:'stopped_before_admission'});}if(['running','dispatching','stopping'].includes(row.state))return store.updateAttempt(projectId,id,{state:'stopping',stopRequested:true});return row;});},
+    stop(projectId,id,input,key){return mutate(`${projectId}/${id}/stop`,key,input,()=>stopAttempt(projectId,id));},
+    async cancelTask(projectId,taskId,input,key){
+      const task=await tasks(projectId);
+      return mutate(`${projectId}/${taskId}/cancel`,key,input,()=>{
+        const item=task.sync.getItem(taskId);
+        if(!['task','issue'].includes(item.type)||item.status==='done')fail('invalid_transition',409);
+        const attempt=sql.prepare('SELECT id,state FROM ned_core_attempts WHERE project_id=? AND task_id=? ORDER BY number DESC LIMIT 1').get(projectId,taskId);
+        if(attempt?.state==='unknown')fail('unconfirmed_run',409);
+        if(attempt&&item.status!=='cancelled'){
+          stopAttempt(projectId,attempt.id);
+          if(attempt.state==='awaiting_verification')store.updateAttempt(projectId,attempt.id,{state:'cancelled',stopRequested:true},'attempt.cancelled');
+        }
+        sql.prepare('UPDATE ned_core_enrollments SET enabled=0,updated_at=? WHERE project_id=? AND task_id=?').run(now(),projectId,taskId);
+        sql.prepare('DELETE FROM ned_core_task_queue WHERE project_id=? AND task_id=?').run(projectId,taskId);
+        return task.sync.cancelTask(taskId);
+      });
+    },
     verify(projectId,id,input,key){return mutate(`${projectId}/${id}/verify`,key,input,()=>{const row=store.getAttempt(projectId,id);if(row.state!=='awaiting_verification')fail('invalid_transition',409);if(typeof input.accepted!=='boolean')fail('invalid_verification',400);return store.updateAttempt(projectId,id,{state:input.accepted?'succeeded':'failed',evidence:evidence(input.evidence)},'attempt.verified');});},
     resolve(projectId,id,input,key){return mutate(`${projectId}/${id}/resolve`,key,input,()=>{const row=store.getAttempt(projectId,id);if(row.state!=='unknown')fail('invalid_transition',409);if(input.acknowledgeUncertainSideEffects!==true||!['failed','cancelled','awaiting_verification'].includes(input.outcome))fail('invalid_resolution',400);return store.updateAttempt(projectId,id,{state:input.outcome,evidence:evidence(input.evidence)},'attempt.resolved');});},
     block:(projectId,id,input,key)=>changeHold(projectId,id,input,key,'block'),

@@ -51,7 +51,7 @@ export function readProjectWork(databasePath=resolveDatabasePath(),projectId,{in
     db.exec('BEGIN');
     if(!db.prepare('SELECT id FROM ned_projects WHERE id=?').get(projectId))throw new ProjectError('project_unavailable',404,'Project is unavailable.');
     const rows=db.prepare(`SELECT w.id,w.parent_id AS parentId,w.type,w.title,w.state,w.blocker,w.assignee,w.priority,w.created_at AS createdAt,
-      EXISTS(SELECT 1 FROM ned_dependencies d JOIN ned_work_items p ON p.project_id=d.project_id AND p.id=d.depends_on_id WHERE d.project_id=w.project_id AND d.item_id=w.id AND p.state<>'done') AS dependencyBlocked
+      EXISTS(SELECT 1 FROM ned_dependencies d JOIN ned_work_items p ON p.project_id=d.project_id AND p.id=d.depends_on_id WHERE d.project_id=w.project_id AND d.item_id=w.id AND (p.state<>'done' OR EXISTS(SELECT 1 FROM ned_task_events c WHERE c.project_id=p.project_id AND c.item_id=p.id AND c.type='cancelled'))) AS dependencyBlocked
       FROM ned_work_items w WHERE w.project_id=? ORDER BY w.created_at,w.id LIMIT 5001`).all(projectId);
     if(rows.length>5000)throw new Error('Too many items');
     const items=rows.map(row=>{
@@ -63,6 +63,7 @@ export function readProjectWork(databasePath=resolveDatabasePath(),projectId,{in
     const timing=db.prepare('SELECT sequence,item_id,type,value,created_at FROM ned_task_events WHERE project_id=? ORDER BY sequence').all(projectId);
     const histories=new Map();for(const event of timing){const list=histories.get(event.item_id)||[];list.push(event);histories.set(event.item_id,list);}
     const hasCore=db.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name='ned_core_attempts'").get();
+    const stopping=new Set(hasCore?db.prepare("SELECT task_id FROM ned_core_attempts WHERE project_id=? AND state IN ('stopping','unknown') AND stop_requested=1").all(projectId).map(row=>row.task_id):[]);
     const responses=new Set(hasCore?db.prepare("SELECT DISTINCT task_id FROM ned_core_attempts WHERE project_id=? AND length(result_text)>0").all(projectId).map(row=>row.task_id):[]);
     const revisions=new Map(hasCore?db.prepare("SELECT a.task_id,MAX(e.sequence) AS revision FROM ned_core_attempts a LEFT JOIN ned_core_events e ON e.project_id=a.project_id AND e.entity_id=a.id AND e.entity_type='attempt' WHERE a.project_id=? GROUP BY a.task_id").all(projectId).map(row=>[row.task_id,row.revision||0]):[]);
     const results=new Map(hasCore?db.prepare('SELECT task_id,SUM(length(CAST(result_text AS BLOB))) AS bytes FROM ned_core_attempts WHERE project_id=? GROUP BY task_id').all(projectId).map(row=>[row.task_id,row.bytes]):[]);
@@ -98,6 +99,9 @@ export function readProjectWork(databasePath=resolveDatabasePath(),projectId,{in
     }
     const runs=new Map((includeRunBindings&&hasCore?runBindings(db,projectId):[]).map(({taskId,...binding})=>[taskId,binding]));
     for(const item of items){
+      if(histories.get(item.id)?.some(event=>event.type==='cancelled')){
+        item.status=stopping.has(item.id)?'cancelling':'cancelled';
+      }
       if(item.type==='goal'&&item.status==='done'){
         const completion=histories.get(item.id)?.find(event=>event.type==='completed');
         if(completion)item.completion={sequence:completion.sequence,time:completion.created_at};

@@ -1117,7 +1117,7 @@ uses prominent goal names, short progress lines and disclosure for additional
 tracking entries. NED applies that hierarchy with its own styling. All unfinished
 work stays available by default, with verified working goals and tasks ordered first.
 
-- FR-111: Goals shows every unfinished task and incomplete goal. Goals with verified working tasks appear first. Within each goal, sibling tasks are ordered working first, then by ascending numeric priority, creation time and ID. A blocked task appears once under an unfinished prerequisite in the same project if available. Tasks with no available prerequisite remain in their goal. A blocked card shows its recorded blocker as plain text and names each unfinished prerequisite in the same project. When the recorded blocker requires user action, label that action explicitly. If neither source gives guidance, say the next step has not been recorded. The page reports the total verified active tasks. Each goal shows its remaining count and, when nonzero, working count even when collapsed. Completed tasks remain in a disclosure and completed goals without unfinished tasks are hidden.
+- FR-111: Goals shows every unfinished task and incomplete goal. Goals with verified working tasks appear first. Within each goal, sibling tasks are ordered working first, then by ascending numeric priority, creation time and ID. A blocked task appears once under an unfinished prerequisite in the same project if available. Tasks with no available prerequisite remain in their goal. A blocked card shows its recorded blocker as plain text with a short expandable preview for long reasons and names each unfinished prerequisite in the same project. When the recorded blocker requires user action, label that action explicitly. If neither source gives guidance, say the next step has not been recorded. The page reports the total verified active tasks. Each goal shows its remaining count and, when nonzero, working count even when collapsed. Completed tasks remain in a disclosure and completed goals without unfinished tasks are hidden.
 - FR-112: Working tasks show the running or stopping Core sessions NED has bound to the task in task Details. Show each session ID, recorded start and elapsed time. Unknown timestamps are labeled. A working task without an observable binding displays that status.
 - FR-113: A session link opens the bound transcript inside Chat with a banner naming the agent and a return to main control. Refresh the latest session messages while this view is open. The active worker retains execution ownership. The main transcript and draft stay mounted, and returning restores their view. A missing or revoked binding is unavailable.
 
@@ -1164,6 +1164,11 @@ Coverage: FR-114–116 → CUJ-041 → TC-063 and linked existing automated case
 An operator opens Goals to see the agents that are really running. They open an associated session and inspect claims awaiting a worker or verification.
 
 ### TC-064: Live Hermes status projection
+
+- Goals and Chat use current work titles, status and attempt phase. Event clocks position cards. TC-068 supplies stale event titles and states during multiple refreshes on both layouts.
+- Each goal shows a progress bar and remaining count. Expand an unfinished task and select Cancel task. Keep task must leave the task intact. Confirm cancellation must remove it from remaining work, retain its history separately from completed work, and update one inline Chat card. The same browser fixture expands a long blocker and checks that cancellation preserves the other tasks.
+- Cancellation must not release dependents. Verify idempotent cancellation of queued work and a running worker stop with the Core TC-004 synthetic gateway.
+
 - Journey / requirements: CUJ-042 / FR-117–118.
 - Level / automation: authenticated HTTP and served browser integration; [TC-064](tests/TC-064.test.js).
 - Preconditions: disposable project store with a claimed task and a fake gateway for its exact bound run and session.

@@ -43,7 +43,7 @@ export function trackedTime(events,now){
     const at=Date.parse(event.created_at);if(!Number.isFinite(at)||at>now)continue;
     let state;try{state=JSON.parse(event.value).status;}catch{continue;}
     if(['claimed','unblocked'].includes(event.type)&&state==='working'){recorded=true;start??=at;}
-    else if(['blocked','done'].includes(state)&&start!==null){total+=Math.max(0,at-start);start=null;}
+    else if(['blocked','done','cancelled'].includes(state)&&start!==null){total+=Math.max(0,at-start);start=null;}
   }
   if(start!==null)total+=Math.max(0,now-start);
   return recorded?Math.floor(total/1000):null;

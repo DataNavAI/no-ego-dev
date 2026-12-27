@@ -366,6 +366,7 @@ All paths below are relative to `/api/v1`. `projectId`, `taskId`,
 | GET | `/projects/:projectId/work` | Shared authoritative work projection |
 | POST | `/projects/:projectId/goals` | Canonical goal creation fields |
 | POST | `/projects/:projectId/tasks` | Canonical task creation fields |
+| POST | `/projects/:projectId/tasks/:taskId/cancel` | Send `{}` and an Idempotency-Key. Close an unfinished task or issue, withdraw queued dispatch, stop the bound attempt and pause supervision. A completed task, goal or uncertain attempt conflicts (409). The work snapshot reports `cancelling` while a stop is outstanding and `cancelled` after settlement. Cancellation does not satisfy dependencies or undo prior effects. |
 | POST | `/projects/:projectId/tasks/:taskId/complete` | Evidence-backed canonical owner completion; unverified execution conflicts |
 | PUT | `/projects/:projectId/tasks/:taskId/enrollment` | `{"enabled":true}`; eligibility only, no execution |
 | PUT | `/projects/:projectId/tasks/:taskId/delivery` | Replace explicit impact, estimates and visible outputs; also accepts goal IDs |

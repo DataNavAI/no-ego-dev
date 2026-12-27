@@ -3,7 +3,7 @@ import {executionPlan} from './work-plan.js';
 import {dashboardModel} from './dashboard-model.js';
 import {mountGoalTasks} from './goals-tasks.js';
 import {mountActivity} from './activity-ui.js';
-const labels={planned:'Planned',ready:'Ready',working:'In progress',claimed:'Claimed',blocked:'Blocked',done:'Done'};
+const labels={cancelled:'Cancelled',cancelling:'Cancelling',planned:'Planned',ready:'Ready',working:'In progress',claimed:'Claimed',blocked:'Blocked',done:'Done'};
 export function renderProjectWork(document,container,data,{showCompleted=false,onReference=()=>{},onFilter=()=>{},filterId='goals-show-completed',progressById,counts}={}){
   if(!Array.isArray(data.items)||data.items.length>50000)throw new Error('Invalid work');
   const plan=executionPlan(data.items,showCompleted);

@@ -14,9 +14,9 @@ export function executionPlan(items,showCompleted=false){
   while(ready.length){const item=ready.shift();ordered.push(item);for(const id of edges.get(item.id)||[]){degree.set(id,degree.get(id)-1);if(!degree.get(id)){ready.push(byId.get(id));ready.sort(compareWorkPriority);}}}
   if(ordered.length!==items.length)throw new Error('Invalid work');
   const visible=new Set();
-  for(const item of items)if(showCompleted||item.status!=='done'){let current=item;while(current&&!visible.has(current.id)){visible.add(current.id);current=byId.get(current.parentId);}}
+  for(const item of items)if(showCompleted||!['done','cancelled'].includes(item.status)){let current=item;while(current&&!visible.has(current.id)){visible.add(current.id);current=byId.get(current.parentId);}}
   return {items:ordered.filter(item=>visible.has(item.id)),
-    total:items.filter(item=>['task','issue'].includes(item.type)).length,
+    total:items.filter(item=>item.status!=='cancelled'&&['task','issue'].includes(item.type)).length,
     completed:items.filter(item=>['task','issue'].includes(item.type)&&item.status==='done').length,
     active:items.filter(item=>['task','issue'].includes(item.type)&&item.status==='working').length};
 }
