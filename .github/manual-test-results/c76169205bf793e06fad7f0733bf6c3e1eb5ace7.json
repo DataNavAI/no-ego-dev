@@ -1,0 +1,11 @@
+{
+  "candidate_sha": "c76169205bf793e06fad7f0733bf6c3e1eb5ace7",
+  "tested_at": "2026-12-27T02:40:25.715461+00:00",
+  "environment": "Local macOS Chromium, 390\u00d7844. Real Communicator UI with an isolated synthetic model gateway and a controlled missing send acknowledgement.",
+  "commands": [
+    "node --test docs/features/communicator/tests/TC-010.test.js",
+    "Recorded Chromium send, HTTP 503 before acknowledgement, draft restoration and explicit Reload"
+  ],
+  "result": "pass",
+  "observations": "Playback shows the pending message and empty composer at 00:01.5\u201300:02, the single restored draft with Send locked at 00:02.5\u201300:03.5, and that draft ready after Reload at 00:04. One browser send was observed. TC-010 also verified the newer-draft and acknowledged interruption paths."
+}
