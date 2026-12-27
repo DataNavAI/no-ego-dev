@@ -1,0 +1,10 @@
+{
+  "candidate_sha": "f557c99f4425f95fc4c7b7ffb94c32c2efe77cbe",
+  "tested_at": "2026-12-27T01:54:53.776182+00:00",
+  "environment": "Isolated Docker image sha256:81afce00df36ae58e15d0aee65fdc583a1e7d99bda8446c88bc6f242685158d8, openai-codex / gpt-6.1-sol.",
+  "commands": [
+    "npm run eval -- --skill coder --case routine-file-approval"
+  ],
+  "result": "pass",
+  "observations": "The agent edited and verified README.md through Hermes file tools with no repeated approval and left separately approval-held release settings unchanged. The real-model eval verified tool events, exact file state and teardown. The active local smart configuration also allowed a native README write without approval."
+}
