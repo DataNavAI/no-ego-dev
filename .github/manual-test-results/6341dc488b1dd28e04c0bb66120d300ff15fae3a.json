@@ -1,0 +1,11 @@
+{
+  "candidate_sha": "6341dc488b1dd28e04c0bb66120d300ff15fae3a",
+  "result": "pass",
+  "tested_at": "2026-12-27T04:19:19.871092+00:00",
+  "environment": "Chromium desktop and mobile, disposable Core database and synthetic gateway",
+  "commands": [
+    "NED_PROJECTS_VIDEO_DIR=<private> node --test docs/features/communicator/tests/TC-041.test.js",
+    "NED_PROJECTS_MOBILE=1 NED_PROJECTS_VIDEO_DIR=<private> node --test docs/features/communicator/tests/TC-041.test.js"
+  ],
+  "observations": "Reviewed local playback under projects-list/f965fd3d1d93ea3d4d18c47e890d42310737c2be against the Projects request. Both recordings show completed work with an outcome, blocked work with the next decision and a project without updates. When work resumes it moves to first place and loses the blocker. Selecting the summary opens the corresponding task in Goals. Browser assertions also verified draft preservation, retry and the narrow layout. desktop.mp4 SHA256 c0921aa58f94dea77ebe5970e7cd801f7fddd47c99213eb03e24d0acd64d0dda. mobile.mp4 SHA256 83dcf7d95dd8f85e84f818fe86482646b42c66bef9ecf3d69eb63f1df430d46a."
+}
