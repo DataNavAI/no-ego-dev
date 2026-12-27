@@ -1,0 +1,11 @@
+{
+  "candidate_sha": "e4a95df47e7bcc2857b8172a9f03cfe6a93db3d5",
+  "tested_at": "2026-12-27T17:18:55.445848+00:00",
+  "environment": "Isolated served Communicator in Chromium on macOS, 1280\u00d7800 desktop and 390\u00d7844 mobile, using synthetic sessions.",
+  "commands": [
+    "node --test docs/features/communicator/tests/TC-075.test.js",
+    "Recorded desktop and mobile first-use flows with the Playwright browserChat fixture"
+  ],
+  "result": "pass",
+  "observations": "Desktop opens on empty Chat, the starter fills an unsent draft, Projects opens on demand at about 00:01.5, and the panel stays closed through reload at about 00:03.5\u201300:05. The mobile recording opens Projects at about 00:01 and returns to the same unsent draft at about 00:02. TC-075 separately verifies saved open and closed choices, the populated default, and the scoped NED picker."
+}
