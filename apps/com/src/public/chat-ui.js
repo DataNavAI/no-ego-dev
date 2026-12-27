@@ -773,12 +773,18 @@ export function mountChat(libraries) {
         const rejected=invalidContextCodes.has(error.code)||chatConflictCodes.has(error.code);
         if(fromQueue&&rejected)queued.unshift(entry);
         queuePaused=queued.length>0;
+        let restoredDraft=false;
         if(fromComposer&&!fromQueue&&!draft.value&&!media.ready()&&!media.pending()&&!references.ready()){
-          if(!activeTurn.id)draft.value=input;
+          if(!activeTurn.id){
+            draft.value=input;
+            restoredDraft=true;
+          }
           media.restore(entry.files);references.restore(entry.taskRefs);
         }
-        if(pendingUser){if(rejected)replaceMessages(messageNodes().filter(row=>row!==pendingUser&&row!==liveArticle));else pendingUser.dataset.state='incomplete';}
-        if(rejected)clearTransientReferences();
+        if(rejected||restoredDraft){
+          replaceMessages(messageNodes().filter(row=>row!==pendingUser&&row!==liveArticle));
+          clearTransientReferences();
+        }else if(pendingUser)pendingUser.dataset.state='incomplete';
         fitDraft();throw error;
       }
       finally{activeTurn=null;}
