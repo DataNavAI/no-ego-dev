@@ -203,7 +203,7 @@ export function mountChat(libraries) {
     libraries?.idleActivity?.changed({hasDraft:Boolean(draft.value.trim()||media.ready()||media.pending()||references.ready()||queued.length)});
     const send=element('chat-send'),sending=Boolean(activeTurn);
     const hasContent=draft.value.trim()||media.ready()||references.hasWork();
-    send.disabled=sending ? activeTurn.stopRequested||!ownsTurn(activeTurn) : busy||queued.length>0||!composerAvailable()||!hasContent||tooLong();
+    send.disabled=sending ? activeTurn.confirmed||activeTurn.stopRequested||!ownsTurn(activeTurn) : busy||queued.length>0||!composerAvailable()||!hasContent||tooLong();
     const blocked=element('chat-send-status');
     const reason=tooLong()?'Shorten your message or cancel the reply to stay within 8,000 characters.':!(busy&&returning)&&!sending&&hasContent&&send.disabled&&(
       authLost?'Reconnect to NED to send.':
@@ -378,10 +378,10 @@ export function mountChat(libraries) {
     }catch(error){
       recordRequestDiagnostic(phase,{status:response?.status,durationMs:Date.now()-started,error,failure:failureKind});
       const transient=!['AbortError','TimeoutError'].includes(error.name)&&([502,503,504].includes(response?.status)||!response&&error.name==='TypeError');
-      const recovering=returning&&repeatable&&(transient||error.name==='TimeoutError'||response?.status===429);
-      const delays=recovering?resumeDelays:[250,750];
+      const recovering=(returning||phase==='history'&&activeTurn?.confirmed)&&repeatable&&(transient||error.name==='TimeoutError'||response?.status===429);
+      const delays=recovering?(returning?resumeDelays:[250,750,1500]):[250,750];
       if(authLost||!repeatable||(!transient&&!recovering)||attempt>=delays.length){
-        if(repeatable&&(transient||error.name==='TimeoutError'))error.reconnectable=true;
+        if(repeatable&&(transient||recovering||error.name==='TimeoutError'))error.reconnectable=true;
         throw error;
       }
       if(recovering&&!activeTurn)status.textContent='Reconnecting to NED…';
@@ -392,7 +392,7 @@ export function mountChat(libraries) {
     }
   }
   async function requestStop(turn){
-    if(!ownsTurn(turn))return;
+    if(!ownsTurn(turn)||turn.confirmed)return;
     turn.stopRequested=true;render();showActivity();
     if(!turn.id)return;
     try{await api(`/${encodeURIComponent(turn.session)}/turns/${turn.id}/stop`,{});}
@@ -415,7 +415,7 @@ export function mountChat(libraries) {
     if(activeTurn.stopRequested)void requestStop(activeTurn);
     return followTurn(activeTurn);
   }
-  async function followTurn(turn,{retryDelays=[0]}={}) {
+  async function followTurn(turn,{retryDelays=[0,250,750,1500]}={}) {
     const {id,session}=turn;
     const path=`/${encodeURIComponent(session)}`;
     recordChatDiagnostic('streaming');
@@ -462,6 +462,7 @@ export function mountChat(libraries) {
       }finally{turn.connection=null;}
     }
     if(!ownsTurn(turn))throw new Error('Chat access changed.');
+    turn.confirmed=true;renderSend();
     lastStopped=result.turn.status==='stopped';
     recordChatDiagnostic('completed');
         if(liveArticle){const following=followingLatest();const top=transcript.scrollTop;liveArticle.dataset.state='completed';liveArticle.hidden=!messageParts(result.message).length;liveArticle.replaceChildren(liveArticle.firstElementChild,renderMessageContent(result.message,document,libraries,references.quote));if(following)bottom();else{transcript.scrollTop=top;observedTop=transcript.scrollTop;}}
@@ -491,6 +492,24 @@ export function mountChat(libraries) {
       returning=false;busy=false;render();
       if(reconnectQueued)reconnectChat();
       if(!mutation)startNext();
+    }
+  }
+  async function reconcileReply(turn,preserveReader=false){
+    if(historyReady&&!followingLatest()){
+      refreshNeeded='New reply available. Jump to latest.';
+      return;
+    }
+    try{
+      if(await history('latest',{preserveReader})){
+        await fillUnderfilled();
+        if(followingLatest())bottom();
+      }
+    }catch(error){
+      // The terminal frame already confirmed delivery. Keep its rendered reply.
+      if(!ownsTurn(turn)||!turn.confirmed||!error.reconnectable)throw error;
+      historyReady=true;
+      reconnectNeeded=true;
+      refreshNeeded='History is out of date. Jump to latest to refresh.';
     }
   }
   async function history(direction = 'latest', {reply=null,preserveReader=false}={}) {
@@ -587,12 +606,7 @@ export function mountChat(libraries) {
       void history('latest',{reply,preserveReader}).catch(()=>{});
       try{
         await followTurn(activeTurn,{retryDelays:[250,750,1500]});
-        if(!historyReady||followingLatest()){
-          if(await history('latest',{preserveReader})){
-            await fillUnderfilled();
-            if(followingLatest())bottom();
-          }
-        }else refreshNeeded='New reply available. Jump to latest.';
+        await reconcileReply(activeTurn,preserveReader);
       }catch(error){
         if(!ownsTurn(activeTurn))return;
         uncertain=true;queuePaused=queued.length>0;
@@ -750,9 +764,8 @@ export function mountChat(libraries) {
     void action(async()=>{
       try{
         const data=await sendTurn(entry);
-        const following=followingLatest();
         if(data.session_id!==sessionId)throw new Error('Unavailable');
-        if(following){await history();await fillUnderfilled();if(followingLatest())bottom();}else refreshNeeded='New reply available. Jump to latest.';
+        await reconcileReply(activeTurn);
       }catch(error){
         if(!ownsTurn(activeTurn))return;
         if(error.code==='turn_expired')throw error;

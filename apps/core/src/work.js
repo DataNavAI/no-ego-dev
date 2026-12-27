@@ -43,7 +43,7 @@ function blockerGuidance(value){
   return null;
 }
 
-export function readProjectWork(databasePath=resolveDatabasePath(),projectId,{includeRunBindings=false}={}){
+export function readProjectWork(databasePath=resolveDatabasePath(),projectId,{includeRunBindings=false,includeActivity=false}={}){
   let db;
   try{
     db=openNedDatabaseReadOnly({databasePath});
@@ -119,8 +119,22 @@ export function readProjectWork(databasePath=resolveDatabasePath(),projectId,{in
       const seen=new Set([item.id]);let parent=item.parentId;
       while(parent!==null){if(seen.has(parent)||!byId.has(parent))throw new Error('Invalid hierarchy');seen.add(parent);parent=byId.get(parent).parentId;}
     }
+    // Keep the event cursor and work rows together. A worker probe can take
+    // long enough for newer tasks to commit before the response is assembled.
+    const result={projectId,items};
+    if(includeActivity){
+      const goals=[],tasks=[];
+      for(const item of items){
+        const event=histories.get(item.id)?.at(-1);
+        if(!event||!Number.isFinite(Date.parse(event.created_at)))continue;
+        const goal=item.type==='goal'||item.type==='subgoal';
+        (goal?goals:tasks).push({itemId:item.id,kind:goal?'goal':'task',time:event.created_at,sequence:event.sequence});
+      }
+      const recent=rows=>rows.sort((a,b)=>b.sequence-a.sequence).slice(0,32);
+      result.activity=[...recent(goals),...recent(tasks)];
+    }
     db.exec('COMMIT');
-    return {projectId,items};
+    return result;
   }catch(error){if(error instanceof ProjectError)throw error;throw new ProjectError('work_unavailable',503,'Goals could not be loaded.');}
   finally{db?.close();}
 }

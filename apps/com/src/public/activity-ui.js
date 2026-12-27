@@ -11,12 +11,17 @@ const workKey=(projectId,itemId)=>JSON.stringify([projectId,itemId]);
 // Chat follows the whole workspace. Preview focus must not filter active work.
 export function mountActivity({changed}){
   let admitted=new Set(),lastSnapshot=Infinity;
-  function update(projects){
-    const now=Date.now(),all=[];
+  function update(projects,goalStates=new Map(),activityTime){
+    const now=Number.isFinite(activityTime)?activityTime:Date.now(),all=[];
     for(const owner of projects){
       if(!validText(owner.id)||!validText(owner.name)||!Array.isArray(owner.activity)||owner.activity.length>64)continue;
       const entries=new Map();
-      const parents=new Map((owner.items??[]).map(item=>[item.id,item.parentId]));
+      const items=new Map((owner.items??[]).map(item=>[item.id,item]));
+      function goalLabel(id,status){
+        const derived=goalStates.get(owner.id+':'+id);
+        // All children finishing does not by itself close the goal.
+        return labels[derived&&derived!=='done'?derived:status];
+      }
       for(const event of owner.activity){
         const {itemId,kind,status,phase,title,time,sequence}=event??{};
         const timestamp=Date.parse(time);
@@ -26,9 +31,20 @@ export function mountActivity({changed}){
         }
         if(timestamp>now||entries.has(itemId))continue;
         if(now-timestamp>=90000&&timestamp<lastSnapshot&&status!=='working'&&!admitted.has(workKey(owner.id,itemId)))continue;
-        const state=status==='claimed'?claimLabel(phase):labels[status];
-        entries.set(itemId,{itemId,parentId:parents.get(itemId),kind,title,time,sequence,phase,projectId:owner.id,projectName:owner.name,
+        const state=kind==='goal'?goalLabel(itemId,status):status==='claimed'?claimLabel(phase):labels[status];
+        entries.set(itemId,{itemId,parentId:items.get(itemId)?.parentId,kind,title,time,sequence,phase,projectId:owner.id,projectName:owner.name,
           label:(kind==='goal'?'Goal':'Task')+' · '+state});
+      }
+      // A child can be the only recent event for a goal. Carry its clock
+      // and reset boundary into the heading, without replaying old siblings.
+      for(const child of [...entries.values()]){
+        const parent=items.get(child.parentId);
+        if(!parent||!['goal','subgoal'].includes(parent.type)||parent.status==='done')continue;
+        const prior=entries.get(parent.id);
+        if(prior&&Date.parse(prior.time)>=Date.parse(child.time))continue;
+        entries.set(parent.id,{itemId:parent.id,parentId:parent.parentId,kind:'goal',title:parent.title,
+          time:child.time,sequence:child.sequence,phase:child.phase,projectId:owner.id,projectName:owner.name,
+          label:'Goal · '+goalLabel(parent.id,parent.status)});
       }
       all.push(...entries.values());
     }
@@ -85,7 +101,7 @@ export function workCard(document,item){
   appendOutputs(document,article,item.outputs);
   const follow=document.createElement('button');
   follow.type='button';follow.className='work-follow chat-reply';
-  follow.textContent='Reply';
+  follow.setAttribute('aria-label','Reply');follow.title='Reply';
   const {projectId,itemId,title,projectName}=item;
   follow.addEventListener('click',()=>document.dispatchEvent(new CustomEvent('ned-reference-work',{detail:{projectId,itemId,title,projectName,reply:true}})));
   article.append(follow);

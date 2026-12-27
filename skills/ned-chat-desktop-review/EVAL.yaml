@@ -108,3 +108,17 @@ cases:
   parameters:
     input_context_only: true
     fixture: evaldata/cases/retest-plan.md
+
+- id: goal-updates
+  prompt: Does this chat keep me up to date on Release? What should we retest?
+  expectations:
+  - Identifies the missing Test receipts update while Check billing did appear. Cites the observed times and
+    treats reload-only recovery as a live update failure.
+  - Proposes a retest adding two children in one refresh under an existing goal, checking both appear once
+    in Chat without reload, retain the draft and navigate to their own items. Does not diagnose a particular
+    transport failure as fact.
+  setupCommands: []
+  teardownCommands: []
+  parameters:
+    input_context_only: true
+    fixture: evaldata/cases/goal-updates.md

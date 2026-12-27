@@ -119,7 +119,7 @@ read requests may omit Origin. All require the same instance authentication.
   folders fail closed without recreating a directory.
 - `GET /projects/:project/work` -> the existing workspace/project work projection:
   goal/task status, delivery, readiness and safe attempt summaries. The all-project
-  `GET /projects/work` uses the same projection. A claimed task reports `working`
+  `GET /projects/work` uses the same projection. Its top-level `activityTime` is the server time in Unix milliseconds for comparing recent events across device clocks. Per-project events and work rows share a database snapshot before live worker checks. A claimed task reports `working`
   only when its exact bound run and session are verified live in Hermes. Otherwise
   it reports `claimed` and retains `claimStatus: "working"`. `executionState`
   describes the last live read, and `sessions` lists verified active bindings.

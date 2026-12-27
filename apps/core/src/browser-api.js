@@ -57,7 +57,7 @@ export function createBrowserApi({databasePath,home,env=process.env,chatGateway,
         if(pathname==='/api/projects/work'){
           const {projects:registered}=projects.list({forWork:true});
           const workspaces=await work.read(registered,{includeActivity:true});
-          return send(200,{projects:registered.map((project,index)=>({
+          return send(200,{activityTime:Date.now(),projects:registered.map((project,index)=>({
             ...project,items:workspaces[index].items,activity:workspaces[index].activity,
           }))});
         }

@@ -14,7 +14,9 @@ import {configuredModelSetup} from './model-fixture.js';
 
 test('TC-064: project and task API verify a bound run instead of equating a claim with activity',async t=>{
   let state='running',sid='session-synthetic',code=200,reads=0;
-  const gatewayServer=http.createServer((req,res)=>{
+  let duringProbe;
+  const gatewayServer=http.createServer(async(req,res)=>{
+    if(duringProbe)await duringProbe();
     assert.equal(req.url,'/v1/runs/run-synthetic');
     assert.equal(req.method,'GET');
     assert.equal(req.headers.authorization,'Bearer fake-hermes-key');
@@ -82,6 +84,19 @@ test('TC-064: project and task API verify a bound run instead of equating a clai
   assert.equal(result.status,200);
   assert.equal(map((await result.json()).data).get(managed.id).status,'claimed');
   assert.equal((await task.getItem(managed.id)).status,'working');
+  let added;
+  duringProbe=async()=>{
+    duringProbe=null;
+    added=await core.createTask(projectId,{title:'Created during worker verification'},'concurrent');
+  };
+  const snapshot=async()=>(await read('/api/v1/projects/work')).projects.find(entry=>entry.id===projectId);
+  const first=await snapshot();
+  assert.ok(added);
+  assert.ok(Array.isArray(first.activity),'a concurrent task must not wipe project activity');
+  assert.ok(first.activity.some(row=>row.itemId===managed.id));
+  assert.equal(first.activity.some(row=>row.itemId===added.id),first.items.some(row=>row.id===added.id));
+  const next=await snapshot();
+  assert.equal(next.activity.filter(row=>row.itemId===added.id).length,1);
   const beforeMismatch=reads;
   core.store.updateAttempt(projectId,attempt.id,{gatewayIdentity:'not-the-gateway'});
   const mismatch=map((await read()).items).get(managed.id);
@@ -95,6 +110,9 @@ test('TC-064: the workspace stream updates Goals when an agent stops and starts 
   const goal=await core.createGoal(projectId,{title:'Launch the customer portal'},'goal');
   const item=await core.createTask(projectId,{title:'Build the sign-in flow',parentId:goal.id,priority:2},'managed');
   const review=await core.createTask(projectId,{title:'Review the mobile layout',parentId:goal.id,priority:1},'review');
+  const existing=await core.createGoal(projectId,{title:'Release notes'},'existing');
+  core.store.sql.prepare('UPDATE ned_task_events SET created_at=? WHERE item_id=?').run('2025-01-01T00:00:00Z',existing.id);
+  await task.blockTask(review.id,{reason:'Await mobile signoff'});
   await core.enroll(projectId,item.id,{enabled:true},'enroll');
   const attempt=await core.createAttempt(projectId,item.id,{instructions:'Synthetic'},'attempt');
   const binding={runId:'fixture-run',sessionId:'live-session',startedAt:'2026-11-28T08:00:00.000Z'};
@@ -128,7 +146,11 @@ test('TC-064: the workspace stream updates Goals when an agent stops and starts 
   await expect(page.locator('#transcript')).not.toContainText('private evidence');
   const workers=page.locator('#chat-workers');
   await expect(workers).toContainText('1 subagent running');
+  const heading=page.locator('#transcript .work-update > p > button').filter({hasText:goal.title});
+  await expect(heading).toHaveText('Goal · In progress — '+goal.title);
+  await expect(page.locator('#transcript')).not.toContainText(existing.title);
   await draft.fill('Keep this draft');
+  await pauseForVideo();
   await page.locator(viewport.width<768?'#mobile-goals-nav':'#goals-pane-tab').click();
   const goals=page.locator('#goals-panel');
   const session=goals.getByRole('link',{name:binding.sessionId});
@@ -145,25 +167,38 @@ test('TC-064: the workspace stream updates Goals when an agent stops and starts 
   const revision=readWorkspace(databasePath);
   state='completed';
   await expect(session).toHaveCount(0,{timeout:4000});
+  await expect(heading).toHaveText('Goal · Blocked — '+goal.title);
   await expect(goals).toContainText('No tasks running');
   await expect(workers).toBeHidden();
   await expect(goals).toContainText('Hermes run ended');
   await expect(taskTitles).toHaveText(['Review the mobile layout','Build the sign-in flow']);
   await expect(detail).toHaveJSProperty('open',true);
+  if(viewport.width<768)await page.locator('#mobile-chat-nav').click();
+  await expect(heading).toBeVisible();
+  if(dir)await page.screenshot({path:dir+'/blocked.png'});
   await pauseForVideo();
+  if(viewport.width<768)await page.locator('#mobile-goals-nav').click();
   state='running';
   await expect(session).toBeVisible({timeout:4000});
   await expect(goals).toContainText('NED is working on 1 task');
   await expect(taskTitles).toHaveText(['Build the sign-in flow','Review the mobile layout']);
   assert.deepEqual(readWorkspace(databasePath),revision);
   await expect(workers).toContainText('1 subagent running');
+  await expect(heading).toHaveText('Goal · In progress — '+goal.title);
   await page.clock.resume();
-  await page.clock.setSystemTime(new Date());
-  await core.createTask(projectId,{title:'Check password reset'},'password');
-  await core.createTask(projectId,{title:'New queued work'},'new-task');
+  await task.unblockTask(review.id);
+  await page.clock.setSystemTime(new Date(Date.now()-120000));
+  await core.createTask(projectId,{title:'Check password reset',parentId:existing.id},'password');
+  await core.createTask(projectId,{title:'New queued work',parentId:existing.id},'new-task');
   await expect(goals.getByRole('heading',{name:'New queued work'})).toBeVisible({timeout:4000});
   await expect(page.locator('#transcript')).toContainText('Check password reset');
   await expect(page.locator('#transcript')).toContainText('New queued work');
+  const addedGoal=page.locator('#transcript .work-update').filter({hasText:existing.title});
+  await expect(addedGoal.locator('li')).toHaveCount(2);
+  if(viewport.width<768)await page.locator('#mobile-chat-nav').click();
+  await expect(addedGoal.getByRole('button',{name:/Check password reset/})).toHaveCount(1);
+  await expect(addedGoal.getByRole('button',{name:/New queued work/})).toHaveCount(1);
+  await page.clock.setSystemTime(new Date());
   // Unchanged stream refreshes must not duplicate inline cards.
   await page.clock.pauseAt(await page.evaluate(()=>Date.now()+100));
   for(let i=0;i<6;i++){
@@ -174,8 +209,9 @@ test('TC-064: the workspace stream updates Goals when an agent stops and starts 
   await expect(page.locator('#transcript .work-update').filter({hasText:'New queued work'})).toHaveCount(1);
   await expect(page.locator('#chat-activity')).toHaveCount(0);
   await page.clock.resume();
-  if(viewport.width<768)await page.locator('#mobile-chat-nav').click();
   await expect(workers).toBeVisible();
+  await expect(addedGoal).toBeVisible();
+  if(dir)await page.screenshot({path:dir+'/added.png'});
   await expect(draft).toHaveValue('Keep this draft');
   await pauseForVideo();
   core.store.updateAttempt(projectId,attempt.id,{state:'awaiting_verification'},'attempt.completed');
@@ -251,7 +287,10 @@ test('TC-064: the workspace stream updates Goals when an agent stops and starts 
   await expect(page.locator('#transcript')).not.toContainText('private completion sentinel');
   await expect(draft).toBeEnabled();
   await draft.fill('Keep this draft');
-  await outcome.getByRole('button',{name:'Reply'}).click();
+  const reply=outcome.getByRole('button',{name:'Reply',exact:true});
+  await expect(reply).toHaveText('');
+  await expect(reply).toHaveAttribute('title','Reply');
+  await reply.click();
   await expect(draft).toBeFocused();
   await expect(draft).toHaveValue('Keep this draft');
   await expect(page.locator('#chat-task-references')).toContainText(goal.title);
