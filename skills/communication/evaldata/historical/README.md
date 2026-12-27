@@ -47,3 +47,9 @@ comparison was made. The observations below paraphrase the visible responses.
 The dashboard Activity panel used completion language even though the reply
 described hypothetical checks. The benchmark uses the visible reply and
 fixture facts as communication evidence, not activity labels as proof of work.
+
+## Training reference batches
+
+The [December 12 follow-up batch](muse-training-2026-12-12.md) adds four
+synthetic prompt, context, and Muse reply pairs with review notes. Together
+with the three benchmark cases above, this collection covers seven scenarios.
