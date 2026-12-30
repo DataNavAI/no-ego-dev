@@ -36,7 +36,7 @@ export function mountActivity({changed}){
         if(timestamp>now||entries.has(itemId))continue;
         if(now-timestamp>=90000&&timestamp<lastSnapshot&&status!=='working'&&!admitted.has(workKey(owner.id,itemId)))continue;
         const state=kind==='goal'?goalLabel(itemId,status):status==='claimed'?claimLabel(phase):labels[status];
-        entries.set(itemId,{itemId,parentId:items.get(itemId)?.parentId,kind,title,time,sequence,phase,projectId:owner.id,projectName:owner.name,
+        entries.set(itemId,{itemId,status,parentId:items.get(itemId)?.parentId,kind,title,time,sequence,phase,projectId:owner.id,projectName:owner.name,
           label:(kind==='goal'?'Goal':'Task')+' · '+state});
       }
       // A child can be the only recent event for a goal. Carry its clock
@@ -82,20 +82,29 @@ export function workCard(document,item){
   if(completed)article.dataset.goalOutcome=String(item.sequence);
   const author=document.createElement('strong');
   author.textContent='NED · '+item.projectName;
-  function link(text,itemId){
+  function link(work,isTask){
+    const {itemId,title}=work;
     const button=document.createElement('button');
-    button.dataset.itemId=itemId;button.type='button';button.className='work-link';button.textContent=text;
+    button.dataset.itemId=itemId;button.type='button';
+    button.className=isTask?'work-link task-card':'work-link goal-link';
+    if(isTask)button.dataset.status=completed?'done':work.status;
+    const status=document.createElement('span');
+    status.className='work-status';
+    status.textContent=completed?(isTask?'Task · Done':'Goal completed'):work.label;
+    const name=document.createElement('span');
+    name.className='work-card-title';name.textContent=title;
+    button.append(status,' ',name);
     button.addEventListener('click',()=>document.dispatchEvent(new CustomEvent('ned-open-work',{detail:{projectId:item.projectId,itemId}})));
     return button;
   }
   const heading=document.createElement('p');
-  heading.append(link((completed?'Goal completed':item.label)+' — '+item.title,item.itemId));
+  heading.append(link(item,item.kind==='task'));
   article.append(author,heading);
   const tasks=item.tasks??item.children;
   if(tasks?.length){
     const list=document.createElement('ul');
     for(const task of tasks){
-      const entry=document.createElement('li');entry.append(link(completed?task.title:task.label+' — '+task.title,task.itemId));list.append(entry);
+      const entry=document.createElement('li');entry.append(link(task,true));list.append(entry);
     }
     if(completed&&item.count>item.tasks.length){
       const more=document.createElement('li');more.textContent='And '+(item.count-item.tasks.length)+' more';list.append(more);
