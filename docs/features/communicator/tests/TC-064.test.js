@@ -147,7 +147,7 @@ test('TC-064: the workspace stream updates Goals when an agent stops and starts 
   const workers=page.locator('#chat-workers');
   await expect(workers).toContainText('1 subagent running');
   const heading=page.locator('#transcript .work-update > p > button').filter({hasText:goal.title});
-  await expect(heading).toHaveText('Goal · In progress — '+goal.title);
+  await expect(heading).toHaveText('Goal · In progress '+goal.title);
   await expect(page.locator('#transcript')).not.toContainText(existing.title);
   await draft.fill('Keep this draft');
   await pauseForVideo();
@@ -167,7 +167,7 @@ test('TC-064: the workspace stream updates Goals when an agent stops and starts 
   const revision=readWorkspace(databasePath);
   state='completed';
   await expect(session).toHaveCount(0,{timeout:4000});
-  await expect(heading).toHaveText('Goal · Blocked — '+goal.title);
+  await expect(heading).toHaveText('Goal · Blocked '+goal.title);
   await expect(goals).toContainText('No tasks running');
   await expect(workers).toBeHidden();
   await expect(goals).toContainText('Session ended');
@@ -184,7 +184,7 @@ test('TC-064: the workspace stream updates Goals when an agent stops and starts 
   await expect(taskTitles).toHaveText(['Build the sign-in flow','Review the mobile layout']);
   assert.deepEqual(readWorkspace(databasePath),revision);
   await expect(workers).toContainText('1 subagent running');
-  await expect(heading).toHaveText('Goal · In progress — '+goal.title);
+  await expect(heading).toHaveText('Goal · In progress '+goal.title);
   await page.clock.resume();
   await task.unblockTask(review.id);
   await page.clock.setSystemTime(new Date(Date.now()-120000));
@@ -376,7 +376,7 @@ test('TC-064: confirm cancellation in Goals and see the latest status in Chat',{
   await ready();
   const pause=async()=>{if(dir)await page.waitForTimeout(950);};
   const cards=page.locator('#transcript .work-update');
-  await expect(cards).toContainText(['Task · Ready — Write the summary']);
+  await expect(cards).toContainText(['Task · Ready Write the summary']);
   await pause();
   await page.locator(viewport.width<768?'#mobile-goals-nav':'#goals-pane-tab').click();
   const panel=page.locator('#goals-panel');
@@ -401,7 +401,51 @@ test('TC-064: confirm cancellation in Goals and see the latest status in Chat',{
   await pause();
   if(viewport.width<768)await page.locator('#mobile-chat-nav').click();
   await expect(cards).toHaveCount(1);
-  await expect(cards).toContainText('Task · Cancelled — Write the summary');
-  await expect(cards).not.toContainText('Task · Ready — Write the summary');
+  await expect(cards).toContainText('Task · Cancelled Write the summary');
+  await expect(cards).not.toContainText('Task · Ready Write the summary');
+  await pause();
+});
+
+test('TC-064: task cards separate long titles from status and open the selected task',async t=>{
+  const dir=process.env.NED_TASK_VIDEO_DIR;
+  const viewport=process.env.NED_TASK_MOBILE?{width:390,height:844}:{width:1280,height:900};
+  const time=new Date(Date.now()-500).toISOString();
+  const items=[
+    {id:'goal',parentId:null,type:'goal',status:'planned',title:'Restore reliable news comparisons'},
+    {id:'deploy',type:'task',parentId:'goal',status:'blocked',title:'Deploy the fix with monitored rollback'},
+    {id:'check',type:'task',parentId:'goal',status:'working',title:'Rehearse the update locally and verify rollback readiness'},
+  ].map(item=>({...item,priority:2,createdAt:time,dependsOn:[]}));
+  const activity=items.map(({id,type,status,title},i)=>({itemId:id,kind:type,status,title,time,sequence:i+1}));
+  const projects=[{id:'news',name:'Korean Ground News',items,activity}];
+  const {page,ready}=await browserChat(t,{viewport,recordVideo:dir?{dir,size:viewport}:undefined,existing:true,
+    rows:[
+      {id:1,role:'user',timestamp:Date.now()/1000-2,content:'Check the rollback plan before deploying.'},
+      {id:2,role:'assistant',timestamp:Date.now()/1000,content:'I’ll test the rollback locally before deploying.'},
+    ],
+    preparePage:page=>page.route('**/api/v1/projects/work',route=>route.fulfill({json:{projects}}))});
+  await ready();
+  const update=page.locator('#transcript .work-update');
+  const tasks=update.locator('li button');
+  await expect(tasks).toHaveCount(2);
+  await expect(tasks.locator('.work-status')).toHaveText(['Task · Blocked','Task · In progress']);
+  await expect(tasks.locator('.work-card-title')).toHaveText(items.slice(1).map(item=>item.title));
+  for(const button of await tasks.all()){
+    assert.ok(await button.evaluate(node=>{
+      const style=node.ownerDocument.defaultView.getComputedStyle(node);
+      const title=node.querySelector('.work-card-title'),badge=node.querySelector('.work-status');
+      return parseFloat(style.borderWidth)>0&&parseFloat(style.borderRadius)>0&&
+        title.getBoundingClientRect().top>=badge.getBoundingClientRect().bottom&&
+        node.scrollWidth<=node.clientWidth+1&&node.clientHeight>=44;
+    }));
+  }
+  const pause=async()=>{if(dir)await page.waitForTimeout(1500);};
+  await pause();
+  if(dir)await page.screenshot({path:dir+'/tasks.png'});
+  items[2].status='done';
+  await page.locator('#project').evaluate(node=>node.dispatchEvent(new Event('ned-work-refresh')));
+  await expect(tasks.last().locator('.work-status')).toHaveText('Task · Done');
+  await pause();
+  await tasks.first().click();
+  await expect(page.locator('#goals-panel').getByRole('heading',{name:items[1].title})).toBeFocused();
   await pause();
 });
