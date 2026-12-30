@@ -1,0 +1,11 @@
+{
+  "candidate_sha": "534f8a7c52fe260fcc17b2d8e0069831412b3c47",
+  "result": "pass",
+  "tested_at": "2026-12-30T01:26:57.449001+00:00",
+  "environment": "Chromium desktop and mobile, disposable Core database and synthetic gateway",
+  "commands": [
+    "NED_TASK_VIDEO_DIR=<private> node --test --test-name-pattern=\"task cards separate\" docs/features/communicator/tests/TC-064.test.js",
+    "NED_TASK_MOBILE=1 NED_TASK_VIDEO_DIR=<private> node --test --test-name-pattern=\"task cards separate\" docs/features/communicator/tests/TC-064.test.js"
+  ],
+  "observations": "Reviewed local playback under chat-task-cards/769916730e9dc1c354250cabef5acc74149bc9f7 against the task card request. At 0:01 on both layouts the two outlined tasks sit between user and assistant messages, with separate amber and blue labels. The long title wraps below its badge on mobile. At 0:03 the second task shows Done in green. At 0:05 the first card opens the blocked task in Goals. Browser assertions verified focus and fit. desktop.mp4 SHA256 076d2484e600f8115b4e39ee17c27c644f136c36b5fa84de84a4249a585f7133. mobile.mp4 SHA256 80e83c705160d11522aa82285f1ddc5b1ecfdaaaae36934586a1092764078a8d."
+}
