@@ -370,11 +370,30 @@
 
 #chat-workers:not([hidden]){display:flex;align-items:center;gap:8px;flex:none;margin:8px 16px 4px;color:#245881;font-size:13px;font-weight:600}
 #chat-workers::before{content:"";width:8px;height:8px;border-radius:50%;background:#2178ba;box-shadow:0 0 0 3px #e1effc}
-.chat-pane [data-work-card]{overflow-wrap:anywhere}
-[data-work-card] p{margin:4px 0;font-weight:600}
-[data-work-card] ul{margin:6px 0 10px;padding-inline-start:20px}
-[data-work-card] .work-link{background:transparent;color:inherit;font:inherit;text-align:start;overflow-wrap:anywhere;border:0;padding:4px 0;min-height:36px;cursor:pointer;max-width:100%}
-[data-work-card] .work-link:hover{text-decoration:underline;text-underline-offset:3px}
+.chat-pane [data-work-card]{overflow-wrap:anywhere;width:min(100%,600px)}
+[data-work-card]>p{margin:4px 0}
+[data-work-card]>ul{display:grid;gap:8px;list-style:none;margin:8px 0 4px;padding:0}
+[data-work-card] .work-link{
+  display:grid;gap:5px;width:100%;min-height:44px;padding:4px 0;cursor:pointer;
+  background:transparent;border:0;color:inherit;font:inherit;text-align:start;white-space:normal;overflow-wrap:anywhere;
+}
+.work-link .work-status{justify-self:start;color:var(--muted);font-size:12px;line-height:18px;font-weight:600}
+.work-link .work-card-title{font-size:16px;line-height:1.4;font-weight:600}
+.goal-link:hover .work-card-title{text-decoration:underline;text-underline-offset:3px}
+[data-work-card] .task-card{
+  grid-template-columns:minmax(0,1fr) 12px;column-gap:12px;padding:11px 14px;
+  border:1px solid #d8dfe7;border-radius:14px;background:white;
+}
+.task-card .work-card-title{grid-column:1;font-size:15px;font-weight:500}
+.task-card .work-status{background:#edf1f5;border-radius:7px;padding:2px 8px}
+.task-card[data-status="blocked"] .work-status{background:#fff1d6;color:#874400}
+.task-card[data-status="working"] .work-status{background:#e3f1ff;color:#155c98}
+.task-card[data-status="done"] .work-status{background:#def6ed;color:#126344}
+.task-card::after{
+  content:"";grid-area:1/2/3/3;place-self:center;width:7px;height:7px;
+  border:solid var(--muted);border-width:1.5px 1.5px 0 0;transform:rotate(45deg);
+}
+.task-card:is(:hover,:focus-visible){border-color:#86afd3;background:#f7fbff}
 
 .goal-outputs{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;margin:12px 0;max-width:600px}
 .goal-gallery{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(134px,100%),1fr));gap:8px}
