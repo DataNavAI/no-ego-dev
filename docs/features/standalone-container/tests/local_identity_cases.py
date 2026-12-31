@@ -1,4 +1,5 @@
 import importlib.util
+import json
 from pathlib import Path
 import subprocess
 import tempfile
@@ -12,6 +13,48 @@ spec.loader.exec_module(updater)
 
 
 class LocalIdentity(unittest.TestCase):
+    def test_retention_only_removes_expired_verified_rollback_sets(self):
+        labels = {updater.LABEL: updater.CONTAINER, updater.INSTANCE: "local", updater.GENERATION: "9"}
+        current = {"State": {"Running": True, "Health": {"Status": "healthy"}}, "Config": {"Labels": labels}}
+        names = {n: [f"ned-local-mac-g{n}-12345678-{i}" for i in range(3)] for n in range(1, 10)}
+        names[1].pop()
+        removed = []
+
+        def docker(*args, **kwargs):
+            if args[:2] == ("volume", "ls"):
+                return "\n".join(sum(names.values(), []) + [updater.HUB_VOLUME])
+            if args[:2] == ("volume", "inspect"):
+                return json.dumps([{"Name": name, "Labels": labels, "Driver": "local"} for name in args[2:]])
+            if args[:2] == ("container", "ls"):
+                volume = args[4].split("=")[1]
+                if volume in names[2]:
+                    return "another-container"
+                if volume in names[3]:
+                    return "ned-local-mac-old-g3-aaaaaaaa"
+                if volume in names[4]:
+                    return "ned-local-mac-old-g4-bbbbbbbb"
+                return ""
+            self.assertEqual(args[1], "rm")
+            removed.append(args)
+
+        def lookup(name):
+            if name.endswith("aaaaaaaa"):
+                return {"State": {"Status": "running"}}
+            return {"Id": "old", "State": {"Status": "exited"},
+                    "Config": {"Labels": {**labels, updater.GENERATION: "4"}},
+                    "Mounts": [{"Destination": path, "Name": volume}
+                               for path, volume in zip(updater.DATA, names[4])]}
+
+        with tempfile.TemporaryDirectory() as root, patch.object(updater, "JOURNAL", Path(root)/"pending"), \
+                patch.object(updater, "inspect", lookup), patch.object(updater, "docker", docker):
+            updater.JOURNAL.touch()
+            updater.prune_rollbacks(current)
+            self.assertEqual(removed, [])
+            updater.JOURNAL.unlink()
+            updater.prune_rollbacks(current)
+            self.assertEqual(removed, [("container", "rm", "old"), ("volume", "rm", *names[4]),
+                                       ("volume", "rm", *names[5])])
+
     def test_same_revision_correct_identity_skips_and_drift_takes_verified_path(self):
         for drift in ("none", "name", "origin", "volume", "writable", "write-policy"):
             with self.subTest(drift=drift):

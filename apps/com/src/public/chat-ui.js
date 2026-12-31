@@ -50,6 +50,7 @@ export function mountChat(libraries) {
     transcript.replaceChildren(...nodes);
     insertOutcomes();
   }
+  const expandedBlocks=new Set();
   let outcomes=[],goalBoundary=Infinity,phaseBoundary=Infinity;
   // The server clock can differ from the browser. Only events already present
   // when the user sent this turn belong above its optimistic message.
@@ -77,7 +78,7 @@ export function mountChat(libraries) {
     }
     linkOutputs(document,transcript,files);
     for(const [next,items] of groups){
-      for(const item of groupUpdates(items))transcript.insertBefore(workCard(document,item),next??null);
+      for(const item of groupUpdates(items))transcript.insertBefore(workCard(document,item,expandedBlocks),next??null);
     }
   }
   const activityLabels={
@@ -104,6 +105,7 @@ export function mountChat(libraries) {
     const follow=followingLatest();
     const focused=document.activeElement?.closest?.('[data-work-card]');
     const action=document.activeElement?.dataset?.itemId;
+    const toggling=document.activeElement?.classList?.contains('blocked-toggle');
     const top=transcript.getBoundingClientRect().top;
     const anchor=!follow&&messageNodes().find(node=>node.getBoundingClientRect().bottom>top);
     const before=anchor&&anchor.getBoundingClientRect().top;
@@ -111,7 +113,8 @@ export function mountChat(libraries) {
     insertOutcomes();
     if(focused){
       const card=[...transcript.querySelectorAll('[data-work-card]')].find(node=>node.dataset.workCard===focused.dataset.workCard);
-      const target=card&&[...card.querySelectorAll('button')].find(button=>button.dataset.itemId===action);
+      const target=toggling?card?.querySelector('.blocked-toggle'):
+        card&&[...card.querySelectorAll('button:not(.blocked-toggle)')].find(button=>button.dataset.itemId===action);
       (target??transcript).focus({preventScroll:true});
     }
     if(follow)bottom();
@@ -594,6 +597,7 @@ export function mountChat(libraries) {
     }
     goalBoundary=data.goalBoundary??0;phaseBoundary=data.phaseBoundary??0;
     if(document.defaultView?.Event)document.dispatchEvent(new document.defaultView.Event('ned-request-outcomes'));
+    if(sessionId!==data.session.id)expandedBlocks.clear();
     sessionId=data.session.id;
     const preserveReader=readingSession===sessionId;
     if(data.active_turn){
@@ -679,7 +683,7 @@ export function mountChat(libraries) {
       const data=await api('/reset',{session_id:sessionId});
       if(!validSession(data.session)||data.session.id===sessionId)throw new Error();
       changed=true;
-      goalBoundary=phaseBoundary=Infinity;sessionId=data.session.id;historyReady=false;rows=[];providerAfter=undefined;clearProviderContinuations();
+      expandedBlocks.clear();goalBoundary=phaseBoundary=Infinity;sessionId=data.session.id;historyReady=false;rows=[];providerAfter=undefined;clearProviderContinuations();
       clearTransientReferences();replaceMessages([]);media.clear();references.clear();
       draft.value='';fitDraft();
       await initialize();

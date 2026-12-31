@@ -1,4 +1,4 @@
-import {claimLabel} from './activity-ui.js';
+import {claimLabel,blockedToggle,passiveBlock} from './activity-ui.js';
 import {hydrateOutput,openOutput} from './api-client.js';
 import {compareWorkPriority} from './work-plan.js';
 const inactiveExecution={unbound:'No session linked',queued:'Waiting for a worker',inactive:'Session ended',unverified:'Session status unavailable'};
@@ -20,7 +20,7 @@ export function goalGroups(items){
 
 export function mountGoalTasks({document,fetch}){
   const panel=document.getElementById('goals-panel');if(!panel)return {update(){},message(){},reveal(){}};
-  let projectId='',generation=0,snapshot=null,requestedId;const opened=new Set(),collapsed=new Set(),requests=new WeakMap();
+  let projectId='',generation=0,snapshot=null,requestedId;const expandedBlocks=new Set(),opened=new Set(),collapsed=new Set(),requests=new WeakMap();
   const node=(tag,text,className)=>{const element=document.createElement(tag);if(text!==undefined)element.textContent=text;if(className)element.className=className;return element;};
   const button=(text,action)=>{const element=node('button',text);element.type='button';element.addEventListener('click',action);return element;};
   const base=item=>`/api/v1/projects/${encodeURIComponent(item.projectId??projectId)}/tasks/${encodeURIComponent(item.sourceId??item.id)}`;
@@ -178,12 +178,14 @@ export function mountGoalTasks({document,fetch}){
     activity.dataset.active=String(activeCount>0);
     panel.append(activity);
     const workItems=new Map(snapshot.items.map(item=>[item.id,item]));
+    const owners=new Map(groups.flatMap(group=>group.tasks.map(task=>[task.id,group])));
     const blockers=new Map(),prerequisites=new Map();
     for(const item of tasks.values()){
       if(item.status!=='blocked')continue;
       const waiting=(item.dependsOn??[]).map(id=>workItems.get(id)).filter(parent=>parent&&parent.status!=='done'&&parent.id!==item.id&&parent.projectId===item.projectId);
       prerequisites.set(item.id,waiting);
-      const blocker=waiting.find(parent=>tasks.has(parent.id)&&!closed(parent));
+      if(!passiveBlock(item))continue;
+      const blocker=waiting.find(parent=>owners.get(parent.id)===owners.get(item.id)&&!closed(parent));
       if(!blocker)continue;
       let cursor=blocker.id;
       while(cursor&&cursor!==item.id)cursor=blockers.get(cursor);
@@ -296,6 +298,15 @@ export function mountGoalTasks({document,fetch}){
         if(opened.has(item.id))detail.open=true;
         card.append(detail);place(item,card,closed(item)?completed:taskList);
       }
+      const waiting=remaining.filter(passiveBlock);
+      if(waiting.length){
+        const toggle=blockedToggle(document,key,expandedBlocks,waiting.map(task=>cards.get(task.id)),
+          remaining.some(task=>task.status==='blocked'&&task.blocker?.requiresUserAction));
+        toggle.dataset.deliveryFocus='blocked:'+key;
+        // Dependencies can be nested inside a visible card. Keep their control above that tree.
+        if(waiting.some(task=>blockers.has(task.id)))taskList.prepend(toggle);
+        else taskList.append(toggle,...waiting.map(task=>cards.get(task.id)));
+      }
       if(complete.length)taskList.append(completed);
       if(taskList.childElementCount)section.append(taskList);
       panel.append(section);
@@ -319,13 +330,14 @@ export function mountGoalTasks({document,fetch}){
       const group=target.closest('.delivery-goal');
       const list=group.querySelector('.delivery-goal-tasks');
       if(list?.hidden)group.querySelector('.delivery-goal-toggle')?.click();
+      if(target.hidden)list.querySelector('.blocked-toggle')?.click();
       const completed=target.closest('.delivery-completed');
       if(completed)completed.open=true;
       const title=target.querySelector(':scope > h3, :scope > h4');
       title?.focus({preventScroll:true});
       title?.scrollIntoView({block:'nearest'});
     },
-    update(data){const changed=projectId!==data.projectId;projectId=data.projectId;snapshot=data;if(changed){generation++;opened.clear();collapsed.clear();requestedId=undefined;panel.replaceChildren();}draw();},
+    update(data){const changed=projectId!==data.projectId;projectId=data.projectId;snapshot=data;if(changed){generation++;expandedBlocks.clear();opened.clear();collapsed.clear();requestedId=undefined;panel.replaceChildren();}draw();},
     message(text,retry){generation++;snapshot=null;opened.clear();panel.replaceChildren(node('p',text,'delivery-muted'));if(retry)panel.append(button('Retry',retry));},
   };
 }

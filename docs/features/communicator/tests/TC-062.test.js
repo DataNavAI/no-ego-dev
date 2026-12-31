@@ -35,6 +35,11 @@ test('TC-062: Goals shows active work, blocker dependencies and a bound session 
   await expect(goals.getByRole('checkbox',{name:'Show inactive tasks'})).toHaveCount(0);
   await expect(goals.getByRole('heading',{name:'Build',exact:true})).toBeVisible();
   const build=goals.locator('article').filter({has:page.locator('h4').getByText('Build',{exact:true})});
+  const toggle=goals.getByRole('button',{name:'2 other blocked tasks'});
+  await expect(toggle).toHaveAttribute('aria-expanded','false');
+  await expect(goals.getByText('Your action needed')).toBeVisible();
+  await expect(build.locator('.delivery-blocked article').first()).toBeHidden();
+  await toggle.click();
   const review=build.locator('.delivery-blocked article').filter({has:page.locator('h4').getByText('Review',{exact:true})});
   await expect(review.locator('.delivery-blocked').getByRole('heading',{name:'Publish'})).toBeVisible();
   await expect(review.locator(':scope > .delivery-unblock li')).toHaveText(['Finish “Build”','Finish “Backlog”','Finish “Approval milestone”']);
@@ -114,7 +119,7 @@ test('TC-062: unfinished tasks are ordered and goal counts stay visible on deskt
   await ready();await page.locator('#goals-shortcut').click();
   const goals=page.locator('#goals-panel');
   const readyGoal=goals.locator('.delivery-goal').filter({has:page.getByRole('heading',{name:'Ready goal',exact:true})});
-  const taskNames=['Working task','Oldest high priority','First high priority','Second high priority','Later priority'];
+  const taskNames=['Working task','Oldest high priority','Second high priority','Later priority','First high priority'];
   for(const width of [1280,390]){
     await page.setViewportSize({width,height:844});
     if(width===390)await page.locator('#mobile-goals-nav').click();
@@ -122,6 +127,10 @@ test('TC-062: unfinished tasks are ordered and goal counts stay visible on deskt
     for(const title of titles)await expect(goals.getByRole('heading',{name:title,exact:true})).toBeVisible();
     await expect(goals.locator('.delivery-goal > h3').first()).toHaveText('Ready goal');
     await expect(readyGoal.locator('article h4')).toHaveText(taskNames);
+    const passiveGoal=goals.locator('.delivery-goal').filter({has:page.getByRole('heading',{name:'Parent goal',exact:true})});
+    const disclosure=passiveGoal.getByRole('button',{name:'1 blocked task'});
+    if(width!==390)await disclosure.click();
+    await expect(disclosure).toHaveAttribute('aria-expanded','true');
     const blocked=goals.locator('article').filter({has:page.getByRole('heading',{name:'Blocked task',exact:true})});
     await expect(blocked.locator(':scope > .delivery-unblock')).toHaveText('No next step has been recorded.');
 
