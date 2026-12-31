@@ -1,0 +1,12 @@
+{
+  "candidate_sha": "9acfbedc4e8ec6a0e0251066acb2e0f3c92ab0b4",
+  "result": "pass",
+  "tested_at": "2026-12-31T21:46:59Z",
+  "environment": "Disposable ARM64 NED container, Chromium desktop and mobile, synthetic project and Docker inventory",
+  "commands": [
+    "NED_TASK_VIDEO_DIR=<private> node --test --test-name-pattern='task cards separate' docs/features/communicator/tests/TC-064.test.js",
+    "NED_TASK_MOBILE=1 NED_TASK_VIDEO_DIR=<private> node --test --test-name-pattern='task cards separate' docs/features/communicator/tests/TC-064.test.js",
+    "python docs/features/standalone-container/tests/local_identity_cases.py -k retention"
+  ],
+  "observations": "Reviewed private recordings under blocked-tasks/f33ce7d1d1c3e75dd89df6d5dee9b7458e6631a0. Mobile demo.mp4 SHA256 a54572b52ba56b8f2588d90ff6b08d9573c7aa42c26d0cdd3285e668613beb6f and desktop demo.mp4 SHA256 6aa2b46ec8cd39ecbca7ca65019a8e7db275f490273ada3d3563fa1f7203e1f6. At 0:01 the active task and required approval remain visible beside a count of eight other blockers. At 0:04 the expanded group reflects a status change. At 0:06 Goals reveals the selected work. The synthetic retention case keeps three rollback generations and skips shared, incomplete, running and journal-protected data."
+}
