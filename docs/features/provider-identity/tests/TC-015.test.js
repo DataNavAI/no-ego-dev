@@ -99,6 +99,9 @@ test('TC-015: ongoing AWS access requires approval and renews after a restart', 
   const history = (await readFile(calls,'utf8')).trim().split('\n');
   const trust = JSON.parse(history[0].slice(('create '+role+' ').length));
   assert.equal(trust.Statement[0].Principal.AWS,principal);
+  assert.equal(trust.Statement[0].Action,'sts:AssumeRole');
+  assert.deepEqual(trust.Statement[1],{Effect:'Allow',Principal:{AWS:principal},
+    Action:['sts:SetSourceIdentity','sts:TagSession']});
   const externalId = trust.Statement[0].Condition.StringEquals['sts:ExternalId'];
   assert.match(externalId,/^[a-f0-9-]{36}$/);
   assert.ok(!JSON.stringify(saved).includes(externalId));

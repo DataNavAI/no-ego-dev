@@ -1,0 +1,12 @@
+{
+  "candidate_sha": "c4c871bca934b3aefcff51df305bb2875d01e5e8",
+  "result": "pass",
+  "tested_at": "2026-12-31T17:35:39.066Z",
+  "environment": "Disposable private COM on macOS with synthetic AWS browser flow and isolated disposable IAM role in staging",
+  "commands": [
+    "npm run test:spec -- --feature provider-identity --case TC-015",
+    "node --test --test-name-pattern \"ongoing AWS Connect\" docs/features/provider-identity/tests/TC-007.test.js",
+    "Run the private live-acceptance probe using disposable IAM roles"
+  ],
+  "observations": "Exact candidate recording in PR #488 shows ongoing setup at 0:02, policy review at 0:04, and Chat continuation at 0:05. Live candidate provisioned a disposable role via a scoped bootstrap session, obtained two fresh sessions, rejected the wrong external ID, and cleaned up the temporary IAM roles. Live Console enrollment was not exercised. Repeated browser acceptance on current main and matched production staging audit failures for sts:SetSourceIdentity."
+}

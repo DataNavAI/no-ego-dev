@@ -97,10 +97,10 @@ export function mountProviderIdentity({document, fetch: request = apiFetch} = {}
     return element;
   }
 
-  async function api(path, method = 'GET', body, id) {
+  async function api(path, method = 'GET', body, id, timeout = 14_000) {
     const response = await request('/api/v1/identity' + path, {
       method, headers: {'X-NED-Identity': '1', ...(id && {'X-NED-Identity-Id': id}), ...(body && {'Content-Type': 'application/json'})},
-      ...(body && {body: JSON.stringify(body)}), signal: AbortSignal.timeout(14_000),
+      ...(body && {body: JSON.stringify(body)}), signal: AbortSignal.timeout(timeout),
     });
     const result = await response.json();
     if (!response.ok) {
@@ -305,7 +305,8 @@ export function mountProviderIdentity({document, fetch: request = apiFetch} = {}
         : pending?.ongoing && name === 'confirm' ? 'Setting up ongoing AWS access…' : '';
       let refreshCards = true;
       try {
-        const result = await api(`/${provider}/${name}`, 'POST', body, name === 'disconnect' ? connection.connectionId : pending?.id);
+        const result = await api(`/${provider}/${name}`, 'POST', body, name === 'disconnect' ? connection.connectionId : pending?.id,
+          pending?.ongoing && name === 'confirm' ? 90_000 : undefined);
         if (!isCurrent() || automatic && busy) return;
         if (providerTab && result.request?.url && !providerTab.closed) {
           try { providerTab.location.replace(result.request.url); providerTab = undefined; } catch { /* The sign-in link remains available. */ }
