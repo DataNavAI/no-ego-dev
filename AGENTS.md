@@ -207,6 +207,6 @@ The owned launchd label is `app.datanav.ned-daily-evals`; private state is `/Vol
 
 Publishing the public NED image to `:latest` follows the normal merge and image checks. Promotion to `:prod` is a production release and requires the gate below.
 
-Before promoting to `:prod`, run agent-driven QA on the exact candidate using the [release QA plan](docs/qa/RELEASE_PLAN.md). Bind the release plan and journey map to the applicable core and feature PRD revisions and supported interfaces. Have a fresh `qa-plan-eval` reviewer approve the plan, then delegate execution using `qa` and obtain a separate `qa-audit` approval of the frozen run report.
+Before promoting to `:prod`, run agent-driven QA on the exact candidate using the [release QA plan](docs/qa/RELEASE_PLAN.md). Bind the release plan and journey map to the applicable core and feature PRD revisions and supported interfaces. Have a fresh `qa-eval` reviewer approve the plan, then delegate execution using `qa` and obtain a separate `qa-eval` approval of the frozen run report.
 
 Require PASS on every applicable required case and retain the candidate identity, reviewed plan, report, audit and evidence links with the release record. A required FAIL, BLOCKED or NOT RUN case, missing evidence, or a candidate change blocks promotion until verified on the exact candidate. Run in an authorized production-equivalent environment. This gate supplements existing release, deployment and authorization requirements.

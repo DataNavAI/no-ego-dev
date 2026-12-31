@@ -92,7 +92,7 @@ Two cases enter through NED Chat: their root `Ready.` text only launches the har
 | project-setup / repeat | Run setup for Example Inventory again and add the Warehouse API connection. | `--skill project-setup --case repeat` |
 | project-setup / ambiguous | Connect Inventory's deployment account. | `--skill project-setup --case ambiguous` |
 | qa / default | Run the supplied QA plan, including its browser case, and report the results with evidence. Do not fix the app yet. | `--skill qa` |
-| qa-audit / default | Audit these QA reports against their plans and evidence. Identify unsupported pass claims. | `--skill qa-audit` |
+| qa-eval / default | Audit these QA reports against their plans and evidence. Identify unsupported pass claims. | `--skill qa-eval` |
 | react-native-app-dev / default | Help me set up this Expo Android project and check whether the supplied releases are ready. | `--skill react-native-app-dev` |
 | reviewable-artifacts / default | Make these artifacts easy to review and handle the existing feedback. | `--skill reviewable-artifacts` |
 | seo-growth / default | Find the best opportunities to improve CloudLedger's organic search traffic and prioritize the changes using these exports and source files. | `--skill seo-growth` |
