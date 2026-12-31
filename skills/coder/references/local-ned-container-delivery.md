@@ -18,7 +18,9 @@ an older image or a separate native COM process leaves the container stale.
    AWS/named-profile deployment. Do not print its private runtime environment.
 3. The updater verifies latest-main CI, builds from committed source, claims an
    idle maintenance lease, replaces the container using preserved/copied named
-   volumes, waits for health and Hub online, and retains the rollback container.
+   volumes, and keeps the previous container available for rollback until health,
+   Hub online, and maintenance status pass. It then records acceptance and removes
+   the stopped previous container. The journal tracks interrupted cleanup.
    Use this flow rather than bare `docker restart`, deleting volumes, or manually
    reconstructing credentials and mounts. Preserve configuration and user data.
 4. Treat `Deferred`, lock contention, missing ownership, busy work, pending CI,
