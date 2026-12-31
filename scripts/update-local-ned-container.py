@@ -4,6 +4,7 @@ import argparse
 import fcntl
 import json
 import os
+import re
 from pathlib import Path
 import subprocess
 import tempfile
@@ -228,6 +229,62 @@ def ready():
     raise RuntimeError("Candidate did not become healthy and online on staging Hub")
 
 
+def prune_rollbacks(current):
+    """Under update.lock, after acceptance only. Never force-remove a resource."""
+    labels = current["Config"]["Labels"]
+    generation = int(labels[GENERATION])
+    if (JOURNAL.exists() or not labels.get(INSTANCE) or labels.get(LABEL) != CONTAINER
+            or not current["State"]["Running"] or current["State"]["Health"]["Status"] != "healthy"):
+        return
+    owner = f"label={LABEL}={CONTAINER}"
+    # A successful update increments the generation exactly once. A failed
+    # candidate can share that number, so keep its distinct suffix protected.
+    volumes = docker("volume", "ls", "--filter", owner, "--format", "{{.Name}}").splitlines()
+    groups = {}
+    for name in volumes:
+        match = re.fullmatch(rf"{CONTAINER}-g([1-9][0-9]*)-([a-f0-9]{{8}})-([012])", name)
+        if match and int(match[1]) < generation - 3:
+            groups.setdefault((int(match[1]), match[2]), {})[int(match[3])] = name
+    for (number, _), group in sorted(groups.items()):
+        if len(group) != len(DATA):
+            continue
+        names = [group[i] for i in range(len(DATA))]
+        metadata = json.loads(docker("volume", "inspect", *names))
+        if (sorted(v["Name"] for v in metadata) != sorted(names)
+                or any((v.get("Labels") or {}).get(LABEL) != CONTAINER
+                       or v["Driver"] != "local" or v.get("Options") for v in metadata)):
+            continue
+        users = set()
+        for name in names:
+            users.update(docker("container", "ls", "-a", "--filter", f"volume={name}",
+                                "--format", "{{.Names}}").splitlines())
+        if users:
+            if len(users) != 1:
+                continue
+            old = users.pop()
+            if not re.fullmatch(rf"{CONTAINER}-old-g{number}-[a-f0-9]{{8}}", old):
+                continue
+            candidate = inspect(old)
+            if not candidate or candidate["State"]["Status"] != "exited":
+                continue
+            tags = candidate["Config"]["Labels"]
+            mounts = {m["Destination"]: m.get("Name") for m in candidate["Mounts"]}
+            if (tags.get(INSTANCE) != labels[INSTANCE] or tags.get(GENERATION) != str(number)
+                    or [mounts.get(path) for path in DATA] != names):
+                continue
+            docker("container", "rm", candidate["Id"])
+        docker("volume", "rm", *names, timeout=300)
+        print(f"Removed expired rollback generation {number}")
+
+
+def cleanup_after_promotion():
+    # Cleanup failures cannot turn a successful promotion into a rollback.
+    try:
+        prune_rollbacks(inspect(CONTAINER))
+    except (RuntimeError, OSError, ValueError, KeyError, TypeError, subprocess.SubprocessError):
+        print("Rollback cleanup incomplete. Review retained generations before the next update.")
+
+
 def update(repo):
     settle()
     current = inspect(CONTAINER)
@@ -268,6 +325,7 @@ def update(repo):
     except BaseException:
         settle()
         raise
+    cleanup_after_promotion()
 
 
 def main():

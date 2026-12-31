@@ -451,3 +451,16 @@
   .brand.named-ned :is(.app-version,.current-model) { display: none; }
   .brand.named-ned #ned-switch { grid-column: 2; grid-row: 1; justify-self: end; }
 }
+
+.blocked-toggle{
+  display:flex;align-items:center;gap:10px;min-height:44px;width:100%;margin:4px 0;
+  padding:8px 12px;border:1px solid var(--border);border-radius:12px;background:#f8fafc;
+  color:#495b70;font-size:14px;font-weight:600;text-align:start;cursor:pointer;
+}
+.blocked-toggle::before{
+  content:"";width:7px;height:7px;margin-inline:2px;border:solid currentColor;
+  border-width:0 1.5px 1.5px 0;transform:rotate(-45deg);
+}
+.blocked-toggle[aria-expanded=true]::before{transform:rotate(45deg)}
+.blocked-toggle:hover{background:#edf3f9}
+.delivery-blocked:not(:has(>article:not([hidden]))),[data-work-card]>ul:not(:has(>li:not([hidden]))){display:none}

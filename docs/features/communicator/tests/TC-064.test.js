@@ -171,7 +171,7 @@ test('TC-064: the workspace stream updates Goals when an agent stops and starts 
   await expect(goals).toContainText('No tasks running');
   await expect(workers).toBeHidden();
   await expect(goals).toContainText('Session ended');
-  await expect(taskTitles).toHaveText(['Review the mobile layout','Build the sign-in flow']);
+  await expect(taskTitles).toHaveText(['Build the sign-in flow','Review the mobile layout']);
   await expect(detail).toHaveJSProperty('open',true);
   if(viewport.width<768)await page.locator('#mobile-chat-nav').click();
   await expect(heading).toBeVisible();
@@ -381,6 +381,9 @@ test('TC-064: confirm cancellation in Goals and see the latest status in Chat',{
   await page.locator(viewport.width<768?'#mobile-goals-nav':'#goals-pane-tab').click();
   const panel=page.locator('#goals-panel');
   const row=panel.locator('article').filter({hasText:report.title});
+  const hiddenBlocks=panel.locator('.blocked-toggle');
+  await expect(hiddenBlocks).toHaveText('1 blocked task');
+  await hiddenBlocks.click();
   await expect(panel.getByText('Show more')).toBeVisible();
   if(dir)await page.screenshot({path:dir+'/goals.png'});
   await panel.getByText('Show more').click();
@@ -414,7 +417,10 @@ test('TC-064: task cards separate long titles from status and open the selected 
     {id:'goal',parentId:null,type:'goal',status:'planned',title:'Restore reliable news comparisons'},
     {id:'deploy',type:'task',parentId:'goal',status:'blocked',title:'Deploy the fix with monitored rollback'},
     {id:'check',type:'task',parentId:'goal',status:'working',title:'Rehearse the update locally and verify rollback readiness'},
+    {id:'approval',type:'task',parentId:'goal',status:'blocked',title:'Approve the release',blocker:{requiresUserAction:true,reason:'Confirm the release window.'}},
   ].map(item=>({...item,priority:2,createdAt:time,dependsOn:[]}));
+  const extras=['Verify the health check','Confirm feed freshness','Validate headlines','Check the mobile layout','Review duplicate articles','Test the news archive','Check the alert delivery'];
+  for(const [index,title] of extras.entries())items.push({...items[1],id:'wait-'+index,title});
   const activity=items.map(({id,type,status,title},i)=>({itemId:id,kind:type,status,title,time,sequence:i+1}));
   const projects=[{id:'news',name:'Korean Ground News',items,activity}];
   const {page,ready}=await browserChat(t,{viewport,recordVideo:dir?{dir,size:viewport}:undefined,existing:true,
@@ -425,10 +431,27 @@ test('TC-064: task cards separate long titles from status and open the selected 
     preparePage:page=>page.route('**/api/v1/projects/work',route=>route.fulfill({json:{projects}}))});
   await ready();
   const update=page.locator('#transcript .work-update');
+  const pause=async()=>{if(dir)await page.waitForTimeout(1300);};
+  const toggle=update.locator('.blocked-toggle');
   const tasks=update.locator('li button');
-  await expect(tasks).toHaveCount(2);
-  await expect(tasks.locator('.work-status')).toHaveText(['Task · Blocked','Task · In progress']);
-  await expect(tasks.locator('.work-card-title')).toHaveText(items.slice(1).map(item=>item.title));
+  const deploy=tasks.filter({hasText:items[1].title});
+  await expect(toggle).toHaveText('8 other blocked tasks');
+  await expect(toggle).toHaveAttribute('aria-expanded','false');
+  await expect(deploy).toBeHidden();
+  await expect(update.getByText('Needs your input')).toBeVisible();
+  await expect(update.getByText(items[2].title)).toBeVisible();
+  await pause();
+  if(dir)await page.screenshot({path:dir+'/tasks.png'});
+  const refresh=()=>page.locator('#project').evaluate(node=>node.dispatchEvent(new Event('ned-work-refresh')));
+  await expect(tasks.filter({visible:true})).toHaveCount(2);
+  items.splice(4);activity.splice(4);
+  await refresh();
+  await expect(toggle).toHaveText('1 other blocked task');
+  await expect(deploy).toBeHidden();
+  await toggle.click();
+  await expect(deploy).toBeVisible();
+  await expect(tasks.locator('.work-status')).toHaveText(['Task · In progress','Needs your input','Task · Blocked']);
+  await expect(tasks.locator('.work-card-title')).toHaveText([items[2].title,items[3].title,items[1].title]);
   for(const button of await tasks.all()){
     assert.ok(await button.evaluate(node=>{
       const style=node.ownerDocument.defaultView.getComputedStyle(node);
@@ -438,14 +461,34 @@ test('TC-064: task cards separate long titles from status and open the selected 
         node.scrollWidth<=node.clientWidth+1&&node.clientHeight>=44;
     }));
   }
-  const pause=async()=>{if(dir)await page.waitForTimeout(1500);};
   await pause();
-  if(dir)await page.screenshot({path:dir+'/tasks.png'});
+  items[3].blocker.requiresUserAction=false;
+  await refresh();
+  await expect(toggle).toHaveText('2 blocked tasks');
+  await expect(toggle).toHaveAttribute('aria-expanded','true');
+  await expect(deploy).toBeVisible();
+  await expect(toggle).toBeFocused();
+  await pause();
   items[2].status='done';
-  await page.locator('#project').evaluate(node=>node.dispatchEvent(new Event('ned-work-refresh')));
-  await expect(tasks.last().locator('.work-status')).toHaveText('Task · Done');
+  await refresh();
+  await expect(tasks.first().locator('.work-status')).toHaveText('Task · Done');
+  await deploy.click();
+  const panel=page.locator('#goals-panel');
+  await expect(panel.getByRole('heading',{name:items[1].title})).toBeFocused();
+  const disclosure=panel.locator('.blocked-toggle');
+  await expect(disclosure).toHaveAttribute('aria-expanded','true');
   await pause();
-  await tasks.first().click();
-  await expect(page.locator('#goals-panel').getByRole('heading',{name:items[1].title})).toBeFocused();
+  items[3].blocker.requiresUserAction=true;
+  await refresh();
+  await expect(disclosure).toHaveText('1 other blocked task');
+  await expect(disclosure).toHaveAttribute('aria-expanded','true');
+  await disclosure.click();
+  await expect(panel.getByText('Your action needed')).toBeVisible();
+  await expect(panel.getByText(items[1].title)).toBeHidden();
   await pause();
+  if(dir)await page.screenshot({path:dir+'/goals.png'});
+  items[1].status='ready';
+  await refresh();
+  await expect(disclosure).toHaveCount(0);
+  await expect(panel.getByText(items[1].title)).toBeVisible();
 });

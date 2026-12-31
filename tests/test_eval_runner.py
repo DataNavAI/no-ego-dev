@@ -1683,6 +1683,8 @@ def test_artifact_snapshot_rejects_in_place_change_after_descriptor_validation(t
         nonlocal changed
         if not changed:
             changed = True
+            # Separate the equal-size writes on coarse container filesystem clocks.
+            time.sleep(0.01)
             artifact.write_bytes(b"substitut")
         return real_read(fd, size)
 

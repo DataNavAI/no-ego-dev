@@ -36,7 +36,7 @@ export function mountActivity({changed}){
         if(timestamp>now||entries.has(itemId))continue;
         if(now-timestamp>=90000&&timestamp<lastSnapshot&&status!=='working'&&!admitted.has(workKey(owner.id,itemId)))continue;
         const state=kind==='goal'?goalLabel(itemId,status):status==='claimed'?claimLabel(phase):labels[status];
-        entries.set(itemId,{itemId,status,parentId:items.get(itemId)?.parentId,kind,title,time,sequence,phase,projectId:owner.id,projectName:owner.name,
+        entries.set(itemId,{itemId,status,requiresUserAction:current?.blocker?.requiresUserAction,parentId:items.get(itemId)?.parentId,kind,title,time,sequence,phase,projectId:owner.id,projectName:owner.name,
           label:(kind==='goal'?'Goal':'Task')+' · '+state});
       }
       // A child can be the only recent event for a goal. Carry its clock
@@ -74,7 +74,26 @@ export function groupUpdates(items){
   return cards;
 }
 
-export function workCard(document,item){
+export const passiveBlock=item=>item.status==='blocked'&&!item.requiresUserAction&&!item.blocker?.requiresUserAction;
+
+export function blockedToggle(document,key,expanded,targets,other){
+  const toggle=document.createElement('button');
+  toggle.type='button';
+  toggle.className='blocked-toggle';
+  toggle.textContent=targets.length+(other?' other':'')+' blocked '+(targets.length===1?'task':'tasks');
+  function show(open){
+    toggle.setAttribute('aria-expanded',String(open));
+    for(const target of targets)target.hidden=!open;
+  }
+  toggle.addEventListener('click',()=>{
+    if(expanded.has(key))expanded.delete(key);else expanded.add(key);
+    show(expanded.has(key));
+  });
+  show(expanded.has(key));
+  return toggle;
+}
+
+export function workCard(document,item,expanded){
   const article=document.createElement('article');
   const completed=Boolean(item.tasks);
   article.className='chat-message assistant-message '+(completed?'goal-outcome':'work-update');
@@ -90,7 +109,8 @@ export function workCard(document,item){
     if(isTask)button.dataset.status=completed?'done':work.status;
     const status=document.createElement('span');
     status.className='work-status';
-    status.textContent=completed?(isTask?'Task · Done':'Goal completed'):work.label;
+    status.textContent=completed?(isTask?'Task · Done':'Goal completed'):
+      work.status==='blocked'&&work.requiresUserAction?'Needs your input':work.label;
     const name=document.createElement('span');
     name.className='work-card-title';name.textContent=title;
     button.append(status,' ',name);
@@ -99,17 +119,32 @@ export function workCard(document,item){
   }
   const heading=document.createElement('p');
   heading.append(link(item,item.kind==='task'));
-  article.append(author,heading);
+  article.append(author);
+  const waiting=[];
+  if(item.kind==='task'&&passiveBlock(item))waiting.push(heading);
+  else article.append(heading);
   const tasks=item.tasks??item.children;
   if(tasks?.length){
     const list=document.createElement('ul');
     for(const task of tasks){
-      const entry=document.createElement('li');entry.append(link(task,true));list.append(entry);
+      const entry=document.createElement('li');entry.append(link(task,true));
+      if(passiveBlock(task))waiting.push(entry);
+      else list.append(entry);
     }
     if(completed&&item.count>item.tasks.length){
       const more=document.createElement('li');more.textContent='And '+(item.count-item.tasks.length)+' more';list.append(more);
     }
-    article.append(list);
+    if(list.childElementCount)article.append(list);
+  }
+  if(waiting.length){
+    const toggle=blockedToggle(document,article.dataset.workCard,expanded,waiting,
+      tasks?.some(task=>task.status==='blocked'&&task.requiresUserAction));
+    article.append(toggle);
+    if(tasks){
+      const list=document.createElement('ul');
+      list.append(...waiting);
+      article.append(list);
+    }else article.append(heading);
   }
   appendOutputs(document,article,item.outputs);
   const follow=document.createElement('button');
