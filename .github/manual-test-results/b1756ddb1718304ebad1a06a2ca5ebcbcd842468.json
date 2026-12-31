@@ -1,0 +1,10 @@
+{
+  "candidate_sha": "b1756ddb1718304ebad1a06a2ca5ebcbcd842468",
+  "tested_at": "2026-12-31T07:16:35.449Z",
+  "environment": "Isolated served Communicator, synthetic model, Chromium on macOS at 1280x800 desktop and 390x844 mobile.",
+  "commands": [
+    "node --test docs/features/communicator/tests/TC-075.test.js /Volumes/Agent/Codex/artifacts/finish-ui-ned.jws1UN/first-use-playback.mjs"
+  ],
+  "result": "pass",
+  "observations": "Desktop starts on Chat with no empty Projects pane, the starter prepares an unsent draft, and the panel opens on demand and stays closed after explicit close and reload. Mobile opens Projects and returns to the same unsent draft. TC-075 verifies saved open/closed choices, existing project behavior, hosted picker scoping and keyboard focus. Both browser recordings decoded successfully."
+}
