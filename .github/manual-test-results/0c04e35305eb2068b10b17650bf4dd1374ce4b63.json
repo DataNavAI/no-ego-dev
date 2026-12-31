@@ -1,0 +1,13 @@
+{
+  "candidate_sha": "0c04e35305eb2068b10b17650bf4dd1374ce4b63",
+  "result": "pass",
+  "tested_at": "2026-12-31T21:45:39.078266+00:00",
+  "environment": "Disposable NED Docker containers, colima-ned-staging, Linux ARM64, exact candidate source tree for packaging and evaluator loading. Independent QA workers reviewed the release plan and frozen NED QA artifacts.",
+  "commands": [
+    "npm run lint in the disposable NED container",
+    "npm test small suite in the disposable NED container",
+    "load_eval for skills/qa/EVAL.yaml and skills/qa-eval/EVAL.yaml in the disposable NED container",
+    "Independently evaluate the documented NED ownership journey plan and audited QA report for truthful local FAIL and release BLOCKED findings"
+  ],
+  "observations": "The consolidated QA process passed the scoped manual evaluation. The exact candidate packages loaded and lint and small tests passed. Independent reviewers verified the preflight and 13 report evidence artifacts. Standalone release remains blocked and the scoped product status mismatch remains open. The full local suite reached eval-runner tests and reported one timestamp-sensitive artifact snapshot failure in unchanged code. The standard GitHub checks are separate."
+}
