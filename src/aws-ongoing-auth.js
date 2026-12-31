@@ -63,8 +63,12 @@ export function createOngoingAwsAuth({env, clock, launch = spawn}) {
     const customer = {...awsEnvironment(home, region, env), ...approved.credentials};
     const roleArn = `arn:aws:iam::${account}:role/${roleName}`;
     const externalId = randomUUID();
-    const trust = {Version:'2012-10-17', Statement:[{Effect:'Allow', Principal:{AWS:principal},
-      Action:'sts:AssumeRole', Condition:{StringEquals:{'sts:ExternalId':externalId}}}]};
+    const workload = {Effect:'Allow', Principal:{AWS:principal}};
+    const trust = {Version:'2012-10-17', Statement:[
+      {...workload, Action:'sts:AssumeRole', Condition:{StringEquals:{'sts:ExternalId':externalId}}},
+      // AWS evaluates these permissions separately when carrying role session attributes.
+      {...workload, Action:['sts:SetSourceIdentity','sts:TagSession']},
+    ]};
     const api = (action, args, abort = signal) => awsCli(['iam',action,...args,'--output','json'],
       customer,{launch,signal:abort,timeout:10000});
     let created = false;
@@ -78,13 +82,14 @@ export function createOngoingAwsAuth({env, clock, launch = spawn}) {
       const grant = {method:'assume_role', identity:{account,role:roleName,region},
         roleArn,externalId,workloadPrincipal:principal,expiresAt:null};
       // IAM changes can take a few seconds to reach STS.
-      for (const wait of [0, 500, 1500, 3000]) {
+      const propagationWaits = [0, 1000, 2000, 4000, 6000];
+      for (const wait of propagationWaits) {
         if (wait) await delay(wait, undefined, {signal});
         try {
           await credentials(grant,signal);
           break;
         } catch (error) {
-          if (signal.aborted || wait === 3000) throw error;
+          if (signal.aborted || wait === propagationWaits.at(-1)) throw error;
         }
       }
       save(grant);
