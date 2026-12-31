@@ -30,7 +30,7 @@ test('TC-067: opening Goals and focusing renders current work without waiting fo
   await page.route('**/api/v1/projects/work',route=>route.fulfill({json:{projects:[{id:'alpha',name:'Alpha',items:[{id:'goal',title,type:'goal',status:'planned',parentId:null,dependsOn:[]},{id:'task',title:'Build',type:'task',status:'working',parentId:'goal',dependsOn:[]}]}]}}));
  }});
  await f.ready();const {page}=f;
- await page.locator('#goals-pane-tab').click();await expect(page.getByRole('button',{name:title,exact:true})).toBeVisible();
+ await page.locator('#goals-shortcut').click();await expect(page.getByRole('button',{name:title,exact:true})).toBeVisible();
  await page.clock.pauseAt(await page.evaluate(()=>Date.now()+1000));
  await f.draft.fill('Keep this draft');await page.locator('#projects-tab').click();
  title='Updated while away';await page.locator('#goals-pane-tab').click();await expect(page.getByRole('button',{name:title,exact:true})).toBeVisible({timeout:2000});

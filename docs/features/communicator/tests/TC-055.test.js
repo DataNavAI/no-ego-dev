@@ -4,6 +4,7 @@ import {browserChat,expect} from './browser-chat-fixture.js';
 
 test('TC-055: desktop project content has useful width, single-row tabs and reachable narrow-pane states',async t=>{
  const f=await browserChat(t,{existing:true,viewport:{width:1280,height:900}});await f.ready();const {page}=f;
+ await page.locator('#context-toggle').click();
  const context=await page.locator('#preview').boundingBox(),chat=await page.locator('#chat').boundingBox();
  assert.ok(context.width>=450&&context.width<=560,'default project pane should have room for content');assert.ok(chat.width>=600,'chat remains usable');
  const rows=()=>page.locator('.canvas-tabs').evaluate(n=>new Set([...n.children].map(c=>Math.round(c.getBoundingClientRect().top))).size);

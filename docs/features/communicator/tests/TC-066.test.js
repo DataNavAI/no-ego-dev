@@ -5,7 +5,7 @@ test('TC-066: one compact Project row retains keyboard tabs, close and truthful 
  const f=await browserChat(t);await f.ready();const {page}=f;
  for(const width of [1280,390,320]){
   await page.setViewportSize({width,height:760});await page.evaluate(()=>new Promise(resolve=>globalThis.requestAnimationFrame(()=>globalThis.requestAnimationFrame(resolve))));
-  if(await page.locator('#preview').isHidden())await page.locator('#mobile-project-toggle').click();
+  if(await page.locator('#preview').isHidden())await page.locator(width<768?'#mobile-project-toggle':'#context-toggle').click();
   await page.getByRole('tab',{name:'Projects',exact:true}).click();
   await expect(page.locator('.context-heading')).toHaveCount(0);await expect(page.locator('#projects-panel')).toBeVisible();
   const row=await page.locator('.preview-toolbar').boundingBox();assert.ok(row.height<=50);

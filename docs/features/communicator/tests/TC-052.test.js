@@ -7,6 +7,7 @@ test('TC-052: Muse-style rail and project pane preserve chat and projects across
   const f=await browserChat(t,{existing:true,viewport:{width:1440,height:900},rows:[{id:'u',role:'user',content:'Help me plan the next release.'},{id:'a',role:'assistant',content:'We can review the remaining tasks and check the preview.'}]});await f.ready();const {page}=f;
   await expect(page.locator('.workspace-toolbar > button:visible')).toHaveCount(0);
   await expect(page.locator('#context-toggle')).toBeVisible();
+  await page.locator('#context-toggle').click();
   const box=async id=>page.locator('#'+id).boundingBox();
   const chatBefore=await box('chat'),context=await box('preview');
   assert.ok(chatBefore.width>720);assert.ok(context.width>=450&&context.width<=560);

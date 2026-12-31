@@ -31,6 +31,7 @@ test('TC-050: delegated access recovers in the same tab after an idle rejection'
   await page.reload();
   await fixture.ready();
   await draft.fill('Keep my unsent draft.');
+  await page.locator('#context-toggle').click();
   let navigations=0;
   page.on('framenavigated',frame=>{if(frame===page.mainFrame())navigations++;});
   await page.route('**/api/v1/health',route=>route.fulfill({status:401,headers:{'x-ned-hub-access':'1'},body:'{}'}),{times:1});

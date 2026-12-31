@@ -4,6 +4,7 @@ import {join} from 'node:path';
 import {browserChat,expect} from './browser-chat-fixture.js';
 test('TC-063: Project owns Debug and Projects without Settings or a separate Debug view',async t=>{
  const f=await browserChat(t);await f.ready();const {page}=f;
+ await page.locator('#context-toggle').click();
  await expect(page.getByRole('tab',{name:'Settings',exact:true})).toHaveCount(0);
  await expect(page.locator('#debug-toggle')).toHaveCount(0);
  await expect(page.getByRole('tablist',{name:'Project view'}).getByRole('tab')).toHaveText(['Goals','Artifacts','Projects','Debug']);

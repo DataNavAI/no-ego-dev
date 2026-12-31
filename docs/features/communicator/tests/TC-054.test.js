@@ -22,6 +22,7 @@ test('TC-054: real chat-triggered task registration feeds the all-project Goals 
     return 'Saved the work.';
   }});
   await f.ready();
+  await f.page.locator('#goals-shortcut').click();
   const goals=f.page.locator('#goals-panel');
   await expect(goals).toContainText('No goals or tasks yet.');
   for(const [index,name] of ['inventory','storefront'].entries()){

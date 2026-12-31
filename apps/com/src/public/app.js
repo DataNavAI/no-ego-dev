@@ -19,6 +19,10 @@ async function load() {
     state=settleLoad(state,generation,{...capabilities,...inventory});
   } catch(error) {state=settleLoad(state,generation,null,error.code ?? 'inventory');}
   render();
+  if(desktopContextPreference===null){
+    desktopContextOpen=state.projects.length>0;
+    if(!mobileViewport?.matches)syncNavigation();
+  }
   if(!state.error)startWorkspace();
 }
 project.addEventListener('change',()=>{
@@ -48,7 +52,20 @@ const leftToggle=document.getElementById('left-toggle');
 const previewToggle=document.getElementById('preview-toggle');
 const mobileViewport=typeof matchMedia==='function'?matchMedia('(max-width: 767px)'):null;
 let workspace='left';
-let contextOpen=true;
+const desktopContextKey='ned.desktop-workspace.open';
+function readDesktopContextPreference(){
+  try {
+    const saved=globalThis.localStorage.getItem(desktopContextKey);
+    return saved==='true'?true:saved==='false'?false:null;
+  } catch {return null;}
+}
+let desktopContextPreference=readDesktopContextPreference();
+let desktopContextOpen=desktopContextPreference??false;
+function setDesktopContextOpen(open){
+  if(mobileViewport?.matches||desktopContextPreference===open)return;
+  desktopContextPreference=desktopContextOpen=open;
+  try {globalThis.localStorage.setItem(desktopContextKey,String(open));} catch { /* Keep the choice for this page when storage is unavailable. */ }
+}
 const shell=document.getElementById('app-shell');
 const contextToggle=document.getElementById('context-toggle');
 const contextClose=document.getElementById('context-close');
@@ -59,7 +76,7 @@ const navigationHome=mobileNavigation.parentElement;
 let canvasView='Goals';
 const canvasTabs=[document.getElementById('goals-pane-tab'),document.getElementById('artifacts-pane-tab'),document.getElementById('projects-tab'),document.getElementById('debug-tab')].filter(Boolean);
 function selectCanvas(tab,focus=false){
-  canvasView=tab.textContent;contextOpen=true;workspace='preview';
+  canvasView=tab.textContent;setDesktopContextOpen(true);workspace='preview';
   for(const item of canvasTabs){const active=item===tab;item.setAttribute('aria-selected',String(active));item.tabIndex=active?0:-1;document.getElementById(item.getAttribute('aria-controls')).hidden=!active;}
   syncNavigation();if(focus){if(mobileViewport?.matches)canvasHeading().focus();else tab.focus();}if(!mobileViewport?.matches)tab.scrollIntoView?.({block:'nearest',inline:'nearest'});
 }
@@ -77,7 +94,7 @@ function syncNavigation(){
   if(mobileBottom){const parent=mobile?mobileBottom:navigationHome;if(mobileNavigation.parentElement!==parent)parent.append(mobileNavigation);}
   leftPane.hidden=mobile&&workspace!=='left';leftPane.inert=leftPane.hidden;
   chat.inert=leftPane.hidden;
-  preview.hidden=mobile?workspace!=='preview':!contextOpen;preview.inert=preview.hidden;
+  preview.hidden=mobile?workspace!=='preview':!desktopContextOpen;preview.inert=preview.hidden;
   shell.dataset.contextOpen=String(!preview.hidden);
   mobileProjectToggle?.setAttribute('aria-expanded',String(!preview.hidden));
   contextClose.setAttribute('aria-label',mobile?'Back to chat':'Close project panel');
@@ -96,12 +113,12 @@ function syncNavigation(){
   if(mobile&&!['chat','goals','projects'].includes(selected))navigationToggle.setAttribute('aria-current','page');else navigationToggle.removeAttribute('aria-current');
 }
 const focusContextControl=()=> (mobileViewport?.matches?(mobileProjectToggle||navigationToggle):contextToggle).focus();
-mobileProjectToggle?.addEventListener('click',()=>{workspace='preview';contextOpen=true;mobileNavigation.open=false;syncNavigation();canvasHeading().focus();});
-function closeContext(){contextOpen=false;workspace='left';syncNavigation();focusContextControl();}
+mobileProjectToggle?.addEventListener('click',()=>{workspace='preview';setDesktopContextOpen(true);mobileNavigation.open=false;syncNavigation();canvasHeading().focus();});
+function closeContext(){setDesktopContextOpen(false);workspace='left';syncNavigation();focusContextControl();}
 contextClose.addEventListener('click',closeContext);
 contextToggle.addEventListener('click',()=>{
   if(!preview.hidden)closeContext();
-  else{contextOpen=true;workspace='preview';syncNavigation();}
+  else{setDesktopContextOpen(true);workspace='preview';syncNavigation();}
 });
 for(const [id,target] of [['goals-shortcut','goals-pane-tab'],['projects-shortcut','projects-tab'],['artifacts-shortcut','artifacts-pane-tab']]){
   document.getElementById(id)?.addEventListener('click',()=>{selectCanvas(document.getElementById(target),true);});
@@ -109,8 +126,8 @@ for(const [id,target] of [['goals-shortcut','goals-pane-tab'],['projects-shortcu
 for(const [name,target] of [['goals','goals-pane-tab'],['projects','projects-tab']]){document.getElementById(`mobile-${name}-nav`)?.addEventListener('click',()=>selectCanvas(document.getElementById(target),true));}
 document.getElementById('mobile-chat-nav')?.addEventListener('click',()=>leftToggle.click());
 leftToggle.addEventListener('click',()=>{workspace='left';mobileNavigation.open=false;syncNavigation();chat.focus();});
-document.getElementById('workspace-skip')?.addEventListener('click',()=>{workspace='preview';contextOpen=true;syncNavigation();preview.focus();});
-previewToggle.addEventListener('click',()=>{workspace='preview';contextOpen=true;mobileNavigation.open=false;syncNavigation();canvasHeading().focus();});
+document.getElementById('workspace-skip')?.addEventListener('click',()=>{workspace='preview';setDesktopContextOpen(true);syncNavigation();preview.focus();});
+previewToggle.addEventListener('click',()=>{workspace='preview';setDesktopContextOpen(true);mobileNavigation.open=false;syncNavigation();canvasHeading().focus();});
 mobileViewport?.addEventListener?.('change',()=>{
   const active=document.activeElement;
   const focusInBottom=Boolean(mobileBottom?.contains(active))||active===document.body&&bottomHadFocus;

@@ -67,7 +67,7 @@ test('TC-048: mobile navigation and authenticated reaction persistence',async t=
   await expect(chat).toBeFocused();
   await expect(navigation).toBeHidden();
   await expect(chat).toBeVisible();
-  await expect(page.locator('#preview')).toBeVisible();
+  await expect(page.locator('#preview')).toBeHidden();
   assert.deepEqual(fixture.turns,[]);
   assert.deepEqual(fixture.errors,[]);
 });

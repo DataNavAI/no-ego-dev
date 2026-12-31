@@ -30,7 +30,7 @@ test('TC-062: Goals shows active work, blocker dependencies and a bound session 
   });
   await ready();
   await draft.fill('Keep the main draft');
-  await page.locator('#goals-pane-tab').click();
+  await page.locator('#goals-shortcut').click();
   const goals=page.locator('#goals-panel');
   await expect(goals.getByRole('checkbox',{name:'Show inactive tasks'})).toHaveCount(0);
   await expect(goals.getByRole('heading',{name:'Build',exact:true})).toBeVisible();
@@ -111,7 +111,7 @@ test('TC-062: unfinished tasks are ordered and goal counts stay visible on deskt
     goal('finished','Finished goal','done'),task('Archived task','finished','done')];
   const {page,ready}=await browserChat(t,{preparePage:page=>page.route('**/api/v1/projects/work',route=>
     route.fulfill({json:{projects:[{id:'alpha',name:'Alpha',items}]}}))});
-  await ready();await page.locator('#goals-pane-tab').click();
+  await ready();await page.locator('#goals-shortcut').click();
   const goals=page.locator('#goals-panel');
   const readyGoal=goals.locator('.delivery-goal').filter({has:page.getByRole('heading',{name:'Ready goal',exact:true})});
   const taskNames=['Working task','Oldest high priority','First high priority','Second high priority','Later priority'];

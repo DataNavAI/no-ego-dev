@@ -1,4 +1,5 @@
 import {apiClient} from './api-client.js';
+import {mountNedPicker} from './ned-picker.js';
 
 const shell=document.getElementById('app-shell'),gate=document.getElementById('access-gate'),form=document.getElementById('access-form'),input=document.getElementById('access-token'),status=document.getElementById('access-status'),submit=document.getElementById('access-submit'),credentials=document.getElementById('access-credentials'),retry=document.getElementById('access-retry');
 let initialized=false,busy=true,instanceId,accessVersion=0,delegated=false;
@@ -14,7 +15,7 @@ async function enter(result){
   instanceId=result.instanceId;delegated=result.delegated;credentials.hidden=true;retry.hidden=true;
   input.value='';
   const notice=document.getElementById('access-memory');notice.hidden=result.remembered||delegated;notice.textContent=result.remembered?'':'Connected for this tab. Browser storage is unavailable.';
-  if(!initialized){await Promise.all([import('./private-managers.js'),import('./settings.js'),import('./provider-identity.js'),import('./app.js'),import('./chat-entry.js'),import('./work-entry.js')]);initialized=true;}
+  if(!initialized){await Promise.all([import('./private-managers.js'),import('./settings.js'),import('./provider-identity.js'),import('./app.js'),import('./chat-entry.js'),import('./work-entry.js')]);initialized=true;void mountNedPicker(document);}
   else document.dispatchEvent(new Event('ned-auth-restored'));
   if(version!==accessVersion)return;
   gate.hidden=true;shell.hidden=false;shell.inert=false;document.dispatchEvent(new Event('ned-auth-entered'));

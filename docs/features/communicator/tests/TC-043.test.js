@@ -22,7 +22,7 @@ test('TC-043: agent focus switches the project workspace without changing chat',
   await command('focus','Alpha','--request-id','focus-alpha');
   await expect(page.locator('#preview-identity')).toHaveText('Alpha');
   await draft.fill('Keep this draft');
-  await page.getByRole('tab',{name:'Projects',exact:true}).click();
+  await page.locator('#projects-shortcut').click();
   await command('focus','Beta');
   await expect(page.locator('#preview-identity')).toHaveText('Beta');
   await expect(page.getByRole('tab',{name:'Projects',exact:true})).toHaveAttribute('aria-selected','true');
