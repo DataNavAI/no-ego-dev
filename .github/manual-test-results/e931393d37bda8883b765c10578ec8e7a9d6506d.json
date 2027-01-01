@@ -1,0 +1,8 @@
+{
+ "candidate_sha": "e931393d37bda8883b765c10578ec8e7a9d6506d",
+ "result": "pass",
+ "tested_at": "2027-01-01T19:36:35Z",
+ "environment": "Disposable arm64 NED, 390x844 Chromium, synthetic accounts, private provider API fixtures",
+ "commands": ["NED_RECOVERY_VIDEO=/tmp/movie node --test docs/features/communicator/tests/TC-076.test.js","node --test docs/features/provider-identity/tests/TC-*.test.js"],
+ "observations": "Reviewed private reconnect/demo.mp4 SHA256 84514775f311a3c983c3509210aab2719b52b25f38e518e182a04ddc11d14e81. At 1s the workflow check reports missing access, 2–3s shows one card per provider and Keep current connection, 4s shows the AWS role path, 5s shows standard versus workflow sign-in. Only an explicit selection sends workflow request. Repeated API checks kept the existing request ID. No live permissions changed."
+}

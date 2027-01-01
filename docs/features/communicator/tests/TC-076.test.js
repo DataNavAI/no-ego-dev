@@ -43,7 +43,11 @@ test('TC-076: connected owners can check permissions and explicitly request work
   const chat=await browserChat(t,{existing:true,viewport:{width:390,height:844},recordVideo:dir?{dir,size:{width:390,height:844}}:undefined,
     preparePage:async page=>page.route('**/api/v1/identity**',async route=>{
       const req=route.request(),path=new URL(req.url()).pathname;
-      if(path.endsWith('/check'))return route.fulfill({json:{access:'missing'}});
+      if(path.endsWith('/check')){
+        const owner=path.includes('/github/')?github:aws;
+        owner.request??={id:owner.provider,expiresAt:Date.now()+60000,state:'requested'};
+        return route.fulfill({json:{access:'missing'}});
+      }
       if(path.endsWith('/start'))starts.push(req.postDataJSON());
       if(path.endsWith('/request')||path.endsWith('/start')){
         github.request={id:'request',expiresAt:Date.now()+60000,state:'requested'};
@@ -61,11 +65,24 @@ test('TC-076: connected owners can check permissions and explicitly request work
   await panel.getByText('Check service access',{exact:true}).click();
   await expect(panel).toContainText('cannot list App Runner');
   if(dir)await page.waitForTimeout(1600);
-  await panel.getByText('Change connection').first().click();
-  await expect(panel).toContainText('across repositories');
+  await panel.locator('[data-close-manager]').click();
+  const cards=page.locator('#chat-provider-requests .provider-auth-card');
+  await expect(cards).toHaveCount(2);
+  await expect(cards.getByRole('button',{name:'Keep current connection'})).toHaveCount(2);
+  const awsCard=cards.filter({hasText:'Reconnect AWS'});
+  await expect(awsCard).toContainText('reader');
+  if(dir)await page.waitForTimeout(1500);
+  await awsCard.getByRole('button',{name:'Reconnect AWS'}).click();
+  const awsDialog=page.getByRole('dialog',{name:'Reconnect AWS'});
+  await expect(awsDialog.getByText('Continue to AWS',{exact:true})).toBeVisible();
+  if(dir)await page.waitForTimeout(1000);
+  await page.keyboard.press('Escape');
+  await cards.getByRole('button',{name:'Reconnect GitHub'}).click();
+  const review=page.getByRole('dialog',{name:'Reconnect GitHub'});
+  await expect(review).toContainText('across repositories');
   assert.deepEqual(starts,[]);
   if(dir)await page.waitForTimeout(1600);
-  await panel.getByText('Request workflow access',{exact:true}).click();
+  await review.getByText('Request workflow access',{exact:true}).click();
   await expect.poll(()=>starts).toEqual([{workflow:'request',login:'founder'}]);
   assert.deepEqual(chat.errors,[]);
 });
@@ -93,4 +110,10 @@ test('TC-076: check binds to the saved connection and exposes no provider respon
   assert.equal(calls,0);
   assert.deepEqual(await check('selected'),{status:200,value:{provider:'github',access:'missing'}});
   assert.equal(calls,1);
+  const read=async()=> (await handler({method:'GET',url:'/api/identity',headers:{origin,'x-ned-identity':'1'}},(_,v)=>v,origin)).connections.find(c=>c.provider==='github');
+  const queued=await read();
+  assert.equal(queued.request.state,'requested');
+  assert.equal(queued.connectionId,'selected');
+  await check('selected');
+  assert.deepEqual(await read(),queued);
 });
