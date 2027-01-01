@@ -28,7 +28,7 @@ function atomicFile(path,value){
   try{fd=openSync(temp,constants.O_WRONLY|constants.O_CREAT|constants.O_EXCL|constants.O_NOFOLLOW,0o600);writeFileSync(fd,value);fsyncSync(fd);closeSync(fd);fd=undefined;renameSync(temp,path);}
   finally{if(fd!==undefined)closeSync(fd);try{unlinkSync(temp);}catch{/* A private temporary file may require owner cleanup after a filesystem failure. */}}
 }
-export function createSecretStore({home,env=process.env,clock=Date.now,namespace='secrets'}={}){
+export function createSecretStore({home,env=process.env,clock=Date.now,namespace='secrets',busyTimeout=5000}={}){
   if(!['secrets','provider-identities'].includes(namespace))throw new SecretError();
   home=resolveRuntimeHome({home,env});
   if(process.platform==='win32')throw new SecretError('unsupported_platform','Private secret storage requires macOS or Linux.');
@@ -56,7 +56,7 @@ export function createSecretStore({home,env=process.env,clock=Date.now,namespace
       let fd;try{fd=openSync(filename,constants.O_WRONLY|constants.O_CREAT|constants.O_EXCL|constants.O_NOFOLLOW,0o600);}catch(error){if(error.code!=='EEXIST')throw error;}finally{if(fd!==undefined)closeSync(fd);}
       checkFile(filename);
       for(const suffix of ['-wal','-shm','-journal'])checkFile(filename+suffix);
-      db=new Database(filename,{timeout:5000});db.pragma('journal_mode = DELETE');db.pragma('synchronous = FULL');db.pragma('secure_delete = ON');
+      db=new Database(filename,{timeout:busyTimeout});db.pragma('journal_mode = DELETE');db.pragma('synchronous = FULL');db.pragma('secure_delete = ON');
       db.exec('CREATE TABLE IF NOT EXISTS secrets (key TEXT PRIMARY KEY, payload TEXT NOT NULL, updatedAt TEXT NOT NULL); CREATE TABLE IF NOT EXISTS secret_shares (id TEXT PRIMARY KEY, secret_key TEXT NOT NULL, expires INTEGER NOT NULL); CREATE TABLE IF NOT EXISTS secret_requests (id TEXT PRIMARY KEY, secret_key TEXT NOT NULL, expires INTEGER NOT NULL, saved INTEGER NOT NULL DEFAULT 0)');
       const decrypt=row=>{
         if(!row)throw new SecretError('not_found','Secret not found. Save it in COM Settings.');
@@ -72,7 +72,12 @@ export function createSecretStore({home,env=process.env,clock=Date.now,namespace
         const retained=db.prepare('SELECT * FROM secrets LIMIT 1').get();if(retained)decrypt(retained);
         return run({db,key,decrypt,get});
       }).immediate();
-    }catch(error){if(error instanceof SecretError)throw error;throw new SecretError();}
+    }catch(error){
+      if(error instanceof SecretError)throw error;
+      if(namespace==='provider-identities' && error.code==='SQLITE_BUSY')
+        throw new SecretError('identity_busy','Another operation is using the saved connection. Try again shortly.');
+      throw new SecretError();
+    }
     finally{db?.close();}
   }
   function checkExpected(current,decrypt,expected){

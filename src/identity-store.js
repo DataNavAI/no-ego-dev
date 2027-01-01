@@ -10,8 +10,8 @@ export function containerAwsIdentityAllowed(env = process.env) {
   return process.platform !== 'win32' && env.NED_CONTAINER === '1' && Boolean(env.NED_HUB_TOKEN_FILE && env.NED_INSTANCE_NAME);
 }
 
-export function createIdentityStore(home, env) {
-  const vault = createSecretStore({home, env, namespace: 'provider-identities'});
+export function createIdentityStore(home, env, {busyTimeout} = {}) {
+  const vault = createSecretStore({home, env, namespace: 'provider-identities', busyTimeout});
   function key(provider) { return provider.toUpperCase(); }
   return {
     get(provider) {
