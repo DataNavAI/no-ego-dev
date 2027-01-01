@@ -229,3 +229,5 @@ For acceptance, use a dedicated Docker container and three synthetic test volume
 See [tool inventory](TOOLS.md) and SPEC TC-009. `npm run test:container` now runs nine offline functional groups before service/lifecycle acceptance. Native AMD64/ARM64 CI executes the same suite. Missing/broken tools fail by named group, with no provider credentials or host HOME mounts. Chrome is inherited Google Chrome for Testing, exposed as `google-chrome`; no second browser is installed.
 
 Older running generations apply the readiness policy embedded in their own maintenance service. A legacy `active_task` response leaves the old container and volumes intact.
+
+When the existing local instance has an AWS workload volume, the updater checks its owner label and read-only mount before taking the maintenance lease. It copies only the existing role, profile name and configuration path, then verifies the same binding after promotion. A binding mismatch stops promotion. Recheck AWS identity and the specific required actions separately.

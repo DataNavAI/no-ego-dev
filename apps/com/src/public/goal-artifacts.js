@@ -66,7 +66,7 @@ export function mountArtifacts(document){
       if(image){content.alt=file.title;content.src=url;}
       const download=document.createElement('a');
       download.href=url;download.textContent='Download';
-      download.download=image?file.id+'.png':/^[\w.-]+\.(?:html|md|txt|csv|json)$/i.test(file.title)?file.title:file.id+'.txt';
+      download.download=image?file.id+'.png':/^[\w.-]+\.(?:html|md|txt|csv|json|patch|diff)$/i.test(file.title)?file.title:file.id+'.txt';
       state.replaceWith(download,content);
     }catch{
       if(viewer!==article)return;

@@ -642,3 +642,5 @@ Both blocker mutations accept optional `choices`, a JSON array of 2–4 distinct
 
 ### Release access checks
 Private identity POST /api/v1/identity/{github,aws}/check uses the existing origin, identity header and saved connection ID in X-NED-Identity-Id. No body. Returns provider and access (available, missing or unknown), or 409 on a changed or expired record. Checks only GitHub OAuth workflow scope or regional App Runner ListServices. No repository or deployment authorization is inferred. GitHub CLI start accepts optional workflow set to request for explicit expanded sign-in. GitHub App sign-in does not accept this option. See [TC-076](features/communicator/SPEC.md#tc-076-release-recovery-and-explicit-permission-review).
+
+Delivery writes support one JSON envelope up to 512 KiB through both task management and Core delivery. Standard request limits remain 64 KiB otherwise. Documents titled with a safe ASCII filename ending in .patch or .diff may carry up to 256 KiB of UTF-8 text. Other documents retain the 32,768-character cap. Review files are plain text and never applied automatically.

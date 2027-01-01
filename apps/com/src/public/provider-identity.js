@@ -288,7 +288,8 @@ export function mountProviderIdentity({document, fetch: request = apiFetch} = {}
           : 'NED can list App Runner services in '+identity.region+'. Deployment permissions are separate.';
         else if(access==='missing'){
           result.textContent=github
-            ? connection.workflowOption?'Workflow permission missing. Choose Change connection to review expanded access.':'Ask the GitHub App owner to review workflow permissions.'
+            ? connection.workflowOption?(connection.request?'Workflow permission missing. Review the request below.':'Workflow permission missing. Choose Change connection to review expanded access.'):
+           'Ask the GitHub App owner to review workflow permissions.'
             : 'NED cannot list App Runner services in '+identity.region+'. Ask your AWS administrator to review apprunner:ListServices for '+identity.role+'.';
           if(!github&&connection.ongoing){
             const link=node('a','Review role in AWS');
@@ -441,6 +442,7 @@ export function mountProviderIdentity({document, fetch: request = apiFetch} = {}
     } else if (provider === 'github' && pending.state === 'requested') {
       section.append(button(connection.workflowOption?'Standard sign-in':'Get sign-in code', () => action('start', {})));
       if(connection.workflowOption){
+        if(status==='connected')accessControls(connection,section);
         guidance.textContent='Keep standard access or let NED edit GitHub Actions workflows across repositories this account can write to. Only choose expanded access if needed.';
         section.append(button('Request workflow access',()=>action('start',{workflow:'request',login:identity.login})));
       }else if (context.startGitHub) queueMicrotask(() => {

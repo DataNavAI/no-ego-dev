@@ -5,7 +5,7 @@ description: Use when a user asks NED to connect, verify, or use a GitHub identi
 
 # Connect GitHub in NED
 
-For releases check repository access separately from workflow access. Use ned identity exec github -- gh api user --include with output filtered locally to X-OAuth-Scopes only. Missing header means unknown. Admin membership alone proves no workflow scope. Offer an administrator applying the reviewed file or expanded sign-in with consent. Connections → GitHub → Check workflow access. Change connection → Request workflow access uses GitHub CLI and affects all accessible writable repositories. Ordinary reconnect is insufficient. Recheck repository and scope after consent.
+For releases check repository access separately from workflow access. Use ned identity exec github -- gh api user --include with output filtered locally to X-OAuth-Scopes only. Missing header means unknown. Admin membership alone proves no workflow scope. Offer an administrator applying the reviewed file or expanded sign-in with consent. Connections → GitHub → Check workflow access. Change connection → Request workflow access uses GitHub CLI and affects all accessible writable repositories. Ordinary reconnect is insufficient. If a connection card is pending, open Connect and use Check workflow access directly. Offer a real way forward in the first decision, including an administrator applying the complete reviewed patch to the draft without release. Never offer only postponement choices. Recheck repository and scope after consent.
 
 
 1. Respect the active profile's credential policy. If guarded IFA is required, use the identity-for-agent skill and its profile guard. Never import credentials from another profile or use an ambient login.

@@ -1,3 +1,4 @@
+import {deliveryBytes} from '../../core/src/delivery-limits.js';
 import { createTaskApiClient } from './task-api.js';
 import {open} from 'node:fs/promises';
 import {constants} from 'node:fs';
@@ -27,13 +28,13 @@ async function deliveryFile(filename){
   try{
     file=await open(filename,constants.O_RDONLY|constants.O_NONBLOCK);
     const info=await file.stat();
-    if(!info.isFile()||info.size>65536)throw new Error('Delivery must be a JSON file of at most 64 KiB.');
-    const bytes=Buffer.alloc(65537);
+    if(!info.isFile()||info.size>deliveryBytes)throw new Error('Delivery must be a JSON file of at most 512 KiB.');
+    const bytes=Buffer.alloc(deliveryBytes+1);
     let length=0;
     while(length<bytes.length){const {bytesRead}=await file.read(bytes,length,bytes.length-length,length);if(!bytesRead)break;length+=bytesRead;}
-    if(length>65536)throw new Error('Delivery exceeds 64 KiB.');
+    if(length>deliveryBytes)throw new Error('Delivery exceeds 512 KiB.');
     return JSON.parse(bytes.subarray(0,length).toString('utf8'));
-  }catch{throw Object.assign(new Error('Use a readable JSON delivery file of at most 64 KiB.'),{code:'invalid_delivery_file'});}
+  }catch{throw Object.assign(new Error('Use a readable JSON delivery file of at most 512 KiB.'),{code:'invalid_delivery_file'});}
   finally{await file?.close();}
 }
 
