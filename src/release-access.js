@@ -2,10 +2,11 @@ import {spawn} from 'node:child_process';
 import {mkdtemp,rm} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
+import {renewedAwsCredentials} from './identity-store.js';
 import {awsCli,awsEnvironment} from './aws-console-auth.js';
 
 // Only fixed read operations. Never forward account data, headers, CLI output or errors.
-export async function checkReleaseAccess(provider, record, {adapters,env,request=fetch,launch=spawn}) {
+export async function checkReleaseAccess(provider, record, {adapters,store,env,clock,request=fetch,launch=spawn}) {
   const signal=AbortSignal.timeout(10000);
   try {
     if(provider==='github'){
@@ -18,7 +19,8 @@ export async function checkReleaseAccess(provider, record, {adapters,env,request
       return scopes.split(',').some(scope=>scope.trim()==='workflow')?'available':'missing';
     }
     if(provider!=='aws')return 'unknown';
-    const credentials=await adapters.awsCredentials(record);
+    const credentials=record.method==='console_login' ? renewedAwsCredentials(store,record,{env,clock})
+      : await adapters.awsCredentials(record);
     const home=await mkdtemp(join(tmpdir(),'ned-check-'));
     try{
       await awsCli(['apprunner','list-services','--no-paginate','--query','length(ServiceSummaryList)','--output','json'],

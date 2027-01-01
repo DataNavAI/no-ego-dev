@@ -8,47 +8,58 @@ import {createCommunicatorServer, fetch as authenticatedFetch} from '../../ned-a
 import {runCli} from '../../../../src/cli.js';
 
 const account = '123456789012';
-const principal = 'arn:aws:iam::210987654321:role/NedWorkload';
-const policy = 'arn:aws:iam::aws:policy/job-function/ViewOnlyAccess';
+const sessionArn = 'arn:aws:signin:us-east-1:123456789012:session/aws-test';
 
 test('TC-015: ongoing AWS access requires approval and renews after a restart', async t => {
   const home = await mkdtemp(join(tmpdir(),'ned-ongoing-test-'));
   t.after(()=>rm(home,{recursive:true,force:true}));
   const calls = join(home,'calls');
   const refusal = join(home,'deny');
+  const other = join(home,'other');
   const fallback = await readFile(new URL('./fake-aws-console.sh',import.meta.url),'utf8');
+  const deadline = Math.floor(Date.now()/1000)+90*86400;
   const script = `case "$1 $2" in
-    "iam create-role")
-      test "$AWS_SESSION_TOKEN" = mock-console-session
-      printf 'create %s %s\\n' "$4" "$6" >> '${calls}'
-      printf '{"Role":{"Arn":"arn:aws:iam::${account}:role/%s"}}\\n' "$4"
-      exit 0 ;;
-    "iam attach-role-policy")
-      test "$AWS_SESSION_TOKEN" = mock-console-session
-      printf 'attach %s %s\\n' "$4" "$6" >> '${calls}'
-      if [ -f '${refusal}' ]; then
-        printf 'An error occurred (AccessDenied) when calling AttachRolePolicy: mock-console-secret\\n' >&2
+    "configure export-credentials")
+      cache="$AWS_LOGIN_CACHE_DIRECTORY/01234567890123456789.json"
+      if [ ! -f "$cache" ]; then
+        /bin/mkdir -p "$AWS_LOGIN_CACHE_DIRECTORY"
+        printf '[default]\\nlogin_session = mock\\n' > "$AWS_CONFIG_FILE"
+        printf '{"refreshToken":"mock-refresh-private","dpopKey":"mock-key-private"}' > "$cache"
+        token=mock-console-session
+      elif [ -f '${refusal}' ]; then
+        printf 'Your login session expired\\n' >&2
         exit 1
+      else
+        case "$(/bin/cat "$cache")" in
+          *mock-refresh-private*) token=synthetic-renewed-session ;;
+          *mock-rotated-private*) token=synthetic-renewed-again ;;
+          *) exit 2 ;;
+        esac
+        printf '{"refreshToken":"mock-rotated-private","dpopKey":"mock-key-private"}' > "$cache"
+        printf 'refresh\\n' >> '${calls}'
       fi
+      printf '{"Version":1,"AccessKeyId":"mock-console-key","SecretAccessKey":"mock-console-secret","SessionToken":"%s","Expiration":"2099-01-01T00:00:00Z"}\\n' "$token"
       exit 0 ;;
-    "iam detach-role-policy"|"iam delete-role")
-      test "$AWS_SESSION_TOKEN" = mock-console-session
-      printf '%s %s\\n' "$2" "$4" >> '${calls}'
+    "sts get-caller-identity")
+      if [ -f '${other}' ]; then
+        printf '{"Account":"123456789012","Arn":"arn:aws:sts::123456789012:assumed-role/Other/Test"}'
+        exit 0
+      fi ;;
+    "apprunner list-services")
+      test "$AWS_SESSION_TOKEN" = synthetic-renewed-again
+      printf '0'
       exit 0 ;;
-    "sts assume-role")
-      test -z "\${AWS_SESSION_TOKEN-}"
-      test "$4" = workload
-      test "$AWS_CONFIG_FILE" = '${home}/workload.ini'
-      printf 'assume %s %s\\n' "$6" "$8" >> '${calls}'
-      role="\${6##*/}"
-      printf '{"AssumedRoleUser":{"Arn":"arn:aws:sts::${account}:assumed-role/%s/NED"},"Credentials":{"AccessKeyId":"synthetic-assumed-key","SecretAccessKey":"synthetic-assumed-secret","SessionToken":"synthetic-assumed-token","Expiration":"2099-01-01T00:00:00Z"}}\\n' "$role"
+    "signin introspect-oauth2-token-with-iam")
+      printf '{"active":true,"signinSession":"%s"}' '${sessionArn}'
+      exit 0 ;;
+    "signin get-session")
+      printf '{"sessionArn":"%s","expiresAt":%s}' '${sessionArn}' '${deadline}'
       exit 0 ;;
   esac
   `;
-  await writeFile(join(home,'aws'),fallback.replace('set -eu\n','set -eu\n'+script),{mode:0o700});
+  await writeFile(join(home,'aws'),fallback.replace('set -eu\n','set -eu\n'+script).replace(`test "$AWS_SESSION_TOKEN" = 'mock-console-session'`,`test -n "$AWS_SESSION_TOKEN"`),{mode:0o700});
   await writeFile(calls,'');
-  const env = {...process.env,PATH:home,NED_AWS_WORKLOAD_ROLE_ARN:principal,
-    NED_AWS_WORKLOAD_PROFILE:'workload',NED_AWS_WORKLOAD_CONFIG_FILE:join(home,'workload.ini')};
+  const env = {...process.env,PATH:home};
   let now = Date.now();
   const spawned = [];
   const identityOptions = {clock:()=>now,githubClientId:'Iv1_testapp',spawn(_command,_args,options) {
@@ -70,12 +81,12 @@ test('TC-015: ongoing AWS access requires approval and renews after a restart', 
         ...(payload && {body:JSON.stringify(payload)}),
       });
       const raw = await response.text();
-      for (const secret of ['mock-console-key','mock-console-secret','mock-console-session','synthetic-assumed-token']) {
+      for (const secret of ['mock-console-key','mock-console-secret','mock-console-session','mock-refresh-private','mock-rotated-private','mock-key-private','synthetic-renewed-session']) {
         assert.ok(!raw.includes(secret));
       }
       const decoded = JSON.parse(raw);
       const body = action ? decoded : decoded.connections.find(item=>item.provider==='aws');
-      if (response.ok) id = body.request?.id || body.connectionId;
+      if (response.ok && action!=='check') id = body.request?.id || body.connectionId;
       return {status:response.status,body};
     };
   }
@@ -89,44 +100,48 @@ test('TC-015: ongoing AWS access requires approval and renews after a restart', 
   assert.equal(pending.status,'disconnected');
   assert.equal(pending.request.state,'confirm');
   assert.equal(pending.request.identity.account,account);
-  assert.equal(pending.request.ongoing.policy,policy);
+  assert.equal(pending.request.renewable,true);
+  assert.equal(pending.request.sessionExpiresAt,deadline*1000);
   assert.equal(await readFile(calls,'utf8'),'');
-  const role = pending.request.ongoing.roleName;
   const saved = (await api('confirm')).body;
   assert.equal(saved.status,'connected');
-  assert.equal(saved.identity.role,role);
-  assert.equal(saved.expiresAt,null);
-  const history = (await readFile(calls,'utf8')).trim().split('\n');
-  const trust = JSON.parse(history[0].slice(('create '+role+' ').length));
-  assert.equal(trust.Statement[0].Principal.AWS,principal);
-  assert.equal(trust.Statement[0].Action,'sts:AssumeRole');
-  assert.deepEqual(trust.Statement[1],{Effect:'Allow',Principal:{AWS:principal},
-    Action:['sts:SetSourceIdentity','sts:TagSession']});
-  const externalId = trust.Statement[0].Condition.StringEquals['sts:ExternalId'];
-  assert.match(externalId,/^[a-f0-9-]{36}$/);
-  assert.ok(!JSON.stringify(saved).includes(externalId));
-  assert.deepEqual(history.slice(1),[
-    `attach ${role} ${policy}`,
-    `assume arn:aws:iam::${account}:role/${role} ${externalId}`,
-  ]);
+  assert.equal(saved.identity.role,'Observer');
+  assert.equal(saved.expiresAt,deadline*1000);
+  assert.equal(saved.renewalDue,false);
 
-  now += 2 * 86400_000;
+  now += 85 * 86400_000;
   api = await open();
-  assert.equal((await api()).body.connectionId,saved.connectionId);
+  const readback = (await api()).body;
+  assert.equal(readback.connectionId,saved.connectionId);
+  assert.equal(readback.renewalDue,true);
   const output = [];
-  const scoped = await runCli(['identity','exec','aws','--','aws','sts','get-caller-identity'],
+  const scoped = () => runCli(['identity','exec','aws','--','aws','sts','get-caller-identity'],
     {log:text=>output.push(text),error:text=>output.push(text)},{home,env,identityOptions});
-  assert.equal(scoped,0,output.join('\n'));
-  assert.equal(spawned[0].AWS_SESSION_TOKEN,'synthetic-assumed-token');
-  assert.equal((await readFile(calls,'utf8')).trim().split('\n').at(-1),history.at(-1));
+  assert.equal(await scoped(),0,output.join('\n'));
+  assert.equal(await scoped(),0,output.join('\n'));
+  assert.equal(spawned[0].AWS_SESSION_TOKEN,'synthetic-renewed-session');
+  assert.equal(spawned[1].AWS_SESSION_TOKEN,'synthetic-renewed-again');
+  assert.equal(await readFile(calls,'utf8'),'refresh\nrefresh\n');
+
+  assert.deepEqual((await api('check')).body,{provider:'aws',access:'available'});
+  assert.equal(await readFile(calls,'utf8'),'refresh\nrefresh\nrefresh\n');
 
   await writeFile(refusal,'');
-  const replacement = (await review()).request.ongoing.roleName;
-  const rejected = await api('confirm');
-  assert.equal(rejected.status,403);
-  assert.equal(rejected.body.error.code,'aws_ongoing_permission_denied');
+  assert.equal(await scoped(),1);
+  assert.match(output.at(-1),/Renew the AWS sign-in/);
+  assert.equal((await api()).body.status,'expired');
+  await rm(refusal);
+  await writeFile(other,'');
+  await api('request');
+  assert.equal((await api('start',{mode:'renew'})).body.request.state,'console_code');
+  const mismatched = await api('complete',{code:'synthetic-code'});
+  assert.equal(mismatched.status,409);
   assert.equal((await api()).body.connectionId,saved.connectionId);
-  assert.deepEqual((await readFile(calls,'utf8')).trim().split('\n').slice(-2),
-    [`detach-role-policy ${replacement}`,`delete-role ${replacement}`]);
+
+  await rm(other);
+  await api('request');
+  assert.equal((await api('start',{mode:'renew'})).body.request.state,'console_code');
+  assert.equal((await api('complete',{code:'synthetic-code'})).body.request.state,'confirm');
+  assert.equal((await api('confirm')).body.status,'connected');
   assert.equal((await api('disconnect')).body.status,'disconnected');
 });

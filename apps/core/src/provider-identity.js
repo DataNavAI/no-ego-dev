@@ -36,7 +36,6 @@ const fields = {
 
 export function createIdentityHandler({home, env, enabled, allowedProviders = providers, awsChatShortcut = false, fetch, clock = Date.now, githubClientId,githubCliFactory} = {}) {
   const pending = new Map();
-  let awsProvisioning = false;
   function end(provider) {
     clearTimeout(pending.get(provider)?.timer);
     const current=pending.get(provider);pending.delete(provider);
@@ -58,7 +57,7 @@ export function createIdentityHandler({home, env, enabled, allowedProviders = pr
       ...identityStatus(record, clock),
       ...(provider==='github' && !githubClientId && record ? {workflowOption:true}:{}),
       connectionId: record?.id ?? null,
-      ...(provider === 'aws' && adapters.awsOngoing.available ? {ongoingAvailable:true} : {}),
+      ...(provider === 'aws' ? {ongoingAvailable:true} : {}),
       ...(record?.method === 'assume_role' ? {ongoing:true} : {}),
       ...(provider === 'aws' && record?.awsPortal ? {portal: record.awsPortal} : {}),
       request: active ? {
@@ -68,7 +67,7 @@ export function createIdentityHandler({home, env, enabled, allowedProviders = pr
         ...(active.autoSave ? {autoPoll: true} : {}),
         expiresAt: active.expiresAt,
         ...(device && !active.candidate && !active.assignments ? {url: device.url, code: device.userCode} : {}),
-        ...(active.candidate ? {identity: active.candidate.identity, ...(active.candidate.ongoing && {ongoing:active.candidate.ongoing})} : {}),
+        ...(active.candidate ? {identity: active.candidate.identity, ...(active.candidate.method === 'console_login' && {renewable:true, sessionExpiresAt:active.candidate.expiresAt})} : {}),
       } : null,
     };
   }
@@ -132,7 +131,7 @@ export function createIdentityHandler({home, env, enabled, allowedProviders = pr
         const record=store.get(provider);
         if (!record || observedId!==record.id || !['github','aws'].includes(provider) || identityStatus(record,clock).status!=='connected')
           return fail(409,'changed','Refresh this connection first.');
-        const access=await checkReleaseAccess(provider,record,{adapters,env,request:fetch});
+        const access=await checkReleaseAccess(provider,record,{adapters,store,env,clock,request:fetch});
         if(store.get(provider)?.id!==observedId)return fail(409,'changed','Refresh this connection first.');
         // A permission check may offer review, never start or replace a sign-in.
         if(access==='missing' && !current && !pending.has(provider))queueRequest(provider,store);
@@ -144,14 +143,12 @@ export function createIdentityHandler({home, env, enabled, allowedProviders = pr
       if (action === 'request' && !current) {
         queueRequest(provider,store);
       } else if (action === 'disconnect') {
-        if (provider === 'aws' && awsProvisioning) throw new IdentityError('aws_setup_in_progress', 'AWS setup is in progress. Wait for it to finish.', 409);
         const record = store.get(provider);
         if (!record || observedId !== record.id)
           throw new IdentityError('changed', 'The saved connection changed. Refresh Settings.', 409);
         store.remove(provider, record);
         end(provider);
       } else if (action === 'cancel') {
-        if (provider === 'aws' && awsProvisioning) throw new IdentityError('aws_setup_in_progress', 'AWS setup is in progress. Wait for it to finish.', 409);
         end(provider);
       } else if (action !== 'request') {
         if (action === 'start') {
@@ -159,13 +156,15 @@ export function createIdentityHandler({home, env, enabled, allowedProviders = pr
           checkActive(provider, current);
           if (!current.device && !current.candidate) {
             await progress(provider, current, async () => {
-              if (provider === 'aws' && !['console','access_key','ongoing'].includes(input.mode)
+              if (provider === 'aws' && !['console','access_key','ongoing','renew'].includes(input.mode)
                 && (input.mode !== undefined || !input.account || !input.role))
                 throw new IdentityError('invalid_input', 'Use AWS Console sign-in to connect.');
-              current.ongoing = input.mode === 'ongoing';
-              if (current.ongoing && !adapters.awsOngoing.available)
-                throw new IdentityError('invalid_input', 'Ongoing access is unavailable on this instance.');
-              const result = await adapters.start[provider](current.ongoing ? {...input,mode:'console'} : input, current.expiresAt,{requestId:current.id,signal:current.controller.signal});
+              current.renewal = input.mode === 'renew';
+              current.ongoing = input.mode === 'ongoing' || current.renewal;
+              if (current.renewal && current.previous?.method !== 'console_login')
+                throw new IdentityError('invalid_input','Choose AWS ongoing access to connect.',409);
+              if (current.renewal) input.region = current.previous.identity.region;
+              const result = await adapters.start[provider](input, current.expiresAt,{requestId:current.id,signal:current.controller.signal});
               current.autoSave = provider === 'aws' && input.account === undefined;
               if (provider === 'godaddy' || input.mode === 'access_key') current.candidate = result;
               else {
@@ -180,7 +179,11 @@ export function createIdentityHandler({home, env, enabled, allowedProviders = pr
           if (!/^[!-~]{1,4096}$/.test(code)) throw new IdentityError('invalid_input', 'Enter the authorization code AWS displayed.');
           await progress(provider, current, async () => {
             const connection = await current.device.complete(code);
-            current.candidate = current.ongoing ? adapters.awsOngoing.prepare(connection,current.id) : connection;
+            if (current.renewal && (connection.principal !== current.previous.principal ||
+              connection.identity.account !== current.previous.identity.account ||
+              connection.principalId !== current.previous.principalId))
+              throw new IdentityError('aws_principal_changed','Sign in as the original AWS identity to renew, or explicitly change the connection.',409);
+            current.candidate = connection;
           });
           if (!current.ongoing && current.candidate && !current.busy && identityStatus(current.candidate, clock).status === 'connected') saveConnection(provider, store, current);
         } else if (action === 'select' && provider === 'aws' && current.assignments) {
@@ -205,17 +208,7 @@ export function createIdentityHandler({home, env, enabled, allowedProviders = pr
         } else if (action === 'confirm') {
           if (!current.candidate || current.busy || identityStatus(current.candidate, clock).status !== 'connected')
             throw new IdentityError('not_verified', 'Verify the selected identity before confirming it.', 409);
-          if (current.candidate.ongoing) {
-            if (awsProvisioning) throw new IdentityError('aws_setup_in_progress', 'AWS setup is in progress. Wait for it to finish.', 409);
-            current.busy = awsProvisioning = true;
-            try {
-              await adapters.awsOngoing.provision(current.candidate,current.controller.signal,
-                grant => saveConnection(provider,store,current,grant));
-            } finally {
-              current.busy = awsProvisioning = false;
-              if (pending.get(provider) === current) end(provider);
-            }
-          } else saveConnection(provider, store, current);
+          saveConnection(provider, store, current);
         }
       }
       return send(200, details(provider, store));
@@ -225,7 +218,7 @@ export function createIdentityHandler({home, env, enabled, allowedProviders = pr
       return fail(503, 'identity_unavailable', 'Provider connections are unavailable. Check private storage or try again.');
     }
   };
-  handle.isBusy = () => pending.size > 0||awsProvisioning||adapters.isBusy?.()===true;
+  handle.isBusy = () => pending.size > 0||adapters.isBusy?.()===true;
   handle.close = async() => {providers.forEach(end);await adapters.close?.();};
   return handle;
 }

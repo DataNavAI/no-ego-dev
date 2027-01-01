@@ -12,7 +12,7 @@ Replace the example port with the actual port. A queued request also shows a pro
 | Provider | What to prepare | What NED verifies |
 | --- | --- | --- |
 | GitHub | Install gh (the NED container includes it). NED wraps gh auth login with isolated per-request configuration; no separate GitHub App setup is needed. An explicitly configured legacy `NED_GITHUB_APP_CLIENT_ID` remains supported. | NED checks the login returned by gh api user and then saves that connection. Repository permissions and organization SSO approval remain separate. |
-| AWS | An AWS Console sign-in or a dedicated IAM user access key. | Console sign-in gives temporary access. A dedicated active IAM key supports unattended access across days. |
+| AWS | An AWS Console sign-in or a dedicated IAM user access key. | Ongoing Console sign-in renews as the same AWS identity across days. A dedicated IAM key is also supported. |
 | GoDaddy | A scoped Domains v3 PAT and the exact managed domain. The domain read requires `domains.domain:read`. | The provider returns the requested registered domain to the supplied PAT. NED does not infer broader domain permissions from this check. |
 
 Provider references: [GitHub App device flow](https://docs.github.com/en/apps/creating-github-apps/authenticating-with-a-github-app/generating-a-user-access-token-for-a-github-app#using-the-device-flow-to-generate-a-user-access-token), [AWS Identity Center](https://docs.aws.amazon.com/singlesignon/latest/OIDCAPIReference/API_StartDeviceAuthorization.html), [GoDaddy authentication](https://developer.godaddy.com/en/docs/api-users/auth).
@@ -62,29 +62,10 @@ Use `ned identity exec github -- gh api user` and an authorized relative reposit
 
 Console connections use the remote sign-in command from AWS CLI 2.32.0 or later. NED stores the verified temporary credential until it expires and removes temporary CLI login files after the attempt. [AWS Console CLI sign-in](https://docs.aws.amazon.com/cli/latest/userguide/cli-configure-sign-in.html)
 
-### Enable ongoing AWS access on an instance
+### Ongoing AWS access
 
-Set the following in the instance's trusted runtime configuration, available
-to both private COM and scoped AWS CLI execution.
+In **Connect AWS**, choose **Set up ongoing AWS access**, complete Console sign-in, and review the AWS identity before confirming. NED keeps the AWS CLI renewal state encrypted and refreshes temporary credentials as that same identity when it needs them, including after a restart. AWS controls the sign-in deadline, which can be up to 90 days. When AWS provides the deadline, NED displays it and prompts you to renew in Chat when it is approaching.
 
-| Setting | Value |
-| --- | --- |
-| `NED_AWS_WORKLOAD_ROLE_ARN` | IAM role ARN for the NED workload that can assume customer roles. |
-| `NED_AWS_WORKLOAD_PROFILE` | Dedicated AWS CLI profile that authenticates as that workload role. |
-| `NED_AWS_WORKLOAD_CONFIG_FILE` | Absolute path to the operator-managed AWS CLI config. |
-| `NED_AWS_WORKLOAD_CREDENTIALS_FILE` | Optional absolute path for explicitly configured source credentials. Prefer a renewable source. |
-| `NED_AWS_ONGOING_POLICY_ARN` | AWS managed policy shown to the customer at approval. Defaults to `arn:aws:iam::aws:policy/job-function/ViewOnlyAccess`. Choose the smallest policy that supports the workload. |
+Use **Renew AWS sign-in** to sign in as the same identity. Choose **Connect a different AWS identity** to change accounts or IAM principals. Existing role-based connections can move to ongoing access at their next sign-in. Disconnect removes the saved connection from NED. To revoke the session upstream, use AWS sign-in session management.
 
-The source profile must continue working after the customer's Console session
-expires. Configure its AWS permissions to assume only the intended NED customer
-roles. Supply AWS files as private instance configuration.
-
-In **Connect AWS**, choose **Set up ongoing AWS access**, complete a Console
-sign-in and review the account, role name and displayed policy. The signed-in
-identity needs permission to create the role and attach the policy. Grant
-`iam:DetachRolePolicy` and `iam:DeleteRole` for setup rollback. NED verifies
-assumption before saving. Instance operators can complete a live acceptance
-using an authorized disposable AWS account, and verify a scoped STS call after
-the initial customer credentials expire. Remove the test role in AWS IAM and
-disconnect in NED when finished. To revoke an ongoing grant in normal use,
-remove the role in AWS IAM. Disconnecting in NED removes the local grant.
+[AWS sign-in session management](https://docs.aws.amazon.com/signin/latest/userguide/oauth-sign-in-session-management.html)

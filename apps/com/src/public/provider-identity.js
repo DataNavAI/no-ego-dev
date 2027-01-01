@@ -25,7 +25,7 @@ export function mountProviderIdentity({document, fetch: request = apiFetch} = {}
   let modalGeneration = 0;
   let modalTrigger,modalReturnCard,modalRequestId,modalProvider,expiryTimer;
   let awsConnection,githubConnection, modalState;
-  let awsCountdownTick;
+  let awsCountdownTick, awsRenewalTimer;
   const quickConnect=document.getElementById('chat-connect-aws');
   const quickGithub=document.getElementById('chat-connect-github');
   const cardStates=new WeakMap();
@@ -187,6 +187,11 @@ export function mountProviderIdentity({document, fetch: request = apiFetch} = {}
     githubConnection=connections?.find(item=>item.provider==='github');
     if(quickGithub){quickGithub.hidden=!data?.githubChatShortcut||!githubConnection||githubConnection.status==='connected';if(quickGithub.hidden&&document.activeElement===quickGithub)document.getElementById('chat-message')?.focus();}
     awsConnection=connections?.find(item=>item.provider==='aws');
+    clearTimeout(awsRenewalTimer);
+    if (awsConnection?.renewable && Number.isFinite(awsConnection.expiresAt)) {
+      const next = awsConnection.expiresAt - (awsConnection.renewalDue ? 0 : 7*86400_000);
+      if (next>Date.now()) awsRenewalTimer=setTimeout(refreshChatRequests,Math.min(2147483647,next-Date.now()+250));
+    }
     if(quickConnect)quickConnect.hidden=!data?.awsChatShortcut||!awsConnection||awsConnection.status==='connected';
     const cards=[...document.querySelectorAll('.provider-auth-card[data-auth-provider]')];
     for(const card of cards){
@@ -212,7 +217,9 @@ export function mountProviderIdentity({document, fetch: request = apiFetch} = {}
       }
     }
     const controls=(connections??[]).filter(({provider,request})=>names[provider]&&request&&!cards.some(card=>card.getAttribute('data-auth-provider')===provider&&card.getAttribute('data-request-id')===request.id));
-    const actionsKey=JSON.stringify(controls);
+    const renewal=awsConnection?.renewable && !awsConnection.request &&
+      (awsConnection.renewalDue || awsConnection.status==='expired') ? awsConnection : null;
+    const actionsKey=JSON.stringify([controls,renewal]);
     if(actionsKey===chatActionsKey)return;
     chatActionsKey=actionsKey;
     chatRequests.replaceChildren(...controls.map(connection=>{
@@ -222,7 +229,24 @@ export function mountProviderIdentity({document, fetch: request = apiFetch} = {}
       card.append(render(connection,{compact:true,current:()=>authGeneration,statusNode:feedback}),feedback);
       article.append(node('strong','NED'),card);return article;
     }));
-    chatRequests.hidden=controls.length===0;
+    if (renewal) {
+      const notice=node('section');
+      notice.className='provider-auth-card';
+      notice.setAttribute('role','status');
+      const renew=button('Renew AWS sign-in',async()=>{
+        renew.disabled=true;
+        try {
+          const connection=await api('/aws/request','POST');
+          await openModal({provider:'aws',request_id:connection.request.id},renew);
+        } catch {note.textContent='Could not start renewal. Try again in Connections.';}
+        finally {renew.disabled=false;}
+      });
+      const note=node('p',renewal.status==='expired' ? 'AWS access expired. Renew your sign-in to reconnect.'
+        : `AWS sign-in expires ${new Date(renewal.expiresAt).toLocaleString()}. Renew to keep access.`);
+      notice.append(note,renew);
+      chatRequests.append(notice);
+    }
+    chatRequests.hidden=controls.length===0&&!renewal;
     document.dispatchEvent(new Event('ned-provider-chat-changed'));
   }
 
@@ -337,11 +361,11 @@ export function mountProviderIdentity({document, fetch: request = apiFetch} = {}
       controls.forEach(control => {control.disabled = true;});
       if (!automatic) statusNode.textContent = provider === 'aws' && name === 'complete'
         ? 'Verifying your AWS sign-in…'
-        : pending?.ongoing && name === 'confirm' ? 'Setting up ongoing AWS access…' : '';
+        : pending?.renewable && name === 'confirm' ? 'Setting up ongoing AWS access…' : '';
       let refreshCards = true;
       try {
         const result = await api(`/${provider}/${name}`, 'POST', body, name === 'disconnect' ? connection.connectionId : pending?.id,
-          pending?.ongoing && name === 'confirm' ? 90_000 : undefined);
+          pending?.renewable && name === 'confirm' ? 90_000 : undefined);
         if (!isCurrent() || automatic && busy) return;
         if (providerTab && result.request?.url && !providerTab.closed) {
           try { providerTab.location.replace(result.request.url); providerTab = undefined; } catch { /* The sign-in link remains available. */ }
@@ -426,6 +450,9 @@ export function mountProviderIdentity({document, fetch: request = apiFetch} = {}
       }
     }
     if (!pending) {
+      if (connection.renewable) section.append(node('p', connection.expiresAt===null
+        ? 'AWS did not provide a session renewal deadline.'
+        : `AWS sign-in renewal deadline: ${new Date(connection.expiresAt).toLocaleString()}.`));
       section.append(button(identity ? 'Change connection' : 'Connect', () => action('request')));
       if (identity) {
         if(status==='connected')accessControls(connection,section);
@@ -498,11 +525,12 @@ export function mountProviderIdentity({document, fetch: request = apiFetch} = {}
       });
       setup.append(instructions,form);
       if (connection.ongoingAvailable) {
-        const ongoing = button('Set up ongoing AWS access', () => launch({mode:'ongoing'}));
+        const ongoing = button(connection.renewable ? 'Renew AWS sign-in' : 'Set up ongoing AWS access', () => launch({mode:connection.renewable?'renew':'ongoing'}));
         ongoing.className = 'provider-primary';
         ongoing.setAttribute('aria-describedby', guidance.id);
         connect.textContent = 'Sign in for temporary access';
         section.append(ongoing);
+        if (connection.renewable) section.append(button('Connect a different AWS identity',()=>launch({mode:'ongoing'})));
       }
       section.append(connect,setup);
     } else if (provider === 'aws' && pending.state === 'console_code') {
@@ -588,14 +616,14 @@ export function mountProviderIdentity({document, fetch: request = apiFetch} = {}
         pollButton=button('Check approval',()=>action('poll'));section.append(pollButton);
       }
     } else {
-      const ongoing = pending.ongoing;
-      const confirm = button(ongoing ? 'Approve ongoing access' : 'Confirm connection', () => action('confirm'));
+      const confirm = button(pending.renewable ? 'Approve ongoing access' : 'Confirm connection', () => action('confirm'));
       confirm.className = 'provider-primary';
-      if (ongoing) {
-        const policy = ongoing.policy.split('/').at(-1);
+      if (pending.renewable) {
         section.append(node('p', `Signed in as ${summary(pending.identity)}.`),
-          node('p', `NED will create IAM role ${ongoing.roleName} with the AWS managed policy ${policy}.`),
-          node('p', 'NED can use this role after you sign out. You can remove access by deleting the role in AWS IAM.'));
+          node('p','NED will use this AWS identity and renew its temporary credentials until AWS requires a new sign-in.'));
+        section.append(node('p',pending.sessionExpiresAt===null
+          ? 'AWS did not provide a session renewal deadline.'
+          : `AWS sign-in renewal deadline: ${new Date(pending.sessionExpiresAt).toLocaleString()}.`));
       } else section.append(node('p', `Verified ${summary(pending.identity)}. Use this identity for NED?`));
       section.append(confirm);
     }
@@ -665,12 +693,14 @@ export function mountProviderIdentity({document, fetch: request = apiFetch} = {}
   globalThis.addEventListener?.('pagehide', () => {
     clearTimeout(expiryTimer);
     clearTimeout(awsCountdownTick);
+    clearTimeout(awsRenewalTimer);
     awsCountdownTick = undefined;
     generation++; chatGeneration++; authGeneration++;
     list.replaceChildren();
   });
   document.addEventListener('ned-auth-lost', () => {
     providerExpired.clear();requestDeadlines.clear();
+    clearTimeout(awsRenewalTimer);
     clearTimeout(expiryTimer);
     clearTimeout(awsCountdownTick);
     awsCountdownTick = undefined;
