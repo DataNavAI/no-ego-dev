@@ -18,6 +18,13 @@ function validateId(id) {
     fail('invalid_id', 'Supply a valid work item ID.');
 }
 
+export function validChoices(choices) {
+  return Array.isArray(choices) && choices.length >= 2 && choices.length <= 4 &&
+    choices.every(text => typeof text === 'string' && text.trim() && text.length <= 120 &&
+      !/[\p{Cc}\p{Zl}\p{Zp}\u202a-\u202e\u2066-\u2069]/u.test(text)) &&
+    new Set(choices.map(text => text.trim().toLowerCase())).size === choices.length;
+}
+
 export async function createTaskService({
   project = process.cwd(),
   home,
@@ -385,8 +392,10 @@ export async function createTaskService({
         return after;
       });
     },
-    blockTask(id, { on, reason, service } = {}) {
-      if (on && (reason !== undefined || service !== undefined))
+    blockTask(id, { on, reason, service, choices } = {}) {
+      if (choices !== undefined && !validChoices(choices))
+        fail('invalid_blocker', 'Supply 2–4 distinct single-line choices of up to 120 characters.');
+      if (on && (reason !== undefined || service !== undefined || choices !== undefined))
         fail('invalid_blocker', 'Choose a dependency or a reason blocker.');
       if (on) return this.sync.addDependency(id, on);
       if (
@@ -405,7 +414,8 @@ export async function createTaskService({
           blocker = {
             reason: reason.trim(),
             service: service || null,
-            requiresUserAction: Boolean(service),
+            requiresUserAction: Boolean(service || choices),
+            ...(choices ? { choices: choices.map(text => text.trim()) } : {}),
           };
         if (JSON.stringify(before.blocker) === JSON.stringify(blocker)) return before;
         sql

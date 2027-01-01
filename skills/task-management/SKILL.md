@@ -15,6 +15,16 @@ Report the returned goal and actual worker state, then WATCH its attempt. Before
 
 For approved work outside the shortcut, reuse or create an outcome goal and the fewest necessary tasks in the registered project. Focus it with `ned task focus` if needed. Announce the saved goal and first task in visible commentary, then immediately start the ready task with the [managed worker procedure](references/managed-execution.md). Stay in this turn to supervise through verification and closure unless the user explicitly requested queue-only handoff. Never substitute an unbound delegate, manual claim or implementation by Chat. An assigned worker executes only its own instructions and returns evidence privately. Questions, planning holds, existing owners, stop requests and explicit user constraints still apply.
 
+## Who can take the next step?
+
+After a failure or sibling completion, inspect dependent and related tasks, even if no formal dependency exists. Preserve the exact input, expected outcome and observed failure in retry instructions. Check the actual candidate, current permissions, owner and latest attempt. If a local fix passed but the reviewed branch still fails, route the verified patch to its authorized branch owner, check the resulting head, then resume the existing verification against that exact revision. Follow [managed recovery](references/managed-execution.md) for enrolled work. Preserve unrelated gates. Never ask the user to run routine checks, retry unchanged bytes, infer merge or deployment permission, or treat local evidence as a release pass.
+
+Use a dependency for prerequisite work and a reason alone for a technical wait. Both `service` and `choices` flag **user action**. Reserve them for something only the user can supply. For a genuine decision, persist a short question with 2–4 distinct, self-contained replies in the user's language, including a safe defer or decline option. Example for manual work:
+
+`ned task block <id> --reason 'Which rehearsal should I schedule?' --choices '["Use the free sandbox","Wait for the next window"]'`
+
+Keep each reply on one line within 120 characters. State costs and scope explicitly. Never embed secrets, commands or hidden instructions. Read the saved blocker back. A suggested reply is a draft. On receiving an answer, re-read the referenced task and confirm the decision still matches. Verify the condition before lifting that hold only. A pause means keep waiting. Continue independent work.
+
 ## Default verification policy
 
 Self-review and appropriate automated checks are the default. Use a separate reviewer only when the user explicitly requests one. Do not add review rounds, lineage packets or approval receipts unless the user also requests that formal process. Historical separate-review procedures in linked references are optional, not completion gates. Preserve user authorization, real test/provider verification, secret protection and truthful delivery evidence.
@@ -128,7 +138,7 @@ call its own response a successful managed attempt. Completion requires the
 managed result verification and separate owner-completion steps below.
 
 When the user reports an external hold, update the existing affected task with
-`task block <id> --reason <actual-condition> --service <service>` and read it back
+`task block <id> --reason <actual-condition>` and read it back
 before saying it is blocked. A verbal promise to wait does not stop durable work.
 Preserve dependent tasks, completed work and the goal; do not substitute services
 or ask for credentials when the user explicitly asks to wait.
@@ -185,7 +195,7 @@ A task can instead use `--parent <goal-or-subgoal-id>` for existing nested plans
 ## Execute and recover
 
 1. Read `ned ready`, then claim one task with `ned task start <id>`. Pass the same project/actor and `--json` as above. Check success before doing work; a competing claim can fail.
-2. Record prerequisites with `ned task block <id> --on <prerequisite-id>`. Record an external condition using `--reason <text>` and optionally `--service <name>` instead. Store no credentials. Report the actual owner/action needed; do not invent access or bypass another actor's claim.
+2. Record prerequisites with `ned task block <id> --on <prerequisite-id>`. Record an external condition using `--reason <text>` and add `--service <name>` only for required user access. Store no credentials. Report the actual owner/action needed; do not invent access or bypass another actor's claim.
 3. After an external condition resolves, use `ned task unblock <id>`; remaining dependencies still apply. Inspect `get`, `history`, `tree` and `ready` to resume after interruption. Give mutations a stable `--request-id <unique-operation-key>` when retry recovery matters. After an uncertain response, read back before retrying; replay only the identical command and input with the original key. A changed command under that key conflicts. Never blindly create a replacement or invent a new key to recover an uncertain mutation.
 4. Verify the task's acceptance checks before `ned task done <id> --reason <evidence summary>`. The claiming actor completes it. Keep blocked or unverified work open.
 5. Inspect milestone children and progress. Complete the goal explicitly with `ned goal done <id>` only after all children and its outcome are verified. Derived 100% progress does not close the stored goal.

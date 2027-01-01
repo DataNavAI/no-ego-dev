@@ -44,7 +44,7 @@ test('TC-062: Goals shows active work, blocker dependencies and a bound session 
   await expect(review.locator('.delivery-blocked').getByRole('heading',{name:'Publish'})).toBeVisible();
   await expect(review.locator(':scope > .delivery-unblock li')).toHaveText(['Finish “Build”','Finish “Backlog”','Finish “Approval milestone”']);
   const approval=goals.locator('article').filter({has:page.getByRole('heading',{name:'Approve',exact:true})});
-  await expect(approval.locator(':scope > .delivery-unblock')).toHaveText('Your action neededApprove the staging deployment in GitHub.');
+  await expect(approval.locator(':scope > .delivery-unblock')).toHaveText('Your action neededApprove the staging deployment in GitHub.What do you recommend?Keep this on hold');
 
   await expect(goals.getByRole('heading',{name:'Review',exact:true})).toHaveCount(1);
   await expect(goals.getByRole('heading',{name:'Backlog',exact:true})).toBeVisible();
@@ -161,6 +161,9 @@ test('TC-062: work projection returns recorded blocker guidance only for blocked
   const current=()=>readProjectWork(databasePath,projectId).items.find(row=>row.id===item.id);
   assert.equal(current().status,'blocked');
   assert.deepEqual(current().blocker,{reason:'Approve the release in GitHub.',requiresUserAction:true});
+  const choices=['Schedule Friday','Stay on hold'];
+  await task.blockTask(item.id,{reason:'Choose a window.',choices});
+  assert.deepEqual(current().blocker,{reason:'Choose a window.',requiresUserAction:true,choices});
   await task.unblockTask(item.id);
   assert.equal(current().blocker,undefined);
   core.store.sql.prepare('UPDATE ned_work_items SET blocker=? WHERE project_id=? AND id=?')

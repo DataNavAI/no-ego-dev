@@ -46,6 +46,12 @@ Do not use it to bypass branch protection, independent review, security, privacy
 8. **Require authoritative retry readback.** Read the canonical system again. Require a new attempt/run/receipt identifier, correct admitted revision and parameters, and its terminal outcome or bounded observed state.
 9. **Repeat only with evidence.** A new attempt needs a new or still-falsifiable cause and another single action. Stop for authority, safety, unknown ownership, unavailable external dependencies, or exhausted recovery policy.
 
+## Follow a correction through verification
+
+A fix on a sibling task is a reason to revisit the failed task. Compare the actual candidate with the corrected files. Route an authorized branch update to its owner, verify the new head, clear only resolved technical holds, and retry the existing verification with the failing browser paths and full checks on that head. No unchanged reruns or substitution of local evidence. Keep release, spending and access gates independent. Missing authority for one operation does not block other safe work.
+
+For NED, use a dependency or reason alone for internal work. A service name flags user action, so include it only for user-owned access. For a real decision, record the specific question and 2–4 short, scoped replies in the blocker’s `choices` array, including a safe alternative. Verify the user's sent response and the current condition before resuming. A suggestion or silence grants nothing.
+
 ## Durable Receipt
 
 Keep one receipt in the existing tracker rather than creating a competing system:

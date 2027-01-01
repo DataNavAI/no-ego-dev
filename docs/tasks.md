@@ -71,6 +71,8 @@ ned task unblock <id> --actor agent:coder --json
 
 Ready work is computed from the database. A claim atomically records the actor, working state, and history. Another actor cannot claim or complete that work; repeated claims by its owner are idempotent. Execution work must be claimed before completion. Completion unblocks dependents automatically. Cycles and invalid references are rejected transactionally. Duplicate dependencies and repeated owner completion do not duplicate history.
 
+For a decision use `ned task block <id> --reason "When should we rehearse?" --choices '["Use Friday morning","Keep on hold"]'`. Supply 2–4 distinct single-line replies of up to 120 characters. Either choices or a service name signals user action. Use only a reason for a technical wait. A tap drafts a linked reply for review and sending.
+
 Reason blockers store only explanatory metadata. Clear them after the external condition is resolved; remaining dependencies still apply. This feature does not obtain credentials or check service access. Blocked work cannot finish; another actor cannot alter a claim. Explicit goal completion requires done children. Goal progress/tree state is derived from execution leaves without changing the goal's stored state.
 
 ## Durability, errors and limits

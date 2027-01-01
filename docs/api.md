@@ -314,7 +314,7 @@ array. The closed operation enum mirrors the domain service:
 | getItem, getChildren, getDependencies, getGoalProgress, getActivity | `[id]` |
 | startTask, unblockTask | `[id]` |
 | completeTask | `[id,reason?]` |
-| blockTask | `[id,{on? OR reason,service?}]` |
+| blockTask | `[id,{on? OR reason,service?,choices?}]` |
 | getDelivery | `[id]` |
 | setDelivery | `[id,{impact?,remainingSeconds?,estimatedFinish?,outputs?}]` |
 | getTaskAttempts | `[id,cursor?]` |
@@ -611,7 +611,7 @@ manual filing fallback. An ambiguous POST result is never retried by COM.
 
 The container also accepts authenticated Core coordination on its internal loopback port when the published browser port differs. The local peer and Host must be loopback and Origin must match (GET may omit Origin). Browser presentation routes retain the published authority. The aggregated work projection includes up to 32 recent events per category per project, coalesced by item with current verified status. The legacy activity stream retains its latest-per-category shape. Chat history preserves the ID of a private Hermes async completion as an empty tool row.
 
-After verification rejection or a failed run, POST `/api/v1/projects/:project/attempts/:attempt/block` with `{reason,service?}` to persist the external dependency as Core owner. POST the sibling `unblock` with an empty object after confirming resolution. Both require a mutation key, the latest failed attempt and its original owner. Retry uses a new instruction set and key.
+After verification rejection or a failed run, POST `/api/v1/projects/:project/attempts/:attempt/block` with `{reason,service?,choices?}` to persist the external dependency as Core owner. POST the sibling `unblock` with an empty object after confirming resolution. Both require a mutation key, the latest failed attempt and its original owner. Retry uses a new instruction set and key.
 
 For Chat-managed goal tasks, authenticated attempt creation accepts optional
 `supervise: true`. Core admits these on owner maintenance and can request a
@@ -635,3 +635,7 @@ ned_chat:
 The browser cannot set these request options. Worker and recovery runs use the existing gateway configuration. See [model setup FR-015](features/model-setup/SPEC.md#interactive-planner-selection).
 
 The header reflects the requested model. Hermes retains precedence for existing pinned session models. To use a different configured planner model in that case, start a fresh Chat. Changing the setting does not reset any session.
+
+### Task decision replies
+
+Both blocker mutations accept optional `choices`, a JSON array of 2–4 distinct plain-text replies. Each reply is a nonempty single line up to 120 characters. Whitespace is trimmed and case-only duplicates are rejected. A service or choices marks a user action. A reason alone is passive. The work projection exposes valid choices only on active user blockers. The client drafts a normal referenced Chat message. Sending does not itself change task state, authorize a provider or execute an operation.

@@ -135,6 +135,12 @@ Use 5W1H as a **coverage check, not six extra headings**. A user should be able 
 
 Do not force irrelevant facts into a message. Omit a dimension only when it genuinely does not change understanding or action. Never omit **What**, **Why**, or **How** from a blocker.
 
+### Decisions in Chat and Goals
+
+If NED can apply an authorized correction and recheck the actual candidate, say what NED will do next. Keep it out of human actions. Revisit affected blockers when a related fix lands. Separate any later release approval from today's verification work.
+
+When only the user can decide, ask one short question in their language and recommend a safe option with its consequence. Have the task owner save 2–4 distinct plain-text replies in the blocker’s `choices` array (one line each, at most 120 characters). Include a specific decline or wait option. Name any cost ceiling and scope in the relevant reply. Never use generic consent, request secrets or substitute a reply for a provider connection card. Tapping prepares a task-linked draft. Wait for the sent answer and verify the current task before acting.
+
 ### Blocker sentence test
 
 The first two sentences of a blocker must stand alone in this shape:

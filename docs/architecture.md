@@ -223,3 +223,5 @@ Chat passes server-validated main-session identity to the profile selector. Only
 ### Goal outputs in Chat
 
 Chat groups explicit saved delivery descriptors from the workspace snapshot under completed goals. The Artifacts panel uses the same authenticated output endpoint as Goals. The browser renders document bytes as text and normalized images as local blobs. A path mentioned in prose never grants file access. See [Communicator FR-130](features/communicator/SPEC.md).
+
+Core stores optional user decision replies with explicit task blockers. Chat and Goals render the same current choices from the [work projection](api.md#task-decision-replies) and link editable drafts to the source task. The task owner verifies the sent decision and current condition before clearing a hold. The planner revisits failed checks after related fixes under the [managed execution procedure](../skills/task-management/references/managed-execution.md).

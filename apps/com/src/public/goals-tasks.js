@@ -1,4 +1,4 @@
-import {claimLabel,blockedToggle,passiveBlock} from './activity-ui.js';
+import {claimLabel,blockedToggle,passiveBlock,appendChoices} from './activity-ui.js';
 import {hydrateOutput,openOutput} from './api-client.js';
 import {compareWorkPriority} from './work-plan.js';
 const inactiveExecution={unbound:'No session linked',queued:'Waiting for a worker',inactive:'Session ended',unverified:'Session status unavailable'};
@@ -264,6 +264,7 @@ export function mountGoalTasks({document,fetch}){
                 more.setAttribute('aria-expanded',String(expandedReasons.has(item.id)));
                 guidance.append(text,more);
               }else guidance.append(text);
+              appendChoices(document,guidance,{...item,projectId:item.projectId??projectId,itemId:item.sourceId??item.id},true);
             }
             if(waiting.length){
               const list=node('ul');
