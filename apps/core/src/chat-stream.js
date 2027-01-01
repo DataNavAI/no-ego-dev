@@ -1,6 +1,6 @@
 import {chatActivity} from './chat-activity.js';
 const LIMIT=4194304;
-export async function readChatStream(upstream,session,onText,{onRun=()=>{},onActivity=()=>{},stopping=()=>false,onStopped=()=>{}}={}){
+export async function readChatStream(upstream,session,onText,{onProgress=()=>{},onRun=()=>{},onActivity=()=>{},stopping=()=>false,onStopped=()=>{}}={}){
   if(!/^text\/event-stream(?:\s*;|$)/i.test(upstream.headers.get('content-type') ?? ''))throw new Error('Streaming unavailable');
   const decoder=new TextDecoder('utf-8',{fatal:true});
   let buffer='',event='',data=[],frameBytes=0,wireBytes=0,run='',message='',text='',textBytes=0,final,completed=false,done=false;
@@ -14,10 +14,12 @@ export async function readChatStream(upstream,session,onText,{onRun=()=>{},onAct
     if(!data.length){event='';frameBytes=0;return;}
     const payload=JSON.parse(data.join('\n'));data=[];frameBytes=0;
     if(!payload||typeof payload!=='object'||Array.isArray(payload)||payload.session_id!==session||typeof payload.run_id!=='string'||!/^[A-Za-z0-9_-]{1,200}$/.test(payload.run_id)||!Number.isSafeInteger(payload.seq)||payload.seq<1||sequences.has(payload.seq)||sequences.size>=100000)throw new Error('Invalid stream identity');
+    // Bound silence instead of total turn length. SSE keepalive comments do not count.
     sequences.add(payload.seq);
     if(run&&run!==payload.run_id)throw new Error('Invalid run');run=payload.run_id;
     const kind=event;event='';
     if(['tool.started','tool.progress','tool.completed','tool.failed'].includes(kind)&&(!message||payload.message_id!==message))throw new Error('Invalid message');
+    onProgress();
     const activity=chatActivity(kind,payload.tool_name);if(activity)onActivity(activity);
     if(kind==='run.started')onRun(run);
     if(['run.cancelled','run.interrupted'].includes(kind)&&stopping()){onStopped();final=text;completed=true;done=true;return;}

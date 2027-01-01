@@ -38,6 +38,7 @@ export async function supervise({client, origin, credential, method, id, project
     const instructions=[
       'You are the assigned NED worker. Execute this task directly. Do not delegate, queue, create tracking or close work.',
       'Project: '+JSON.stringify(project), 'Task: '+id+' '+task.title, task.description, scope,
+      'Never WATCH or wait for this task or attempt.',
       'Verify acceptance and return evidence or a precise blocker privately to the planner.',
       'For requested deliverables, publish only this task’s outputs under '+id+'. Read back that delivery and name each delivered file exactly in your private result. Leave sibling tasks untouched.',
     ].join('\n');
@@ -51,6 +52,8 @@ export async function supervise({client, origin, credential, method, id, project
   const deadline=Date.now()+(method==='WATCH'?25000:3000);
   for (;;) {
     const row=await request(base+'/attempts/'+attemptId);
+    if(method==='WATCH' && row.sessionId && row.sessionId===process.env.HERMES_SESSION_ID)
+      throw new Error('You are the assigned worker. Stop polling your own attempt. Execute the requested work now and return evidence to the planner.');
     if(Date.now()>=deadline||!['queued','preparing','dispatching',...(method==='WATCH'?['running']:[])].includes(row.state)||row.errorCode){
       const {taskId,state,sessionId,runId,errorCode}=row;
       const result=state==='awaiting_verification'?await request(base+'/attempts/'+attemptId+'/result'):undefined;

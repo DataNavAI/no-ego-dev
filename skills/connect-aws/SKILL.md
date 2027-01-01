@@ -5,6 +5,9 @@ description: Use when a user asks NED to connect, verify, or use an AWS identity
 
 # Connect AWS in NED
 
+Before release verify the target account, region and exact service reads through ned identity exec aws. STS identity proves no service permissions. Connections → AWS → Check service access tests App Runner listing only. Try a scoped read of a known service even if listing fails. Check service, domain, operations and stack reads as applicable. Ask an administrator for only the denied actions on the intended target. Preserve the connection, continue independent work and recheck before claiming access.
+
+
 1. Respect the active profile's credential policy. If guarded IFA is required, use the identity-for-agent skill and its profile guard. Never import credentials from another profile or use an ambient login.
 2. Check `ned identity --help` and `ned identity status aws` on the running release. Use private native NEDCOM or an owner-authorized Hub standalone instance. Report unsupported hosted or public transport without substituting another provider.
 3. When authorization is needed, use the Hermes `ned` tool with `{"action":"request_provider_auth","provider":"aws"}`. A successful tool result queues a request only. Point the operator to **Connect**. If queuing fails and a private dialog is available, use **Chat → Message options → Connections**. Keep approval links, codes, and credentials out of Chat and tool output.

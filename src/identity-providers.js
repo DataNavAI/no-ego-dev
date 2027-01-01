@@ -76,6 +76,7 @@ export function createIdentityProviders({fetch: request = fetch, clock = Date.no
 
   async function githubStart(input, limit, context={}) {
     requireInput(input.login === undefined || (typeof input.login === 'string' && /^[a-z0-9](?:[a-z0-9-]{0,38})$/i.test(input.login)), 'Enter a valid GitHub username.');
+    requireInput(input.workflow===undefined || (input.workflow==='request' && !githubClientId), 'Workflow access needs GitHub CLI sign-in.');
     if(!githubClientId)return cli().start(input,limit,context.requestId);
     if (!githubClientId || !/^[a-zA-Z0-9_]{4,100}$/.test(githubClientId))
       throw new IdentityError('not_configured', 'Configure a device-enabled GitHub App client ID on this NED instance.', 503);

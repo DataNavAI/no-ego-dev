@@ -166,6 +166,7 @@ def main():
         case('ned/hermes/browser-harness/aws', cli)
 
         def browser():
+            require('Nanum' in run(['fc-match', ':lang=ko']), 'offline Korean browser font')
             require(run(['google-chrome', '--version']).startswith('Google Chrome for Testing '), 'Chrome identity')
             with fixture_server() as url:
                 require('pending' in run(['curl', '--fail', '--silent', '--max-time', '5', '--noproxy', '*', url]), 'curl local HTTP')

@@ -76,7 +76,7 @@ export function readProjectWork(databasePath=resolveDatabasePath(),projectId,{in
         WHEN e.event_type='review.attention' THEN 'attention' ELSE a.state END AS state, e.created_at, e.sequence
       FROM ned_core_attempts a JOIN ned_core_events e ON e.entity_id=a.id AND e.project_id=a.project_id
       WHERE a.project_id=? AND e.entity_type='attempt'
-        AND e.event_type IN ('review.running','review.attention','attempt.created','attempt.admitted','attempt.completed','attempt.failed','attempt.verified','attempt.unknown','subagent.start','subagent.complete')
+        AND e.event_type IN ('review.running','review.attention','attempt.created','attempt.admitted','attempt.waiting_for_approval','attempt.running','attempt.cancelled','attempt.completed','attempt.failed','attempt.verified','attempt.unknown','subagent.start','subagent.complete')
       ORDER BY e.sequence DESC LIMIT 64
     `).all(projectId).reverse().map(row=>[row.task_id,row]):[]);
     const sessions=new Map();

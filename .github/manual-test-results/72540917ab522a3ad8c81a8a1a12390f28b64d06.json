@@ -1,0 +1,14 @@
+{
+  "candidate_sha": "72540917ab522a3ad8c81a8a1a12390f28b64d06",
+  "result": "pass",
+  "tested_at": "2027-01-01T08:07:48Z",
+  "environment": "Disposable ARM64 NED containers, Chromium at 390 by 844, synthetic work, provider and streaming fixtures",
+  "commands": [
+    "NED_RECOVERY_VIDEO=/tmp/movie node --test docs/features/communicator/tests/TC-076.test.js",
+    "node --test docs/features/provider-identity/tests/TC-009.test.js",
+    "node --test /tmp/task.mjs",
+    "node --test /tmp/long.mjs",
+    "/opt/ned/python/bin/python /opt/ned/scripts/container/test-tools.py"
+  ],
+  "observations": "Reviewed private candidate recording ned-access.mp4 228073d661824fce429cf4bcc5f4c7507395369c64fa85cffee2b407fe2104f9. At 0-1s the phone showed separate workflow and service checks, at 2-3s the warning and optional scope request. No automatic elevation. In ned-worker.mp4 f2b485a2e1e76efa4eb13bd7354fb97cfc0e66633ef0bb2291b7b172c3f5b1e7 the Korean task displayed approval and reply choices at 0-1s, active work at 2s, result pending review by 4s. The parent returned to Planned without a running agent. Same-tree 612-second streaming test reloaded twice with one submission, empty draft and one final reply. Self-WATCH rejected on first read. All ten offline image checks passed. No external grants, live publication or customer data in this acceptance."
+}

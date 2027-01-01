@@ -5,6 +5,9 @@ description: Use for every user development request to track durable NED goals, 
 
 # Task management
 
+Assigned workers never WATCH their own attempt or start a replacement. Perform the work and return evidence. Planner only: after takeover, read back delivery and verify independently. Complete the authorized claim with evidence via normal task commands or record the remaining blocker. Check the original task and parent again. A delivery alone does not close a task. Consolidate duplicate blockers and retire stale permission requests.
+
+
 ## Main Chat workflow
 
 For a clearly new, approved single task in a known registered project, acknowledge it immediately. When scope, ownership and prerequisites are settled, include the single call to save the goal, child and supervised worker assignment in the first tool batch alongside independent skill reads. If that launch was already requested, check its result and continue with the returned attempt. Check for overlap from existing context or the current work graph if uncertain. Skip exploratory implementation and redundant project checks.

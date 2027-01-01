@@ -5,6 +5,9 @@ description: Use when a user asks NED to connect, verify, or use a GitHub identi
 
 # Connect GitHub in NED
 
+For releases check repository access separately from workflow access. Use ned identity exec github -- gh api user --include with output filtered locally to X-OAuth-Scopes only. Missing header means unknown. Admin membership alone proves no workflow scope. Offer an administrator applying the reviewed file or expanded sign-in with consent. Connections → GitHub → Check workflow access. Change connection → Request workflow access uses GitHub CLI and affects all accessible writable repositories. Ordinary reconnect is insufficient. Recheck repository and scope after consent.
+
+
 1. Respect the active profile's credential policy. If guarded IFA is required, use the identity-for-agent skill and its profile guard. Never import credentials from another profile or use an ambient login.
 2. Check `ned identity --help` and `ned identity status github` on the running release. Use private native NEDCOM or an owner-authorized Hub standalone instance. Report unsupported hosted or public transport without substituting another provider.
 3. When authorization is needed, use the Hermes `ned` tool with `{"action":"request_provider_auth","provider":"github"}`. A successful tool result queues a request only. In the same reply, point the operator to **Connect** and say the GitHub operation is waiting for approval. Complete the reply so the card can render. If queuing fails and a private dialog is available, use **Chat → Message options → Connections**. Keep approval links, codes, and credentials out of Chat and tool output.

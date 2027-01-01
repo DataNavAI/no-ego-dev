@@ -8,6 +8,9 @@ created_by: agent
 
 # Delegation Reliability
 
+Never wait on your own attempt. A planner seeing repeated identical WATCH calls must check who is watching whom. Confirm a stall before stopping only that worker. Resume the same task after the previous attempt is inactive. Reconcile claims and goal after verification. Never silently approve an action or turn a technical wait into an owner task.
+
+
 ## Default verification policy
 
 Self-review and appropriate automated checks are the default. Use a separate reviewer only when the user explicitly requests one. Do not add review rounds, lineage packets or approval receipts unless the user also requests that formal process. Historical separate-review procedures in linked references are optional, not completion gates. Preserve user authorization, real test/provider verification, secret protection and truthful delivery evidence.

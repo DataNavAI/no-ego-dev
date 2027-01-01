@@ -53,7 +53,7 @@ export async function createCoreRuntime(options={}) {
       update(row,{state:'awaiting_verification',errorCode:null},'attempt.completed');
     }else if(['failed','cancelled'].includes(status.status))update(row,{state:status.status,errorCode:status.status==='failed'?'run_failed':null},`attempt.${status.status}`);
     else if(status.status==='interrupted')unknown(row,'run_interrupted');
-    else if(status.status==='waiting_for_approval')update(row,{errorCode:'waiting_for_approval'},'attempt.waiting_for_approval');
+    else if(status.status==='waiting_for_approval'&&row.errorCode!=='waiting_for_approval')update(row,{errorCode:'waiting_for_approval'},'attempt.waiting_for_approval');
     else if(['queued','running','stopping'].includes(status.status)&&row.errorCode==='waiting_for_approval')update(row,{errorCode:null},'attempt.running');
     if(['completed','failed','cancelled'].includes(status.status)&&intervalMs)nextDispatch=Math.min(nextDispatch,clock());
   });}

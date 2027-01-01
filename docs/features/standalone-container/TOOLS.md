@@ -11,7 +11,7 @@ Inventory inspected from the pinned official Hermes base `ef0650d523ee1b5ab32c77
 | Native builds | GCC, G++, Make | Compile and execute C and C++ fixtures |
 | Python | Hermes virtualenv Python3 and its installed SDK/document libraries; `/usr/bin/python3`; NED virtualenv Python/PyYAML/pip | SQLite and YAML roundtrips, NED pip dependency consistency |
 | JavaScript | Node.js, npm, npx; NED native better-sqlite3 | Real SQL query and offline local npm pack/install/npx execution |
-| Browser | Google Chrome for Testing **156.0.8078.80** inherited from Hermes; browser-harness | Chrome executes local-page JS and produces screenshot; harness CLI loads |
+| Browser | Google Chrome for Testing **156.0.8078.80** inherited from Hermes; browser-harness | Chrome executes local-page JS and produces screenshot; harness CLI loads and Nanum provides offline Korean glyphs |
 | Media | FFmpeg, ffprobe | Generate and inspect mono PCM audio |
 | Agent/application | Hermes CLI, NED CLI, Hermes dashboard, NED COM, subscription runtime adapters | CLI load/version plus existing service/lifecycle acceptance |
 | Cloud | GitHub CLI (`gh`)2.88.1 | Pinned official AMD64/ARM64 release archives, SHA-256 checked | Isolated config roundtrip and synthetic auth selection; live approval is separate |

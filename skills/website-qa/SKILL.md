@@ -12,6 +12,9 @@ metadata:
 
 # Website QA
 
+On the exact combined candidate start at the homepage, open an item, share, reopen the copied link in a fresh tab, reload and compare headline, sources and feedback. Check old links, empty feeds and honest dates. Reject screenshots with missing glyphs. Review phone-width video. Label synthetic news, simulated devices and blocked outbound requests. Repeat on the public site after publishing before claiming recovery.
+
+
 ## Default verification policy
 
 Self-review and appropriate automated checks are the default. Use a separate reviewer only when the user explicitly requests one. Do not add review rounds, lineage packets or approval receipts unless the user also requests that formal process. Historical separate-review procedures in linked references are optional, not completion gates. Preserve user authorization, real test/provider verification, secret protection and truthful delivery evidence.
