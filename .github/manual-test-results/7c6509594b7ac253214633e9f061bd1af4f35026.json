@@ -1,0 +1,15 @@
+{
+  "candidate_sha": "7c6509594b7ac253214633e9f061bd1af4f35026",
+  "result": "pass",
+  "tested_at": "2027-01-01T23:05:36+00:00",
+  "environment": "Disposable NED Linux arm64 container with Docker init, unprivileged user, Node 24, Python 3.14, and Chromium",
+  "commands": [
+    "npm run lint",
+    "npm run test:all",
+    "python -m pytest",
+    "node scripts/run-spec-tests.mjs --feature provider-identity",
+    "node scripts/run-spec-tests.mjs --feature standalone-container --case TC-011",
+    "node scripts/run-spec-tests.mjs --feature communicator --case TC-076"
+  ],
+  "observations": "A legacy delegated-role grant appeared disconnected, could not run a scoped AWS command or permission check, and was replaced through explicit AWS sign-in. A candidate local launch used no AWS workload mount. Reviewed the 390×844 recording. At 0.7 seconds Sign in to AWS was primary, at 1.3 seconds verified identity and deadline were visible, and from 1.7 seconds the connected card and Chat continuation appeared. PR #508 links the private demo evidence. AWS resources were not modified."
+}

@@ -184,28 +184,7 @@ verify().catch(() => { process.exitCode = 1; });
         raise RuntimeError(f"Could not verify the staging Hub credential for {HUB_ACCOUNT}") from None
 
 
-def workload_options(current):
-    """Carry only a complete, owned, read-only workload binding across upgrades."""
-    mount = "/run/ned-aws-workload"
-    volume = CONTAINER + "-aws-workload"
-    keys = ("NED_AWS_WORKLOAD_ROLE_ARN", "NED_AWS_WORKLOAD_PROFILE", "NED_AWS_WORKLOAD_CONFIG_FILE")
-    env = dict(entry.split("=", 1) for entry in current["Config"].get("Env", []) if "=" in entry)
-    mounts = [item for item in current["Mounts"] if item["Destination"] == mount]
-    if not mounts and not any(key in env for key in keys):
-        return []
-    if (len(mounts) != 1 or mounts[0].get("Name") != volume or mounts[0].get("Type") != "volume"
-            or mounts[0].get("RW") is not False or env.get(keys[2]) != mount + "/config"
-            or not re.fullmatch(r"arn:aws:iam::\d{12}:role/[A-Za-z0-9_+=,.@/-]{1,510}", env.get(keys[0], ""))
-            or not re.fullmatch(r"[A-Za-z0-9_-]{1,64}", env.get(keys[1], ""))
-            or docker("volume", "inspect", "--format", '{{index .Labels "org.no-ego-dev.local-owner"}}', volume) != CONTAINER):
-        raise RuntimeError("Cannot verify the existing AWS workload binding")
-    options = ["--mount", f"type=volume,source={volume},target={mount},readonly,volume-nocopy"]
-    for key in keys:
-        options.extend(["--env", f"{key}={env[key]}"])
-    return options
-
-
-def run(revision, image, instance, generation, volumes, workload=()):
+def run(revision, image, instance, generation, volumes):
     args = ["run", "-d", "--name", CONTAINER, "--restart", "unless-stopped", "--stop-timeout", "30",
             "--label", f"{LABEL}={CONTAINER}", "--label", f"{REVISION}={revision}",
             "--label", f"{GENERATION}={generation}", "--label", f"{INSTANCE}={instance}",
@@ -217,7 +196,7 @@ def run(revision, image, instance, generation, volumes, workload=()):
             "--volume", f"{HUB_VOLUME}:{HUB_MOUNT}:ro"]
     for origin, destination in zip(volumes, DATA, strict=True):
         args.extend(["--volume", f"{origin}:{destination}"])
-    docker(*args, *workload, image)
+    docker(*args, image)
 
 
 def copy_volumes(old, image, generation, suffix):
@@ -319,7 +298,6 @@ def update(repo):
         return print("Unchanged: " + revision)
     if not labels.get(INSTANCE) or not labels.get(GENERATION):
         return print("Deferred: the running container predates local maintenance")
-    workload = workload_options(current)
     generation = int(labels[GENERATION])
     image = current["Image"] if revision == labels[REVISION] else build(repo, revision)
     verify_hub_account(image)
@@ -339,10 +317,8 @@ def update(repo):
         docker("stop", "--time", "30", CONTAINER, timeout=45)
         volumes = copy_volumes(current, image, generation + 1, suffix)
         docker("rename", CONTAINER, previous)
-        run(revision, image, labels[INSTANCE], generation + 1, volumes, workload)
+        run(revision, image, labels[INSTANCE], generation + 1, volumes)
         ready()
-        if workload_options(inspect(CONTAINER)) != workload:
-            raise RuntimeError("AWS workload binding changed during promotion")
         lease(CONTAINER, "status", {**request, "generation": generation + 1})
         journal_done()
         print("Promoted " + revision + "; rollback container retained: " + previous)

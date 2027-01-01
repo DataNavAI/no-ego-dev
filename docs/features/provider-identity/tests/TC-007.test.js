@@ -56,9 +56,9 @@ test('TC-007: the registered Hermes tool produces a structured card and a reques
   const trigger=card.getByRole('button',{name:'Connect',exact:true});
   await trigger.click();
   const modal=page.getByRole('dialog',{name:'Connect AWS'});
-  await expect(modal.getByRole('button',{name:'Set up ongoing AWS access'})).toBeFocused();
+  await expect(modal.getByRole('button',{name:'Sign in to AWS'})).toBeFocused();
   await expect(modal.getByLabel('AWS access portal URL')).toBeHidden();
-  await expect(modal.getByRole('button',{name:'Set up ongoing AWS access'})).toBeFocused();
+  await expect(modal.getByRole('button',{name:'Sign in to AWS'})).toBeFocused();
   await page.keyboard.press('Escape');
   await expect(modal).toBeHidden();
   await expect(trigger).toBeFocused();
@@ -425,7 +425,7 @@ test('TC-007: ongoing AWS Connect shows the identity and deadline before approva
   const card = f.page.locator('.provider-auth-card[data-auth-provider=aws]');
   await card.getByRole('button',{name:'Connect',exact:true}).click();
   const dialog = f.page.getByRole('dialog',{name:'Connect AWS',exact:true});
-  await dialog.getByRole('button',{name:'Set up ongoing AWS access'}).click();
+  await dialog.getByRole('button',{name:'Sign in to AWS'}).click();
   await dialog.getByLabel('Authorization code from AWS').fill('mock-auth-code');
   await dialog.getByRole('button',{name:'Connect AWS',exact:true}).click();
   await expect(dialog).toContainText('123456789012 · Observer');

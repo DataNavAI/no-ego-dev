@@ -316,13 +316,7 @@ export function mountProviderIdentity({document, fetch: request = apiFetch} = {}
           result.textContent=github
             ? connection.workflowOption?(connection.request?'Workflow permission missing. Review the request below.':'Workflow permission missing. Open Reconnect GitHub in chat to review access.'):
            'Ask the GitHub App owner to review workflow permissions.'
-            : 'NED cannot list App Runner services in '+identity.region+'. Review apprunner:ListServices with your administrator or open Reconnect AWS in chat to use another role.';
-          if(!github&&connection.ongoing){
-            const link=node('a','Review role in AWS');
-            link.href='https://console.aws.amazon.com/iam/home#/roles/details/'+encodeURIComponent(identity.role);
-            link.target='_blank';link.rel='noopener noreferrer';
-            result.append(' ',link);
-          }
+            : 'NED cannot list App Runner services in '+identity.region+'. Review apprunner:ListServices with your administrator or open Reconnect AWS in chat to use another AWS identity.';
         }else result.textContent='Access could not be verified. Check again later.';
       }catch{result.textContent='Refresh the connection and try again.';}
       finally{check.disabled=false;}
@@ -525,7 +519,7 @@ export function mountProviderIdentity({document, fetch: request = apiFetch} = {}
       });
       setup.append(instructions,form);
       if (connection.ongoingAvailable) {
-        const ongoing = button(connection.renewable ? 'Renew AWS sign-in' : 'Set up ongoing AWS access', () => launch({mode:connection.renewable?'renew':'ongoing'}));
+        const ongoing = button(connection.renewable ? 'Renew AWS sign-in' : 'Sign in to AWS', () => launch({mode:connection.renewable?'renew':'ongoing'}));
         ongoing.className = 'provider-primary';
         ongoing.setAttribute('aria-describedby', guidance.id);
         connect.textContent = 'Sign in for temporary access';

@@ -5,6 +5,7 @@ import {mkdtemp, readFile, rm, writeFile} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {createCommunicatorServer, fetch as authenticatedFetch} from '../../ned-api/tests/auth-client.js';
+import {createIdentityStore} from '../../../../src/identity-store.js';
 import {runCli} from '../../../../src/cli.js';
 
 const account = '123456789012';
@@ -73,10 +74,10 @@ test('TC-015: ongoing AWS access requires approval and renews after a restart', 
     await app.listen();
     t.after(()=>app.close());
     let id;
-    return async function api(action, payload) {
+    return async function api(action, payload, observedId = id) {
       const response = await authenticatedFetch(app.url + '/api/v1/identity' + (action ? '/aws/'+action : ''),{
         method:action ? 'POST' : 'GET',
-        headers:{Origin:app.url,'X-NED-Identity':'1',...(id && {'X-NED-Identity-Id':id}),
+        headers:{Origin:app.url,'X-NED-Identity':'1',...(observedId && {'X-NED-Identity-Id':observedId}),
           ...(payload && {'Content-Type':'application/json'})},
         ...(payload && {body:JSON.stringify(payload)}),
       });
@@ -90,7 +91,16 @@ test('TC-015: ongoing AWS access requires approval and renews after a restart', 
       return {status:response.status,body};
     };
   }
+  const store=createIdentityStore(home,env);
+  store.save('aws',{id:'legacy-grant',method:'assume_role',identity:{account,role:'RetiredRole',region:'us-east-1'},expiresAt:null});
   let api = await open();
+  assert.deepEqual((await api()).body,{provider:'aws',status:'disconnected',connectionId:null,ongoingAvailable:true,request:null});
+  const retiredOutput=[];
+  assert.equal(await runCli(['identity','exec','aws','--','aws','sts','get-caller-identity'],
+    {log:text=>retiredOutput.push(text),error:text=>retiredOutput.push(text)},{home,env,identityOptions}),1);
+  assert.match(retiredOutput.join('\n'),/Connect the provider/);
+  assert.equal(spawned.length,0);
+  assert.equal((await api('check',undefined,'legacy-grant')).status,409);
   async function review() {
     assert.equal((await api('request')).body.ongoingAvailable,true);
     assert.equal((await api('start',{mode:'ongoing'})).body.request.state,'console_code');

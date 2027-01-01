@@ -64,7 +64,7 @@ Console connections use the remote sign-in command from AWS CLI 2.32.0 or later.
 
 ### Ongoing AWS access
 
-In **Connect AWS**, choose **Set up ongoing AWS access**, complete Console sign-in, and review the AWS identity before confirming. NED keeps the AWS CLI renewal state encrypted and refreshes temporary credentials as that same identity when it needs them, including after a restart. AWS controls the sign-in deadline, which can be up to 90 days. When AWS provides the deadline, NED displays it and prompts you to renew in Chat when it is approaching.
+In **Connect AWS**, choose **Sign in to AWS**, complete Console sign-in, and review the AWS identity before confirming. NED keeps the AWS CLI renewal state encrypted and refreshes temporary credentials as that same identity when it needs them, including after a restart. AWS controls the sign-in deadline, which can be up to 90 days. When AWS provides the deadline, NED displays it and prompts you to renew in Chat when it is approaching.
 
 Use **Renew AWS sign-in** to sign in as the same identity. Choose **Connect a different AWS identity** to change accounts or IAM principals. Existing role-based connections can move to ongoing access at their next sign-in. Disconnect removes the saved connection from NED. To revoke the session upstream, use AWS sign-in session management.
 

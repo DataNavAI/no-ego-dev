@@ -224,4 +224,4 @@ GitHub CLI extension (#300): FR-016 / TC-009 now includes pinned official gh2.88
 
 FR-011 / CUJ-002 / TC-006 also covers supervised task access. Given a remapped published port, when an in-container loopback client requests Core context or coordination with the internal Host and matching Origin, allow the authenticated request. Assert 401 without credentials and 403 for a wrong Origin or unrelated presentation endpoint. Use the same disposable server and cleanup as TC-006.
 
-TC-011 also exercises an owned AWS workload volume during local updates. Given a complete existing configuration, retain the read-only mount and three workload settings. Reject unexpected owners, writable mounts and partial settings before stopping the instance. No configured workload requires no new mount.
+TC-011 verifies that local updates launch without a legacy AWS workload mount or its role configuration. Existing provider volumes are retained for rollback.

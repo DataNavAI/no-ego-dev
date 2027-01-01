@@ -38,7 +38,7 @@ test('TC-076: distinguish scope, absence and provider uncertainty',async()=>{
 test('TC-076: connected owners can check permissions and explicitly request workflow access',async t=>{
   const starts=[];
   const github={provider:'github',connectionId:'gh',identity:{login:'founder'},status:'connected',workflowOption:true};
-  const aws={provider:'aws',connectionId:'aws',identity:{region:'us-east-1',role:'reader',account:'000000000000'},status:'connected',ongoing:true};
+  const aws={provider:'aws',connectionId:'aws',identity:{region:'us-east-1',role:'reader',account:'000000000000'},status:'connected',renewable:true};
   const dir=process.env.NED_RECOVERY_VIDEO;
   const chat=await browserChat(t,{existing:true,viewport:{width:390,height:844},recordVideo:dir?{dir,size:{width:390,height:844}}:undefined,
     preparePage:async page=>page.route('**/api/v1/identity**',async route=>{

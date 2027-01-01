@@ -580,12 +580,7 @@ listener ownership, browser support and revocation requirements.
 
 Authenticated native COM exposes `GET /api/v1/identity` and `POST /api/v1/identity/{provider}/{action}`. Requests require the identity header, mutations require an exact Origin, and approval or disconnect binds the observed request or connection ID. The owner-authenticated standalone Hub tunnel supports GitHub and AWS. Public relays reject provider identity routes. GitHub start accepts an empty object or an optional expected login. A successful GitHub poll verifies the provider identity and saves it automatically. AWS Console start returns a remote sign-in URL and `complete` accepts the authorization code in a private JSON body. Mode `ongoing` requires confirmation of the verified AWS principal before saving renewable sign-in state. Mode `renew` requires the original principal. A public connection record includes `renewable`, the provider deadline in `expiresAt` when available, and `renewalDue`. AWS Identity Center can start with portal and region, poll automatically, and use `select` for a provider-assigned account and role when multiple choices exist. Legacy AWS account-and-role requests and GoDaddy retain separate confirmation. See the [provider identity contract](features/provider-identity/SPEC.md).
 
-For a configured AWS workload, AWS status includes `ongoingAvailable`.
-Starting AWS with `mode: "ongoing"` uses the existing Console code exchange.
-A successful `complete` returns `request.state: "confirm"` and
-`request.ongoing` with the proposed role name and policy ARN. The request-bound
-`confirm` provisions and verifies the role before publishing a saved connection
-with `ongoing: true`. Role trust data and AWS credentials are private.
+Legacy delegated-role records report disconnected. NED requires a new AWS sign-in to use an account previously connected that way.
 
 ## Project product dashboards (candidate #289)
 

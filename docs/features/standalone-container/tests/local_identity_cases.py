@@ -13,29 +13,6 @@ spec.loader.exec_module(updater)
 
 
 class LocalIdentity(unittest.TestCase):
-    def test_workload_preserves_only_owned_read_only_configuration(self):
-        self.assertEqual(updater.workload_options({"Config": {}, "Mounts": []}), [])
-        mount = {"Name": updater.CONTAINER + "-aws-workload", "Type": "volume",
-                 "Destination": "/run/ned-aws-workload", "RW": False}
-        current = {"Mounts": [mount], "Config": {"Env": [
-            "NED_AWS_WORKLOAD_ROLE_ARN=arn:aws:iam::123456789012:role/demo",
-            "NED_AWS_WORKLOAD_PROFILE=demo", "NED_AWS_WORKLOAD_CONFIG_FILE=/run/ned-aws-workload/config",
-            "OTHER=private"]}}
-        with patch.object(updater, "docker", return_value=updater.CONTAINER) as docker:
-            options = updater.workload_options(current)
-            updater.run("revision", "image", "id", 9, ("profile", "database", "projects"), options)
-            args = docker.call_args.args
-            self.assertIn("NED_AWS_WORKLOAD_PROFILE=demo", args)
-            self.assertNotIn("OTHER=private", args)
-            self.assertIn("readonly,volume-nocopy", options[1])
-            docker.return_value = "other"
-            with self.assertRaises(RuntimeError):
-                updater.workload_options(current)
-            mount["RW"] = True
-            docker.return_value = updater.CONTAINER
-            with self.assertRaises(RuntimeError):
-                updater.workload_options(current)
-
     def test_retention_only_removes_expired_verified_rollback_sets(self):
         labels = {updater.LABEL: updater.CONTAINER, updater.INSTANCE: "local", updater.GENERATION: "9"}
         current = {"State": {"Running": True, "Health": {"Status": "healthy"}}, "Config": {"Labels": labels}}
@@ -121,6 +98,7 @@ class LocalIdentity(unittest.TestCase):
         self.assertEqual([value for value in args if value.startswith("HERMES_WRITE_SAFE_ROOT=")],
                          ["HERMES_WRITE_SAFE_ROOT=/opt/data:/projects"])
         self.assertIn("projects:/projects", args)
+        self.assertFalse(any("/run/ned-aws-workload" in arg or arg.startswith("NED_AWS_WORKLOAD_") for arg in args))
         self.assertLess(args.index("--env-file"), args.index("HERMES_WRITE_SAFE_ROOT=/opt/data:/projects"))
 
     def test_wrong_account_blocks_without_exposing_the_upstream_error(self):
