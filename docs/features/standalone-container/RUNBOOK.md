@@ -230,4 +230,4 @@ See [tool inventory](TOOLS.md) and SPEC TC-009. `npm run test:container` now run
 
 Older running generations apply the readiness policy embedded in their own maintenance service. A legacy `active_task` response leaves the old container and volumes intact.
 
-When the existing local instance has an AWS workload volume, the updater checks its owner label and read-only mount before taking the maintenance lease. It copies only the existing role, profile name and configuration path, then verifies the same binding after promotion. A binding mismatch stops promotion. Recheck AWS identity and the specific required actions separately.
+Local updates no longer mount legacy AWS workload volumes. Existing volumes remain available for rollback.

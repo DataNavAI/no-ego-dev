@@ -273,14 +273,14 @@ The Hub owner opens the private AWS dialog, chooses a sign-in method, approves i
 
 ## Ongoing AWS access from Console sign-in
 
-- FR-026 ([#470](https://github.com/DataNavAI/no-ego-dev/issues/470)). Same-identity AWS renewal supersedes enrollment by creating a delegated role. Existing delegated role grants are still usable until replaced or disconnected.
-- FR-027. A saved delegated role grant continues to obtain STS credentials using its original workload configuration. Disconnect removes the local record. The AWS owner can revoke the legacy grant by removing its role.
+- FR-026 ([#470](https://github.com/DataNavAI/no-ego-dev/issues/470)). Delegated-role enrollment is retired. Sign in to AWS starts enrollment under the user’s AWS identity.
+- FR-027. A saved delegated-role grant appears disconnected, cannot execute scoped AWS commands or permission checks, and is replaceable through the standard sign-in flow. Retirement leaves provider resources and rollback data available to the account owner. Tracked in [#507](https://github.com/DataNavAI/no-ego-dev/issues/507).
 
 - FR-028 ([#477](https://github.com/DataNavAI/no-ego-dev/issues/477)). The AWS code step offers recovery when AWS stops before returning a code, including HTTP 400. The dialog explains how to retry in a private browser window and copies the current provider URL on request. The existing timer, code entry, and request ID remain valid. If clipboard access fails, the dialog points to the existing link's copy command. TC-007 simulates the AWS 400, checks the copied URL and active request, and completes authorization after the retry.
 
 ## Renew the signed-in AWS identity
 
-- FR-029 ([#494](https://github.com/DataNavAI/no-ego-dev/issues/494)). Ongoing AWS enrollment uses AWS CLI sign-in and requires explicit confirmation of the verified principal before storing the CLI refresh state in the encrypted identity vault. AWS evaluates the selected principal's current permissions. A saved connection can be renewed only as that principal. Operators explicitly change the connection to select another principal. Existing delegated role connections can be replaced with this flow.
+- FR-029 ([#494](https://github.com/DataNavAI/no-ego-dev/issues/494)). The primary **Sign in to AWS** action starts ongoing enrollment through AWS CLI sign-in and requires explicit confirmation of the verified principal before storing the CLI refresh state in the encrypted identity vault. AWS evaluates the selected principal's current permissions. A saved connection can be renewed only as that principal. Operators explicitly change the connection to select another principal. Existing delegated role connections can be replaced with this flow.
 - FR-030. NED uses AWS CLI to refresh credentials and stores updated refresh state before scoped commands and permission checks. A verified AWS session deadline is distinct from the short-lived credential deadline. In Chat and Connections, NED displays one renewal notice per current connection when the AWS deadline is within seven days or the session requires a fresh sign-in. If AWS cannot supply the deadline, NED displays that it is unavailable. Disconnect removes the saved refresh state and notice.
 
 ### TC-015: Renew AWS as the same principal
@@ -288,4 +288,4 @@ The Hub owner opens the private AWS dialog, chooses a sign-in method, approves i
 - Journey / requirements: CUJ-003 / FR-026–030.
 - Level / automation: integration, [TC-015](tests/TC-015.test.js).
 - Given an isolated vault and a synthetic AWS CLI login cache, when the owner confirms the signed-in IAM identity and requests credentials after the short-lived credentials expire, then NED uses the AWS CLI to renew and securely persists the rotated cache.
-- Verify reopening the vault, session expiry, and that a response for another principal cannot replace the original identity. Use a disposable profile and remove it after execution. Live policy-change and provider-deadline verification require an authorized AWS test identity.
+- Seed one legacy grant before enrollment. Verify it appears disconnected without exposing the prior identity, and that a scoped command cannot use it. Confirm that normal sign-in replaces it. Verify reopening the vault, session expiry, and that a response for another principal cannot replace the original identity. Use a disposable profile and remove it after execution. Live policy-change and provider-deadline verification require an authorized AWS test identity.

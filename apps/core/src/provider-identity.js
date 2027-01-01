@@ -52,14 +52,14 @@ export function createIdentityHandler({home, env, enabled, allowedProviders = pr
     const active = pending.get(provider);
     const device = active?.device;
     const record = store.get(provider);
+    const state = identityStatus(record, clock);
     return {
       provider,
-      ...identityStatus(record, clock),
+      ...state,
       ...(provider==='github' && !githubClientId && record ? {workflowOption:true}:{}),
-      connectionId: record?.id ?? null,
+      connectionId: state.status === 'disconnected' ? null : record.id,
       ...(provider === 'aws' ? {ongoingAvailable:true} : {}),
-      ...(record?.method === 'assume_role' ? {ongoing:true} : {}),
-      ...(provider === 'aws' && record?.awsPortal ? {portal: record.awsPortal} : {}),
+      ...(provider === 'aws' && state.status !== 'disconnected' && record?.awsPortal ? {portal: record.awsPortal} : {}),
       request: active ? {
         id: active.id,
         state: active.candidate ? 'confirm' : active.assignments ? 'choose' : device?.method === 'console' ? 'console_code' : device ? 'sign_in' : 'requested',

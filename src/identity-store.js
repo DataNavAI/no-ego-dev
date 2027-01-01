@@ -42,7 +42,7 @@ export function createIdentityStore(home, env) {
 }
 
 export function identityStatus(record, clock = Date.now) {
-  if (!record) return {status: 'disconnected'};
+  if (!record || record.method === 'assume_role') return {status: 'disconnected'};
   return {
     status: record.expiresAt !== null && record.expiresAt <= clock() ? 'expired' : 'connected',
     identity: record.identity,

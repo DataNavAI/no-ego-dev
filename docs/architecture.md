@@ -186,10 +186,9 @@ Claude/Gemini subscription authentication is implemented as a Linux candidate in
 
 The native Communicator routes operator-authenticated connection requests through the Core browser API. Provider credentials live in a distinct encrypted runtime vault. Chat surfaces server-owned pending requests and the CLI consumes only confirmed identities. GitHub saves after verified provider approval. AWS and GoDaddy require confirmation in NED. Hub-registered standalone containers allow GitHub and AWS for the authenticated owner. Hosted COM, public relays and isolated native staging are excluded. See [provider identity](features/provider-identity/SPEC.md).
 
-Ongoing AWS connections provision a customer-account role after private review.
-The vault stores the role reference and its unique external ID. Scoped AWS
-execution obtains a new STS session through the configured instance workload
-identity. See [ongoing access configuration](features/provider-identity/USAGE.md#enable-ongoing-aws-access-on-an-instance).
+Ongoing AWS connections use the original signed-in principal. The encrypted vault
+retains the AWS CLI sign-in state, and scoped commands renew credentials as that
+principal. See [ongoing AWS access](features/provider-identity/USAGE.md#ongoing-aws-access).
 
 ## Product dashboards (candidate #289)
 
@@ -229,4 +228,4 @@ Core stores optional user decision replies with explicit task blockers. Chat and
 ### Release recovery
 The [communicator](features/communicator/SPEC.md#tc-076-release-recovery-and-explicit-permission-review) resets its ten-minute idle deadline on identified chat stream events. Comments do not renew it. The current worker run determines approval state. Planner takeover evidence needs review until the underlying claim closes. WATCH rejects the worker's own session. Connection checks are operator-initiated read-only probes behind the private identity boundary. They persist no permission grant or provider response.
 
-The [delivery tests](features/communicator/SPEC.md) cover single-file patch handoff and explicit download. The [local update protocol](features/standalone-container/RUNBOOK.md) verifies the previous read-only AWS workload binding before and after a deployment.
+The [delivery tests](features/communicator/SPEC.md) cover single-file patch handoff and explicit download.
