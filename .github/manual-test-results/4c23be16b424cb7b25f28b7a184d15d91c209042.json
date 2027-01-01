@@ -1,0 +1,8 @@
+{
+  "candidate_sha": "4c23be16b424cb7b25f28b7a184d15d91c209042",
+  "result": "pass",
+  "tested_at": "2027-01-01T09:20:41Z",
+  "environment": "Disposable ARM64 NED container, Chromium, synthetic UI fixtures and private offline review patch",
+  "commands": ["NED_HANDOFF_VIDEO=/tmp/handoff node --test docs/features/standalone-container/tests/TC-011.test.js docs/features/communicator/tests/TC-042.test.js","bash /tmp/roundtrip.sh","node --test docs/features/communicator/tests/TC-076.test.js"],
+  "observations": "Reviewed private video ned-handoff.mp4 badcca31f23a824655db229149c4764528ad2156cd0ad3bc89140298d2e97d7c. At 0s patch appears under Checkout. At 1s Download release.patch and preview appear. At 2s switching documents shows inert markup and draft remains. CLI returned unchanged 95471-byte patch. AWS binding tested with fake Docker. No provider changes."
+}
