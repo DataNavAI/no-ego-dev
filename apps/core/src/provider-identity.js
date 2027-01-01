@@ -73,6 +73,14 @@ export function createIdentityHandler({home, env, enabled, allowedProviders = pr
     };
   }
 
+  function queueRequest(provider,store) {
+    const attempt = {id: randomUUID(), expiresAt: clock() + tenMinutes, previous: store.get(provider), controller: new AbortController()};
+    attempt.timer = setTimeout(() => {
+      if (pending.get(provider) === attempt) end(provider);
+    }, tenMinutes).unref();
+    pending.set(provider, attempt);
+  }
+
   function checkActive(provider, attempt) {
     if (pending.get(provider) !== attempt || attempt.expiresAt <= clock()) {
       throw new IdentityError('restart_required', 'The request ended. Start a new connection.', 409);
@@ -126,17 +134,15 @@ export function createIdentityHandler({home, env, enabled, allowedProviders = pr
           return fail(409,'changed','Refresh this connection first.');
         const access=await checkReleaseAccess(provider,record,{adapters,env,request:fetch});
         if(store.get(provider)?.id!==observedId)return fail(409,'changed','Refresh this connection first.');
+        // A permission check may offer review, never start or replace a sign-in.
+        if(access==='missing' && !current && !pending.has(provider))queueRequest(provider,store);
         return send(200,{provider,access});
       }
       if (!['request', 'disconnect'].includes(action) && (!current || observedId !== current.id)) {
         throw new IdentityError('restart_required', 'This connection request changed. Refresh Settings.', 409);
       }
       if (action === 'request' && !current) {
-        const attempt = {id: randomUUID(), expiresAt: clock() + tenMinutes, previous: store.get(provider), controller: new AbortController()};
-        attempt.timer = setTimeout(() => {
-          if (pending.get(provider) === attempt) end(provider);
-        }, tenMinutes).unref();
-        pending.set(provider, attempt);
+        queueRequest(provider,store);
       } else if (action === 'disconnect') {
         if (provider === 'aws' && awsProvisioning) throw new IdentityError('aws_setup_in_progress', 'AWS setup is in progress. Wait for it to finish.', 409);
         const record = store.get(provider);

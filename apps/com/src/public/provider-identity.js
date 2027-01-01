@@ -243,6 +243,7 @@ export function mountProviderIdentity({document, fetch: request = apiFetch} = {}
 
   function showRequestDialog(connection) {
     modalState='active';
+    if(connection.status==='connected' && ['github','aws'].includes(connection.provider))title.textContent='Reconnect '+names[connection.provider];
     modalStatus.textContent='';
     modalBody.replaceChildren(render(connection,{current:()=>modalGeneration,statusNode:modalStatus,prefix:'modal-provider',done:()=>modal.close(),startGitHub:true}));
     modalBody.querySelector('button, a, input:not([type=password])')?.focus();
@@ -287,10 +288,11 @@ export function mountProviderIdentity({document, fetch: request = apiFetch} = {}
           ? 'Workflow permission granted. Repository rules still apply.'
           : 'NED can list App Runner services in '+identity.region+'. Deployment permissions are separate.';
         else if(access==='missing'){
+          void refreshChatRequests();
           result.textContent=github
-            ? connection.workflowOption?(connection.request?'Workflow permission missing. Review the request below.':'Workflow permission missing. Choose Change connection to review expanded access.'):
+            ? connection.workflowOption?(connection.request?'Workflow permission missing. Review the request below.':'Workflow permission missing. Open Reconnect GitHub in chat to review access.'):
            'Ask the GitHub App owner to review workflow permissions.'
-            : 'NED cannot list App Runner services in '+identity.region+'. Ask your AWS administrator to review apprunner:ListServices for '+identity.role+'.';
+            : 'NED cannot list App Runner services in '+identity.region+'. Review apprunner:ListServices with your administrator or open Reconnect AWS in chat to use another role.';
           if(!github&&connection.ongoing){
             const link=node('a','Review role in AWS');
             link.href='https://console.aws.amazon.com/iam/home#/roles/details/'+encodeURIComponent(identity.role);
@@ -436,7 +438,15 @@ export function mountProviderIdentity({document, fetch: request = apiFetch} = {}
         section.append(remove, confirmation);
       }
     } else if (compact&&(provider==='github'||!['sign_in','confirm'].includes(pending.state))) {
-      const review=button('Connect',()=>void openModal({provider,request_id:pending.id},review));
+      const reconnect=status==='connected' && identity && ['github','aws'].includes(provider);
+      if(reconnect && pending.state==='requested'){
+        guidance.textContent=provider==='aws'
+          ? 'Using '+identity.role+' in '+identity.region+'. Choose a role with access or ask your administrator to update this role.'
+          : 'Signed in as '+identity.login+'. '+(connection.workflowOption
+            ? 'For workflow changes, choose Request workflow access. Standard sign-in keeps your current scope.'
+            : 'Choose an account with access or ask the GitHub App owner to review permissions.');
+      }
+      const review=button(reconnect?'Reconnect '+names[provider]:'Connect',()=>void openModal({provider,request_id:pending.id},review));
       review.className = 'provider-primary';
       section.append(review);
     } else if (provider === 'github' && pending.state === 'requested') {
@@ -445,7 +455,7 @@ export function mountProviderIdentity({document, fetch: request = apiFetch} = {}
         if(status==='connected')accessControls(connection,section);
         guidance.textContent='Keep standard access or let NED edit GitHub Actions workflows across repositories this account can write to. Only choose expanded access if needed.';
         section.append(button('Request workflow access',()=>action('start',{workflow:'request',login:identity.login})));
-      }else if (context.startGitHub) queueMicrotask(() => {
+      }else if (context.startGitHub && status!=='connected') queueMicrotask(() => {
         if (isCurrent()) void action('start', {});
       });
     } else if (provider === 'aws' && pending.state === 'requested') {
@@ -600,7 +610,7 @@ export function mountProviderIdentity({document, fetch: request = apiFetch} = {}
       }
     }
     if (pending) {
-      const cancel = button('Cancel connection', () => action('cancel'));
+      const cancel = button(status==='connected' && ['github','aws'].includes(provider)?'Keep current connection':'Cancel connection', () => action('cancel'));
       if ((compact || done) && pollButton) {
         if (timer) section.append(timer);
         const actions = node('div');

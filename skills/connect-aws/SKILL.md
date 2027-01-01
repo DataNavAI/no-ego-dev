@@ -3,6 +3,8 @@ name: connect-aws
 description: Use when a user asks NED to connect, verify, or use an AWS identity through its private provider flow.
 ---
 
+
+- When an active task is blocked by a confirmed missing GitHub or AWS permission, call `request_provider_auth` for that provider even when connected. Reuse one pending card per provider. Point to **Reconnect GitHub** or **Reconnect AWS** only after a successful receipt. Explain the denied action, current identity and least-privilege fix. For GitHub workflow scope choose **Request workflow access** and disclose its reach across writable repositories. For AWS choose an authorized role or have its administrator adjust permissions. Signing in again alone cannot repair a policy. Never start sign-in or change access on the user's behalf. Skip unsolicited cards for optional probes, transient failures, explicit holds and read-only explanations. Verify the originally blocked action after consent.
 # Connect AWS in NED
 
 Before release verify the target account, region and exact service reads through ned identity exec aws. STS identity proves no service permissions. Connections → AWS → Check service access tests App Runner listing only. Try a scoped read of a known service even if listing fails. Check service, domain, operations and stack reads as applicable. Ask an administrator for only the denied actions on the intended target. Preserve the connection, continue independent work and recheck before claiming access.

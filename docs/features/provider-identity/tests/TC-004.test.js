@@ -58,7 +58,7 @@ test('TC-004: mobile Connections dialog presents CLI request, confirms identity,
   now += 5000;
   await expect(github).toContainText('Connected as test-owner');
   await github.getByRole('button', {name: 'Change connection'}).click();
-  await github.getByRole('button', {name: 'Cancel connection'}).click();
+  await github.getByRole('button', {name: 'Keep current connection'}).click();
   await expect(github).toContainText('Connected as test-owner');
 
   await godaddy.getByRole('button', {name: 'Connect', exact: true}).click();
