@@ -63,3 +63,13 @@ test('TC-009: restart reclaims only an abandoned owned login workspace',async t=
  const exited=new Promise(resolve=>worker.once('exit',resolve));worker.kill('SIGKILL');await exited;
  const recovered=createGithubCliAuth({home:f.home,env:{PATH:process.env.PATH},killGraceMs:100});t.after(()=>recovered.close());await recovered.initialize();assert.deepEqual(await f.directories(),[]);assert.equal(recovered.isBusy(),false);
 });
+
+test('TC-009: only an explicit workflow request expands GitHub CLI login',async t=>{
+  const f=await fixture(t);
+  await f.cli.start({},Date.now()+60000,'standard');
+  f.cli.cancel('standard');
+  await f.cli.start({workflow:'request'},Date.now()+60000,'expanded');
+  const log=await f.calls();
+  assert.equal(log[0].args.includes('--scopes'),false);
+  assert.deepEqual(log.at(-1).args.slice(-2),['--scopes','workflow']);
+});

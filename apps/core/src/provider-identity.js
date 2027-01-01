@@ -1,3 +1,4 @@
+import {checkReleaseAccess} from '../../../src/release-access.js';
 import {randomUUID} from 'node:crypto';
 import {createIdentityProviders, IdentityError, providers} from '../../../src/identity-providers.js';
 import {createIdentityStore, identityStatus} from '../../../src/identity-store.js';
@@ -55,6 +56,7 @@ export function createIdentityHandler({home, env, enabled, allowedProviders = pr
     return {
       provider,
       ...identityStatus(record, clock),
+      ...(provider==='github' && !githubClientId && record ? {workflowOption:true}:{}),
       connectionId: record?.id ?? null,
       ...(provider === 'aws' && adapters.awsOngoing.available ? {ongoingAvailable:true} : {}),
       ...(record?.method === 'assume_role' ? {ongoing:true} : {}),
@@ -104,7 +106,7 @@ export function createIdentityHandler({home, env, enabled, allowedProviders = pr
       || (req.method !== 'GET' && req.headers.origin !== origin))
       return fail(403, 'forbidden', 'Access forbidden.');
     const list = req.method === 'GET' && req.url === '/api/identity';
-    const match = /^\/api\/identity\/(github|aws|godaddy)\/(request|start|poll|select|complete|confirm|cancel|disconnect)$/.exec(req.url);
+    const match = /^\/api\/identity\/(github|aws|godaddy)\/(check|request|start|poll|select|complete|confirm|cancel|disconnect)$/.exec(req.url);
     if (!list && !(match && req.method === 'POST')) return fail(404, 'not_found', 'Identity action is unavailable.');
     const [, provider, action] = match || [];
     if (['select','complete'].includes(action) && provider !== 'aws') return fail(404, 'not_found', 'Identity action is unavailable.');
@@ -118,6 +120,14 @@ export function createIdentityHandler({home, env, enabled, allowedProviders = pr
       details(provider, store);
       const current = pending.get(provider);
       const observedId = req.headers['x-ned-identity-id'];
+      if (action==='check') {
+        const record=store.get(provider);
+        if (!record || observedId!==record.id || !['github','aws'].includes(provider) || identityStatus(record,clock).status!=='connected')
+          return fail(409,'changed','Refresh this connection first.');
+        const access=await checkReleaseAccess(provider,record,{adapters,env,request:fetch});
+        if(store.get(provider)?.id!==observedId)return fail(409,'changed','Refresh this connection first.');
+        return send(200,{provider,access});
+      }
       if (!['request', 'disconnect'].includes(action) && (!current || observedId !== current.id)) {
         throw new IdentityError('restart_required', 'This connection request changed. Refresh Settings.', 409);
       }
@@ -139,7 +149,7 @@ export function createIdentityHandler({home, env, enabled, allowedProviders = pr
         end(provider);
       } else if (action !== 'request') {
         if (action === 'start') {
-          const input = await body(req, fields[provider], provider === 'github' ? ['login'] : provider === 'aws' ? ['mode','region','startUrl','account','role','accessKeyId','secretAccessKey'] : []);
+          const input = await body(req, fields[provider], provider === 'github' ? ['login','workflow'] : provider === 'aws' ? ['mode','region','startUrl','account','role','accessKeyId','secretAccessKey'] : []);
           checkActive(provider, current);
           if (!current.device && !current.candidate) {
             await progress(provider, current, async () => {

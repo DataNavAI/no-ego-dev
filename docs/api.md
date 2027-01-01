@@ -639,3 +639,6 @@ The header reflects the requested model. Hermes retains precedence for existing 
 ### Task decision replies
 
 Both blocker mutations accept optional `choices`, a JSON array of 2–4 distinct plain-text replies. Each reply is a nonempty single line up to 120 characters. Whitespace is trimmed and case-only duplicates are rejected. A service or choices marks a user action. A reason alone is passive. The work projection exposes valid choices only on active user blockers. The client drafts a normal referenced Chat message. Sending does not itself change task state, authorize a provider or execute an operation.
+
+### Release access checks
+Private identity POST /api/v1/identity/{github,aws}/check uses the existing origin, identity header and saved connection ID in X-NED-Identity-Id. No body. Returns provider and access (available, missing or unknown), or 409 on a changed or expired record. Checks only GitHub OAuth workflow scope or regional App Runner ListServices. No repository or deployment authorization is inferred. GitHub CLI start accepts optional workflow set to request for explicit expanded sign-in. GitHub App sign-in does not accept this option. See [TC-076](features/communicator/SPEC.md#tc-076-release-recovery-and-explicit-permission-review).

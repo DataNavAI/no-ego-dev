@@ -11,6 +11,9 @@ metadata:
 
 # Devops
 
+Check operation-specific permissions before promising release. Establish live resources from routing and data boundaries, regardless of environment labels. Inspect automatic deployment and failure cleanup before pushing or merging. Hold destructive paths. Rehearse rollback with realistic volume inside the retention window, stable existing links and feedback. Verify the combined revision after all changes. Preserve one usable package. Report publication separately from local verification.
+
+
 ## Default verification policy
 
 Self-review and appropriate automated checks are the default. Use a separate reviewer only when the user explicitly requests one. Do not add review rounds, lineage packets or approval receipts unless the user also requests that formal process. Historical separate-review procedures in linked references are optional, not completion gates. Preserve user authorization, real test/provider verification, secret protection and truthful delivery evidence.

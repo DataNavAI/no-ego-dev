@@ -97,7 +97,7 @@ export function createGithubCliAuth({home,env=process.env,clock=Date.now,spawn=n
       const owner={version:1,id:session.directory.slice(root.length+1),pid:process.pid,birth:fingerprint(process.pid),instance};
       await writeFile(join(session.directory,'owner.json'),JSON.stringify(owner),{mode:0o600,flag:'wx'});
       session.env=privateEnv(session.directory);if(session.cancelled)throw failure();
-      const child=spawn('gh',['auth','login','--hostname','github.com','--git-protocol','https','--web','--insecure-storage','--skip-ssh-key'],{cwd:session.directory,env:session.env,stdio:['ignore','pipe','pipe'],detached:process.platform!=='win32'});session.children.add(child);
+      const child=spawn('gh',['auth','login','--hostname','github.com','--git-protocol','https','--web','--insecure-storage','--skip-ssh-key',...(input.workflow==='request'?['--scopes','workflow']:[])],{cwd:session.directory,env:session.env,stdio:['ignore','pipe','pipe'],detached:process.platform!=='win32'});session.children.add(child);
       let buffer='',bytes=0,code,url;
       const parse=chunk=>{
         if(code&&url||session.cancelled)return;

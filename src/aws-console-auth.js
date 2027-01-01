@@ -36,7 +36,7 @@ export function awsCli(args, env, {launch, signal, input, onOutput, timeout}) {
       if (code === 0 && !failed) resolve(output);
       else {
         const error = unavailable();
-        if (!failed) error.awsCode = stderr.match(/(?:^|\n)An error occurred \(([A-Za-z0-9]+)\) when calling /)?.[1];
+        if (!failed) error.awsCode = stderr.match(/(?:^|\n)(?:aws: \[ERROR\]: )?An error occurred \(([A-Za-z0-9]+)\) when calling /)?.[1];
         reject(error);
       }
     });

@@ -38,6 +38,11 @@ RUN set -eu; \
     rm -rf /tmp/ned-gh.tar.gz "/tmp/gh_2.88.1_linux_${TARGETARCH}"; \
     gh --version
 
+# Offline Korean text for browser screenshots. Verify the Debian archive before installation.
+RUN curl -fsSL https://deb.debian.org/debian/pool/main/f/fonts-nanum/fonts-nanum_20200506-1_all.deb -o /tmp/nanum.deb && \
+    echo '5e86c346e6485b694e1f0ebd27132892fcf014d1b975de4fd21d1654ddf37043  /tmp/nanum.deb' | sha256sum -c - && \
+    dpkg -i /tmp/nanum.deb && rm /tmp/nanum.deb && fc-match :lang=ko | grep -i nanum
+
 # Dedicated NED Python + PyYAML: profile initialization/dashboard patching, separate from Hermes Python.
 RUN /usr/bin/python3 -m venv /opt/ned/python && /opt/ned/python/bin/pip install --no-cache-dir PyYAML==6.0.3
 # npm ci installs NED Node dependencies; approve/rebuild compiles the better-sqlite3

@@ -477,3 +477,16 @@
 }
 .task-choices > button:hover, .task-choices > button:focus-visible { background:#dcefff; }
 #chat-reference-status:not(.sr-only) { grid-column:1/-1; margin:0; font-size:13px; }
+
+#provider-manager #provider-list { display:grid; gap:12px; }
+#provider-manager .provider-connection {
+  min-width:0; padding:14px; border:1px solid #dbe3ec; border-radius:16px;
+  overflow-wrap:anywhere;
+}
+#provider-manager .provider-connection > button {
+  margin:6px 6px 0 0; min-height:44px; font-size:14px; white-space:normal;
+}
+#provider-manager .provider-connection > p { margin:8px 0; }
+#provider-manager .provider-connection > p:empty { display:none; }
+#provider-manager .provider-connection > [role=status] { color:#38536b; }
+#provider-manager .provider-connection > [role=status] a { display:block; padding-block:10px; }

@@ -3,6 +3,16 @@ export function claimLabel(phase){
   return ({reviewing:'Reviewing',attention:'Needs attention',awaiting_verification:'Verifying',failed:'Needs attention',unknown:'Needs review',queued:'Queued',preparing:'Starting',dispatching:'Starting',succeeded:'Verified'})[phase]||'Claimed';
 }
 
+export function taskState(item,fallback){
+  if(item?.status==='working'&&item.executionState==='waiting_for_approval')return 'Waiting for approval';
+  if(item?.status==='claimed'){
+    const phase=item.attemptPhase;
+    if(phase?.state==='cancelled' && Date.parse(item.delivery?.updatedAt)>Date.parse(phase.time))return 'Result ready for review';
+    return claimLabel(phase?.state);
+  }
+  return fallback;
+}
+
 const labels={cancelled:'Cancelled',cancelling:'Cancelling',planned:'Planned',ready:'Ready',working:'In progress',claimed:'Claimed',blocked:'Blocked',done:'Done'};
 const validText=value=>typeof value==='string'&&value.trim()&&value.length<=1000;
 
@@ -35,9 +45,9 @@ export function mountActivity({changed}){
         }
         if(timestamp>now||entries.has(itemId))continue;
         if(now-timestamp>=90000&&timestamp<lastSnapshot&&status!=='working'&&!admitted.has(workKey(owner.id,itemId)))continue;
-        const state=kind==='goal'?goalLabel(itemId,status):status==='claimed'?claimLabel(phase):labels[status];
+        const state=kind==='goal'?goalLabel(itemId,status):taskState(current,status==='claimed'?claimLabel(phase):labels[status]);
         entries.set(itemId,{itemId,status,blocker:current?.blocker,requiresUserAction:current?.blocker?.requiresUserAction,parentId:items.get(itemId)?.parentId,kind,title,time,sequence,phase,projectId:owner.id,projectName:owner.name,
-          label:(kind==='goal'?'Goal':'Task')+' · '+state});
+          waitingApproval:state==='Waiting for approval',label:(kind==='goal'?'Goal':'Task')+' · '+state});
       }
       // A child can be the only recent event for a goal. Carry its clock
       // and reset boundary into the heading, without replaying old siblings.
@@ -94,17 +104,18 @@ export function blockedToggle(document,key,expanded,targets,other){
 }
 
 export function appendChoices(document,parent,work,fromGoals=false){
-  if(work.status!=='blocked'||!work.blocker?.requiresUserAction)return;
+  const approval=work.waitingApproval||work.executionState==='waiting_for_approval';
+  if(!approval&&(work.status!=='blocked'||!work.blocker?.requiresUserAction))return;
   const group=document.createElement('span');
   group.className='task-choices';
   group.setAttribute('role','group');
   group.setAttribute('aria-label','Reply about '+work.title);
-  if(!fromGoals){
+  if(!fromGoals&&!approval){
     const question=document.createElement('span');
     question.textContent=work.blocker.reason.length>200?work.blocker.reason.slice(0,199)+'…':work.blocker.reason;
     group.append(question);
   }
-  for(const choice of work.blocker.choices??['What do you recommend?','Keep this on hold']){
+  for(const choice of approval?['Explain this approval','Find a safe alternative']:work.blocker.choices??['What do you recommend?','Keep this on hold']){
     const button=document.createElement('button');
     button.type='button';
     button.textContent=choice;

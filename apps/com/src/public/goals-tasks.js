@@ -1,4 +1,4 @@
-import {claimLabel,blockedToggle,passiveBlock,appendChoices} from './activity-ui.js';
+import {taskState,claimLabel,blockedToggle,passiveBlock,appendChoices} from './activity-ui.js';
 import {hydrateOutput,openOutput} from './api-client.js';
 import {compareWorkPriority} from './work-plan.js';
 const inactiveExecution={unbound:'No session linked',queued:'Waiting for a worker',inactive:'Session ended',unverified:'Session status unavailable'};
@@ -241,8 +241,10 @@ export function mountGoalTasks({document,fetch}){
       const completed=node('details',undefined,'delivery-completed');completed.dataset.goalKey=key;completed.open=completedOpen.has(key);completed.append(node('summary',[`${complete.length-cancelled} completed`,cancelled?`${cancelled} cancelled`:''].filter(text=>text&&text!=='0 completed').join(' · ')));
       for(const item of [...remaining,...complete]){
         const card=node('article',undefined,'delivery-task');card.dataset.status=item.status;card.dataset.workItem=item.id;
-        const title=node('h4'),reference=button(item.title,()=>document.dispatchEvent(new CustomEvent('ned-reference-work',{detail:{projectId:item.projectId??projectId,itemId:item.sourceId??item.id,title:item.title,projectName:item.projectName}})));reference.className='delivery-task-title';reference.setAttribute('aria-label',`Reference task: ${item.title}`);title.tabIndex=-1;title.dataset.deliveryFocus=`work:${item.id}`;title.setAttribute('aria-label',item.title);title.append(reference);const status=node('span',item.status==='claimed'?claimLabel(item.attemptPhase?.state):states[item.status]||item.status,'delivery-status');
+        const title=node('h4'),reference=button(item.title,()=>document.dispatchEvent(new CustomEvent('ned-reference-work',{detail:{projectId:item.projectId??projectId,itemId:item.sourceId??item.id,title:item.title,projectName:item.projectName}})));reference.className='delivery-task-title';reference.setAttribute('aria-label',`Reference task: ${item.title}`);title.tabIndex=-1;title.dataset.deliveryFocus=`work:${item.id}`;title.setAttribute('aria-label',item.title);title.append(reference);const status=node('span',taskState(item,states[item.status]||item.status),'delivery-status');
         card.append(title,status);
+        if(item.executionState==='waiting_for_approval')
+          appendChoices(document,card,{...item,projectId:item.projectId??projectId,itemId:item.sourceId??item.id},true);
         if(item.status==='blocked'){
           const guidance=node('div',undefined,'delivery-unblock');
           const waiting=prerequisites.get(item.id);

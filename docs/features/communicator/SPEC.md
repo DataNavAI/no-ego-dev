@@ -1396,3 +1396,15 @@ FR-132 / CUJ-051: A user opening a ready, empty chat can choose a business-orien
 ### TC-062 and TC-064 decision replies
 
 For FR-129–130 use the isolated blocker projection and task card fixtures. Reveal a user decision alongside passive waits. Show the reason and plain-text choices in Chat and Goals. Offer clarification and deferral for legacy service blockers. Choosing prepares an editable draft referencing the source task. Preserve unrelated drafts and require Send. Refresh as a passive wait and verify the choices disappear. Check the outgoing project and task IDs. Browser and database fixtures are torn down after each test.
+
+## CUJ-052 — Continuing a release after a permission wait
+FR-133. Owners retain long replies while validated progress arrives. Chat and Goals distinguish paused approvals from active work. A worker cannot wait on its own attempt through WATCH.
+FR-134. Connected owners can test specific release permissions and choose expanded GitHub CLI access without granting it by default.
+
+### TC-076: Release recovery and explicit permission review
+- Journey / requirements: CUJ-052 / FR-133–134
+- Level / automation: integration and served phone browser in tests/TC-076.test.js
+- Given: a synthetic saved login, a simulated mobile session and a managed retry.
+- When: run the case, send progress and comments, WATCH the current attempt, check access on both providers and select expanded sign-in.
+- Then: valid frames renew the idle deadline, self-watch stops on the first read and an approval wait is visible. Show the denied action. Only an explicit request selects workflow access. Missing headers are unknown. Stale checks return 409. No provider payload is exposed.
+- Cleanup: dispose the temporary vault, browser, mocks and database. Live sign-in and publication require separate authorization.

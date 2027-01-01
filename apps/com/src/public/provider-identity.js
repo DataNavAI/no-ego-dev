@@ -204,6 +204,7 @@ export function mountProviderIdentity({document, fetch: request = apiFetch} = {}
         card.replaceChildren(render(connection,{compact:true,current:()=>authGeneration,statusNode:feedback}),feedback);
       }else if(connection.status==='connected'&&connection.identity){
         card.replaceChildren(node('strong',names[provider]+' connected'),node('p','Connected as '+summary(connection.identity)));
+        accessControls(connection,card);
       }else{
         card.replaceChildren(node('strong', names[provider]),
           node('p', expired ? 'Request expired' : 'This request has ended.'),
@@ -269,6 +270,37 @@ export function mountProviderIdentity({document, fetch: request = apiFetch} = {}
     } catch {
       if (epoch === modalGeneration && modal.open) modalStatus.textContent = 'Authorization is unavailable. Try again.';
     }
+  }
+
+  function accessControls(connection,container){
+    const {provider,connectionId,identity}=connection;
+    if(!connectionId||!['github','aws'].includes(provider))return;
+    const github=provider==='github';
+    const result=node('p');
+    result.setAttribute('role','status');
+    const check=button(github?'Check workflow access':'Check service access',async()=>{
+      check.disabled=true;
+      result.textContent='Checking access…';
+      try{
+        const {access}=await api('/'+provider+'/check','POST',undefined,connectionId);
+        if(access==='available') result.textContent=github
+          ? 'Workflow permission granted. Repository rules still apply.'
+          : 'NED can list App Runner services in '+identity.region+'. Deployment permissions are separate.';
+        else if(access==='missing'){
+          result.textContent=github
+            ? connection.workflowOption?'Workflow permission missing. Choose Change connection to review expanded access.':'Ask the GitHub App owner to review workflow permissions.'
+            : 'NED cannot list App Runner services in '+identity.region+'. Ask your AWS administrator to review apprunner:ListServices for '+identity.role+'.';
+          if(!github&&connection.ongoing){
+            const link=node('a','Review role in AWS');
+            link.href='https://console.aws.amazon.com/iam/home#/roles/details/'+encodeURIComponent(identity.role);
+            link.target='_blank';link.rel='noopener noreferrer';
+            result.append(' ',link);
+          }
+        }else result.textContent='Access could not be verified. Check again later.';
+      }catch{result.textContent='Refresh the connection and try again.';}
+      finally{check.disabled=false;}
+    });
+    container.append(check,result);
   }
 
   function render(connection, context = {}) {
@@ -393,6 +425,7 @@ export function mountProviderIdentity({document, fetch: request = apiFetch} = {}
     if (!pending) {
       section.append(button(identity ? 'Change connection' : 'Connect', () => action('request')));
       if (identity) {
+        if(status==='connected')accessControls(connection,section);
         const confirmation = node('div');
         confirmation.hidden = true;
         const remove = button('Disconnect', () => {confirmation.hidden = false; confirm.focus();});
@@ -406,8 +439,11 @@ export function mountProviderIdentity({document, fetch: request = apiFetch} = {}
       review.className = 'provider-primary';
       section.append(review);
     } else if (provider === 'github' && pending.state === 'requested') {
-      section.append(button('Get sign-in code', () => action('start', {})));
-      if (context.startGitHub) queueMicrotask(() => {
+      section.append(button(connection.workflowOption?'Standard sign-in':'Get sign-in code', () => action('start', {})));
+      if(connection.workflowOption){
+        guidance.textContent='Keep standard access or let NED edit GitHub Actions workflows across repositories this account can write to. Only choose expanded access if needed.';
+        section.append(button('Request workflow access',()=>action('start',{workflow:'request',login:identity.login})));
+      }else if (context.startGitHub) queueMicrotask(() => {
         if (isCurrent()) void action('start', {});
       });
     } else if (provider === 'aws' && pending.state === 'requested') {

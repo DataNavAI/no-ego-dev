@@ -1,4 +1,4 @@
-import {claimLabel} from './activity-ui.js';
+import {taskState} from './activity-ui.js';
 
 const labels={planned:'Planned',ready:'Ready',working:'In progress',blocked:'Blocked',done:'Completed',cancelling:'Cancelling',cancelled:'Cancelled'};
 
@@ -22,7 +22,7 @@ function projectSummary(project,goalStates){
   const derived=goalStates.get(id+':'+item.id);
   const status=derived&&derived!=='done'?derived:item.status;
   const kind=['goal','subgoal'].includes(item.type)?'Goal':'Task';
-  const label=status==='claimed'?claimLabel(item.attemptPhase?.state):labels[status];
+  const label=taskState(item,labels[status]);
   const detail=status==='blocked'?item.blocker?.reason:delivery||status==='done'?item.delivery?.impact:'';
   return {id,name,at,itemId:item.id,status,label:kind+' · '+label,title:item.title,detail:detail?.trim()};
 }
