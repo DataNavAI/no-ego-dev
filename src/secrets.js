@@ -96,6 +96,15 @@ export function createSecretStore({home,env=process.env,clock=Date.now,namespace
   return {
     list(){return operation(({db})=>db.prepare('SELECT key,updatedAt FROM secrets ORDER BY key').all());},
     set(name,value,{expected}={}){validateSecretKey(name);validateSecretValue(value);return operation(context=>{checkExpected(context.get(name),context.decrypt,expected);return save(context,name,value);});},
+    updateIdentity(name,update){
+      if(namespace!=='provider-identities')throw new SecretError();
+      validateSecretKey(name);
+      return operation(context=>{
+        const {value,result}=update(context.decrypt(context.get(name)));
+        if(value!==undefined){validateSecretValue(value);save(context,name,value);}
+        return result;
+      });
+    },
     request(name){validateSecretKey(name);return operation(({db})=>{
       const id=randomBytes(32).toString('hex'),expires=clock()+900000;
       db.prepare('DELETE FROM secret_requests WHERE expires<=?').run(clock());

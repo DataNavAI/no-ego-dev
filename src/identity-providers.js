@@ -114,7 +114,7 @@ export function createIdentityProviders({fetch: request = fetch, clock = Date.no
 
   async function awsStart(input, limit, {signal} = {}) {
     if (input.mode === 'access_key') return verifyAwsAccessKey({...input, env, signal});
-    if (input.mode === 'console') return startAwsConsole({region:input.region || 'us-east-1', env, signal, clock, expiresAt:limit});
+    if (['console','ongoing','renew'].includes(input.mode)) return startAwsConsole({region:input.region || 'us-east-1', env, signal, clock, expiresAt:limit,renewable:input.mode!=='console'});
     const {account, role} = input;
     const startUrl = input.startUrl?.trim().replace(/[#?].*$/, '');
     const region = input.region?.trim() || startUrl?.match(/\.portal\.([a-z0-9-]+)\.app\.aws\/?$|\.([a-z0-9-]+)\.portal\.amazonaws\.com\/?$/)?.slice(1).find(Boolean);

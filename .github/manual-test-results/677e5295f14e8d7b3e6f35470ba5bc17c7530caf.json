@@ -1,0 +1,14 @@
+{
+  "candidate_sha": "677e5295f14e8d7b3e6f35470ba5bc17c7530caf",
+  "result": "pass",
+  "tested_at": "2027-01-01T21:54:53+00:00",
+  "environment": "Disposable Debian arm64 NED container with Docker init, unprivileged runtime user, Node v24, Python 3.14, and Chromium",
+  "commands": [
+    "npm run lint",
+    "npm run test:all",
+    "python -m pytest",
+    "node scripts/run-spec-tests.mjs --feature provider-identity",
+    "node --test --test-name-pattern=ongoing docs/features/provider-identity/tests/TC-007.test.js"
+  ],
+  "observations": "Focused exact-candidate provider checks passed, including synthetic AWS rotation across restart, permission probe, expiry, and rejection of a different principal. Reviewed the 390×844 recording frame by frame. At around 0.7 s ongoing sign-in was offered first, around 1.3 s the verified principal and deadline were visible before approval, and from 1.7 s the connected card, renewal reminder, and automatic Chat continuation appeared. Private demo reference and digest are in PR #506. Live provider renewal remains a staging verification step."
+}

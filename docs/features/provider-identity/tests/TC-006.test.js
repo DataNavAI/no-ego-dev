@@ -163,7 +163,7 @@ test('TC-006: an owner using Hub Chat can authorize AWS for a standalone instanc
   const evidence = process.env.NED_UI_EVIDENCE_DIR;
   if(evidence)await page.screenshot({path:join(evidence,'mobile-aws-message.png')});
   await shortcut.click();
-  await expect(settings.getByRole('button',{name:'Continue to AWS'})).toBeFocused();
+  await expect(settings.getByRole('button',{name:'Set up ongoing AWS access'})).toBeFocused();
   await expect(settings.locator('input:visible')).toHaveCount(0);
   await settings.getByRole('button',{name:'Cancel connection'}).click();
   await expect(settings).toBeHidden();
@@ -181,7 +181,7 @@ test('TC-006: an owner using Hub Chat can authorize AWS for a standalone instanc
   await page.context().route('https://us-east-1.signin.aws.amazon.com/v1/authorize?synthetic=1',route=>
     route.fulfill({body:'AWS Console sign-in fixture'}));
   const popup=page.context().waitForEvent('page');
-  await settings.getByRole('button',{name:'Continue to AWS'}).click();
+  await settings.getByRole('button',{name:'Sign in for temporary access'}).click();
   const approval=await popup;
   await expect(approval.getByText('AWS Console sign-in fixture')).toBeVisible();
   await approval.close();

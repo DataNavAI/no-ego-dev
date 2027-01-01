@@ -4,7 +4,7 @@ import {mkdtemp, rm} from 'node:fs/promises';
 import {join} from 'node:path';
 import {tmpdir} from 'node:os';
 import {createIdentityProviders, IdentityError, providers} from './identity-providers.js';
-import {containerAwsIdentityAllowed, createIdentityStore, identityStatus, nativeIdentityAllowed, requireConnection} from './identity-store.js';
+import {containerAwsIdentityAllowed, createIdentityStore, identityStatus, nativeIdentityAllowed, renewedAwsCredentials, requireConnection} from './identity-store.js';
 
 const usage = [
   'Usage: ned identity connect <github|aws|godaddy> --url <private-loopback-COM-origin>',
@@ -54,7 +54,8 @@ async function execute(provider, command, args, {store, adapters, clock, launch,
     throw new IdentityError('unsupported_command', 'Use a supported gh or aws command for the connected provider.');
   }
   const connection = requireConnection(store, provider, clock);
-  const auth = provider === 'github' ? {GH_TOKEN: connection.token} : await adapters.awsCredentials(connection);
+  const auth = connection.method === 'console_login' ? renewedAwsCredentials(store, connection, {env, clock})
+    : provider === 'github' ? {GH_TOKEN: connection.token} : await adapters.awsCredentials(connection);
   const home = await mkdtemp(join(tmpdir(), 'ned-identity-'));
   try {
     return await new Promise((resolve, reject) => {
@@ -114,7 +115,7 @@ export async function runIdentityCli(args, io, dependencies = {}) {
         return 0;
       }
       return await execute(provider, command, rest, {store, adapters, clock,
-        launch: dependencies.identityOptions?.spawn || spawn, env: process.env});
+        launch: dependencies.identityOptions?.spawn || spawn, env: dependencies.env || process.env});
     }
     io.error(usage);
     return 2;
