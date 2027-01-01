@@ -1,0 +1,8 @@
+{
+  "candidate_sha": "5280536c98552954dfbd8701d7da412adb9920d7",
+  "result": "pass",
+  "tested_at": "2027-01-01T23:57:28Z",
+  "environment": "Disposable arm64 NED with synthetic AWS, real CLI child processes and isolated SQLite vault",
+  "commands": ["node --test docs/features/provider-identity/tests/TC-015.test.js"],
+  "observations": "Reviewed private aws-wait.mp4 8e23ae196c01d2ab0fdc5c289e006c68648529855dd87882cace21d518501f92. At 2s the baseline has two concurrent commands. At 7s one reports an unavailable connection. At 14s the candidate passes the same delayed renewal, checking each requested command ran exactly once. No real credentials used."
+}
