@@ -279,3 +279,5 @@ These are manual/evaluation cases, reported NOT RUN by the automated spec runner
 ## Open questions and coverage gaps
 
 Actual outbound message delivery, issue registration, protected-field readback, report atomicity under live failures, provider configuration, profile rollout, deployment and deletion require separately authorized integration/operational evidence. The owner-updates case assesses drafts and conditional procedures, and the standalone communication-eval cases assess supplied messages/evidence. TC-009 separately exercises live Chat intake in an owned disposable runtime; none of these cases certifies actual outbound delivery, production operations or all user domains/languages.
+
+The manual [candidate-recovery scenario](../../../skills/task-management/EVAL.yaml) exercises the communication and unblocker skills with task management. Inspect the simulated owner message for accurate failure symptoms, autonomous verification and an explicit cost ceiling with a no-cost deferral. A local patch alone cannot establish verification of a branch. Remove the synthetic run container after review.

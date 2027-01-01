@@ -6,3 +6,5 @@ description: Use when a task, issue, job, PR, CI run, controller, or delegated w
 # NED skill discovery: unblocker
 
 Read and follow the [canonical skill instructions](../../../skills/unblocker/SKILL.md) before performing this task. This file supplies Codex discovery metadata; all workflow instructions and supporting resources remain in the canonical `skills/unblocker/` folder.
+
+See the canonical skill for autonomous recovery and task-linked decision replies.

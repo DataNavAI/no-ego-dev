@@ -36,7 +36,7 @@ export function mountActivity({changed}){
         if(timestamp>now||entries.has(itemId))continue;
         if(now-timestamp>=90000&&timestamp<lastSnapshot&&status!=='working'&&!admitted.has(workKey(owner.id,itemId)))continue;
         const state=kind==='goal'?goalLabel(itemId,status):status==='claimed'?claimLabel(phase):labels[status];
-        entries.set(itemId,{itemId,status,requiresUserAction:current?.blocker?.requiresUserAction,parentId:items.get(itemId)?.parentId,kind,title,time,sequence,phase,projectId:owner.id,projectName:owner.name,
+        entries.set(itemId,{itemId,status,blocker:current?.blocker,requiresUserAction:current?.blocker?.requiresUserAction,parentId:items.get(itemId)?.parentId,kind,title,time,sequence,phase,projectId:owner.id,projectName:owner.name,
           label:(kind==='goal'?'Goal':'Task')+' · '+state});
       }
       // A child can be the only recent event for a goal. Carry its clock
@@ -93,6 +93,30 @@ export function blockedToggle(document,key,expanded,targets,other){
   return toggle;
 }
 
+export function appendChoices(document,parent,work,fromGoals=false){
+  if(work.status!=='blocked'||!work.blocker?.requiresUserAction)return;
+  const group=document.createElement('span');
+  group.className='task-choices';
+  group.setAttribute('role','group');
+  group.setAttribute('aria-label','Reply about '+work.title);
+  if(!fromGoals){
+    const question=document.createElement('span');
+    question.textContent=work.blocker.reason.length>200?work.blocker.reason.slice(0,199)+'…':work.blocker.reason;
+    group.append(question);
+  }
+  for(const choice of work.blocker.choices??['What do you recommend?','Keep this on hold']){
+    const button=document.createElement('button');
+    button.type='button';
+    button.textContent=choice;
+    button.addEventListener('click',()=>{
+      const {projectId,itemId,title,projectName}=work;
+      document.dispatchEvent(new CustomEvent('ned-reference-work',{detail:{projectId,itemId,title,projectName,reply:true,choice}}));
+    });
+    group.append(button);
+  }
+  parent.append(group);
+}
+
 export function workCard(document,item,expanded){
   const article=document.createElement('article');
   const completed=Boolean(item.tasks);
@@ -119,6 +143,7 @@ export function workCard(document,item,expanded){
   }
   const heading=document.createElement('p');
   heading.append(link(item,item.kind==='task'));
+  if(item.kind==='task')appendChoices(document,heading,item);
   article.append(author);
   const waiting=[];
   if(item.kind==='task'&&passiveBlock(item))waiting.push(heading);
@@ -128,6 +153,7 @@ export function workCard(document,item,expanded){
     const list=document.createElement('ul');
     for(const task of tasks){
       const entry=document.createElement('li');entry.append(link(task,true));
+      if(!completed)appendChoices(document,entry,task);
       if(passiveBlock(task))waiting.push(entry);
       else list.append(entry);
     }

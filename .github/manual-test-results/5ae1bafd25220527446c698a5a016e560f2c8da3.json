@@ -1,0 +1,12 @@
+{
+  "candidate_sha": "5ae1bafd25220527446c698a5a016e560f2c8da3",
+  "result": "pass",
+  "tested_at": "2027-01-01T01:25:08Z",
+  "environment": "Disposable ARM64 NED containers, Chromium desktop and mobile with synthetic project, model simulation with no external project mutations",
+  "commands": [
+    "NED_TASK_VIDEO_DIR=<private> node --test --test-name-pattern='task cards separate' docs/features/communicator/tests/TC-064.test.js",
+    "NED_TASK_MOBILE=1 NED_TASK_VIDEO_DIR=<private> node --test --test-name-pattern='task cards separate' docs/features/communicator/tests/TC-064.test.js",
+    "python -m eval_runner.cli skills/task-management/EVAL.yaml --case candidate-recovery"
+  ],
+  "observations": "Reviewed private recordings under task-decisions/0a3b41a5fe064e216fa2a65fa9981d2c6f15e962. Mobile demo.mp4 SHA256 900bad39a5fef6b1b49ab68ea45d4a6dcdbf1615bc6c21fe5d0f42778778db11 and desktop demo.mp4 SHA256 eb58c26dcbf6fc51be17d3854c5892e862bc75acebaab46b18815a9ed16a2f8e. Around 0:01 Chat displays two replies beside a user decision. At 0:02–03 a selection drafts Friday morning on the correct task. At 0:05 passive work loses its choices. Around 0:08–10 Goals offers the same replies and Keep on hold opens an editable Chat draft. The model evaluation preserves the authorized branch update and new-head verification, reserving approval for a separate paid rehearsal."
+}

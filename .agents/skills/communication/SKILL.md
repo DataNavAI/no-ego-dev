@@ -10,3 +10,5 @@ Read and follow the [canonical skill instructions](../../../skills/communication
 The [feature specification](../../../docs/features/project-communication/SPEC.md) records the message-format and per-draft verification contract.
 
 See the canonical skill for supervised goal progress and completion updates.
+
+See the canonical skill for autonomous recovery and task-linked decision replies.

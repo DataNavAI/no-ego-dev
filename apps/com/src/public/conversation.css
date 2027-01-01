@@ -464,3 +464,16 @@
 .blocked-toggle[aria-expanded=true]::before{transform:rotate(45deg)}
 .blocked-toggle:hover{background:#edf3f9}
 .delivery-blocked:not(:has(>article:not([hidden]))),[data-work-card]>ul:not(:has(>li:not([hidden]))){display:none}
+
+.task-choices {
+  display:flex; flex-wrap:wrap; gap:6px; margin-block:6px 10px;
+  font-size:14px; line-height:1.4; color:var(--base-secondary);
+}
+.task-choices > span { flex-basis:100%; overflow-wrap:anywhere; }
+.task-choices > button, .delivery-unblock .task-choices > button {
+  border:1px solid #b8d5ec; border-radius:18px; background:#f2f8ff;
+  color:#155786; min-height:44px; max-width:100%; padding:8px 14px;
+  font:inherit; font-weight:550; white-space:normal; overflow-wrap:anywhere; cursor:pointer;
+}
+.task-choices > button:hover, .task-choices > button:focus-visible { background:#dcefff; }
+#chat-reference-status:not(.sr-only) { grid-column:1/-1; margin:0; font-size:13px; }

@@ -14,6 +14,7 @@ const values = new Set([
   '--on',
   '--reason',
   '--service',
+  '--choices',
   '--api',
   '--request-id',
   '--file',
@@ -94,7 +95,7 @@ export async function runTaskCli(argv, io, dependencies = {}) {
     const allowed = [...globalFlags];
     if (['create','queue'].includes(action) && !top)
       allowed.push('--parent', '--goal', '--description', '--priority', '--discovered-from');
-    if (action === 'block' && !top) allowed.push('--on', '--reason', '--service');
+    if (action === 'block' && !top) allowed.push('--on', '--reason', '--service', '--choices');
     if (action === 'done' && !top) allowed.push('--reason');
     if (action === 'delivery' && !top && ['task','goal'].includes(command)) allowed.push('--file');
     if (action === 'attempts' && !top && command==='task') allowed.push('--cursor');
@@ -113,8 +114,12 @@ export async function runTaskCli(argv, io, dependencies = {}) {
     }
     if (['init','focus'].includes(action) && command !== 'task') throw new Error(`Use ned task ${action}.`);
     if (action === 'queue' && command !== 'task') throw new Error('Use ned task queue.');
-    if (action === 'block' && (options.on ? options.reason || options.service : !options.reason))
-      throw new Error('Use block --on <id> or block --reason <text> [--service <name>].');
+    if (action === 'block' && (options.on ? options.reason || options.service || options.choices !== undefined : !options.reason))
+      throw new Error('Use block --on <id> or block --reason <text> [--service <name>] [--choices <JSON array>].');
+    if (options.choices !== undefined) {
+      try { options.choices = JSON.parse(options.choices); }
+      catch { throw new Error('Use --choices with a JSON array of replies.'); }
+    }
     if (options.goal !== undefined && (!options.goal || command !== 'task' || options.parent !== undefined))
       throw new Error('Use task create --goal <goal-id> without --parent.');
     if (options['discovered-from'] && command !== 'issue')

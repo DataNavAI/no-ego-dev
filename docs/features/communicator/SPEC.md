@@ -1392,3 +1392,7 @@ FR-132 / CUJ-051: A user opening a ready, empty chat can choose a business-orien
 - Then: the starter fills and focuses the composer with no request sent. A standalone NED offers no picker. Keyboard dismissal restores focus, and an unrelated message cannot navigate. In the desktop empty fixture the chat room uses the available width and the project panel opens on demand. Closing restores focus and is retained after reload. In a populated desktop fixture explicit open and close also survive reload, and mobile panel navigation does not change the saved desktop choice.
 - Cleanup: close the browser and erase only the test-owned fixture.
 - Pass evidence: browser assertions for the supported variants. Live hosted sign-in is separate.
+
+### TC-062 and TC-064 decision replies
+
+For FR-129–130 use the isolated blocker projection and task card fixtures. Reveal a user decision alongside passive waits. Show the reason and plain-text choices in Chat and Goals. Offer clarification and deferral for legacy service blockers. Choosing prepares an editable draft referencing the source task. Preserve unrelated drafts and require Send. Refresh as a passive wait and verify the choices disappear. Check the outgoing project and task IDs. Browser and database fixtures are torn down after each test.

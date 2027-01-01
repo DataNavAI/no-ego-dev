@@ -1,4 +1,5 @@
 import {openNedDatabaseReadOnly,resolveDatabasePath} from '../../../src/database.js';
+import {validChoices} from '../../../src/tasks.js';
 import {ProjectError} from '../../../src/project-error.js';
 import {readDelivery,trackedTime} from './delivery.js';
 export function readWorkspace(databasePath=resolveDatabasePath()){
@@ -37,7 +38,9 @@ function blockerGuidance(value){
   try{
     const blocker=JSON.parse(value);
     if(typeof blocker?.reason==='string'&&blocker.reason.length<=20000&&blocker.reason.trim()){
-      return {reason:blocker.reason.trim(),requiresUserAction:blocker.requiresUserAction===true};
+      const requiresUserAction=blocker.requiresUserAction===true;
+      return {reason:blocker.reason.trim(),requiresUserAction,
+        ...(requiresUserAction&&validChoices(blocker.choices)?{choices:blocker.choices}:{})};
     }
   }catch{/* Older or malformed records still render as blocked. */}
   return null;

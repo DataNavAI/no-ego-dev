@@ -50,7 +50,7 @@ export async function createTaskApiClient({project=process.cwd(),actor=`human:${
     if(context?.runtime!==hash(runtime)||context?.database!==hash(database))throw failure('core_context_mismatch','NED API runtime or database does not match this CLI context. Select the same NED_AGENT_HOME and database; no command was sent.');
     const client={dashboardRequest:(id,method,input)=>request('dashboards/'+encodeURIComponent(id),input,{method,envelope:false,appField:'dashboard'}),previewRequest:(method,input)=>request('preview',input,{method,envelope:false}),close:async()=>{await server?.close();}};
     for(const operation of methods)client[operation]=(...args)=>{
-      if(operation==='blockTask')args=[args[0],Object.fromEntries(['on','reason','service'].filter(key=>args[1]?.[key]!==undefined).map(key=>[key,args[1][key]]))];
+      if(operation==='blockTask')args=[args[0],Object.fromEntries(['on','reason','service','choices'].filter(key=>args[1]?.[key]!==undefined).map(key=>[key,args[1][key]]))];
       return request('task-management',{project:path.resolve(project),actor,operation,args});
     };
     return client;

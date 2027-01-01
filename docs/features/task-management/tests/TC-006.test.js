@@ -52,3 +52,19 @@ test('TC-006: explicit user-action blockers and recovery with remaining dependen
     2,
   );
 });
+
+test('TC-006: CLI saves bounded decision choices, rejects ambiguous input and clears the decision',async t=>{
+  const f=await fixture(t),s=await f.service();
+  const task=await s.createItem('task',{title:'Schedule rehearsal'});
+  const choices=['Use the free sandbox','Wait for capacity'];
+  const result=await f.cli(['task','block',task.id,'--reason','Which environment?','--choices',JSON.stringify(choices),'--json']);
+  assert.equal(result.code,0,result.stderr.join(' '));
+  const saved=(await s.getItem(task.id)).blocker;
+  assert.deepEqual(saved,{reason:'Which environment?',service:null,requiresUserAction:true,choices});
+  for(const invalid of [null,'yes',[],['one'],['A',' a '],['one','two','three','four','five'],['a','b\nc'],['A',2],['A','b'.repeat(121)]]){
+    await assert.rejects(s.blockTask(task.id,{reason:'Replace',choices:invalid}),error=>error.code==='invalid_blocker');
+  }
+  assert.deepEqual((await s.getItem(task.id)).blocker,saved);
+  await s.unblockTask(task.id);
+  assert.equal((await s.getItem(task.id)).blocker,null);
+});

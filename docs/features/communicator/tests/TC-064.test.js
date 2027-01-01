@@ -417,7 +417,7 @@ test('TC-064: task cards separate long titles from status and open the selected 
     {id:'goal',parentId:null,type:'goal',status:'planned',title:'Restore reliable news comparisons'},
     {id:'deploy',type:'task',parentId:'goal',status:'blocked',title:'Deploy the fix with monitored rollback'},
     {id:'check',type:'task',parentId:'goal',status:'working',title:'Rehearse the update locally and verify rollback readiness'},
-    {id:'approval',type:'task',parentId:'goal',status:'blocked',title:'Approve the release',blocker:{requiresUserAction:true,reason:'Confirm the release window.'}},
+    {id:'approval',type:'task',parentId:'goal',status:'blocked',title:'Approve the release',blocker:{requiresUserAction:true,reason:'Which release window should I plan for?',choices:['Friday morning','Keep on hold']}},
   ].map(item=>({...item,priority:2,createdAt:time,dependsOn:[]}));
   const extras=['Verify the health check','Confirm feed freshness','Validate headlines','Check the mobile layout','Review duplicate articles','Test the news archive','Check the alert delivery'];
   for(const [index,title] of extras.entries())items.push({...items[1],id:'wait-'+index,title});
@@ -433,7 +433,7 @@ test('TC-064: task cards separate long titles from status and open the selected 
   const update=page.locator('#transcript .work-update');
   const pause=async()=>{if(dir)await page.waitForTimeout(1300);};
   const toggle=update.locator('.blocked-toggle');
-  const tasks=update.locator('li button');
+  const tasks=update.locator('li button.task-card');
   const deploy=tasks.filter({hasText:items[1].title});
   await expect(toggle).toHaveText('8 other blocked tasks');
   await expect(toggle).toHaveAttribute('aria-expanded','false');
@@ -448,6 +448,14 @@ test('TC-064: task cards separate long titles from status and open the selected 
   await refresh();
   await expect(toggle).toHaveText('1 other blocked task');
   await expect(deploy).toBeHidden();
+  const draft=page.locator('#chat-message');
+  const friday=update.getByRole('button',{name:'Friday morning'});
+  await friday.click();
+  await expect(draft).toHaveValue('Friday morning');
+  await expect(page.locator('#chat-task-references')).toContainText(items[3].title);
+  await pause();
+  await page.getByRole('button',{name:'Cancel reply'}).click();
+  await draft.fill('');
   await toggle.click();
   await expect(deploy).toBeVisible();
   await expect(tasks.locator('.work-status')).toHaveText(['Task · In progress','Needs your input','Task · Blocked']);
@@ -465,6 +473,7 @@ test('TC-064: task cards separate long titles from status and open the selected 
   items[3].blocker.requiresUserAction=false;
   await refresh();
   await expect(toggle).toHaveText('2 blocked tasks');
+  await expect(friday).toHaveCount(0);
   await expect(toggle).toHaveAttribute('aria-expanded','true');
   await expect(deploy).toBeVisible();
   await expect(toggle).toBeFocused();
@@ -491,4 +500,18 @@ test('TC-064: task cards separate long titles from status and open the selected 
   await refresh();
   await expect(disclosure).toHaveCount(0);
   await expect(panel.getByText(items[1].title)).toBeVisible();
+  await panel.getByRole('button',{name:'Keep on hold'}).click();
+  await expect(draft).toBeFocused();
+  await expect(draft).toHaveValue('Keep on hold');
+  await expect(page.locator('#chat-task-references')).toContainText(items[3].title);
+  await pause();
+  await draft.fill('My original draft');
+  await friday.click();
+  await expect(draft).toHaveValue('My original draft');
+  await expect(page.locator('#chat-reference-status')).toContainText('clear your current draft');
+  await draft.fill('Keep this on hold until Monday');
+  await page.route('**/chat',route=>route.fulfill({status:409,json:{error:'test'}}));
+  const sent=page.waitForRequest(request=>request.method()==='POST'&&request.url().endsWith('/chat'));
+  await page.locator('#chat-send').click();
+  assert.deepEqual((await sent).postDataJSON(),{input:'Keep this on hold until Monday',references:[{projectId:'news',itemId:'approval'}]});
 });

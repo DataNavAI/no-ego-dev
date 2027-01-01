@@ -9,3 +9,5 @@ Its evaluation uses ordinary new-work, follow-up, resume, blocker and explanatio
 The canonical skill distinguishes approval-only planning, existing-task recovery and delegated execution; SOUL.md defers to it for the lifecycle.
 
 See the canonical skill for supervised goal progress and completion updates.
+
+See the canonical skill for autonomous recovery and task-linked decision replies.
