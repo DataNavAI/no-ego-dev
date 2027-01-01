@@ -254,10 +254,13 @@ read-only `updatedAt`). Omitted impact, estimates and outputs reset. Example:
 Impact is one line≤240characters; `remainingSeconds` is null or0–31,536,000;
 `estimatedFinish` is null or canonical UTC ISO with milliseconds. Include≤3
 outputs, unique ASCII IDs1–64characters, titles1–120characters. Documents use
-`kind:"document"` and `text`≤16,384characters. Images use `kind:"image"` and an
+`kind:"document"` and `text`≤32,768 characters. For a private review handoff, use a single
+plain-text unified diff with a safe filename like release.patch or release.diff
+(up to 256 KiB UTF-8). Verify the downloaded bytes against the original.
+Never send split base64 chunks or an internal path to an owner. Images use `kind:"image"` and an
 actual PNG/JPEG base64 `image` data URI≤32,768characters; no paths, remote URLs,
 SVG or HTML. Core validates/normalizes images; the complete HTTP body must fit
-64KiB, so keep files smaller. Store temporary delivery files outside the repo;
+512 KiB for delivery only. Store temporary delivery files outside the repo;
 exclude secrets, private logs and unapproved conversation content. Read back the
 saved record after publication. Updating with a new request key intentionally
 replaces the old record; do not reuse an old key for changed metadata.

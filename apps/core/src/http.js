@@ -1,3 +1,4 @@
+import {deliveryBytes} from './delivery-limits.js';
 import {authorized,coreNamespace} from './auth.js';
 
 const prefix='/api/core/v1';
@@ -6,9 +7,11 @@ const fail=(status,code,message)=>Object.assign(new Error(message),{status,code}
 const schemas={cancelTask:[],setDelivery:['impact','remainingSeconds','estimatedFinish','outputs'],createGoal:['title','description','priority','parentId'],createTask:['title','description','priority','parentId'],enroll:['enabled'],createAttempt:['instructions','role','supervise','operatorRestart'],block:['reason','service','choices'],unblock:[],complete:['evidence'],stop:[],verify:['accepted','evidence'],resolve:['outcome','acknowledgeUncertainSideEffects','evidence'],retry:['instructions'],createAutomation:['kind','intervalSeconds','target','overlapPolicy'],updateAutomation:['revision','enabled','intervalSeconds','target','overlapPolicy'],trigger:[],requestReconcile:[]};
 async function body(req,operation){
   if(!/^application\/json(?:\s*;\s*charset=utf-8)?$/i.test(req.headers['content-type']||''))throw fail(400,'invalid_request','JSON content type required.');
+  const limit=['setDelivery','taskCommand'].includes(operation)?deliveryBytes:65536;
   let bytes=0;const chunks=[];
-  for await(const chunk of req){bytes+=chunk.length;if(bytes>65536)throw fail(413,'request_too_large','Request exceeds limit.');chunks.push(chunk);}
+  for await(const chunk of req){bytes+=chunk.length;if(bytes>limit)throw fail(413,'request_too_large','Request exceeds limit.');chunks.push(chunk);}
   let value;try{value=JSON.parse(Buffer.concat(chunks).toString('utf8'));}catch{throw fail(400,'invalid_request','Invalid JSON.');}
+  if(bytes>65536&&operation==='taskCommand'&&value?.operation!=='setDelivery')throw fail(413,'request_too_large','Request exceeds limit.');
   if(!value||Array.isArray(value)||typeof value!=='object'||Object.keys(value).some(key=>!(operation==='taskCommand'?taskFields:schemas[operation]).includes(key)))throw fail(400,'invalid_request','Invalid request fields.');
   const key=req.headers['idempotency-key'];
   if(typeof key!=='string'||!/^[\x21-\x7e]{1,128}$/.test(key))throw fail(400,'invalid_idempotency_key','Idempotency-Key required.');

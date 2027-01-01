@@ -228,3 +228,5 @@ Core stores optional user decision replies with explicit task blockers. Chat and
 
 ### Release recovery
 The [communicator](features/communicator/SPEC.md#tc-076-release-recovery-and-explicit-permission-review) resets its ten-minute idle deadline on identified chat stream events. Comments do not renew it. The current worker run determines approval state. Planner takeover evidence needs review until the underlying claim closes. WATCH rejects the worker's own session. Connection checks are operator-initiated read-only probes behind the private identity boundary. They persist no permission grant or provider response.
+
+The [delivery tests](features/communicator/SPEC.md) cover single-file patch handoff and explicit download. The [local update protocol](features/standalone-container/RUNBOOK.md) verifies the previous read-only AWS workload binding before and after a deployment.

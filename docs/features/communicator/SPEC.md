@@ -1397,6 +1397,8 @@ FR-132 / CUJ-051: A user opening a ready, empty chat can choose a business-orien
 
 For FR-129–130 use the isolated blocker projection and task card fixtures. Reveal a user decision alongside passive waits. Show the reason and plain-text choices in Chat and Goals. Offer clarification and deferral for legacy service blockers. Choosing prepares an editable draft referencing the source task. Preserve unrelated drafts and require Send. Refresh as a passive wait and verify the choices disappear. Check the outgoing project and task IDs. Browser and database fixtures are torn down after each test.
 
+TC-042 also verifies a single UTF-8 review patch from authenticated delivery through the Goals download. Keep ordinary documents at 32,768 characters. Reject unsafe patch filenames for larger bodies, patches above 256 KiB and delivery envelopes above 512 KiB. Compare the downloaded bytes with the supplied synthetic Korean content. Remove the browser fixture after the test.
+
 ## CUJ-052 — Continuing a release after a permission wait
 FR-133. Owners retain long replies while validated progress arrives. Chat and Goals distinguish paused approvals from active work. A worker cannot wait on its own attempt through WATCH.
 FR-134. Connected owners can test specific release permissions and choose expanded GitHub CLI access without granting it by default.

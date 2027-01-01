@@ -53,6 +53,13 @@ test('TC-042: delivery metadata is validated, idempotent, durable and project sc
   assert.equal((await put(documentOfSize(32768),'max-document')).status,200);
   assert.equal((await put(documentOfSize(32769),'oversize-document')).status,400);
   assert.equal((await(await fetch(app.url+base+'/outputs/source')).text()).length,32768);
+  const text='diff --git a/a b/a\n'+'+뉴스\n'.repeat(16000);
+  const patch={id:'repair',kind:'document',title:'release.patch',text};
+  assert.equal((await put({outputs:[patch]},'review-patch')).status,200);
+  assert.equal(await(await fetch(app.url+base+'/outputs/repair')).text(),text);
+  assert.equal((await put({outputs:[{...patch,text:'한'.repeat(90000)}]},'too-large-patch')).status,400);
+  assert.equal((await put({outputs:[{...patch,title:'../a.patch'}]},'unsafe-patch')).status,400);
+  assert.equal((await put({outputs:[{...patch,text:'x'.repeat(524289)}]},'oversize-envelope')).status,413);
 });
 
 test('TC-042: attempts paginate and only persisted same-gateway session bindings permit log reads',async t=>{
@@ -83,14 +90,16 @@ test('TC-042: attempts paginate and only persisted same-gateway session bindings
 });
 
 test('TC-042: compact task pane progressively discloses outputs and logs, preserving chat and project isolation',async t=>{
-  const f=await browserChat(t);await f.ready();const {page}=f;
+  const dir=process.env.NED_HANDOFF_VIDEO;
+  const f=await browserChat(t,{recordVideo:dir?{dir}:undefined});await f.ready();const {page}=f;
+  const repair='diff --git a/news b/news\n'+'+뉴스\n'.repeat(16000);
   const item=(id,type,status,parentId=null)=>({id,title:id,type,status,parentId,priority:2,createdAt:'2026-11-18',dependsOn:[]});
   const work={projectId:'alpha',items:[item('Launch','goal','planned'),{...item('Checkout','task','working','Launch'),delivery:{trackedSeconds:1440,remainingSeconds:1200,outputs:[{id:'brief',title:'Short plan',kind:'document'}]}},item('Review','task','ready','Launch'),item('Done','task','done','Launch')]};
   let release,hold=false,visible=true,attemptState='running',resultText='Current result',failOlder=true;
   await page.route('**/api/v1/projects',route=>route.fulfill({json:{projects:[{id:'alpha',name:'Alpha'},{id:'beta',name:'Beta'}]}}));
   await page.route('**/api/v1/projects/*',route=>route.fulfill({json:{preview:{status:'unconfigured'}}}));
   await page.route('**/api/v1/projects/work',route=>route.fulfill({json:{projects:[{id:'alpha',name:'Alpha',items:visible?work.items:[]},{id:'beta',name:'Beta',items:[]}]}}));
-  await page.route('**/api/v1/projects/alpha/tasks/Checkout?offset=*',async route=>{if(hold)await new Promise(resolve=>{release=resolve;});await route.fulfill({json:{projectId:'alpha',taskId:'Checkout',impact:'Reduce purchase abandonment.',outputs:[{id:'brief',title:'Short plan',kind:'document',text:'<script>not executable</script>\nMake payment easier.'}],attempts:[{id:'attempt',number:1,state:'running'}],nextOffset:null}});});
+  await page.route('**/api/v1/projects/alpha/tasks/Checkout?offset=*',async route=>{if(hold)await new Promise(resolve=>{release=resolve;});await route.fulfill({json:{projectId:'alpha',taskId:'Checkout',impact:'Reduce purchase abandonment.',outputs:[{id:'brief',title:'Short plan',kind:'document',text:'<script>not executable</script>\nMake payment easier.'},{id:'review',title:'release.patch',kind:'document',text:repair}],attempts:[{id:'attempt',number:1,state:'running'}],nextOffset:null}});});
   await page.route('**/api/v1/projects/alpha/tasks/Checkout/attempts/attempt',route=>route.fulfill({json:{projectId:'alpha',attempt:{state:attemptState,resultText,sessions:[{sessionId:'session',role:'worker',workerIndex:0}]}}}));
   await page.route('**/api/v1/projects/alpha/tasks/Checkout/attempts/attempt/sessions/session/messages?offset=*',route=>{const offset=Number(new URL(route.request().url()).searchParams.get('offset'));if(offset===50&&failOlder){failOlder=false;return route.fulfill({status:503,json:{}});}return route.fulfill({json:{projectId:'alpha',data:offset===0?Array.from({length:50},(_,index)=>({id:`msg${index+50}`,role:'assistant',content:`Visible log message ${index+50}`})):[{id:'msg0',role:'assistant',content:'Older message'}]}});});
   await page.route('**/api/v1/workspace/events',route=>route.fulfill({contentType:'text/event-stream',body:'data: {"projects":[{"id":"alpha","name":"Alpha"},{"id":"beta","name":"Beta"}]}\n\n'}));
@@ -104,6 +113,16 @@ test('TC-042: compact task pane progressively discloses outputs and logs, preser
   await page.screenshot({path:join(process.env.NED_UI_EVIDENCE_DIR||tmpdir(),'goals-tasks-compact-1280.png')});
   await panel.locator('article').filter({has:page.getByRole('heading',{name:'Checkout',exact:true})}).locator('.delivery-details>summary').click();
   await expect(panel.getByText('24m tracked · ~20m left')).toBeVisible();
+  const openPatch=panel.getByText('release.patch',{exact:true});
+  await openPatch.click();
+  const save=panel.getByRole('button',{name:'Download release.patch'});
+  await save.scrollIntoViewIfNeeded();
+  if(dir)await page.waitForTimeout(1800);
+  const [download]=await Promise.all([page.waitForEvent('download'),save.click()]);
+  assert.equal(download.suggestedFilename(),'release.patch');
+  const fs=await import('node:fs/promises');
+  assert.equal(await fs.readFile(await download.path(),'utf8'),repair);
+  await openPatch.click();
   await expect(panel).toContainText('Reduce purchase abandonment.');await panel.getByText('Short plan',{exact:true}).last().click();await expect(panel.locator('pre').first()).toContainText('<script>not executable</script>');
   await panel.getByText('Attempt 1 · running',{exact:true}).click();await panel.getByRole('button',{name:'Session log · worker 0'}).click();await panel.getByText('assistant · msg50',{exact:true}).click();await expect(panel).toContainText('Visible log message 50');
   await panel.getByRole('button',{name:'Older session messages',exact:true}).click();await expect(panel.getByRole('button',{name:'Retry session log',exact:true})).toBeEnabled();await panel.getByRole('button',{name:'Retry session log',exact:true}).click();

@@ -1,3 +1,4 @@
+import {deliveryBytes} from '../../core/src/delivery-limits.js';
 import {createHash,randomUUID} from 'node:crypto';
 import path from 'node:path';
 import os from 'node:os';
@@ -32,7 +33,8 @@ export async function createTaskApiClient({project=process.cwd(),actor=`human:${
     let response,payload;
     try{
       const body=input===undefined?undefined:JSON.stringify(input);
-      if(body&&Buffer.byteLength(body)>65536)throw failure('request_too_large','Task request exceeds 64 KiB.');
+      const limit=route==='task-management'&&input?.operation==='setDelivery'?deliveryBytes:65536;
+      if(body&&Buffer.byteLength(body)>limit)throw failure('request_too_large','Task request exceeds '+limit/1024+' KiB.');
       response=await fetch(`${origin}/api/v1/${route}`,{method,headers:{authorization:`Bearer ${credential}`,...(body?{'content-type':'application/json','idempotency-key':key,origin}:{})},body,redirect:'error',signal:AbortSignal.timeout(15000)});
       payload=await response.json();
     }catch(error){

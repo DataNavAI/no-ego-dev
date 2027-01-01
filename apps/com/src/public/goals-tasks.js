@@ -44,6 +44,17 @@ export function mountGoalTasks({document,fetch}){
         link.setAttribute('aria-label',`Open ${output.title} in a new tab`);
         link.addEventListener('click',event=>void openOutput(event,resource));
         preview.append(link);
+        if(output.kind==='document'&&/^[\w-][\w.-]*\.(patch|diff)$/i.test(output.title)&&typeof output.text==='string'){
+          const download=node('button','Download '+output.title,'delivery-output');
+          download.type='button';
+          download.addEventListener('click',()=>{
+            const file=node('a');
+            const url=URL.createObjectURL(new Blob([output.text],{type:'text/plain;charset=utf-8'}));
+            file.href=url;file.download=output.title;file.click();
+            setTimeout(()=>URL.revokeObjectURL(url),60000);
+          });
+          preview.append(download);
+        }
         if(output.kind==='image'){const image=node('img');image.alt=output.title;image.loading='lazy';preview.append(image);hydrateOutput(image,resource);}
         else if(output.kind==='document')preview.append(node('pre',output.text||''));
         outputs.append(preview);
