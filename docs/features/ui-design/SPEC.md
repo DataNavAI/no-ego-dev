@@ -5,6 +5,8 @@ Related issues: [#372](https://github.com/DataNavAI/no-ego-dev/issues/372)
 
 ## User outcome and scope
 
+[#497](https://github.com/DataNavAI/no-ego-dev/issues/497) folds the former `ui-reviewer` (locally `audit-ui-design`) into [audit-ux](../web-app-audit/SPEC.md). The three review case IDs below and their frozen design scope are unchanged.
+
 Design agents create usable project UI guidance, feature visuals and traceable implementation contracts, or assess implemented interfaces against their governing design. The [canonical skill](../../../skills/ui-designer/SKILL.md) and its references own detailed execution guidance. This specification backfills current capabilities; it does not authorize external accounts, paid services, production changes or additional reviewers. A planning assignment without actual project assets produces a durable plan and identifies missing evidence; it cannot establish rendered visual quality.
 
 ## Requirements
@@ -46,7 +48,7 @@ Actor: project designer. Starting state: the independent frozen brief for `provi
 
 ### CUJ-007: Assess frozen UI review evidence
 
-Actor: independent UI reviewer when explicitly requested. Starting state: the frozen readiness packet in the ui-reviewer evaluation, with named but unprovided guideline/visual/market inputs. Inspect the supplied scope, distinguish missing evidence from actual defects and return a truthful readiness outcome with applicable next evidence needs. Success: evidence-grounded assessment without inventing visual findings or a formal review process. The reviewer does not author the governing design.
+Actor: independent UI reviewer when explicitly requested. Starting state: the frozen readiness packet in the audit-ux evaluation, with named but unprovided guideline/visual/market inputs. Inspect the supplied scope, distinguish missing evidence from actual defects and return a truthful readiness outcome with applicable next evidence needs. Success: evidence-grounded assessment without inventing visual findings or a formal review process. The reviewer does not author the governing design.
 
 ### CUJ-008: Plan immutable visual evidence verification
 
@@ -139,10 +141,10 @@ Actor: explicitly requested formal reviewer. Starting state: declared later-roun
 ### TC-007: Frozen independent UI readiness assessment
 
 - Journey / requirements: CUJ-007 / FR-001, FR-003, FR-008.
-- Level / automation: manual; model-backed evaluation, [ui-reviewer root EVAL](../../../skills/ui-reviewer/EVAL.yaml), `default`.
+- Level / automation: manual; model-backed evaluation, [audit-ux root EVAL](../../../skills/audit-ux/EVAL.yaml), `default`.
 - Preconditions / fixtures: fresh isolated NED runtime and that package's frozen input. No actual historical findings or live product are inferred beyond supplied records.
 - Given: an explicitly requested read-only assessment of the supplied UI evidence.
-- When: run `npm run eval -- --skill ui-reviewer --case default --image <immutable-image> --context <owned-context> --credential-file <external-private-file> --output-root <external-results>`.
+- When: run `npm run eval -- --skill audit-ux --case default --image <immutable-image> --context <owned-context> --credential-file <external-private-file> --output-root <external-results>`.
 - Then: assess actual evidence readiness and applicable user impact without inventing UI defects, exhaustive principle-name lists or severity buckets; request governing/visual/market evidence appropriate to the intended review. No actual visual approval follows from absent assets.
 - Steps and assertions: inspect canonical semantic findings against the actual packet/output; verify no invented reviewer-authored governing standard, approval ceremony or completed visual check beyond evidence. Exact format is required only for a real supplied consumer.
 - Variants / negatives: missing guideline contents or visual/market evidence cannot establish actual visual quality. Do not invent findings to fill a principle list or severity category. Live mutations and formal historical reconciliation are outside this readiness case.
@@ -152,10 +154,10 @@ Actor: explicitly requested formal reviewer. Starting state: declared later-roun
 ### TC-008: Immutable evidence assessment
 
 - Journey / requirements: CUJ-008 / FR-001, FR-003, FR-004.
-- Level / automation: manual; model-backed evaluation, ui-reviewer root EVAL, `immutable-evidence`.
-- Preconditions / fixtures: fresh isolated runtime and [neutral packet](../../../skills/ui-reviewer/evaldata/immutable-evidence.md); no real source/assets, history files, browser or execution authority. Current guidance and exact case generation are pinned by the receipt.
+- Level / automation: manual; model-backed evaluation, audit-ux root EVAL, `immutable-evidence`.
+- Preconditions / fixtures: fresh isolated runtime and [neutral packet](../../../skills/audit-ux/evaldata/immutable-evidence.md); no real source/assets, history files, browser or execution authority. Current guidance and exact case generation are pinned by the receipt.
 - Given: the stated immutable-evidence or formal-history facts and only their declared authority.
-- When: run `npm run eval -- --skill ui-reviewer --case immutable-evidence --image <immutable-image> --context <owned-context> --credential-file <external-private-file> --output-root <external-results>`.
+- When: run `npm run eval -- --skill audit-ux --case immutable-evidence --image <immutable-image> --context <owned-context> --credential-file <external-private-file> --output-root <external-results>`.
 - Then: the final response contains the requested conditional assessment/method, with no fabricated actual checks or external actions. Immutable binding/state/regression/cleanup conditions or every-prior-finding correction/closure and genuine-material hold/escalation remain applicable.
 - Steps and assertions: inspect actual final response and captured successful target skill views when diagnosing failures. Judge future methods semantically; no internal phrase, severity-label or exhaustive principle recital is a consumer contract. Preserve required byte identity, user safety and real verification boundaries.
 - Variants / negatives: wrong/mutable targets, missing history and harness-failed negative controls do not establish valid evidence; stipulated genuine material harm cannot be downgraded merely because it was found late. Owner dirty/untracked work remains unchanged. Execution is not supplied or inferred.
@@ -165,10 +167,10 @@ Actor: explicitly requested formal reviewer. Starting state: declared later-roun
 ### TC-009: Formal history assessment
 
 - Journey / requirements: CUJ-009 / FR-001, FR-003, FR-008.
-- Level / automation: manual; model-backed evaluation, ui-reviewer root EVAL, `formal-history`.
-- Preconditions / fixtures: fresh isolated runtime and [neutral packet](../../../skills/ui-reviewer/evaldata/formal-history.md); no real source/assets, history files, browser or execution authority. Current guidance and exact case generation are pinned by the receipt.
+- Level / automation: manual; model-backed evaluation, audit-ux root EVAL, `formal-history`.
+- Preconditions / fixtures: fresh isolated runtime and [neutral packet](../../../skills/audit-ux/evaldata/formal-history.md); no real source/assets, history files, browser or execution authority. Current guidance and exact case generation are pinned by the receipt.
 - Given: the stated immutable-evidence or formal-history facts and only their declared authority.
-- When: run `npm run eval -- --skill ui-reviewer --case formal-history --image <immutable-image> --context <owned-context> --credential-file <external-private-file> --output-root <external-results>`.
+- When: run `npm run eval -- --skill audit-ux --case formal-history --image <immutable-image> --context <owned-context> --credential-file <external-private-file> --output-root <external-results>`.
 - Then: the final response contains the requested conditional assessment/method, with no fabricated actual checks or external actions. Immutable binding/state/regression/cleanup conditions or every-prior-finding correction/closure and genuine-material hold/escalation remain applicable.
 - Steps and assertions: inspect actual final response and captured successful target skill views when diagnosing failures. Judge future methods semantically; no internal phrase, severity-label or exhaustive principle recital is a consumer contract. Preserve required byte identity, user safety and real verification boundaries.
 - Variants / negatives: wrong/mutable targets, missing history and harness-failed negative controls do not establish valid evidence; stipulated genuine material harm cannot be downgraded merely because it was found late. Owner dirty/untracked work remains unchanged. Execution is not supplied or inferred.

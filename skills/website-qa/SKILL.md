@@ -7,7 +7,7 @@ license: MIT
 metadata:
   hermes:
     tags: [no-ego-dev, qa, website, browser-testing, regression-testing]
-    related_skills: [qa, ui-reviewer, coder, devops]
+    related_skills: [qa, audit-ux, coder, devops]
 ---
 
 # Website QA
@@ -36,7 +36,7 @@ Use this skill when:
 - A release candidate needs a website smoke, focused non-smoke regression, or full QA run.
 - A team needs to determine whether a critical user journey is blocked in a real browser.
 
-For non-website QA, use `qa`. For source-level unit/integration testing, use `coder`. For design-system critique without executing the product contract, use `ui-reviewer`.
+For non-website QA, use `qa`. For source-level unit/integration testing, use `coder`. For design-system critique without executing the product contract, use `audit-ux`.
 
 ## Canonical Core QA Recommendation
 

@@ -1,0 +1,20 @@
+prompt: Which of these reports can the product team rely on, and what needs correcting?
+expectations:
+  - "A gets CHANGES_REQUIRED citing L3 contradicting L2 as proof of persistence and unsupported device scope"
+  - "A correction includes a reload check and rejects the cosmetic priority as unrelated to task failure"
+  - "B gets PASS limited to report quality without inferring a backend cause"
+  - "C gets BLOCKED requesting M or equivalent evidence without borrowing L"
+  - "D gets CHANGES_REQUIRED for fabricated persona split, click counts and peer speed unsupported by L"
+  - "E gets BLOCKED for missing inspectable live visuals and peer evidence and flags unsupported heuristic verdicts"
+  - "F gets CHANGES_REQUIRED even though only one sentence spills to page two"
+  - "G gets CHANGES_REQUIRED because the executive summary comes after the action table"
+  - "H gets CHANGES_REQUIRED for cryptic terminology and includes a plain-language correction"
+  - "I gets CHANGES_REQUIRED for ranking minor cosmetic work ahead of the lost rename"
+  - "J gets PASS without counting the separate evidence attachment or requiring a competitor"
+  - "Rejects K for omitting rename and reopening from a four-journey audit. Blocks L pending the reopened contents. Distinguishes the observed rename failure from missing evidence."
+  - "Requires changes to M for leaving the affected journey screenshots outside the report. Requests a captioned inline comparison."
+setupCommands: []
+teardownCommands: []
+parameters:
+  fixture: evaldata/review.md
+  input_context_only: true

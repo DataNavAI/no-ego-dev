@@ -16,14 +16,14 @@ is mapped into coherent cases rather than discarded to obtain passing results.
 | Checkpoint | Observed result | Meaning |
 | --- | --- | --- |
 | Complete v16 cohort, 112 cases | **96 PASS, 16 FAIL** | Completed historical baseline; all failures remain recorded. It is not a passing final candidate. |
-| Current discovery inventory | **52 skills, 125 cases** | Definitions counted from current root EVAL files. Inventory validity is not behavioral acceptance. |
+| Current discovery inventory | **53 skills, 148 cases** | Definitions counted from current root EVAL files. Inventory validity is not behavioral acceptance. |
 | Later v20 six-case execution diagnostic | **5 PASS, 1 FAIL** | GoDaddy connection, two bootstrap readiness branches, communication and QA passed; bootstrap main failed its prior-framing requirement. This remains a separate failed checkpoint. |
 | Superseded v21 checkpoint | **13 PASS, 2 FAIL, 109 NOT RUN** | Future dispatch stopped after a shared delivery-scope conflict was diagnosed; all active cases finished and all executed cleanup receipts were verified. No incomplete checkpoint is a full-suite pass. |
 | Complete v22 cohort, 124 cases | **114 PASS, 10 FAIL** | Every original case reached a recorded terminal verdict with verified cleanup. This immutable raw cohort remains failed; later owning-package repairs do not rewrite it. |
-| Later scoped qualification | **Targeted repairs, adjacents and controls completed** | Current inventory has 125 cases across 52 skills, including the added latency-comparison plan. Evidence spans pinned whole images and selected-package overlays; no single all-current-source green 125 run is claimed. |
+| Later scoped qualification | **Targeted repairs, adjacents and controls completed** | Current inventory has 148 cases across 53 skills, including the added latency-comparison plan. Evidence spans pinned whole images and selected-package overlays; no single all-current-source green 148 run is claimed. |
 
 The current case count differs from v16 because bundled scenarios were split into
-independently assessable tasks. One further comparison-plan case preserves timing
+independently assessable tasks. The UX walkthrough and report review have separate behavioral cases. One further comparison-plan case preserves timing
 method coverage separately from the initial user-message task. Results from different inventories, images,
 criteria or source generations are not added together into a fictitious full pass.
 
@@ -122,8 +122,8 @@ repeat the checks against the exact staged candidate after final edits.
   task resume, first-reply behavior, test writing and workflow training. Later
   scoped repairs and actual qualification are recorded below; the raw failures
   remain unchanged. Source/input equivalence is audited separately from behavior.
-- Current discovery is 125 cases / 52 skills, including the added latency-comparison
-  case. There is no single green 125-case execution on one final source/image.
+- Current discovery is 148 cases / 53 skills, including the added latency-comparison
+  case. There is no single green 148-case execution on one final source/image.
   Historical passes, scoped overlays, minimal alternates, controls and semantic
   reassessments must not be summed into such a claim. Root acceptance must retain
   exact candidate/input/runtime mapping and any remaining integration limits.
