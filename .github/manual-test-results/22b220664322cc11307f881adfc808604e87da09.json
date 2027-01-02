@@ -1,0 +1,6 @@
+{
+"candidate_sha":"22b220664322cc11307f881adfc808604e87da09","result":"pass","tested_at":"2027-01-02T14:45:25Z",
+"environment":"Disposable ARM64 NED container with Chromium and synthetic chat",
+"commands":["node --test docs/features/communicator/tests/TC-064.test.js","NED_RESULT_VIDEO=/tmp/clip node --test --test-name-pattern='task results survive' docs/features/communicator/tests/TC-064.test.js","NED_RESULTS_DESKTOP=1 NED_RESULT_VIDEO=/tmp/wide node --test --test-name-pattern='task results survive' docs/features/communicator/tests/TC-064.test.js","npm run lint","npm run test:all"],
+"observations":"TC-064 self-review of Chromium recordings. Mobile baseline at 3–8s showed Done without a result or files. At 2–4s both mobile and desktop candidates showed one task result, test image and document with draft intact. At 5s the report opened. At 7s the result survived reload under a blocked goal. Reset cleared Chat. No raw completion note surfaced. Private recordings SHA256 baseline.mp4 97cb3ecd403928c62045b5e3004e5ac395d4e71dcafc87b17733df0c29694a43, candidate.mp4 a44138df97af5bca2fda61e5d62d44db5ab9dfa71b37a59e599fa18041172896, desktop.mp4 c4348f78686b89eb4efe818965814eda78a9cb54798fbbdf36845360bdbf6e47."
+}
