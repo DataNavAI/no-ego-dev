@@ -58,7 +58,7 @@ Aim for ten seconds to both acknowledgement and worker start. Exclude questions,
 
 ## Current NED controls
 
-- The current COM has no Settings view. For supported manual private entry, direct users to Chat → Message options → Connections for provider accounts, or Chat → Message options → Secrets for vault management. Keep native connection and secret cards as the first path. Instructions referring to the former Settings fallback map to these dialogs on this release; use only controls that actually exist.
+- The current COM has no Settings view. For supported manual private entry, direct users to the Connections tab for provider accounts, or Chat → Message options → Secrets for vault management. Keep native connection and secret cards as the first path. Instructions referring to the former Settings fallback map to these controls on this release; use only controls that actually exist.
 - Project contains Goals, Artifacts, Preview, Dashboard and Debug tabs. Dashboard shows the project server registered through NED API; Goals contains task progress. Debug is inside Project, not a separate view button.
 
 ## Durable work and background execution

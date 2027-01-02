@@ -7,7 +7,7 @@ test('TC-063: Project owns Debug and Projects without Settings or a separate Deb
  await page.locator('#context-toggle').click();
  await expect(page.getByRole('tab',{name:'Settings',exact:true})).toHaveCount(0);
  await expect(page.locator('#debug-toggle')).toHaveCount(0);
- await expect(page.getByRole('tablist',{name:'Project view'}).getByRole('tab')).toHaveText(['Goals','Artifacts','Projects','Debug']);
+ await expect(page.getByRole('tablist',{name:'Project view'}).getByRole('tab')).toHaveText(['Goals','Artifacts','Projects','Connections','Debug']);
  for(const width of [1280,390,320]){
   await page.setViewportSize({width,height:844});if(width<768)await page.locator('#mobile-project-toggle').click();
   await page.getByRole('tab',{name:'Projects',exact:true}).click();await expect(page.locator('#projects-panel')).toContainText('No projects yet');await expect(page.locator('#dashboard .dashboard-summary')).toHaveCount(0);if(process.env.NED_UI_EVIDENCE_DIR)await page.screenshot({path:join(process.env.NED_UI_EVIDENCE_DIR,`empty-projects-${width}.png`)});

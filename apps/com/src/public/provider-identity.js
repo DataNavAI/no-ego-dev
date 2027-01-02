@@ -652,11 +652,14 @@ export function mountProviderIdentity({document, fetch: request = apiFetch} = {}
     return section;
   }
 
+  const settingsVisible = () => !settings.hidden && !settings.closest('[inert]');
+  let visible = settingsVisible();
+
   async function refresh() {
     const epoch = ++generation;
     list.replaceChildren();
     panel.hidden = true;
-    if (settings.hidden || document.visibilityState === 'hidden') return;
+    if (!settingsVisible() || document.visibilityState === 'hidden') return;
     managerNote.hidden=!disabled;managerNote.textContent=disabled?'Provider connections are unavailable on this instance.':'';
     if(disabled)return;
     panel.hidden = false;
@@ -676,9 +679,14 @@ export function mountProviderIdentity({document, fetch: request = apiFetch} = {}
   }
 
   document.getElementById('provider-refresh').addEventListener('click', refresh);
-  new MutationObserver(refresh).observe(settings, {attributes: true, attributeFilter: ['hidden']});
+  document.addEventListener('ned-context-layout', () => {
+    const next = settingsVisible();
+    if (next === visible) return;
+    visible = next;
+    void refresh();
+  });
   document.addEventListener('visibilitychange', () => {
-    if(document.visibilityState==='visible'){refreshAwsCountdowns();void refreshChatRequests();}
+    if(document.visibilityState==='visible'){refreshAwsCountdowns();void refreshChatRequests();if(settingsVisible())void refresh();}
     if (document.visibilityState === 'hidden') {
       for (const input of [...list.querySelectorAll('input[type=password]'), ...modalBody.querySelectorAll('input[type=password]')]) input.value = '';
     }

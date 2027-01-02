@@ -478,7 +478,7 @@
 .task-choices > button:hover, .task-choices > button:focus-visible { background:#dcefff; }
 #chat-reference-status:not(.sr-only) { grid-column:1/-1; margin:0; font-size:13px; }
 
-#provider-manager #provider-list { display:grid; gap:12px; }
+#provider-manager #provider-list { display:grid; gap:12px; margin-top:12px; }
 #provider-manager .provider-connection {
   min-width:0; padding:14px; border:1px solid #dbe3ec; border-radius:16px;
   overflow-wrap:anywhere;

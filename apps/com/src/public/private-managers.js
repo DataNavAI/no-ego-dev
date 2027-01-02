@@ -1,5 +1,5 @@
-for(const [id,triggerId] of [['provider-manager','connections-toggle'],['secret-manager','secrets-toggle']]){
- const dialog=document.getElementById(id),trigger=document.getElementById(triggerId);if(!dialog||!trigger)continue;
+const dialog=document.getElementById('secret-manager'),trigger=document.getElementById('secrets-toggle');
+if(dialog&&trigger){
  const shut=()=>{if(dialog.open)dialog.close();dialog.hidden=true;for(const field of dialog.querySelectorAll('input[type=password],textarea'))field.value='';};
  trigger.addEventListener('click',()=>{dialog.hidden=false;dialog.showModal();});
  dialog.querySelector('[data-close-manager]').addEventListener('click',shut);

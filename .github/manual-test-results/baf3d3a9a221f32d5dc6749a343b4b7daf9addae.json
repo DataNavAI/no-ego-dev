@@ -1,0 +1,16 @@
+{
+  "candidate_sha": "baf3d3a9a221f32d5dc6749a343b4b7daf9addae",
+  "result": "pass",
+  "tested_at": "2027-01-02T00:28:39+00:00",
+  "environment": "Disposable NED Linux arm64 container with Docker init, unprivileged user, Node 24, Python 3.14, and Chromium",
+  "commands": [
+    "npm run lint",
+    "npm run test:all",
+    "python -m pytest",
+    "node scripts/run-spec-tests.mjs --feature provider-identity --case TC-004",
+    "node scripts/run-spec-tests.mjs --feature provider-identity --case TC-015",
+    "node scripts/run-spec-tests.mjs --feature communicator --case TC-057",
+    "node scripts/run-spec-tests.mjs --feature communicator --case TC-076"
+  ],
+  "observations": "Reviewed exact-tree synthetic browser recording from mobile to desktop. At 1s the selected mobile Connections tab shows providers, at 4–5s the saved connection shows Change connection and Disconnect, and at 6–7s desktop keyboard selection reaches the restricted-instance message. Verified draft retention, clearing an unsubmitted credential field, permission check and reconnect, and disconnect through existing controls. PR #511 references the private evidence digest."
+}

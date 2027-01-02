@@ -8,10 +8,11 @@ test('TC-057: bottom destinations preserve conversation, projects and reachable 
  await f.draft.fill('Keep my mobile draft');await page.evaluate(()=>globalThis.document.dispatchEvent(new CustomEvent('ned-reference-work',{detail:{projectId:'fixture',itemId:'task',title:'Review layout',projectName:'Website'}})));
  for(const width of [320,390,430]){
   await page.setViewportSize({width,height:844});
-  for(const control of [page.locator('#mobile-chat-nav'),page.locator('#mobile-goals-nav'),page.locator('#mobile-projects-nav'),page.locator('#navigation-toggle')]){const box=await control.boundingBox();assert.ok(box.width>=44&&box.height>=44);}
+  for(const control of [page.locator('#mobile-chat-nav'),page.locator('#mobile-goals-nav'),page.locator('#mobile-projects-nav'),page.locator('#mobile-connections-nav'),page.locator('#navigation-toggle')]){const box=await control.boundingBox();assert.ok(box.width>=44&&box.height>=44);}
   const dock=await page.locator('.compose-dock').boundingBox(),bottom=await nav.boundingBox();assert.ok(dock.y+dock.height<=bottom.y,'composer must be above navigation');
  }
  await page.locator('#mobile-projects-nav').click();await expect(page.locator('#mobile-projects-nav')).toHaveAttribute('aria-current','page');await expect(page.locator('.preview-toolbar')).toBeVisible();await page.locator('#projects-panel').evaluate(n=>{n.dataset.retained='yes';});
+ await page.locator('#mobile-connections-nav').click();await expect(page.getByRole('tabpanel',{name:'Connections'})).toBeVisible();
  await page.locator('#mobile-goals-nav').click();await expect(page.locator('#goals-panel')).toBeVisible();
  await page.locator('#navigation-toggle').click();await expect(page.locator('#artifacts-shortcut')).toBeVisible();await page.locator('#artifacts-shortcut').click();await expect(page.locator('#artifacts-panel')).toBeVisible();
  await page.locator('#navigation-toggle').click();await page.locator('#artifacts-shortcut').press('Escape');await expect(page.locator('#navigation-toggle')).toBeFocused();

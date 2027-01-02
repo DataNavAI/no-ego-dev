@@ -74,7 +74,7 @@ const mobileBottom=document.getElementById('mobile-bottom-nav');
 const navigationHome=mobileNavigation.parentElement;
 
 let canvasView='Goals';
-const canvasTabs=[document.getElementById('goals-pane-tab'),document.getElementById('artifacts-pane-tab'),document.getElementById('projects-tab'),document.getElementById('debug-tab')].filter(Boolean);
+const canvasTabs=[document.getElementById('goals-pane-tab'),document.getElementById('artifacts-pane-tab'),document.getElementById('projects-tab'),document.getElementById('connections-tab'),document.getElementById('debug-tab')].filter(Boolean);
 function selectCanvas(tab,focus=false){
   canvasView=tab.textContent;setDesktopContextOpen(true);workspace='preview';
   for(const item of canvasTabs){const active=item===tab;item.setAttribute('aria-selected',String(active));item.tabIndex=active?0:-1;document.getElementById(item.getAttribute('aria-controls')).hidden=!active;}
@@ -109,8 +109,9 @@ function syncNavigation(){
   leftToggle.setAttribute('aria-pressed',String(workspace==='left'));
   previewToggle.setAttribute('aria-pressed',String(workspace==='preview'));
   const selected=workspace==='left'?'chat':canvasView.toLowerCase();
-  for(const name of ['chat','goals','projects']){const button=document.getElementById(`mobile-${name}-nav`);if(button){if(name===selected)button.setAttribute('aria-current','page');else button.removeAttribute('aria-current');}}
-  if(mobile&&!['chat','goals','projects'].includes(selected))navigationToggle.setAttribute('aria-current','page');else navigationToggle.removeAttribute('aria-current');
+  document.getElementById('connections-shortcut')?.setAttribute('aria-pressed',String(selected==='connections'));
+  for(const name of ['chat','goals','projects','connections']){const button=document.getElementById(`mobile-${name}-nav`);if(button){if(name===selected)button.setAttribute('aria-current','page');else button.removeAttribute('aria-current');}}
+  if(mobile&&!['chat','goals','projects','connections'].includes(selected))navigationToggle.setAttribute('aria-current','page');else navigationToggle.removeAttribute('aria-current');
 }
 const focusContextControl=()=> (mobileViewport?.matches?(mobileProjectToggle||navigationToggle):contextToggle).focus();
 mobileProjectToggle?.addEventListener('click',()=>{workspace='preview';setDesktopContextOpen(true);mobileNavigation.open=false;syncNavigation();canvasHeading().focus();});
@@ -120,10 +121,10 @@ contextToggle.addEventListener('click',()=>{
   if(!preview.hidden)closeContext();
   else{setDesktopContextOpen(true);workspace='preview';syncNavigation();}
 });
-for(const [id,target] of [['goals-shortcut','goals-pane-tab'],['projects-shortcut','projects-tab'],['artifacts-shortcut','artifacts-pane-tab']]){
+for(const [id,target] of [['goals-shortcut','goals-pane-tab'],['projects-shortcut','projects-tab'],['artifacts-shortcut','artifacts-pane-tab'],['connections-shortcut','connections-tab'],['connections-toggle','connections-tab']]){
   document.getElementById(id)?.addEventListener('click',()=>{selectCanvas(document.getElementById(target),true);});
 }
-for(const [name,target] of [['goals','goals-pane-tab'],['projects','projects-tab']]){document.getElementById(`mobile-${name}-nav`)?.addEventListener('click',()=>selectCanvas(document.getElementById(target),true));}
+for(const [name,target] of [['goals','goals-pane-tab'],['projects','projects-tab'],['connections','connections-tab']]){document.getElementById(`mobile-${name}-nav`)?.addEventListener('click',()=>selectCanvas(document.getElementById(target),true));}
 document.getElementById('mobile-chat-nav')?.addEventListener('click',()=>leftToggle.click());
 leftToggle.addEventListener('click',()=>{workspace='left';mobileNavigation.open=false;syncNavigation();chat.focus();});
 document.getElementById('workspace-skip')?.addEventListener('click',()=>{workspace='preview';setDesktopContextOpen(true);syncNavigation();preview.focus();});
