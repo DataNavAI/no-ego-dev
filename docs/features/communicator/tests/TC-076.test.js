@@ -65,7 +65,7 @@ test('TC-076: connected owners can check permissions and explicitly request work
   await panel.getByText('Check service access',{exact:true}).click();
   await expect(panel).toContainText('cannot list App Runner');
   if(dir)await page.waitForTimeout(1600);
-  await panel.locator('[data-close-manager]').click();
+  await page.locator('#mobile-chat-nav').click();
   const cards=page.locator('#chat-provider-requests .provider-auth-card');
   await expect(cards).toHaveCount(2);
   await expect(cards.getByRole('button',{name:'Keep current connection'})).toHaveCount(2);

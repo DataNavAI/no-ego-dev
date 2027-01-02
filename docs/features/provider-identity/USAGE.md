@@ -29,6 +29,10 @@ The GitHub wrapper accepts relative `gh api` paths. The AWS wrapper needs an ins
 
 Native provider connections are bound to the selected OS runtime home. The Hub-connected GitHub/AWS flow below stores its identity in the standalone container profile. Public tunnels, managed hosted instances and other container provider flows remain unavailable. Guarded IFA policies still apply.
 
+## Manage existing connections
+
+Open **Connections** from the workspace navigation or the mobile tab bar. Use **Change connection** to update a sign-in, or **Disconnect** to remove its saved access. The Chat message-options shortcut opens the same tab.
+
 ## AWS in a Hub-registered standalone container
 
 From Chat on your instance in NED Hub, ask NED to use AWS. The instance runs

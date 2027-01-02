@@ -666,7 +666,7 @@ Actor: chat user. Critical because tool work may delay the first visible reply. 
 Coverage: FR-061–062 → CUJ-022 → TC-040.
 
 ## Projects and latest updates
-- FR-063: The workspace offers Goals, Artifacts, Projects and Debug. Projects replaces both embedded app views across the desktop rail, workspace tabs and mobile navigation. This supersedes earlier navigation and preview guidance. Keep the private application APIs available separately.
+- FR-063: The workspace offers Goals, Artifacts, Projects, Connections and Debug. Projects replaces both embedded app views across the desktop rail, workspace tabs and mobile navigation. This supersedes earlier navigation and preview guidance. Keep the private application APIs available separately.
 - FR-064: Show all registered projects, most recently updated first. For each project select its latest recorded work event, worker phase, delivery update or item creation and use the current title and status. Show local time and a short recorded blocker or delivery impact when available. Show “No updates yet” without inventing activity.
 - FR-065: Use the shared Goals and Chat work snapshot and workspace refresh. Navigating to an update opens its project-scoped item in Goals without changing the draft. Render plain text and redact the panel in bug reports.
 
@@ -1015,7 +1015,7 @@ Traceability: the unmerged desktop draft used FR-096–100/CUJ-034/TC-054–055;
 
 ## Muse-inspired mobile navigation (#279)
 Status: implemented. [Visual guidance and benchmark](design/mobile-muse/README.md) refine mobile FR-090/093/094 while retaining desktop FR-097–101, data, privacy and single-session contracts.
-- FR-102: Below768px, show a safe-area-aware bottom navigation with labeled44px-or-larger Chat, Goals, Projects and More destinations. Indicate the current destination. More exposes Dashboard, Artifacts, Settings and Debug. Project tabs remain the desktop navigation; avoid a duplicate mobile tab strip. Return to the same chat/draft/reference/media/scroll and mounted Preview nodes.
+- FR-102: Below768px, show a safe-area-aware bottom navigation with labeled44px-or-larger Chat, Goals, Projects, Connections and More destinations. Indicate the current destination. More exposes Dashboard, Artifacts, Settings and Debug. Project tabs remain the desktop navigation; avoid a duplicate mobile tab strip. Return to the same chat/draft/reference/media/scroll and mounted Preview nodes.
 - FR-103: Mobile uses a quiet white conversation canvas, blue user bubbles and muted assistant prose surfaces with secondary actions outside the prose surface. Trusted authorization/secret cards remain distinct with their existing behavior. Keep accessible author labels, Markdown/code/media and streaming. Composer sits directly above navigation; controls stay44px.
 - FR-104: Floating identity/project/back controls and the existing jump-to-latest pill use restrained rounded surfaces, visible focus and adequate contrast. Keep version/current model on Chat, project identity in Project, and existing actions only. Do not copy unsupported call, gift, avatar-personality or voice features.
 - FR-105: Navigation respects safe-area padding and yields space to the composer when a keyboard-sized visual viewport is active; restoration retains navigation state. Menus dismiss on selection/outside/Escape, restore focus and remain usable from Chat or Project. Mobile/desktop changes preserve menu nodes, draft/selected view and focus without hidden targets. Enlarged text may increase control height but must not overflow the page or cover the composer.
@@ -1137,9 +1137,9 @@ An operator opens Goals, sees the working tasks, and opens a bound session to se
 Coverage: FR-111–113 → CUJ-040 → TC-062; TC-054 verifies registered inactive work by default. TC-041/042 and TC-057 retain their navigation and project coverage.
 
 ## Project views cleanup (#309)
-- FR-114: Project tabs are Goals, Artifacts, Projects and Debug. Debug stays in the project panel. Keep private controls in Chat.
+- FR-114: Project tabs are Goals, Artifacts, Projects, Connections and Debug. Debug stays in the project panel. Connections also has a direct desktop rail and mobile navigation entry.
 - FR-115: Projects lists all registered projects without opening applications, requesting relay grants or embedding frames.
-- FR-116: Private Secrets and Connections management remain available as focused dialogs in Chat Message options, alongside model provider configuration and existing trusted chat cards. There is no Settings workspace. Canonical SOUL maps legacy Settings instructions to these supported current dialogs and names the Project tabs. Closing/auth loss clears sensitive inputs; close returns focus to the trigger only when the user has not already focused another control. Requests and drafts retain existing privacy/identity contracts.
+- FR-116: Chat Message options opens the Secrets dialog and links to the Connections tab alongside existing model provider configuration and trusted chat cards. There is no Settings workspace. Canonical SOUL directs users to the current controls. Leaving Connections, closing Secrets, or losing authorization clears sensitive inputs. A dialog restores focus to its trigger only when the user has not already focused another control. Requests and drafts retain existing privacy/identity contracts.
 - CUJ-041: Open Projects, inspect Debug and return to Chat with the draft preserved.
 
 ### TC-063: Simplified Project navigation and Projects list
@@ -1147,7 +1147,7 @@ Coverage: FR-111–113 → CUJ-040 → TC-062; TC-054 verifies registered inacti
 - Level / automation: integration/browser; [TC-063.test.js](tests/TC-063.test.js), existing TC-032 (diagnostic lifecycle), TC-041 (Goals progress and empty Dashboard), TC-052/053/059 (responsive navigation/reset), product-dashboards TC-003 (actual registered relay), secret-management TC-003/008 and provider-identity TC-004/007/009 (private dialogs/cards).
 - Preconditions / fixtures: disposable browserChat profiles, Chromium, synthetic projects/registered loopback dashboard and private provider/secret fixtures. Existing user state is never used.
 - Given: a desktop or mobile workspace.
-- When: traverse the four tabs, open Debug and return to Chat.
+- When: traverse the workspace tabs, open Debug and return to Chat.
 - Then: the empty inventory is explicit, Debug remains embedded, and Chat tools remain reachable.
 - Steps and assertions: run linked cases at 1280, 390 and 320 pixels.
 - Variants: keyboard, mouse, touch, private dialogs and focus restoration.

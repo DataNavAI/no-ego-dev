@@ -9,12 +9,13 @@ import {loadApiCredential} from '../../../../apps/core/src/auth.js';
 import {runCli} from '../../../../src/cli.js';
 import {configuredModelSetup} from '../../communicator/tests/model-fixture.js';
 
-test('TC-004: mobile Connections dialog presents CLI request, confirms identity, and clears sensitive inputs', async t => {
+test('TC-004: Connections tab presents CLI requests, manages saved identities and clears sensitive inputs', async t => {
   const home = await mkdtemp(join(tmpdir(), 'ned-identity-browser-'));
   let now = 1_000_000;
   const apps = [];
-  let browser;
+  let browser, context;
   t.after(async () => {
+    await context?.close();
     await browser?.close();
     await Promise.all(apps.map(app => app.close()));
     await rm(home, {recursive: true, force: true});
@@ -38,8 +39,10 @@ test('TC-004: mobile Connections dialog presents CLI request, confirms identity,
   assert.equal(await runCli(['identity', 'connect', 'github', '--url', url],
     {log: value => output.push(value), error: value => output.push(value)}, {home}), 0);
   assert.equal(JSON.parse(output[0]).status, 'requested');
-  browser = await chromium.launch({headless: true});
-  const page = await browser.newPage({viewport: {width: 390, height: 844}});
+  const demo = process.env.NED_CONNECTIONS_DEMO_DIR;
+  browser = await chromium.launch({headless: true, ...(demo && {slowMo:150})});
+  context = await browser.newContext({viewport: {width: 390, height: 844}, ...(demo && {recordVideo:{dir:demo}})});
+  const page = await context.newPage();
   const failures = [];
   page.on('pageerror', error => failures.push(error.message));
 
@@ -50,7 +53,12 @@ test('TC-004: mobile Connections dialog presents CLI request, confirms identity,
     await expect(page.locator('#app-shell')).toBeVisible();
   }
   await settings(url);
-  await page.locator('#chat-tools-toggle').click();await page.locator('#connections-toggle').click();
+  const connections = page.getByRole('tabpanel',{name:'Connections'});
+  const mobileConnections = page.locator('#mobile-connections-nav');
+  await mobileConnections.click();
+  await expect(mobileConnections).toHaveAttribute('aria-current','page');
+  await expect(connections).toBeVisible();
+  await expect(connections).toBeFocused();
   const github = page.locator('[data-provider=github]');
   const godaddy = page.locator('[data-provider=godaddy]');
   await github.getByRole('button', {name: 'Get sign-in code'}).click();
@@ -62,6 +70,12 @@ test('TC-004: mobile Connections dialog presents CLI request, confirms identity,
   await expect(github).toContainText('Connected as test-owner');
 
   await godaddy.getByRole('button', {name: 'Connect', exact: true}).click();
+  await godaddy.getByLabel('Managed domain').fill('example.test');
+  await godaddy.getByLabel('GoDaddy personal access token').fill('synthetic-domain-token');
+  await page.locator('#mobile-chat-nav').click();
+  await expect(connections).toBeHidden();
+  await mobileConnections.click();
+  await expect(godaddy.getByLabel('GoDaddy personal access token')).toHaveValue('');
   await godaddy.getByLabel('Managed domain').fill('example.test');
   await godaddy.getByLabel('GoDaddy personal access token').fill('synthetic-domain-token');
   await godaddy.getByRole('button', {name: 'Verify domain access'}).click();
@@ -76,7 +90,15 @@ test('TC-004: mobile Connections dialog presents CLI request, confirms identity,
   await expect(github).toContainText('Disconnected');
   await page.setViewportSize({width: 1280, height: 844});
   await settings(await start({identityEnabled: false}));
-  await page.locator('#chat-tools-toggle').click();await page.locator('#connections-toggle').click();
+  const tab = page.getByRole('tab',{name:'Connections'});
+  await page.locator('#connections-shortcut').click();
+  await expect(tab).toHaveAttribute('aria-selected','true');
+  await expect(tab).toBeFocused();
+  await tab.press('ArrowLeft');
+  await expect(page.getByRole('tab',{name:'Projects'})).toBeFocused();
+  await page.getByRole('tab',{name:'Projects'}).press('ArrowRight');
+  await expect(tab).toBeFocused();
+  await expect(connections).toBeVisible();
   await expect(page.locator('#provider-connections')).toBeHidden();
   await expect(page.locator('#provider-manager-note')).toHaveText('Provider connections are unavailable on this instance.');
   assert.deepEqual(failures, []);
