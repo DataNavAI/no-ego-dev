@@ -131,7 +131,7 @@ export function appendChoices(document,parent,work,fromGoals=false){
 export function workCard(document,item,expanded){
   const article=document.createElement('article');
   const completed=Boolean(item.tasks);
-  article.className='chat-message assistant-message '+(completed?'goal-outcome':'work-update');
+  article.className='chat-message assistant-message '+(completed?'goal-outcome':item.taskResult?'task-outcome':'work-update');
   article.dataset.workCard=JSON.stringify([item.projectId,item.itemId]);
   if(completed)article.dataset.goalOutcome=String(item.sequence);
   const author=document.createElement('strong');
@@ -182,6 +182,11 @@ export function workCard(document,item,expanded){
       list.append(...waiting);
       article.append(list);
     }else article.append(heading);
+  }
+  if(item.taskResult&&item.impact){
+    const result=document.createElement('p');
+    result.textContent=item.impact;
+    article.append(result);
   }
   appendOutputs(document,article,item.outputs);
   const follow=document.createElement('button');

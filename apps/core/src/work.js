@@ -105,8 +105,8 @@ export function readProjectWork(databasePath=resolveDatabasePath(),projectId,{in
       if(histories.get(item.id)?.some(event=>event.type==='cancelled')){
         item.status=stopping.has(item.id)?'cancelling':'cancelled';
       }
-      if(item.type==='goal'&&item.status==='done'){
-        const completion=histories.get(item.id)?.find(event=>event.type==='completed');
+      if((item.type==='goal'||item.type==='task')&&item.status==='done'){
+        const completion=histories.get(item.id)?.findLast(event=>event.type==='completed');
         if(completion)item.completion={sequence:completion.sequence,time:completion.created_at};
       }
       if(item.status==='working'){

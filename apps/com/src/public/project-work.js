@@ -68,7 +68,7 @@ export function mountProjectWork({document,fetch}){
     const summarized=new Set();
     for(const goal of latestOutcomes){
       summarized.add(goal.projectId+':'+goal.itemId);
-      for(const task of goal.tasks)summarized.add(goal.projectId+':'+task.itemId);
+      for(const task of goal.tasks??[])summarized.add(goal.projectId+':'+task.itemId);
     }
     const detail=updates.filter(item=>!summarized.has(item.projectId+':'+item.itemId))
       .concat(latestOutcomes).sort((a,b)=>Date.parse(a.time)-Date.parse(b.time)||a.sequence-b.sequence);
@@ -117,6 +117,24 @@ export function mountProjectWork({document,fetch}){
           return {projectId:goal.projectId,itemId:goal.sourceId,projectName:goal.projectName,title:goal.title,
             ...goal.completion,outputs:goalOutputs(goal,descendants,roots.get(goal.projectId)),count:children.length,tasks:children.slice(0,3).map(item=>({itemId:item.sourceId,title:item.title}))};
         });
+      // Completion belongs to the task event, not the worker run or last delivery edit.
+      // A completed parent already carries its descendants' outputs.
+      const byId=new Map(items.map(item=>[item.id,item]));
+      const results=items.filter(item=>{
+        if(item.type!=='task'||item.status!=='done'||!item.completion)return false;
+        const delivery=item.delivery;
+        if(!delivery?.impact?.trim()&&!delivery?.outputs?.some(file=>file.id!=='attempt-result'))return false;
+        for(let parent=byId.get(item.parentId);parent;parent=byId.get(parent.parentId)){
+          if(parent.type==='goal'&&parent.status==='done')return false;
+        }
+        return true;
+      }).sort((a,b)=>b.completion.sequence-a.completion.sequence).slice(0,20);
+      for(const item of results){
+        latestOutcomes.push({kind:'task',status:'done',label:'Task · Done',taskResult:true,
+          itemId:item.sourceId,title:item.title,projectId:item.projectId,projectName:item.projectName,
+          ...item.completion,impact:item.delivery.impact?.trim(),
+          outputs:goalOutputs(item,new Map(),roots.get(item.projectId))});
+      }
       activity.update(data.projects,goalStates,data.activityTime);
       const next={projectId:'all-projects',items};
       if(previous&&JSON.stringify(previous)===JSON.stringify(next))return;
