@@ -1,8 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {join} from 'node:path';
-import {browserChat,expect} from './browser-chat-fixture.js';
+import {browserChat as currentChat,expect} from './browser-chat-fixture.js';
 
+// Compatibility with instances predating live turn steering.
+const browserChat=(t,options)=>currentChat(t,{...options,legacyQueue:true});
 const queueButton=page=>page.getByRole('button',{name:'Queue message',exact:true});
 const queueList=page=>page.locator('#chat-queue-list');
 const expectTurns=(turns,count)=>expect.poll(()=>turns.length).toBe(count);
@@ -450,4 +452,57 @@ test('TC-069: mismatch or unavailable storage fails safely',{timeout:30000},asyn
     await expect(page.locator('#chat-queue')).toBeHidden();
     assert.equal(turns.length,1);
   });
+});
+
+test('TC-069: live steering reaches the active run before completion and survives reload',{timeout:50000},async t=>{
+  for(const mobile of [false,true])await t.test(mobile?'mobile':'desktop',async t=>{
+    const viewport=mobile?{width:390,height:844}:{width:1280,height:900};
+    const dir=process.env.NED_STEER_VIDEO;
+    const pause=async()=>{if(dir)await new Promise(resolve=>setTimeout(resolve,1250));};
+    const received=[];
+    const {ready,draft,turns,page}=await currentChat(t,{viewport,recordVideo:dir?{dir:join(dir,mobile?'mobile':'desktop'),size:viewport}:undefined,
+      onSteer:text=>received.push(text),onTurn:()=> 'I checked the phone layout first. The headlines fit.'});
+    await ready();
+    await draft.fill('Check the news page');await draft.press('Enter');
+    await expectTurns(turns,1);
+    turns[0].partial('I’m reviewing the page.');
+    await draft.fill('Start with the phone layout');
+    const now=page.getByRole('button',{name:'Send now',exact:true});
+    await expect(now).toBeEnabled();await pause();
+    if(mobile)await now.click();else await draft.press('Enter');
+    await expect(draft).toHaveValue('');
+    const follow=page.locator('#transcript .user-message').filter({hasText:'Start with the phone layout'});
+    await expect(follow).toHaveCount(1);
+    assert.deepEqual(received,['Start with the phone layout']);
+    await expect(page.locator('#chat-queue')).toBeHidden();
+    await expect(page.getByRole('button',{name:'Stop response'})).toBeEnabled();await pause();
+    await page.reload();await ready();
+    await expect(follow).toHaveCount(1);
+    await expect(page.locator('#transcript')).toContainText('Check the news page');await pause();
+    await draft.fill('A later draft');
+    turns[0].finish({steered:received});
+    await expect(page.locator('#transcript')).toContainText('The headlines fit.');
+    await expect(draft).toHaveValue('A later draft');
+    await expect(follow).toHaveCount(1);
+    await expect(page.locator('#transcript')).not.toContainText('OUT-OF-BAND');
+    await pause();await page.reload();await ready();
+    await expect(follow).toHaveCount(1);
+    await expect(page.locator('#transcript')).toContainText('Check the news page');
+    assert.equal(turns.length,1);assert.equal(received.length,1);await pause();
+  });
+});
+
+test('TC-069: only explicitly unused steering is continued, refusal keeps the draft',async t=>{
+  const {ready,page,draft,turns}=await currentChat(t,{onSteer:text=>text!=='Try again'});
+  await ready();await draft.fill('First');await draft.press('Enter');await expectTurns(turns,1);
+  await draft.fill('Try again');await page.getByRole('button',{name:'Send now'}).click();
+  await expect(page.locator('#chat-status')).toContainText('Send your message again');
+  await expect(draft).toHaveValue('Try again');
+  await draft.fill('Include mobile');await draft.press('Enter');
+  await expect(draft).toHaveValue('');
+  turns[0].finish({leftover:'Include mobile'});
+  await expectTurns(turns,2);assert.equal(turns[1].input,'Include mobile');
+  turns[1].finish();
+  await expect(page.locator('#transcript')).toContainText('Completed reply 2');
+  assert.equal(turns.length,2);
 });

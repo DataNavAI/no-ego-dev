@@ -1255,22 +1255,24 @@ An authenticated operator sees a recent task in Chat, opens Goals, and returns a
 
 Coverage: FR-122 → CUJ-046 → TC-068, TC-064, TC-029/036.
 
-## Queued chat messages
+## Live follow-ups and legacy queue recovery
 
-- FR-123: While NED is replying in the main chat, Enter and a Queue message button enqueue up to five messages for the current chat tab and session. A queued message captures its text, already uploaded attachments, and task references. Show queued messages and allow removing them before submission. Stop remains available independently of the draft.
-- FR-124: Submit the queue in order after a confirmed completion or stop, with one turn active at a time. Delivery uncertainty, a rejected queued message, or an unavailable model pauses the queue and preserves unsent entries. After recovery, require explicit resume. Keep only waiting entries in tab session storage. On same-tab reload or discard recovery restore the matching instance and session paused, requiring Resume queue. Preserve references and upload receipts without file bytes. Warn if tab storage is unavailable. Clear on removal, dispatch, session change or access loss. Never send an entry to a different chat session or after access loss.
+- FR-123: With live steering, Enter and Send now immediately submit a follow-up to the active main Chat turn. Keep Stop separate. Bind the request to the original authenticated session and turn. NED can use the guidance at its next model step without starting competing work. Display accepted follow-ups in the conversation and recover them on refresh. Continue only explicitly returned, unused input if the final model response won the race. Keep the draft on refusal. Image inputs need a new turn because the steering interface takes text only.
+- FR-124: For older servers without steering and previously saved waiting entries, preserve queue recovery. Submit the queue in order after a confirmed completion or stop, with one turn active at a time. Delivery uncertainty, a rejected queued message, or an unavailable model pauses the queue and preserves unsent entries. After recovery, require explicit resume. Keep only waiting entries in tab session storage. On same-tab reload or discard recovery restore the matching instance and session paused, requiring Resume queue. Preserve references and upload receipts without file bytes. Warn if tab storage is unavailable. Clear on removal, dispatch, session change or access loss. Never send an entry to a different chat session or after access loss.
 
 ### CUJ-047: Send the next message during a reply
 
-A user can submit a follow-up while reading a response and continue composing. The waiting message is visible until its turn begins. Removing a waiting entry prevents submission. If delivery is uncertain, recover the chat and explicitly resume unsent entries.
+A user can submit a follow-up while reading a response and continue composing. The new instruction reaches the active run before its reply finishes.
 
-### TC-069: Queue, cancel, and recover chat sends
+### TC-069: Send now and recover old waiting messages
 
 - Journey / requirements: CUJ-047 / FR-123–124.
 - Level / automation: browser integration [TC-069](tests/TC-069.test.js).
 - Preconditions / fixtures: real NED Communicator with synthetic model streams, a disposable session, and controllable turn completion.
 - Given: the first reply is held open.
-- When: queue the second and third messages by keyboard and button, remove an entry, and release the first stream.
+- When: submit a correction via Enter on desktop and Send now on mobile. Refresh during the active reply and again after completion.
+- Then: the same run receives it before completion, both user messages remain visible, and no duplicate turn starts. Test an explicit refusal and a final response returning unused guidance.
+- Legacy compatibility: queue the second and third messages by keyboard and button, remove an entry, and release the first stream.
 - Then: no second provider call occurs before completion, remaining entries dispatch once in order, Stop stays accessible, and a later draft stays editable.
 - Variants / negative cases: attach a file to a queued message, stop the previous turn, test the five-message limit during a held rejected admission, simulate uncertain delivery, and reject a queued send when a different tab takes the next turn. A reload of chat history must not automatically resume the queue after an error. Neither session change nor access loss followed by restoration may replay queued work. On page reload verify waiting entries remain visible, removal survives another reload and resuming sends each remaining entry once. Never restore admitted turns.
 - Rejected upload variant (#517, FR-032) — queue note.txt followed by plain text. Return invalid_attachment for the first entry. Show the original text and filename, disable Resume until removal, then run only the next entry on explicit resume.

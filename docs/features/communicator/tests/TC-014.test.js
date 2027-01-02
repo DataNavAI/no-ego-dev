@@ -50,11 +50,11 @@ const ensure=instance=>fetch(`${instance.url}/api/v1/chat/sessions/fixed`,{metho
 test('TC-014: fixed session is reused across refresh and COM restart without adopting unrelated recency',async t=>{
   const gateway=await fixture(t,{initial:[{id:'recent-unrelated',title:'Other',source:'cli'},canonical]});
   const first=await app(t,gateway.settings);
-  assert.deepEqual(await(await ensure(first)).json(),{session:canonical});
-  assert.deepEqual(await(await ensure(first)).json(),{session:canonical});
+  assert.deepEqual(await(await ensure(first)).json(),{steering:true,session:canonical});
+  assert.deepEqual(await(await ensure(first)).json(),{steering:true,session:canonical});
   await first.close();
   const restarted=await app(t,gateway.settings);
-  assert.deepEqual(await(await ensure(restarted)).json(),{session:canonical});
+  assert.deepEqual(await(await ensure(restarted)).json(),{steering:true,session:canonical});
   assert.equal(gateway.calls.filter(call=>call.method==='POST').length,0);
   assert.deepEqual([...gateway.rows.keys()],['recent-unrelated','nedcom-main']);
 });
@@ -64,7 +64,7 @@ test('TC-014: missing fixed session is created once and a concurrent 409 race re
   const instance=await app(t,gateway.settings);
   const responses=await Promise.all([ensure(instance),ensure(instance)]);
   assert.deepEqual(responses.map(response=>response.status),[200,200]);
-  assert.deepEqual(await Promise.all(responses.map(response=>response.json())),[{session:canonical},{session:canonical}]);
+  assert.deepEqual(await Promise.all(responses.map(response=>response.json())),[{steering:true,session:canonical},{steering:true,session:canonical}]);
   assert.deepEqual(gateway.rows.get(canonical.id),canonical);
   assert.equal(gateway.calls.filter(call=>call.method==='POST').length,2);
   assert.equal(gateway.calls.filter(call=>call.method==='GET').length,3);

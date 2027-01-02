@@ -1,6 +1,6 @@
 import {chatActivity} from './chat-activity.js';
 const LIMIT=4194304;
-export async function readChatStream(upstream,session,onText,{onProgress=()=>{},onRun=()=>{},onActivity=()=>{},stopping=()=>false,onStopped=()=>{}}={}){
+export async function readChatStream(upstream,session,onText,{onPending=()=>{},onProgress=()=>{},onRun=()=>{},onActivity=()=>{},stopping=()=>false,onStopped=()=>{}}={}){
   if(!/^text\/event-stream(?:\s*;|$)/i.test(upstream.headers.get('content-type') ?? ''))throw new Error('Streaming unavailable');
   const decoder=new TextDecoder('utf-8',{fatal:true});
   let buffer='',event='',data=[],frameBytes=0,wireBytes=0,run='',message='',text='',textBytes=0,final,completed=false,done=false;
@@ -38,6 +38,7 @@ export async function readChatStream(upstream,session,onText,{onProgress=()=>{},
         const commentary=payload.text.trim();
         if(!payload.already_streamed&&commentary)appendVisible((text&&!text.endsWith('\n\n')?'\n\n':'')+commentary+'\n\n');
       }else if(kind==='assistant.completed'){
+        if(typeof payload.pending_steer==='string')onPending(payload.pending_steer);
         if(final!==undefined||payload.completed!==true||payload.partial!==false||payload.interrupted!==false||typeof payload.content!=='string'||Buffer.byteLength(payload.content)>LIMIT)throw new Error('Incomplete assistant');
         final=payload.content;text='';
       }else{

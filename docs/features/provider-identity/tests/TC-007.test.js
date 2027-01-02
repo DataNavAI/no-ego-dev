@@ -202,7 +202,8 @@ async function awsConsoleFlow(t, failure) {
   const demoDir=process.env.NED_AWS_DEMO_DIR;
   const desktop = !failure && !process.env.NED_AWS_DEMO_MOBILE;
   const viewport = desktop ? {width:1280,height:900} : {width:320,height:740};
-  const f=await browserChat(t,{existing:true,viewport,
+  const steered=[];
+  const f=await browserChat(t,{onSteer:text=>steered.push(text),existing:true,viewport,
     recordVideo:demoDir && {dir:demoDir},
     rows:[{id:'console-card',role:'tool',tool_name:'ned',content:JSON.stringify(receipt)}],
     async preparePage(page){
@@ -244,8 +245,11 @@ async function awsConsoleFlow(t, failure) {
     await f.draft.fill('Already running');
     await f.draft.press('Enter');
     await expect.poll(()=>f.turns.length).toBe(1);
-    await f.draft.fill('Queued manual message');
+    await f.draft.fill('Manual follow-up');
+    await expect(page.getByRole('button',{name:'Send now'})).toBeEnabled();
     await f.draft.press('Enter');
+    await expect(f.draft).toHaveValue('');
+    assert.deepEqual(steered,['Manual follow-up']);
     await f.draft.fill('Keep this draft');
   }
   const requestCard = page.locator('.provider-auth-card');
@@ -325,16 +329,13 @@ async function awsConsoleFlow(t, failure) {
   } else {
     await expect(dialog).toBeHidden();
     assert.equal(f.turns.length,1);
-    f.turns[0].finish();
+    f.turns[0].finish({steered});
     await expect.poll(()=>f.turns.length).toBe(2);
-    assert.equal(f.turns[1].input,'Queued manual message');
-    f.turns[1].finish();
-    await expect.poll(()=>f.turns.length).toBe(3);
-    assert.equal(f.turns[2].input,'AWS connection verified. Continue the task that requested this connection within the original request.');
+    assert.equal(f.turns[1].input,'AWS connection verified. Continue the task that requested this connection within the original request.');
     await expect(f.draft).toHaveValue('Keep this draft');
-    f.turns[2].finish();
+    f.turns[1].finish();
     await expect(requestCard).toContainText('Observer');
-    assert.equal(f.turns.length,3);
+    assert.equal(f.turns.length,2);
   }
   await expect(page.getByText(authorizationCode)).toHaveCount(0);
   await captureFrame();
