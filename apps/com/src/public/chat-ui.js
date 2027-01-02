@@ -199,7 +199,7 @@ export function mountChat(libraries) {
   function chatAvailable(){
     return !loadingOlder&&!uncertain&&!authLost&&!authReconnecting&&modelSetup.ready()&&Boolean(sessionId)&&historyReady;
   }
-  const composerAvailable=()=>chatAvailable()&&!media.pending();
+  const composerAvailable=()=>chatAvailable()&&!media.pending()&&!media.blocked?.();
   const ownsTurn=turn=>Boolean(turn)&&turn===activeTurn&&!authLost&&!authReconnecting&&turn.accessEpoch===accessEpoch&&turn.session===sessionId;
   const tooLong=()=>draft.value.length+references.prefix().length>8000;
   function renderSend(){
@@ -215,6 +215,7 @@ export function mountChat(libraries) {
       !historyReady||busy?'Loading chat…':
       !modelSetup.ready()?'Connect a model to send.':
       loadingOlder?'Loading earlier messages…':
+      media.blocked?.()?'Remove flagged files and attach fresh copies before sending.':
       media.pending()?'Preparing attachments…':
       queued.length?(queuePaused?'Resume or clear the message queue to send.':'Sending queued messages…'):''
     );
@@ -241,7 +242,10 @@ export function mountChat(libraries) {
       renderedQueue=[...queued];
       queueList.replaceChildren(...queued.map((entry,index)=>{
         const row=document.createElement('li'),preview=document.createElement('span'),remove=document.createElement('button');
-        preview.textContent=entry.input.trim()||entry.files.map(file=>file.name).join(', ')||entry.taskRefs.map(ref=>ref.title).join(', ');
+        const filenames=entry.files.map(file=>file.name).join(', ');
+        preview.textContent=entry.invalidFiles
+          ? [entry.input.trim(),'Remove this message and reattach '+filenames].filter(Boolean).join(' · ')
+          : entry.input.trim()||filenames||entry.taskRefs.map(ref=>ref.title).join(', ');
         remove.type='button';remove.textContent='Remove';remove.setAttribute('aria-label',`Remove queued message ${index+1}`);
         remove.addEventListener('click',()=>{
           const position=queued.indexOf(entry);
@@ -259,7 +263,7 @@ export function mountChat(libraries) {
     }
     const resume=element('chat-resume-queue');
     resume.hidden=!queuePaused;
-    resume.disabled=busy||!chatAvailable();
+    resume.disabled=busy||!chatAvailable()||Boolean(queued[0]?.invalidFiles);
   }
   globalThis.addEventListener?.('pageshow',()=>{fitDraft();renderSend();});
   empty?.addEventListener('click',event=>{
@@ -730,7 +734,7 @@ export function mountChat(libraries) {
     }
     const entry=queued[0];
     if(entry){
-      if(entry.session!==sessionId||entry.accessEpoch!==accessEpoch)return;
+      if(entry.invalidFiles||entry.session!==sessionId||entry.accessEpoch!==accessEpoch)return;
       queued.shift();
       runTurn(entry,true);
       return;
@@ -742,7 +746,7 @@ export function mountChat(libraries) {
     if(continuation.session===sessionId && continuation.accessEpoch===accessEpoch)runTurn(continuation);
   }
   element('chat-resume-queue')?.addEventListener('click',()=>{
-    if(busy||!chatAvailable())return;
+    if(busy||!chatAvailable()||queued[0]?.invalidFiles)return;
     draft.focus({preventScroll:true});
     queuePaused=false;
     startNext();
@@ -782,7 +786,8 @@ export function mountChat(libraries) {
         if(error.code==='turn_expired')throw error;
         void modelSetup.refresh();
         const rejected=invalidContextCodes.has(error.code)||chatConflictCodes.has(error.code);
-        if(fromQueue&&rejected)queued.unshift(entry);
+        const invalidFiles=error.code==='invalid_attachment';
+        if(fromQueue&&rejected)queued.unshift({...entry,invalidFiles});
         queuePaused=queued.length>0;
         let restoredDraft=false;
         if(fromComposer&&!fromQueue&&!draft.value&&!media.ready()&&!media.pending()&&!references.ready()){
@@ -790,7 +795,10 @@ export function mountChat(libraries) {
             draft.value=input;
             restoredDraft=true;
           }
-          media.restore(entry.files);references.restore(entry.taskRefs);
+          // A missing acknowledgement does not prove the server left the receipts unused.
+          const warning=invalidFiles?'Reattach file':!rejected?'Check delivery before reattaching':'';
+          media.restore(warning?entry.files.map(file=>({...file,id:null,warning})):entry.files);
+          references.restore(entry.taskRefs);
         }
         if(rejected||restoredDraft){
           replaceMessages(messageNodes().filter(row=>row!==pendingUser&&row!==liveArticle));

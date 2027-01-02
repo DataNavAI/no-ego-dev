@@ -159,7 +159,28 @@ test('TC-017: shipped composer blocks uploading, sends attachment-only once and 
   assert.match(element('chat-status').textContent,/Delivery could not be confirmed/);assert.match(element('chat-attachments').textContent,/report.txt/);assert.equal(element('chat-send').disabled,true);
   element('chat-form').dispatch('submit');assert.equal(harness.requests.length,0);
   element('chat-retry').dispatch('click');await harness.respond({session:{id:'nedcom-main',title:'NED Chat',source:'api_server'}});await harness.respond({data:[]});
-  element('chat-form').dispatch('submit');await harness.respond({turn:{id,status:'pending'}});await harness.respond({turn:{id,status:'completed'},session_id:'nedcom-main',message:{content:'Confirmed'}});await harness.respond({data:[{id:1,role:'assistant',content:'Confirmed'}]});
+  assert.match(element('chat-attachments').textContent,/Check delivery/);
+  assert.doesNotMatch(element('chat-attachments').textContent,/Ready/);
+  const draft=element('chat-message');
+  draft.value='Keep this draft';draft.dispatch('input');
+  for(const failure of [false,true]){
+    assert.equal(element('chat-send').disabled,true);
+    element('chat-form').dispatch('submit');assert.equal(harness.requests.length,0);
+    element('chat-attachments').children[0].children[1].dispatch('click');
+    element('chat-files').dispatch('change');await harness.flush();
+    const fresh=failure?'replacement':'expired';
+    await harness.respond({attachment:{id:fresh,name:'report.txt',size:5}});
+    element('chat-form').dispatch('submit');
+    assert.equal(harness.requests.length,1);
+    assert.deepEqual(JSON.parse(harness.requests[0].options.body).attachments,[fresh]);
+    if(!failure){
+      await harness.respond({error:{code:'invalid_attachment',message:'Remove and reattach.'}},400);
+      assert.equal(draft.value,'Keep this draft');
+      assert.match(element('chat-attachments').textContent,/Reattach/);
+      assert.doesNotMatch(element('chat-attachments').textContent,/Ready/);
+    }
+  }
+  await harness.respond({turn:{id,status:'pending'}});await harness.respond({turn:{id,status:'completed'},session_id:'nedcom-main',message:{content:'Confirmed'}});await harness.respond({data:[{id:1,role:'assistant',content:'Confirmed'}]});
   assert.equal(element('chat-attachments').children.length,0);assert.equal(element('chat-message').value,'');
 });
 

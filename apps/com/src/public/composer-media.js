@@ -41,7 +41,7 @@ export function mountComposerMedia({document,draft,getSession,changed,request=fe
     for(const id of ['chat-attach','chat-add-link','chat-link-insert','chat-link-cancel','chat-link-url','chat-link-label'])element(id).disabled=disabled;
     picker.disabled=disabled;
     element('chat-attachments').replaceChildren(...files.map(file=>{
-      const chip=document.createElement('li');const label=document.createElement('span');label.textContent=`${file.name} · ${file.id?'Ready':'Uploading…'}`;
+      const chip=document.createElement('li');const label=document.createElement('span');label.textContent=`${file.name} · ${file.warning || (file.id?'Ready':'Uploading…')}`;
       const remove=document.createElement('button');remove.type='button';remove.textContent='Remove';remove.setAttribute('aria-label',`Remove ${file.name}`);remove.disabled=disabled;
       remove.addEventListener('click',()=>{files=files.filter(row=>row!==file);render();changed();});
       chip.append(label,remove);return chip;
@@ -99,5 +99,5 @@ export function mountComposerMedia({document,draft,getSession,changed,request=fe
     }catch(error){element('chat-link-error').textContent=error.message;}
   });
   function clear(){mediaEpoch++;files=[];message('');render();}
-  return {pending:()=>uploads>0,ready:()=>files.some(file=>file.id),take(){const snapshot=files;clear();return snapshot;},restore(snapshot){files=snapshot;render();},clear,render};
+  return {pending:()=>uploads>0,blocked:()=>files.some(file=>file.warning),ready:()=>files.some(file=>file.id),take(){const snapshot=files;clear();return snapshot;},restore(snapshot){files=snapshot;render();},clear,render};
 }
