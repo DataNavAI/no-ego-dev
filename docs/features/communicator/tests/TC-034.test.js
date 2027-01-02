@@ -96,12 +96,13 @@ test('TC-034: queued task references travel with their own turn and do not repla
  await h.respond({error:{code:'invalid_reference',message:'Remove stale reference.'}},400);
 });
 
-test('TC-034: Reply previews visible text and keeps queued quotes with their own turn',async t=>{
+test('TC-034: Reply previews visible text and sends quoted follow-ups directly to the active turn',async t=>{
  const {browserChat,expect}=await import('./browser-chat-fixture.js');
  const dir=process.env.NED_UI_VIDEO_DIR;
  const viewport=process.env.NED_GOALS_MOBILE?{width:390,height:844}:{width:1280,height:900};
  const pause=async()=>{if(dir)await new Promise(resolve=>setTimeout(resolve,1100));};
- const {page,draft,ready,turns,errors}=await browserChat(t,{existing:true,viewport,recordVideo:dir?{dir,size:viewport}:undefined,rows:[
+ const steered=[];
+ const {page,draft,ready,turns,errors}=await browserChat(t,{onSteer:text=>steered.push(text),existing:true,viewport,recordVideo:dir?{dir,size:viewport}:undefined,rows:[
    {id:1,role:'user',content:'Check the layout'},
    {id:2,role:'assistant',content:'Two **mockups** are ready'},
  ]});
@@ -157,12 +158,11 @@ test('TC-034: Reply previews visible text and keeps queued quotes with their own
  await checkCorners('#chat-queue-send');
  await pause();
  await draft.press('Enter');
- await expect(page.locator('#chat-queue')).toBeVisible();
+ await expect(draft).toHaveValue('');
+ await expect(page.locator('#chat-queue')).toBeHidden();
+ assert.deepEqual(steered,['> User: Check the layout\n\nCheck mobile too']);
  await pause();
- turns[0].finish();
- await expect.poll(()=>turns.length).toBe(2);
- assert.equal(turns[1].input,'> User: Check the layout\n\nCheck mobile too');
- turns[1].finish();
+ turns[0].finish({steered});
  await expect(page.locator('#chat-send')).toHaveAttribute('aria-label','Send message');
  await page.reload();await ready();
  await expect(page.locator('#transcript .reply-quote')).toHaveText(['NED: Two mockups are ready','You: Check the layout']);

@@ -251,9 +251,9 @@ test('TC-051: mobile composer remains in a keyboard-sized visual viewport',async
 });
 
 for(const [layout,viewport] of Object.entries({desktop:{width:1280,height:900},mobile:{width:390,height:650}})){
-  test(`TC-051: sending and queuing from history immediately follow latest on ${layout}`,async t=>{
+  test(`TC-051: sending and steering from history immediately follow latest on ${layout}`,async t=>{
     const rows=Array.from({length:30},(_,index)=>({id:`prior-${index}`,role:'assistant',content:`Prior reply ${index}`}));
-    const {page,draft,ready,turns}=await browserChat(t,{existing:true,rows,viewport});
+    const steered=[];const {page,draft,ready,turns}=await browserChat(t,{onSteer:text=>steered.push(text),existing:true,rows,viewport});
     const transcript=page.locator('#transcript');
     const latest=page.getByRole('button',{name:'Jump to latest'});
     const tailGap=()=>transcript.evaluate(node=>node.scrollHeight-node.clientHeight-node.scrollTop);
@@ -279,19 +279,18 @@ for(const [layout,viewport] of Object.entries({desktop:{width:1280,height:900},m
     await expect.poll(()=>turns.length).toBe(1);
     turns[0].partial('An active reply.');
     await expect(transcript.getByText('An active reply.')).toBeInViewport();
-    await draft.fill('Queue from earlier in chat.');
+    await draft.fill('Follow up from earlier in chat.');
     await scrollAway();
     await draft.press('Enter');
-    await expect(page.getByText('1 message queued')).toBeVisible();
+    await expect(transcript.getByText('Follow up from earlier in chat.')).toBeInViewport();
     await expect.poll(tailGap).toBeLessThanOrEqual(2);
     await expect(latest).toBeHidden();
     assert.equal(turns.length,1);
     const evidence=process.env.NED_UI_EVIDENCE_DIR;
     if(evidence)await page.screenshot({path:join(evidence,`send-follows-latest-${layout}.png`)});
-    turns[0].finish();
-    await expect.poll(()=>turns.length).toBe(2);
-    turns[1].finish();
-    await expect(transcript.getByText('Completed reply 2')).toBeInViewport();
+    assert.deepEqual(steered,['Follow up from earlier in chat.']);
+    turns[0].finish({steered});
+    await expect(transcript.getByText('Completed reply 1')).toBeInViewport();
   });
 }
 

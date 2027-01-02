@@ -1,3 +1,4 @@
+import {steerChat} from './chat-steer.js';
 import {workBoundaries,chatSelection,coreAgentActivity,defaultChatId,validChatId} from './chat-debug.js';
 import {decorateReactions,saveReaction} from './chat-reactions.js';
 import {ModelSetupError} from './model-setup.js';
@@ -136,7 +137,7 @@ export function createChatGateway(options = {}) {
     if(fixed||match[2]!=='chat')res.once('close', abort);
     const timer = setTimeout(abort, !fixed&&match[2] === 'chat' ? 10 * 60_000 : 15000);
     try {
-      let body,prepared,expected;
+      let body,prepared,expected,original;
       if (mutation) {
         let bytes = 0; const chunks = [];
         for await (const chunk of req) {
@@ -146,13 +147,19 @@ export function createChatGateway(options = {}) {
         }
         let input;
         try { input = JSON.parse(Buffer.concat(chunks).toString('utf8')); } catch { return send(400,{error:{code:'invalid_input',message:'Invalid chat request.'}}); }
-        if (!input || Array.isArray(input) || typeof input !== 'object' || (resetting ? Object.keys(input).length!==1||!validChatId(input.session_id)||Boolean(resource.search) : fixed ? Object.keys(input).length : match[2] === 'chat' ? typeof input.input !== 'string' || input.input.length > 8000 || !input.input.trim()&&!input.attachments?.length&&!input.references?.length || Object.keys(input).some(name => !['input','attachments','references'].includes(name)) : Object.keys(input).length)) return send(400,{error:{code:'invalid_input',message:'Invalid chat request.'}});
+        if (!input || Array.isArray(input) || typeof input !== 'object' || (resetting ? Object.keys(input).length!==1||!validChatId(input.session_id)||Boolean(resource.search) : fixed ? Object.keys(input).length : match[2] === 'chat' ? typeof input.input !== 'string' || input.input.length > 8000 || !input.input.trim()&&!input.attachments?.length&&!input.references?.length || Object.keys(input).some(name => !['input','attachments','references','steerTurn'].includes(name)) : Object.keys(input).length)) return send(400,{error:{code:'invalid_input',message:'Invalid chat request.'}});
         if(!fixed&&match[2]==='chat'){
+          original=input.input;
           let contextualInput;
           try{contextualInput=resolveWorkReferences(input.references,input.input,options.databasePath);}
           catch{return send(400,{error:{code:'invalid_reference',message:'Task reference is unavailable. Remove it and try again.'}});}
           try{prepared=attachments.prepare(input.attachments ?? [],match[1],identity,contextualInput);}
           catch(error){return send(400,{error:{code:'invalid_attachment',message:error.message}});}
+        }
+        if(!fixed&&match[2]==='chat'&&Object.hasOwn(input,'steerTurn')){
+          const target=turns.get(input.steerTurn);
+          if(!target||target.session!==match[1]||target.context!==identity||!validChatId(match[1])||current()!==match[1])return stale();
+          return await steerChat({turn:target,origin,key,prepared,send,preview:original});
         }
         let model={};
         if(!fixed&&match[2]==='chat'&&options.beforeChat){
@@ -178,7 +185,7 @@ export function createChatGateway(options = {}) {
           if(oldest)turns.delete(oldest.id);
         }
         if(turns.size>=16)return send(503,{error:{code:'gateway_unavailable',message:'Hermes gateway is unavailable.'}});
-        turn={id:randomUUID(),session:match[1],origin,context:identity,status:'pending',startedAt:new Date(now()).toISOString(),activity:'working',activityVersion:1,abort,waiters:new Set(),listeners:new Set()};turns.set(turn.id,turn);
+        turn={original,followUps:[],id:randomUUID(),session:match[1],origin,context:identity,status:'pending',startedAt:new Date(now()).toISOString(),activity:'working',activityVersion:1,abort,waiters:new Set(),listeners:new Set()};turns.set(turn.id,turn);
         prepared.consume();
       }
       const finish=(status,data)=>{
@@ -222,7 +229,7 @@ export function createChatGateway(options = {}) {
         }
         if(![200,201].includes(result.status)||!valid(result,fixedSession))throw new Error('Invalid fixed session');
         const activeTurn=[...turns.values()].find(turn=>turn.session===fixedSession.id&&turn.context===identity&&turn.status==='pending');
-        return send(200,{session:fixedSession,...(fixedSession.id!==defaultChatId?workBoundaries(options.databasePath,fixedSession.id):{}),...(activeTurn?{active_turn:{id:activeTurn.id,status:'pending'}}:{})});
+        return send(200,{steering:true,session:fixedSession,...(fixedSession.id!==defaultChatId?workBoundaries(options.databasePath,fixedSession.id):{}),...(activeTurn?{active_turn:{id:activeTurn.id,status:'pending',...(activeTurn.followUps.length?{followUps:[activeTurn.original,...activeTurn.followUps.map(item=>item.preview)].filter(Boolean)}:{})}}:{})});
       }
       const path = match[1] ? `/api/sessions/${match[1]}/${match[2]}${turn?'/stream':''}` : '/api/sessions';
       if(!mutation&&match[2]==='messages'){
@@ -230,11 +237,26 @@ export function createChatGateway(options = {}) {
         return send(200,validChatId(match[1])?decorateReactions(options.databasePath,origin,key,match[1],history):history);
       }
       const query = mutation ? '' : match[2] === 'messages' ? `?order=latest&limit=50&offset=${offset}` : `?limit=50&offset=${offset}`;
-      const upstream = await fetch(origin + path + query,{method:req.method,headers:{Authorization:`Bearer ${key}`,...(mutation ? {'Content-Type':'application/json'} : {})},body,redirect:'error',signal:controller.signal});
+      let upstream = await fetch(origin + path + query,{method:req.method,headers:{Authorization:`Bearer ${key}`,...(mutation ? {'Content-Type':'application/json'} : {})},body,redirect:'error',signal:controller.signal});
       if (!upstream.ok) { await upstream.body?.cancel(); return finish(upstream.status === 404 ? 404 : 503,{error:{code:'gateway_unavailable',message:'Hermes gateway is unavailable.'}}); }
       if(turn){
-        const content=await readChatStream(upstream,turn.session,text=>{turn.text=text;changed(turn);},{onProgress:()=>timer.refresh(),onRun:run=>{turn.run=run;},onActivity:activity=>{if(turn.activity!==activity){turn.activity=activity;turn.activityVersion++;changed(turn);}},stopping:()=>turn.stopAccepted||Boolean(turn.stopPromise),onStopped:()=>{turn.stopAccepted=true;}});
-        return finish(200,{session_id:turn.session,message:{role:'assistant',content}});
+        let prefix='';
+        for(;;){
+          let leftover;
+          const start=turn.followUps.length;
+          const content=await readChatStream(upstream,turn.session,text=>{turn.text=prefix+text;changed(turn);},{onPending:text=>{leftover=text;},onProgress:()=>timer.refresh(),onRun:run=>{turn.run=run;},onActivity:activity=>{if(turn.activity!==activity){turn.activity=activity;turn.activityVersion++;changed(turn);}},stopping:()=>turn.stopAccepted||Boolean(turn.stopPromise),onStopped:()=>{turn.stopAccepted=true;}});
+          // A steer arriving during the final model call can be explicitly returned
+          // unused by Hermes. Continue only that exact undelivered suffix once.
+          delete turn.run;
+          if(turn.steering)await turn.steering.catch(()=>{});
+          if(!leftover||turn.stopAccepted)return finish(200,{session_id:turn.session,message:{role:'assistant',content:prefix+content}});
+          const recent=turn.followUps.slice(start).map(item=>item.input);
+          if(!recent.some((_,i)=>recent.slice(i).join('\n')===leftover))throw new Error('Unrecognized leftover');
+          prefix+=content+'\n\n';
+          upstream=await fetch(origin+path,{method:'POST',headers:{Authorization:'Bearer '+key,'Content-Type':'application/json'},body:JSON.stringify({...JSON.parse(body),input:leftover}),redirect:'error',signal:controller.signal});
+          if(!upstream.ok){await upstream.body?.cancel();throw new Error('Continuation unavailable');}
+        }
+
       }
       const chunks = []; let bytes = 0;
       for await (const chunk of upstream.body) { bytes += chunk.length; if (bytes > 4194304) { controller.abort(); throw new Error('Response too large'); } chunks.push(chunk); }

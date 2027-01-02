@@ -12,7 +12,7 @@ import {recordChatDiagnostic,recordRequestDiagnostic} from './debug-pane.js';
 import {classifyFailureBody,readFailureBody} from './request-diagnostic.js';
 const assistantName = 'NED';
 const invalidContextCodes=new Set(['invalid_attachment','invalid_reference']);
-const chatConflictCodes=new Set(['turn_pending','chat_busy','chat_session_changed','chat_reset_pending']);
+const chatConflictCodes=new Set(['steer_unavailable','turn_pending','chat_busy','chat_session_changed','chat_reset_pending']);
 const validSession=session=>session&&/^(?:nedcom-main|nedcom-main-[a-f0-9-]{36})$/.test(session.id)&&session.title===(session.id==='nedcom-main'?'NED Chat':`NED Chat · ${session.id.slice('nedcom-main-'.length)}`)&&session.source==='api_server';
 
 export function mergePage(current, page, direction, newerCount = page.length) {
@@ -139,6 +139,7 @@ export function mountChat(libraries) {
   let historyRevision = 0;
   let historyReady = false;
   let loadingOlder=false,olderFailed=false,olderNotice='',activeTurn=null,pendingUser=null,lastStopped=false;
+  let steering=false,delivering=false;
   const queued=[];
   const providerContinuations = new Map();
   const resumedProviderRequests = new Set();
@@ -246,7 +247,7 @@ export function mountChat(libraries) {
     libraries?.idleActivity?.changed({hasDraft:Boolean(draft.value.trim()||media.ready()||media.pending()||references.ready()||queued.length)});
     const send=element('chat-send'),sending=Boolean(activeTurn);
     const hasContent=draft.value.trim()||media.ready()||references.hasWork();
-    send.disabled=sending ? activeTurn.confirmed||activeTurn.stopRequested||!ownsTurn(activeTurn) : busy||queued.length>0||!composerAvailable()||!hasContent||tooLong();
+    send.disabled=delivering||(sending ? activeTurn.confirmed||activeTurn.stopRequested||!ownsTurn(activeTurn) : busy||queued.length>0||!composerAvailable()||!hasContent||tooLong());
     const blocked=element('chat-send-status');
     const reason=tooLong()?'Shorten your message or cancel the reply to stay within 8,000 characters.':!(busy&&returning)&&!sending&&hasContent&&send.disabled&&(
       authLost?'Reconnect to NED to send.':
@@ -265,7 +266,9 @@ export function mountChat(libraries) {
     const queueSend=element('chat-queue-send');
     if(queueSend){
       queueSend.hidden=!sending||!hasContent;
-      queueSend.disabled=!composerAvailable()||queueFull()||tooLong();
+      const label=steering?'Send now':'Queue message';
+      queueSend.setAttribute('aria-label',label);queueSend.title=label;
+      queueSend.disabled=!composerAvailable()||tooLong()||(steering?delivering||!activeTurn?.id||activeTurn.stopRequested||activeTurn.confirmed:queueFull());
     }
   }
   function renderQueue(){
@@ -321,8 +324,8 @@ export function mountChat(libraries) {
     if(empty)empty.hidden=!sessionId||!historyReady||!modelSetup.ready()||busy||messageNodes().length>0||transcript.querySelector?.("[data-work-card]")!=null||providerRequests?.hidden===false;
     renderSend();
     renderQueue();
-    media.render(busy&&!sending||uncertain||authLost||!sessionId||!historyReady);
-    references.render(busy&&!sending||uncertain||authLost||!sessionId||!historyReady);
+    media.render(delivering||busy&&!sending||uncertain||authLost||!sessionId||!historyReady);
+    references.render(delivering||busy&&!sending||uncertain||authLost||!sessionId||!historyReady);
     element('older').hidden = true;
     element('newer').hidden = true;
     renderLatest();
@@ -365,6 +368,15 @@ export function mountChat(libraries) {
       }
       return article;
     });
+    if(preserveReply&&activeTurn?.followUps){
+      // The gateway may not have persisted the active user rows yet.
+      let last=visible.findLastIndex(row=>row.role==='assistant');
+      for(const text of activeTurn.followUps){
+        const saved=visible.findIndex((row,i)=>i>last&&row.role==='user'&&row.content===text);
+        if(saved<0)articles.push(followUpBubble(text));
+        else last=saved;
+      }
+    }
     if(preserveReply&&liveArticle){
       if(articles.length>=200)articles.shift();
       articles.push(liveArticle);
@@ -456,12 +468,15 @@ export function mountChat(libraries) {
     const target=entry.taskRefs.find(ref=>ref.quote);
     return (target?.quote??'')+entry.input;
   }
-  async function sendTurn(entry) {
+  function turnPayload(entry){
     const {files,taskRefs}=entry;
     const input=turnText(entry);
     const attachments=files.map(file=>file.id);
     const references=taskRefs.filter(ref=>!ref.quote).map(({projectId,itemId})=>({projectId,itemId}));
-    const accepted=await api(`/${encodeURIComponent(entry.session)}/chat`,{input,...(references.length?{references}:{}),...(attachments.length?{attachments}:{})});
+    return {input,...(references.length?{references}:{}),...(attachments.length?{attachments}:{})};
+  }
+  async function sendTurn(entry) {
+    const accepted=await api(`/${encodeURIComponent(entry.session)}/chat`,turnPayload(entry));
     if(!/^[a-f0-9-]{36}$/.test(accepted.turn?.id)||accepted.turn.status!=='pending')throw new Error('Unavailable');
     if(!ownsTurn(activeTurn))throw new Error('Chat access changed.');
     activeTurn.id=accepted.turn.id;pendingUser.dataset.state='sent';
@@ -634,6 +649,7 @@ export function mountChat(libraries) {
     reconnectNeeded=false;historyReady=false;
     const data=await api('/fixed',{});
     if(epoch!==accessEpoch)return;
+    steering=data.steering===true;
     if(!validSession(data.session))throw new Error('Unavailable');
     if(sessionId&&sessionId!==data.session.id){
       media.clear();references.clear();queued.length=0;saveQueue();queuePaused=false;clearProviderContinuations();
@@ -651,7 +667,7 @@ export function mountChat(libraries) {
       if(!/^[a-f0-9-]{36}$/.test(turn.id)||turn.status!=='pending')throw new Error('Unavailable');
       authReconnecting=false;
       uncertain=false;
-      const reply={id:turn.id,stopRequested:false,accessEpoch,session:sessionId};
+      const reply={id:turn.id,followUps:turn.followUps,stopRequested:false,accessEpoch,session:sessionId};
       activeTurn=reply;
       if(liveArticle||pendingUser)replaceMessages(messageNodes().filter(node=>node!==liveArticle&&node!==pendingUser));
       clearTransientReferences();
@@ -798,13 +814,47 @@ export function mountChat(libraries) {
     event.preventDefault();
     if(composerAvailable()&&(!busy||activeTurn)&&(draft.value.trim()||media.ready()||references.hasWork()))element('chat-form').requestSubmit();
   });
+  function followUpBubble(text){
+    const article=document.createElement('article');
+    article.className='chat-message user-message';
+    const author=document.createElement('strong');author.textContent='You';
+    article.append(author,renderMessageContent({role:'user',content:text},document,libraries));
+    return article;
+  }
+  async function sendNow(turn,entry){
+    delivering=true;draft.readOnly=true;render();
+    const input=turnText(entry);
+    const text=input||entry.files.map(file=>file.name).join(', ')||'Task reference';
+    try{
+      const result=await api('/'+encodeURIComponent(entry.session)+'/chat',{...turnPayload(entry),steerTurn:turn.id});
+      if(entry.accessEpoch!==accessEpoch||entry.session!==sessionId)return;
+      if(result.accepted!==true)throw new Error('Unavailable');
+      draft.value='';status.textContent='';
+      if(ownsTurn(turn)&&!turn.confirmed){
+        (turn.followUps??=[]).push(text);
+        const article=followUpBubble(text);
+        const children=messageNodes();
+        const index=children.indexOf(liveArticle);
+        children.splice(index<0?children.length:index,0,article);
+        replaceMessages(children);bottom();
+      }
+    }catch(error){
+      if(entry.accessEpoch!==accessEpoch||entry.session!==sessionId)return;
+      media.restore(entry.files);references.restore(entry.taskRefs);
+      status.textContent=error.code?error.message:'Could not confirm delivery. Check Chat before sending again.';
+    }finally{
+      delivering=false;draft.readOnly=false;fitDraft();render();
+    }
+  }
   function submitTurn(input, fromComposer) {
     const waiting=Boolean(activeTurn);
     if(!composerAvailable()||busy&&!waiting||waiting&&!fromComposer||
       (waiting?queueFull():queued.length>0))return false;
-    if(fromComposer&&tooLong())return false;
+    if(delivering||fromComposer&&tooLong())return false;
+    if(waiting&&steering&&(!activeTurn.id||activeTurn.stopRequested||activeTurn.confirmed))return false;
     if(fromComposer&&!input.trim()&&!media.ready()&&!references.hasWork())return false;
     const entry={session:sessionId,accessEpoch,input,fromComposer,files:fromComposer?media.take():[],taskRefs:fromComposer?references.take():[]};
+    if(waiting&&steering){void sendNow(activeTurn,entry);return true;}
     if(fromComposer)draft.value='';
     fitDraft();
     if(waiting){

@@ -23,6 +23,7 @@ export function projectHistoryMessage(row){
   if(row.role==='tool'&&(row.tool_name??row.name)==='ned'){const share=secretShareRow(row)||secretRequestRow(row)||providerAuthRow(row);return {id:row.id,role:'tool',tool_name:'ned',content:share?JSON.stringify(share):''};}
   let content=withoutNativeInputs(row.content ?? '');
   if(row.role==='user'){
+    if(typeof content==='string')content=content.replace(/^\[OUT-OF-BAND USER MESSAGE — a direct message from the user,[^\n]*\]\n([\s\S]*)\n\[\/OUT-OF-BAND USER MESSAGE\]$/,'$1');
     let parts=content;
     if(typeof content==='string'&&content.startsWith('[')){try{parts=JSON.parse(content);}catch{parts=content;}}
     const image=part=>part&&typeof part==='object'&&['image_url','input_image'].includes(part.type)&&(typeof part.image_url==='string'||typeof part.image_url?.url==='string');

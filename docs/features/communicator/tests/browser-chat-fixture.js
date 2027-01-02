@@ -10,7 +10,7 @@ import {createCommunicatorServer} from '../../ned-api/tests/auth-client.js';
 import {streamEvents,streamFrame} from './stream-fixtures.js';
 
 export {expect};
-export async function browserChat(t,{modelSetup,existing=false,rows=[],historyFailure=false,edgeFixedFailures=0,stopAvailable=false,identityOptions,onTurn,readRun,startApp,preparePage,viewport={width:1280,height:900},deferLogin=false,browserOptions={},recordVideo}={}){
+export async function browserChat(t,{modelSetup,legacyQueue=false,onSteer,existing=false,rows=[],historyFailure=false,edgeFixedFailures=0,stopAvailable=false,identityOptions,onTurn,readRun,startApp,preparePage,viewport={width:1280,height:900},deferLogin=false,browserOptions={},recordVideo}={}){
   const home=await mkdtemp(join(tmpdir(),'ned-chat-browser-'));
   let database,app,browser,gateway,context;
   t.after(async()=>{
@@ -32,6 +32,10 @@ export async function browserChat(t,{modelSetup,existing=false,rows=[],historyFa
     if(readRun&&req.method==='GET'&&req.url.startsWith('/v1/runs/')){
       const run=readRun(req.url.slice('/v1/runs/'.length));
       return json(run?200:404,run??{});
+    }
+    if(onSteer&&req.method==='POST'&&req.url==='/v1/runs/run_synthetic/steer'){
+      const result=await onSteer(JSON.parse(payload).input);
+      return result===false?json(409,{}):json(200,{accepted:true,run_id:'run_synthetic'});
     }
     if(stopAvailable&&req.method==='POST'&&req.url==='/v1/runs/run_synthetic/stop')return json(200,{run_id:'run_synthetic',status:'stopping'});
     const id=req.url.match(/^\/api\/sessions\/([^/?]+)/)?.[1];
@@ -63,8 +67,11 @@ export async function browserChat(t,{modelSetup,existing=false,rows=[],historyFa
       res.writeHead(200,{'content-type':'text/event-stream'});
       res.write(events.slice(0,2).map(streamFrame).join(''));
       let liveSequence=10;
-      turns.push({input,res,activity(event,tool_name){res.write(streamFrame({event,data:{session_id:session.id,run_id:'run_synthetic',message_id:'msg_synthetic',seq:liveSequence++,tool_name,delta:'PRIVATE REASONING',args:{secret:'PRIVATE ARGUMENT'},preview:'PRIVATE OUTPUT'}}));},interrupt(){res.end();},partial(delta=`Visible partial ${ordinal}`){res.write(streamFrame({...events[2],data:{...events[2].data,seq:liveSequence++,delta}}));},finish(){
-        messages.push({id:`sent-${ordinal}`,role:'user',content:input},...toolRows,{id:`reply-${ordinal}`,role:'assistant',content:reply});
+      turns.push({input,res,activity(event,tool_name){res.write(streamFrame({event,data:{session_id:session.id,run_id:'run_synthetic',message_id:'msg_synthetic',seq:liveSequence++,tool_name,delta:'PRIVATE REASONING',args:{secret:'PRIVATE ARGUMENT'},preview:'PRIVATE OUTPUT'}}));},interrupt(){res.end();},partial(delta=`Visible partial ${ordinal}`){res.write(streamFrame({...events[2],data:{...events[2].data,seq:liveSequence++,delta}}));},finish({leftover,steered=[]}={}){
+        if(leftover)events.find(e=>e.event==='assistant.completed').data.pending_steer=leftover;
+        messages.push({id:`sent-${ordinal}`,role:'user',content:input},...steered.map((text,i)=>({id:`steer-${ordinal}-${i}`,role:'user',content:`[OUT-OF-BAND USER MESSAGE — a direct message from the user, delivered once]
+${text}
+[/OUT-OF-BAND USER MESSAGE]`})),...toolRows,{id:`reply-${ordinal}`,role:'assistant',content:reply});
         res.end(events.slice(3).map(streamFrame).join(''));
       }});
       return;
@@ -86,6 +93,11 @@ export async function browserChat(t,{modelSetup,existing=false,rows=[],historyFa
   if(edgeFixedFailures)await page.route('**/api/v1/chat/sessions/fixed',route=>{
     if(edgeFixedFailures>0){edgeFixedFailures--;return route.fulfill({status:502,contentType:'text/plain',body:'Synthetic edge failure'});}
     return route.continue();
+  });
+  if(legacyQueue)await page.route('**/api/v1/chat/sessions/fixed',async route=>{
+    const response=await route.fetch();
+    const json=await response.json();delete json.steering;
+    await route.fulfill({response,json});
   });
   await preparePage?.(page,app.url);
   await page.goto(app.url);
