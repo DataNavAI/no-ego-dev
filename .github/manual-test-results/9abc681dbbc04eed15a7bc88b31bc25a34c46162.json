@@ -1,0 +1,16 @@
+{
+  "candidate_sha": "9abc681dbbc04eed15a7bc88b31bc25a34c46162",
+  "result": "pass",
+  "tested_at": "2027-01-02T06:47:35Z",
+  "environment": "Disposable NED containers based on image 1336124198a3, Linux arm64, isolated profiles, separate report author and evaluator",
+  "commands": [
+    "node scripts/deploy-hermes-skills.mjs --home /tmp/r6-497",
+    "python -m eval_runner.cli skills/audit-ux/EVAL.yaml (individual cases default, formal-history, immutable-evidence and journey)",
+    "python -m eval_runner.cli skills/audit-ux-eval/EVAL.yaml",
+    "Manual web-app-audit TC-001 through TC-004 including partial records, independent KGN review and visual challenges",
+    "npm run lint",
+    "npm run test:all",
+    "python -m pytest -rs"
+  ],
+  "observations": "Clean profile contained 53 skills. Both audit packages matched the candidate and ui-reviewer was absent. All five affected model cases passed, including three retained design review cases. With retry and receipt proof withheld, the reviewer accepted the bounded Desk reports. The independent reviewer accepted the revised one-page KGN report for five observed outcomes. Removing inline images required changes and withholding the source images blocked visual approval. The live story had no new coverage. The separate changed and unchanged replay passed, with no claim of a live change. Both repository suites passed including all 141 automated spec cases and 10 runtime integration checks. Python reported 315 passes and 9 Windows-only skips. No benchmark skills or profile rollout."
+}
