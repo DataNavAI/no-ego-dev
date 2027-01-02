@@ -1,0 +1,13 @@
+{
+  "candidate_sha": "8c507cfe06ba8b5fdb651971f6814139593ea921",
+  "result": "pass",
+  "tested_at": "2027-01-02T04:32:00Z",
+  "environment": "Disposable NED Linux arm64 containers with Chromium and the OpenAI evaluation provider",
+  "commands": [
+    "npm run lint",
+    "npm run test:all",
+    "python -m eval_runner.suite --skill connect-github --skill connect-aws --provider openai-api --model gpt-5.4",
+    "python -m eval_runner.suite --skill connect-aws --case authorization-guidance --provider openai-api --model gpt-5.4"
+  ],
+  "observations": "All four provider acceptance cases passed against the candidate tree. Real-model browser runs used synthetic providers, verified the selected identity and automatic Chat continuation, and read the protected mock resources. AWS guidance passed on retry after the first response omitted the fallback path and transport restriction. Live provider accounts were outside these evaluations."
+}

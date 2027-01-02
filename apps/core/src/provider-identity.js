@@ -56,7 +56,7 @@ export function createIdentityHandler({home, env, enabled, allowedProviders = pr
     return {
       provider,
       ...state,
-      ...(provider==='github' && !githubClientId && record ? {workflowOption:true}:{}),
+      ...(provider==='github' && githubClientId ? {githubApp:true}:{}),
       connectionId: state.status === 'disconnected' ? null : record.id,
       ...(provider === 'aws' ? {ongoingAvailable:true} : {}),
       ...(provider === 'aws' && state.status !== 'disconnected' && record?.awsPortal ? {portal: record.awsPortal} : {}),

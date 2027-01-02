@@ -97,7 +97,7 @@ export function createGithubCliAuth({home,env=process.env,clock=Date.now,spawn=n
       const owner={version:1,id:session.directory.slice(root.length+1),pid:process.pid,birth:fingerprint(process.pid),instance};
       await writeFile(join(session.directory,'owner.json'),JSON.stringify(owner),{mode:0o600,flag:'wx'});
       session.env=privateEnv(session.directory);if(session.cancelled)throw failure();
-      const child=spawn('gh',['auth','login','--hostname','github.com','--git-protocol','https','--web','--insecure-storage','--skip-ssh-key',...(input.workflow==='request'?['--scopes','workflow']:[])],{cwd:session.directory,env:session.env,stdio:['ignore','pipe','pipe'],detached:process.platform!=='win32'});session.children.add(child);
+      const child=spawn('gh',['auth','login','--hostname','github.com','--git-protocol','https','--web','--insecure-storage','--skip-ssh-key','--scopes','workflow'],{cwd:session.directory,env:session.env,stdio:['ignore','pipe','pipe'],detached:process.platform!=='win32'});session.children.add(child);
       let buffer='',bytes=0,code,url;
       const parse=chunk=>{
         if(code&&url||session.cancelled)return;
@@ -130,8 +130,17 @@ export function createGithubCliAuth({home,env=process.env,clock=Date.now,spawn=n
     session.result=(async()=>{
       try{
         if(session.code!==0)throw failure();
-        const user=JSON.parse(await capture(session,['api','user','--hostname','github.com']));
+        const response=await capture(session,['api','user','--hostname','github.com','--include']);
+        const separator=/\r?\n\r?\n/.exec(response);
+        if(!separator)throw failure();
+        const headers=response.slice(0,separator.index);
+        const user=JSON.parse(response.slice(separator.index+separator[0].length));
         if(typeof user.login!=='string'||!/^[a-z0-9](?:[a-z0-9-]{0,38})$/i.test(user.login)||(state.login!==undefined&&user.login.toLowerCase()!==state.login.toLowerCase())||!Number.isSafeInteger(user.id)||user.id<=0)throw new IdentityError('verification_failed','GitHub verified a different account. Start again with the intended username.',422);
+        const scopeHeader=/^x-oauth-scopes:[ \t]*(.*)$/im.exec(headers);
+        if(!scopeHeader)throw new IdentityError('github_scope_unverified','Could not verify GitHub access. Try signing in again.',422);
+        const scopes=scopeHeader[1].split(',').map(scope=>scope.trim());
+        if(!scopes.includes('repo'))throw new IdentityError('github_scope_missing','GitHub did not grant repository access. Sign in again and approve it.',422);
+        if(!scopes.includes('workflow'))throw new IdentityError('github_scope_missing','GitHub did not grant workflow access. Sign in again and approve it.',422);
         const token=await capture(session,['auth','token','--hostname','github.com']);if(!/^[!-~]{1,8192}$/.test(token)||session.cancelled)throw failure();
         return {identity:{login:user.login,id:user.id},token,expiresAt:null};
       }catch(error){throw error instanceof IdentityError?error:failure();}finally{await cleanup(session);}

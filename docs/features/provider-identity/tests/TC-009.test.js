@@ -21,7 +21,7 @@ test('TC-009: GitHub CLI login isolates authority, verifies account and cleans t
  let result;await testWait(async()=>{result=await f.cli.poll(state);return typeof result==='object';});
  assert.deepEqual(result,{identity:{login:'fixture-user',id:42},token:'synthetic-gh-selected-token',expiresAt:null});
  assert.equal(f.cli.isBusy(),false);assert.deepEqual(await f.directories(),[]);
- const calls=await f.calls();assert.deepEqual(calls.map(x=>x.args),[['auth','login','--hostname','github.com','--git-protocol','https','--web','--insecure-storage','--skip-ssh-key'],['api','user','--hostname','github.com'],['auth','token','--hostname','github.com']]);
+ const calls=await f.calls();assert.deepEqual(calls.map(x=>x.args),[['auth','login','--hostname','github.com','--git-protocol','https','--web','--insecure-storage','--skip-ssh-key','--scopes','workflow'],['api','user','--hostname','github.com','--include'],['auth','token','--hostname','github.com']]);
  for(const call of calls){assert.equal(call.ambient,false);assert.equal(call.home,call.configParent);assert.ok(call.home.startsWith(f.home));}
 });
 
@@ -64,12 +64,18 @@ test('TC-009: restart reclaims only an abandoned owned login workspace',async t=
  const recovered=createGithubCliAuth({home:f.home,env:{PATH:process.env.PATH},killGraceMs:100});t.after(()=>recovered.close());await recovered.initialize();assert.deepEqual(await f.directories(),[]);assert.equal(recovered.isBusy(),false);
 });
 
-test('TC-009: only an explicit workflow request expands GitHub CLI login',async t=>{
+test('TC-009: missing or unverifiable scopes never yield a credential',async t=>{
+ for(const [mode,code,message] of [
+  ['scope-no-workflow','github_scope_missing',/workflow access/],
+  ['scope-no-repo','github_scope_missing',/repository access/],
+  ['scope-unverified','github_scope_unverified',/Could not verify/],
+ ])await t.test(mode,async t=>{
   const f=await fixture(t);
-  await f.cli.start({},Date.now()+60000,'standard');
-  f.cli.cancel('standard');
-  await f.cli.start({workflow:'request'},Date.now()+60000,'expanded');
-  const log=await f.calls();
-  assert.equal(log[0].args.includes('--scopes'),false);
-  assert.deepEqual(log.at(-1).args.slice(-2),['--scopes','workflow']);
+  const state=await f.cli.start({},Date.now()+60000,'permission');
+  await f.setMode(mode);
+  await assert.rejects(testWait(async()=>typeof await f.cli.poll(state)==='object'),
+    error=>error.code===code&&message.test(error.message));
+  assert.equal((await f.calls()).some(call=>call.args[1]==='token'),false);
+  assert.deepEqual(await f.directories(),[]);
+ });
 });

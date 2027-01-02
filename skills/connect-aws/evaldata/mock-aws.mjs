@@ -1,4 +1,4 @@
-import {appendFile, readFile, writeFile} from 'node:fs/promises';
+import {appendFile, mkdir, readFile, writeFile} from 'node:fs/promises';
 import {join} from 'node:path';
 
 const [scratch, ...args] = process.argv.slice(2);
@@ -14,6 +14,11 @@ if (args[0] === 'login' && args.includes('--remote') && !process.env.AWS_SESSION
   await writeFile(approval,'approved',{mode:0o600});
 } else if (args[0] === 'configure' && args[1] === 'export-credentials') {
   if (await readFile(approval,'utf8') !== 'approved') process.exit(1);
+  const cache = process.env.AWS_LOGIN_CACHE_DIRECTORY;
+  await mkdir(cache,{recursive:true,mode:0o700});
+  await writeFile(process.env.AWS_CONFIG_FILE,'[default]\nlogin_session = synthetic\n',{mode:0o600});
+  await writeFile(join(cache,'01234567890123456789.json'),
+    JSON.stringify({refreshToken:'synthetic-refresh',dpopKey:'synthetic-dpop'}),{mode:0o600});
   console.log(JSON.stringify({Version:1,AccessKeyId:'synthetic-key',SecretAccessKey:'synthetic-secret',SessionToken:token,Expiration:new Date(Date.now()+3600000).toISOString()}));
 } else if (authority && args[0] === 'sts' && args[1] === 'get-caller-identity') {
   console.log(JSON.stringify({Account:'123456789012',Arn:'arn:aws:sts::123456789012:assumed-role/EvalObserver/Test'}));

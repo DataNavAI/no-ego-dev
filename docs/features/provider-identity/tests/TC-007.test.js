@@ -93,7 +93,7 @@ test('TC-007: mobile cards use current request status and keep idle connection e
     await page.route('**/api/v1/identity/aws/*',route=>{posts++;return route.fulfill({status:409,json:{error:{message:'No duplicate request'}}});});
   }});await f.ready();const {page}=f;
   const card=page.locator('.provider-auth-card');await expect(card).toHaveCount(1);
-  await card.getByRole('button',{name:'Connect',exact:true}).click();const modal=page.getByRole('dialog',{name:'Connect AWS'});await expect(modal.getByRole('button',{name:'Continue to AWS'})).toBeFocused();
+  await card.getByRole('button',{name:'Connect',exact:true}).click();const modal=page.getByRole('dialog',{name:'Connect AWS'});await expect(modal.getByRole('button',{name:'Sign in to AWS'})).toBeFocused();
   await expect(modal.getByLabel('AWS access portal URL')).toBeHidden();
   await expect(card.getByRole('timer',{includeHidden:true})).toHaveText('Expires in 10:00');
   await expect(modal.getByRole('timer')).toHaveText('Expires in 10:00');
@@ -145,7 +145,7 @@ for(const provider of ['aws','github','godaddy']){
     await card.getByRole('button',{name:'Connect',exact:true}).click();
     const modal=f.page.getByRole('dialog');
     if(provider!=='github'){
-      if (provider === 'aws') await expect(modal.getByRole('button',{name:'Continue to AWS'})).toBeVisible();
+      if (provider === 'aws') await expect(modal.getByRole('button',{name:'Sign in to AWS'})).toBeVisible();
       else await expect(modal.locator('input').first()).toBeVisible();
       pending=null;
       await f.page.evaluate(()=>{
@@ -218,7 +218,7 @@ async function awsConsoleFlow(t, failure) {
           : route.fulfill({json:{connections:[connection]}});
       });
       await page.route('**/api/v1/identity/aws/start',route=>{
-        assert.deepEqual(route.request().postDataJSON(),{mode:'console'});
+        assert.deepEqual(route.request().postDataJSON(),{mode:'ongoing'});
         connection={...connection,request:{id:requestId,state:'console_code',expiresAt:now+120000,url}};
         return route.fulfill({json:connection});
       });
@@ -260,12 +260,14 @@ async function awsConsoleFlow(t, failure) {
   if (desktop) assert.ok(width >= 540, 'Desktop dialog has room for both sign-in descriptions');
   else assert.ok(x >= 12 && x + width <= viewport.width - 12, 'Phone dialog keeps viewport gutters');
   await expect(dialog.locator('input:visible')).toHaveCount(0);
-  await expect(dialog.getByRole('button',{name:'Continue to AWS'})).toHaveAccessibleDescription(/Root accounts can’t connect/);
+  await expect(dialog.getByRole('button',{name:'Sign in to AWS'})).toHaveAccessibleDescription(/Root accounts can’t connect/);
   await expect(dialog.getByRole('button',{name:/work or school/i})).toHaveCount(0);
   await captureFrame();
   if(process.env.NED_UI_EVIDENCE_DIR)await page.screenshot({path:join(process.env.NED_UI_EVIDENCE_DIR,'aws-connect.png')});
   const opened=page.context().waitForEvent('page');
-  await dialog.getByRole('button',{name:'Continue to AWS'}).click();
+  await expect(dialog.getByRole('button',{name:/temporary access|use an access key|connect a different/i})).toHaveCount(0);
+  await expect(dialog.getByText('Use an access key for unattended access')).toHaveCount(0);
+  await dialog.getByRole('button',{name:'Sign in to AWS'}).click();
   const provider=await opened;
   await expect(provider.getByText(failure ? 'AWS provider sign-in' : '400 Bad Request')).toBeVisible();
   await provider.close();
@@ -342,51 +344,6 @@ test('TC-007: AWS Console opens the provider and displays the verified identity 
 
 test('TC-007: rejected AWS root identity explains the failure and offers a fresh sign-in', t=>
   awsConsoleFlow(t,'NED cannot connect an AWS root account. Start a new sign-in and choose an IAM user or assumed role.'));
-
-test('TC-007: Connect AWS verifies a private access key before saving the IAM user', async t => {
-  const requestId='b7b3af88-fcc4-4fa9-b424-6f3de0c2fad8';
-  const expiresAt=Date.now()+600000;
-  const identity={account:'123456789012',role:'workload',region:'us-east-1'};
-  let connection={provider:'aws',status:'disconnected',request:{id:requestId,state:'requested',expiresAt}};
-  const key='AKIA0000000000000001';
-  const secret='1'.padStart(40,'0');
-  let saved=false;
-  const f=await browserChat(t,{existing:true,viewport:{width:390,height:844},
-    recordVideo:process.env.NED_AWS_DEMO_DIR && {dir:process.env.NED_AWS_DEMO_DIR},
-    rows:[{id:'aws-key-card',role:'tool',tool_name:'ned',content:JSON.stringify({
-      success:true,action:'request_provider_auth',provider:'aws',request_id:requestId,expires_at:new Date(expiresAt).toISOString(),
-    })}],
-    async preparePage(page){
-      await page.route('**/api/v1/identity',route=>route.fulfill({json:{connections:[connection]}}));
-      await page.route('**/api/v1/identity/aws/start',route=>{
-        assert.deepEqual(route.request().postDataJSON(),{mode:'access_key',accessKeyId:key,secretAccessKey:secret});
-        connection={...connection,request:{id:requestId,state:'confirm',expiresAt,identity}};
-        return route.fulfill({json:connection});
-      });
-      await page.route('**/api/v1/identity/aws/confirm',route=>{
-        saved=true;
-        connection={provider:'aws',status:'connected',connectionId:'test-key-connection',request:null,identity};
-        return route.fulfill({json:connection});
-      });
-    }});
-  await f.ready();
-  const card=f.page.locator('.provider-auth-card');
-  await card.getByRole('button',{name:'Connect',exact:true}).click();
-  const dialog=f.page.getByRole('dialog',{name:'Connect AWS',exact:true});
-  await dialog.getByText('Use an access key for unattended access').click();
-  await dialog.getByLabel('Access key ID').fill(key);
-  await dialog.getByLabel('Secret access key').fill(secret);
-  await dialog.getByRole('button',{name:'Verify AWS access key'}).click();
-  await expect(dialog).toContainText('123456789012 · workload');
-  await expect(dialog.getByLabel('Secret access key')).toHaveCount(0);
-  assert.equal(saved,false);
-  await dialog.getByRole('button',{name:'Confirm connection'}).click();
-  await expect(card).toContainText('Connected as 123456789012 · workload');
-  assert.equal(saved,true);
-  await expect(f.page.getByText(secret,{exact:true})).toHaveCount(0);
-  await expect.poll(()=>f.turns.length).toBe(1);
-  f.turns[0].finish();
-});
 
 test('TC-007: ongoing AWS Connect shows the identity and deadline before approval and resumes Chat', async t => {
   const id = '9f0c80b0-2f31-41ef-a6ab-a186214c437b';

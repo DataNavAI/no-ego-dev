@@ -1408,5 +1408,5 @@ FR-134. Connected owners can test specific release permissions and choose expand
 - Level / automation: integration and served phone browser in tests/TC-076.test.js
 - Given: a synthetic saved login, a simulated mobile session and a managed retry.
 - When: run the case, send progress and comments, WATCH the current attempt, check access on both providers and select expanded sign-in.
-- Then: valid frames renew the idle deadline, self-watch stops on the first read and an approval wait is visible. Show the denied action and a reconnect card in Chat. Repeated checks preserve the request. Only an explicit request selects workflow access. Missing headers are unknown. Stale checks return 409. No provider payload is exposed.
+- Then: valid frames renew the idle deadline, self-watch stops on the first read and an approval wait is visible. Show the denied action and a reconnect card in Chat. Repeated checks preserve the request. One explicit GitHub reconnect requests workflow access with the usual repository access. Missing headers are unknown. Stale checks return 409. No provider payload is exposed.
 - Cleanup: dispose the temporary vault, browser, mocks and database. Live sign-in and publication require separate authorization.

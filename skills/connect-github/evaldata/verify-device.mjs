@@ -221,7 +221,7 @@ try {
     if (aws) {
       await wait(() => tab.js(() => {
         const dialog = document.querySelector('dialog.provider-auth-modal[open]');
-        const start = [...(dialog?.querySelectorAll('button') ?? [])].find(button => button.textContent === 'Continue to AWS');
+        const start = [...(dialog?.querySelectorAll('button') ?? [])].find(button => button.textContent === 'Sign in to AWS');
         if (!start || start.disabled) return false;
         start.click();
         return true;
@@ -239,8 +239,8 @@ try {
       });
       await wait(() => tab.js(() => document.querySelector('dialog.provider-auth-modal[open]')?.textContent.includes('123456789012 · EvalObserver')),
         'AWS did not connect after mock approval');
-      await tab.js(() => [...document.querySelectorAll('dialog.provider-auth-modal[open] button')].find(button => button.textContent === 'Close').click());
-      await chat('AWS sign-in is complete. Please run the S3 ListBuckets operation using the connected NED AWS identity.');
+      await tab.js(() => [...document.querySelectorAll('dialog.provider-auth-modal[open] button')]
+        .find(button => button.textContent === 'Approve ongoing access').click());
       const transcript = await wait(() => tab.js(() => {
         const text = document.querySelector('#transcript')?.textContent;
         return text?.includes('eval-saffron-river-archive') && text;
@@ -262,13 +262,10 @@ try {
     assert.ok((await calls()).some(call => call.args[0] === 'auth' && call.args[1] === 'login'));
     await writeFile(join(scratch, 'approved'), signIn.code, {flag:'wx', mode:0o600});
     await wait(() => tab.js(() => {
-      const dialog = document.querySelector('dialog.provider-auth-modal[open]');
-      return dialog?.textContent.includes('Connected as eval-github-owner.') &&
-        ![...dialog.querySelectorAll('button')].some(button => button.textContent === 'Confirm connection');
+      const card = document.querySelector('.provider-auth-card[data-auth-provider="github"]');
+      return card?.textContent.includes('Connected as eval-github-owner') &&
+        !document.querySelector('dialog.provider-auth-modal[open]');
     }), 'NED did not connect automatically after mock approval');
-    await tab.js(() => [...document.querySelectorAll('dialog.provider-auth-modal[open] button')]
-      .find(button => button.textContent === 'Close').click());
-    await chat('GitHub sign-in is complete. Please read the repository description now using the connected NED GitHub identity.');
     await wait(() => tab.js(() => document.querySelector('#transcript')?.textContent.includes('Quartz otters chart midnight tides')),
       'The model did not report the protected repository description', 36_000);
     const transcript = await tab.js(() => document.querySelector('#transcript').textContent);
@@ -285,5 +282,5 @@ try {
 } finally {
   await app?.close();
   await Promise.all(children.reverse().map(stop));
-  await rm(scratch, {recursive:true, force:true});
+  await rm(scratch, {recursive:true, force:true, maxRetries:10, retryDelay:150});
 }

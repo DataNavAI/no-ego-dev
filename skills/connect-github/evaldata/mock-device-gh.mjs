@@ -10,7 +10,7 @@ const validPrivateConfig = existsSync(config) && readFileSync(config, 'utf8') ==
 const authority = process.env.GH_TOKEN === token;
 appendFileSync(join(root, 'calls.jsonl'), JSON.stringify({args, authority}) + '\n');
 
-if (action === 'auth' && subject === 'login' && !process.env.GH_TOKEN && args.includes('--web')) {
+if (action === 'auth' && subject === 'login' && !process.env.GH_TOKEN && args.includes('--web') && args[args.indexOf('--scopes')+1] === 'workflow') {
   process.stderr.write('! First copy your one-time code: TEST-1234\n');
   process.stderr.write('Open this URL to continue in your web browser: https://github.com/login/device\n');
   for (let i = 0; i < 450; i++) {
@@ -21,6 +21,7 @@ if (action === 'auth' && subject === 'login' && !process.env.GH_TOKEN && args.in
     await wait(200);
   }
 } else if (action === 'api' && subject === 'user' && (validPrivateConfig || authority)) {
+  if (args.includes('--include')) process.stdout.write('HTTP/2.0 200 OK\r\nX-OAuth-Scopes: repo, workflow\r\n\r\n');
   console.log(JSON.stringify({login: 'eval-github-owner', id: 42}));
   process.exit(0);
 } else if (action === 'auth' && subject === 'token' && validPrivateConfig) {
