@@ -1401,12 +1401,12 @@ TC-042 also verifies a single UTF-8 review patch from authenticated delivery thr
 
 ## CUJ-052 — Continuing a release after a permission wait
 FR-133. Owners retain long replies while validated progress arrives. Chat and Goals distinguish paused approvals from active work. A worker cannot wait on its own attempt through WATCH.
-FR-134. Connected owners can test specific release permissions and choose expanded GitHub CLI access without granting it by default. A missing check or an agent sign-in request for a connected GitHub or AWS account presents one private Reconnect card with guidance. Preserve the original login until authorized replacement.
+FR-134. A missing release permission detected during work or an agent sign-in request for a connected GitHub or AWS account presents one private Reconnect card with guidance. GitHub CLI sign-in requests repository and workflow access together. Preserve the original login until authorized replacement.
 
 ### TC-076: Release recovery and explicit permission review
 - Journey / requirements: CUJ-052 / FR-133–134
 - Level / automation: integration and served phone browser in tests/TC-076.test.js
 - Given: a synthetic saved login, a simulated mobile session and a managed retry.
-- When: run the case, send progress and comments, WATCH the current attempt, check access on both providers and select expanded sign-in.
+- When: run the case, send progress and comments, WATCH the current attempt, simulate a trusted reconnect request for each provider and sign in to GitHub.
 - Then: valid frames renew the idle deadline, self-watch stops on the first read and an approval wait is visible. Show the denied action and a reconnect card in Chat. Repeated checks preserve the request. One explicit GitHub reconnect requests workflow access with the usual repository access. Missing headers are unknown. Stale checks return 409. No provider payload is exposed.
 - Cleanup: dispose the temporary vault, browser, mocks and database. Live sign-in and publication require separate authorization.

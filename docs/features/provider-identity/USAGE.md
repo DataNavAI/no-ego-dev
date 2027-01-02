@@ -7,7 +7,7 @@ ned identity connect github --url http://127.0.0.1:12345
 ned identity status github
 ```
 
-Replace the example port with the actual port. A queued request also shows a provider-specific connection button in Chat after the reply. Click it to open the private provider dialog. For manual management, open **Connections** and use **Refresh connections**. Only confirm the identity you intended to connect.
+Replace the example port with the actual port. A queued request also shows a provider-specific connection button in Chat after the reply. Click it to open the private provider dialog. For manual management, open **Connections**. The tab loads current status automatically. Only confirm the identity you intended to connect.
 
 | Provider | What to prepare | What NED verifies |
 | --- | --- | --- |
@@ -31,7 +31,7 @@ Native provider connections are bound to the selected OS runtime home. The Hub-c
 
 ## Manage existing connections
 
-Open **Connections** from the workspace navigation or the mobile tab bar. Use **Change connection** to update a sign-in, or **Disconnect** to remove its saved access. The Chat message-options shortcut opens the same tab.
+Open **Connections** from the workspace navigation or the mobile tab bar. Open **Manage** on a connected provider to change its sign-in or disconnect it. The Chat message-options shortcut opens the same tab.
 
 ## AWS in a Hub-registered standalone container
 
@@ -69,7 +69,7 @@ Console connections use the remote sign-in command from AWS CLI 2.32.0 or later.
 
 In **Connect AWS**, choose **Sign in to AWS**, complete Console sign-in, and review the AWS identity before confirming. NED keeps the AWS CLI renewal state encrypted and refreshes temporary credentials as that same identity when it needs them, including after a restart. AWS controls the sign-in deadline, which can be up to 90 days. When AWS provides the deadline, NED displays it and prompts you to renew in Chat when it is approaching.
 
-Use **Renew AWS sign-in** to sign in as the same identity. Choose **Change AWS account** to change accounts or IAM principals. Existing role-based connections can move to ongoing access at their next sign-in. Disconnect removes the saved connection from NED. To revoke the session upstream, use AWS sign-in session management.
+Use **Renew AWS sign-in** to sign in as the same identity. Under **Manage**, choose **Change AWS account** to change accounts or IAM principals. Existing role-based connections can move to ongoing access at their next sign-in. Disconnect removes the saved connection from NED. To revoke the session upstream, use AWS sign-in session management.
 
 [AWS sign-in session management](https://docs.aws.amazon.com/signin/latest/userguide/oauth-sign-in-session-management.html)
 
