@@ -1,0 +1,6 @@
+{
+"candidate_sha":"cc718fc977d592d16025a0e8c63247d19d22d13e","result":"pass","tested_at":"2027-01-02T18:08:59Z",
+"environment":"Disposable ARM64 NED, pinned Hermes and Chromium",
+"commands":["/opt/hermes/.venv/bin/python scripts/container/test-chat-redirect.py","NED_STEER_VIDEO=/tmp/vid node --test --test-name-pattern='live steering' docs/features/communicator/tests/TC-069.test.js","python -m pytest","npm run lint","npm run test:all"],
+"observations":"Live baseline #524 accepted guidance but gave the original answer first. Reproduced against the real image's Hermes handler before adaptation. After adaptation live model request abort callback fired once, correction delivered once, tools uninterrupted, between-call and legacy steer retained. TC-069 mobile and desktop candidate recordings show a draft and Stop at 0–1s, follow-up in the active conversation by 2–3s, a corrected single answer after refresh by 6s. Brief connecting view on desktop reload. Mock model in browser, separate actual handler check. Private MP4 SHA256 mobile 69a537df897dd8a6fe3f3dad40b17e07a664d8bff395e79f1392923891c59308 desktop 7ce5592e8d0267710536bb9f9dd6b9372118b6fdfaf2b56d94498d791453005e."
+}
