@@ -1,10 +1,10 @@
 export function createApiClient({request=(...args)=>globalThis.fetch(...args),storage=()=>globalThis.localStorage,origin=globalThis.location?.origin??''}={}){
   const key='ned.instance-access.v1',controllers=new Set(),listeners=new Set();
-  let token=null,authVersion=0,hubAccess=false;
+  let instanceId=null,token=null,authVersion=0,hubAccess=false;
   const read=()=>{try{const value=JSON.parse(storage()?.getItem(key)??'null');return value?.origin===origin&&/^[a-f0-9]{64}$/.test(value.token)&&/^[a-f0-9]{64}$/.test(value.instanceId)?value:null;}catch{return null;}};
   const clear=()=>{try{const target=storage();target?.removeItem(key);return !target?.getItem(key);}catch{return false;}};
   function forget(reason='forgotten'){
-    authVersion++;token=null;const cleared=clear();for(const controller of controllers)controller.abort();controllers.clear();for(const listener of listeners)listener(reason);return cleared;
+    authVersion++;instanceId=null;token=null;const cleared=clear();for(const controller of controllers)controller.abort();controllers.clear();for(const listener of listeners)listener(reason);return cleared;
   }
   async function fetchApi(resource,options={}){
     if(typeof resource!=='string'||!resource.startsWith('/api/')||resource.includes('\\')||/[\r\n]/.test(resource))throw new Error('Invalid API resource.');
@@ -41,12 +41,13 @@ export function createApiClient({request=(...args)=>globalThis.fetch(...args),st
     }
     if(version!==authVersion)throw new Error('Access changed. Reconnect to NED.');
     if(!/^[a-f0-9]{64}$/.test(data?.instanceId)||!hubAccess&&expectedId&&data.instanceId!==expectedId){forget('changed');throw new Error('This NED instance has changed. Enter its access token.');}
+    instanceId=data.instanceId;
     let remembered=true;
     if(hubAccess){token=null;clear();}
     if(!hubAccess&&candidate&&persist){try{const target=storage();if(!target)throw new Error();target.setItem(key,JSON.stringify({origin,instanceId:data.instanceId,token:candidate}));}catch{remembered=false;}}
     return {instanceId:data.instanceId,remembered,delegated:hubAccess||candidate===null};
   }
-  return {get delegated(){return hubAccess;},fetch:fetchApi,validate,async restore(){const saved=read();return validate(saved?.token??null,false,saved?.instanceId);},forget,onLost(listener){listeners.add(listener);return()=>listeners.delete(listener);}};
+  return {get instanceId(){return instanceId;},get delegated(){return hubAccess;},fetch:fetchApi,validate,async restore(){const saved=read();return validate(saved?.token??null,false,saved?.instanceId);},forget,onLost(listener){listeners.add(listener);return()=>listeners.delete(listener);}};
 }
 
 export const apiClient=createApiClient();

@@ -27,6 +27,8 @@ function scheduleRecovery(){
   },recoveryDelays[attempts]);
 }
 apiClient.onLost(reason=>{
+  // Access may expire before Chat mounts on a reload.
+  try{window.sessionStorage.removeItem('ned.pending-chat.v1');}catch{/* Storage disabled. */}
   accessVersion++;
   clearTimeout(recoveryTimer);
   recovery=reason==='hub-expired'&&!busy&&initialized;
