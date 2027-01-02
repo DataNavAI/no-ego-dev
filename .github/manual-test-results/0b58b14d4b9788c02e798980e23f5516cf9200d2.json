@@ -1,0 +1,6 @@
+{
+"candidate_sha":"0b58b14d4b9788c02e798980e23f5516cf9200d2","result":"pass","tested_at":"2027-01-02T16:23:42Z",
+"environment":"NED Linux ARM64, Korean model exercise and disposable mobile Chromium",
+"commands":["hermes chat -Q --oneshot --ignore-rules -t skills --max-turns 2 --run-budget 120 --query-file <synthetic-owner-result>","TC-064 task results survive with owner-result output via node --input-type=module","python -m pytest","npm run lint","npm run test:all"],
+"observations":"Self-reviewed task-management owner-result in a fresh one-shot NED model session with candidate SOUL, skill, managed execution reference and synthetic fixture supplied directly, without the scoring criteria. Korean impact separated empty live history from successful test, acknowledged uncertainty and proposed comparing the recordings. It preserved both filenames and 600 seconds in the proposed replacement. TC-064 mobile replay with this model output on candidate 0b58b14 showed readable Korean at 2–4s, report opening at 5s and result retained after refresh at 7s. Synthetic replay, not live delegation. Private committed.mp4 SHA256 aedd0356c29955dcadd2a343e8799369cb562b5238c5539bdd1968ac2f230ed3."
+}
