@@ -94,13 +94,15 @@ test('TC-049: slow and rejected uploads preserve context through uncertain deliv
   await expect(status).toContainText('Delivery could not be confirmed');
   await expect(send).toBeDisabled();
   await expect(draft).toHaveValue('');
-  await expect(chips).toContainText('notes.txt · Ready');
+  await expect(chips).toContainText('notes.txt · Check delivery before reattaching');
 
   await page.getByRole('button',{name:'Reload',exact:true}).click();
   await fixture.ready();
   assert.equal(fixture.network.filter(path=>path.endsWith('/chat')).length,1);
-  await send.click();
-  await expect(status).toContainText('Remove it and attach it again.');
+  await expect(chips).not.toContainText('Ready');
+  await expect(send).toBeDisabled();
+  await draft.press('Enter');
+  assert.equal(fixture.network.filter(path=>path.endsWith('/chat')).length,1);
   assert.equal(turns.length,1);
   await expect(draft).toHaveValue('');
   await draft.fill('Keep this draft.');

@@ -320,3 +320,33 @@ test('TC-069: recovery cannot bind a stale fixed-session response after access c
   assert.equal(network.some(path=>path.includes(turnId)),false);
   await expect(page.locator('#chat-queue')).toBeHidden();
 });
+
+test('TC-069: an invalid queued upload cannot be replayed ahead of a valid message',{timeout:20000},async t=>{
+  const fixture=await browserChat(t);
+  const {page,draft,turns}=fixture;
+  await fixture.ready();
+  await draft.fill('First');
+  await draft.press('Enter');
+  await expectTurns(turns,1);
+  await page.locator('#chat-files').setInputFiles({name:'note.txt',mimeType:'text/plain',buffer:Buffer.from('Synthetic context')});
+  await expect(page.locator('#chat-attachments')).toContainText('Ready');
+  for(const text of ['Inspect note','Next']){
+    await draft.fill(text);
+    await draft.press('Enter');
+  }
+  await expect(queueList(page).locator('li')).toHaveCount(2);
+  await page.route('**/api/v1/chat/sessions/nedcom-main/chat',route=>route.fulfill({
+    status:400,json:{error:{code:'invalid_attachment',message:'Reattach file.'}}
+  }),{times:1});
+  turns[0].finish();
+  await expect(queueList(page)).toContainText(/Inspect note.*reattach note.txt/);
+  const resume=page.locator('#chat-resume-queue');
+  await expect(resume).toBeDisabled();
+  await queueList(page).locator('button').first().click();
+  await expect(resume).toBeEnabled();
+  assert.equal(turns.length,1);
+  await resume.click();
+  await expectTurns(turns,2);
+  assert.equal(turns[1].input,'Next');
+  turns[1].finish();
+});

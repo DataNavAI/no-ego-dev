@@ -1,0 +1,14 @@
+{
+  "candidate_sha": "24b80e2370934ef42c51c5f7d92343212e993ceb",
+  "result": "pass",
+  "tested_at": "2027-01-02T09:33:40Z",
+  "environment": "Disposable NED container 1475f9f8e69d on Linux arm64, unprivileged Chromium at 390x844, synthetic gateway and local CSV",
+  "commands": [
+    "node --test docs/features/communicator/tests/TC-{017,049,069}.test.js",
+    "node --input-type=module using browserChat with sample.csv, interrupted first turn, Reload, new draft and Enter, removal and fresh upload",
+    "npm run lint",
+    "npm run test:all",
+    "python -m pytest"
+  ],
+  "observations": "Reproduced the stale Ready chip before the fix. At mobile width after interruption and Reload, the sample.csv chip asked to check delivery before reattaching, the removal control was available and Send stayed disabled. Enter with a new draft left one gateway turn. Removing the chip and attaching a new copy allowed one deliberate submission, reaching two total. Invalid queued attachments stayed paused until removal. No hosted rollout or gateway queue recovery claimed by this client test."
+}
