@@ -12,3 +12,5 @@ The [feature specification](../../../docs/features/project-communication/SPEC.md
 See the canonical skill for supervised goal progress and completion updates.
 
 See the canonical skill for autonomous recovery and task-linked decision replies.
+
+See the canonical skill for owner decisions and technical recovery. See [founder UX acceptance](../../../skills/audit-ned-ux/SKILL.md) for reviews.

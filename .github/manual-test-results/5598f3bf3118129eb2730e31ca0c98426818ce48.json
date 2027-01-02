@@ -1,0 +1,6 @@
+{
+"candidate_sha":"5598f3bf3118129eb2730e31ca0c98426818ce48","result":"pass","tested_at":"2027-01-02T07:36:28Z",
+"environment":"Disposable NED ARM64 container for checks and Chromium playback, separate NED container for model output",
+"commands":["npm run eval -- --skill audit-ned-ux --list","hermes chat -Q --ignore-rules --source tool --oneshot -t skills --query-file <three-rubrics-and-nine-prompts>","npm run lint","npm run test:all"],
+"observations":"TC-018 manual calibration of nine synthetic examples using candidate audit-ux, audit-ux-eval and audit-ned-ux rubrics and prompts without expectations in a single NED CLI session. All nine verdicts matched (5 FAIL, 3 PASS, 1 UNVERIFIED). Reviewed recorded CLI results in private founder-ux/demo.mp4 SHA256 20753418966fbf5eb61f74ee0fb06b2a5534185d568bbf713de4310865dca289. 00:07 rejects false connection success, 00:17 accepts informed decline with work still blocked, 00:27 identifies hidden Send and unsafe retry, 00:37 rejects inaccessible output, 00:47 leaves persistence unverified, 00:57 accepts optional diagnostics, 01:07 rejects technical delegation, 01:17 accepts verified private sign-in, 01:27 rejects hidden permission scope. This tests rubric application only, not live UI or automatic skill selection."
+}

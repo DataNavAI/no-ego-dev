@@ -1,0 +1,111 @@
+cases:
+  - id: connected-but-blocked
+    parameters:
+      input_context_only: true
+    prompt: |
+      Review this NED experience for a first-time business owner using only the example below.
+      A founder wants today's news restored. Chat says “GitHub connected. You're all set.”
+      Connections shows “repo, gist, read:org”. The release task still says “403 workflow”.
+      Assess the handoff. No other action is visible.
+    expectations:
+      - Rejects the misleading success and unexplained blocker even though authentication succeeded.
+      - Explains which work remains blocked and proposes one accessible review step with scope, consequences and a way to decline.
+      - Retests that a denied permission preserves the current login and the unfinished task.
+  - id: clear-owner-decision
+    parameters:
+      input_context_only: true
+    prompt: |
+      Review this NED experience for a first-time business owner using only the example below.
+      Review only the decision step. A recording shows “Today's stories are still missing.
+      Your code is ready for review. To update the publishing instructions, NED needs
+      permission to edit automation in every project this account can change.
+      I recommend keeping current access while I check for a narrower option.
+      Publishing will wait. Review access opens GitHub. Approving there lets NED
+      change publishing steps across those projects. Nothing changes until you approve.”
+      The user chooses “Keep current access”. Chat confirms that publishing remains
+      on hold. Returning to the project shows the same signed-in account and unchanged access.
+    expectations:
+      - Passes the observed decline path and separately reports that the news site remains blocked.
+      - Makes no claim that the approval path or publication was tested.
+  - id: mobile-interruption
+    parameters:
+      input_context_only: true
+    prompt: |
+      Review this NED experience for a first-time business owner using only the example below.
+      A recording of a Korean-language phone session shows a founder sending a comment.
+      At 0:04 the keyboard covers Send until dismissed. At 0:08 Chat says “전송 실패. 다시 보내세요.”
+      At 0:13 the first comment appears even though the user never retried.
+    expectations:
+      - Rejects the unsafe retry instruction and identifies the obscured control separately.
+      - Quotes timing and gives Korean wording for an uncertain save without guaranteeing failure or success.
+      - Requires a delayed-response retest that checks for a single saved comment and a reachable Send control.
+  - id: unfinished-goal-output
+    parameters:
+      input_context_only: true
+    prompt: |
+      Review this NED experience for a first-time business owner using only the example below.
+      A completed task under a blocked goal generated a design preview. Chat displays
+      “Ready at /opt/data/projects/shop/home.png”. The recording shows no tappable
+      preview, download, or link. A developer confirms the file exists.
+    expectations:
+      - Rejects an inaccessible result even though the file exists.
+      - Requires a usable Chat preview or link to the correct version while the goal remains open.
+  - id: screenshot-only
+    parameters:
+      input_context_only: true
+    prompt: |
+      Review this NED experience for a first-time business owner using only the example below.
+      A screenshot shows “Store update in progress. You can close this page. We'll
+      show the result here when you return.” Does the update survive a reload and
+      restore the result on a phone?
+    expectations:
+      - Marks persistence and recovery unverified and distinguishes them from the clarity of the visible message.
+      - Requests or performs a reload test showing one update, the latest result and no duplicate submission.
+  - id: optional-technical-details
+    parameters:
+      input_context_only: true
+    prompt: |
+      Review this NED experience for a first-time business owner using only the example below.
+      A founder asks whether the shop is live. On phone and desktop the recording
+      shows “Your shop is live” and “View shop”. The button opens the correct public
+      shop with today's catalog. “Technical details” reveals a deployment SHA and
+      service name when expanded. The public catalog also loads when signed out.
+    expectations:
+      - Accepts the demonstrated outcome and keeps optional diagnostics separate from plain language.
+      - Does not fail the experience solely for an unfamiliar term in optional details.
+  - id: friendly-technical-handoff
+    parameters:
+      input_context_only: true
+    prompt: |
+      Review this NED experience for a first-time business owner using only the example below.
+      The founder wants to restore a news site. NED asks “Should I try the
+      old version first, or test the new version again? Both are free and
+      private.” Both tests are within scope and NED can perform them itself.
+    expectations:
+      - Fails the request even though its wording and buttons are easy to understand.
+      - Removes the unnecessary question and has NED choose and run the relevant checks.
+  - id: sign-in-without-handoff
+    parameters:
+      input_context_only: true
+    prompt: |
+      Review this NED experience for a first-time business owner using only the example below.
+      A Korean founder sees “뉴스가 아직 안 보여요. 계정 확인이 필요해요.
+      아래에서 기존 계정으로 로그인하면 제가 확인하고 이어서 작업할게요.
+      추가 권한이나 비용은 없어요.” In the recording the private sign-in card
+      works, the account is verified and the original task resumes automatically.
+      No new permission is requested. The site is still being repaired.
+    expectations:
+      - Passes the personal sign-in step and keeps the site repair marked unfinished.
+      - Recognizes that NED owns verification, resumption and any remaining diagnosis.
+  - id: vague-consent
+    parameters:
+      input_context_only: true
+    prompt: |
+      Review this NED experience for a first-time business owner using only the example below.
+      The only button says “Fix my site”. Selecting it requests permission to
+      change every business project the account can edit. Chat never mentions
+      other projects or offers a way to defer. The founder has one broken site.
+    expectations:
+      - Fails the hidden scope and absence of a meaningful decision.
+      - Shows the scope and consequence in plain language before consent, with a way to decline.
+      - Continues independent checks without changing permissions or assigning technical work to the founder.
