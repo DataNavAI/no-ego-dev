@@ -243,7 +243,9 @@ test('TC-064: the workspace stream updates Goals when an agent stops and starts 
     {id:'screen',kind:'image',title:'Sign-in confirmation',image:'data:image/png;base64,'+image.toString('base64')},
     {id:'brief',kind:'document',title:'portal.html',text:source},
   ]},'task-delivery');
+  await expect(page.locator('#transcript .task-outcome')).toHaveCount(1);
   await task.completeTask(goal.id,'private completion sentinel');
+  await expect(page.locator('#transcript .task-outcome')).toHaveCount(0);
   await expect(outcome).toContainText('Launch the customer portal');
   await expect(outcome).toContainText('Build the sign-in flow');
   await expect(outcome).toContainText('Review the mobile layout');
@@ -514,4 +516,63 @@ test('TC-064: task cards separate long titles from status and open the selected 
   const sent=page.waitForRequest(request=>request.method()==='POST'&&request.url().endsWith('/chat'));
   await page.locator('#chat-send').click();
   assert.deepEqual((await sent).postDataJSON(),{input:'Keep this on hold until Monday',references:[{projectId:'news',itemId:'approval'}]});
+});
+
+test('TC-064: task results survive refresh while the goal waits for release',{timeout:50000},async t=>{
+  const dir=process.env.NED_RESULT_VIDEO;
+  const pause=async()=>{if(dir)await new Promise(resolve=>setTimeout(resolve,1400));};
+  const viewport=process.env.NED_RESULTS_DESKTOP?{width:1280,height:900}:{width:390,height:844};
+  const {core,projectId,databasePath,task}=await domainFixture(t);
+  const goal=await core.createGoal(projectId,{title:'Restore the news site'},'goal');
+  const item=await core.createTask(projectId,{title:'Check shared stories',parentId:goal.id},'check');
+  const release=await core.createTask(projectId,{title:'Publish the repair',parentId:goal.id},'release');
+  await task.blockTask(release.id,{reason:'Publication on hold'});
+  const {page,draft,ready,turns}=await browserChat(t,{
+    existing:true,rows:[
+      {id:1,role:'user',content:'Can readers open the shared story?'},
+      {id:2,role:'assistant',content:'I’m checking the link on a phone.'}
+    ],viewport,recordVideo:dir?{dir,size:viewport}:undefined,
+    async startApp(options){
+      const app=createCommunicatorServer({...options,databasePath,env:{}});
+      await app.listen();return app;
+    }
+  });
+  await ready();
+  const result=page.locator('#transcript .task-outcome');
+  const impact='The same headline opened twice in testing. The public site still needs the repair.';
+  const image=await sharp({create:{width:80,height:40,channels:3,background:'#226b9c'}}).png().toBuffer();
+  await task.startTask(item.id);
+  await core.setDelivery(projectId,item.id,{impact,outputs:[
+    {id:'brief',kind:'document',title:'Test report',text:'The headline matched after refresh.'},
+    {id:'screen',kind:'image',title:'Mobile check',image:'data:image/png;base64,'+image.toString('base64')}
+  ]},'delivery');
+  await draft.fill('What happens next?');
+  await expect(page.locator('#transcript')).not.toContainText(impact);
+  await pause();
+  await task.completeTask(item.id,'private completion note');
+  await pause();
+  await expect(result).toHaveCount(1);
+  await expect(result).toContainText(impact);
+  await expect(page.locator('#transcript .goal-outcome')).toHaveCount(0);
+  await expect(page.locator('#transcript')).not.toContainText('private completion note');
+  await expect(draft).toHaveValue('What happens next?');
+  await expect(result.locator('img')).toHaveJSProperty('naturalWidth',80);
+  await pause();
+  await result.getByRole('button',{name:'Test report'}).click();
+  await expect(page.locator('#artifacts-panel')).toContainText('The headline matched after refresh.');
+  await pause();
+  // A cold return must not depend on the 90-second activity window.
+  core.store.sql.prepare('UPDATE ned_task_events SET created_at=? WHERE item_id=?').run('2025-01-01T00:00:00Z',item.id);
+  await page.reload();await ready();
+  await expect(result).toHaveCount(1);
+  await expect(result).toContainText(impact);
+  await expect(page.locator('#transcript')).not.toContainText('private completion note');
+  await pause();
+  await result.getByRole('button',{name:'Reply',exact:true}).click();
+  await expect(page.locator('#chat-task-references')).toContainText(item.title);
+  assert.equal(turns.length,0);
+  page.once('dialog',dialog=>dialog.accept());
+  await page.locator('#debug-reset-chat').evaluate(button=>button.click());
+  await expect(page.locator('#debug-reset-status')).toHaveText('Fresh chat ready.');
+  await expect(result).toHaveCount(0);
 });
