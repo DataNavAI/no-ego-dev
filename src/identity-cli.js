@@ -1,3 +1,4 @@
+import {SecretError} from './secrets.js';
 import {loadApiCredential} from '../apps/core/src/auth.js';
 import {spawn} from 'node:child_process';
 import {mkdtemp, rm} from 'node:fs/promises';
@@ -108,7 +109,10 @@ export async function runIdentityCli(args, io, dependencies = {}) {
     const domain = !container && action === 'domain' && args.length === 1;
     const exec = action === 'exec' && allowedProviders.includes(provider) && provider !== 'godaddy' && separator === '--';
     if (domain || exec) {
-      const store = createIdentityStore(dependencies.home, dependencies.env);
+      // Another AWS process may hold the vault through two 15s CLI calls.
+      // Wait before launch. Never retry the user's command or block the COM server.
+      const store = createIdentityStore(dependencies.home, dependencies.env,
+        provider==='aws' ? {busyTimeout:35000} : {});
       const adapters = createIdentityProviders({home:dependencies.home,env:dependencies.env,...dependencies.identityOptions});
       if (domain) {
         io.log(JSON.stringify(await adapters.domain(requireConnection(store, 'godaddy', clock))));
@@ -120,7 +124,7 @@ export async function runIdentityCli(args, io, dependencies = {}) {
     io.error(usage);
     return 2;
   } catch (error) {
-    io.error(error instanceof IdentityError ? error.message : 'Provider connection is unavailable. Check NEDCOM or reconnect in Settings.');
+    io.error(error instanceof IdentityError || (error instanceof SecretError && error.code==='identity_busy') ? error.message : 'Provider connection is unavailable. Check NEDCOM or reconnect in Settings.');
     return 1;
   }
 }

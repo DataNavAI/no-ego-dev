@@ -1,5 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {execFile} from 'node:child_process';
+import {promisify} from 'node:util';
+import {fileURLToPath} from 'node:url';
 import {EventEmitter} from 'node:events';
 import {mkdtemp, readFile, rm, writeFile} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
@@ -15,6 +18,8 @@ test('TC-015: ongoing AWS access requires approval and renews after a restart', 
   const home = await mkdtemp(join(tmpdir(),'ned-ongoing-test-'));
   t.after(()=>rm(home,{recursive:true,force:true}));
   const calls = join(home,'calls');
+  const slow = join(home,'slow');
+  const launches = join(home,'launches');
   const refusal = join(home,'deny');
   const other = join(home,'other');
   const fallback = await readFile(new URL('./fake-aws-console.sh',import.meta.url),'utf8');
@@ -31,6 +36,10 @@ test('TC-015: ongoing AWS access requires approval and renews after a restart', 
         printf 'Your login session expired\\n' >&2
         exit 1
       else
+        if [ -f '${slow}' ]; then
+          /bin/rm '${slow}'
+          /bin/sleep 6
+        fi
         case "$(/bin/cat "$cache")" in
           *mock-refresh-private*) token=synthetic-renewed-session ;;
           *mock-rotated-private*) token=synthetic-renewed-again ;;
@@ -46,6 +55,10 @@ test('TC-015: ongoing AWS access requires approval and renews after a restart', 
         printf '{"Account":"123456789012","Arn":"arn:aws:sts::123456789012:assumed-role/Other/Test"}'
         exit 0
       fi ;;
+    "apprunner describe-service")
+      test "$AWS_SESSION_TOKEN" = synthetic-renewed-again
+      echo "$4" >> '${launches}'
+      exit 0 ;;
     "apprunner list-services")
       test "$AWS_SESSION_TOKEN" = synthetic-renewed-again
       printf '0'
@@ -135,6 +148,15 @@ test('TC-015: ongoing AWS access requires approval and renews after a restart', 
 
   assert.deepEqual((await api('check')).body,{provider:'aws',access:'available'});
   assert.equal(await readFile(calls,'utf8'),'refresh\nrefresh\nrefresh\n');
+
+  // One slow renewal exceeds the ordinary vault's five-second writer wait.
+  await writeFile(slow,'');
+  const cli=fileURLToPath(new URL('../../../../bin/ned.js',import.meta.url));
+  const concurrent=await Promise.allSettled(['one','two'].map(id=>promisify(execFile)(process.execPath,
+    [cli,'identity','exec','aws','--','aws','apprunner','describe-service','--service-arn',id],
+    {env:{PATH:home,HOME:home,NED_AGENT_HOME:home},timeout:20000})));
+  for(const result of concurrent)assert.equal(result.status,'fulfilled',result.reason?.stderr);
+  assert.deepEqual((await readFile(launches,'utf8')).trim().split('\n').sort(),['one','two']);
 
   await writeFile(refusal,'');
   assert.equal(await scoped(),1);

@@ -188,7 +188,7 @@ The native Communicator routes operator-authenticated connection requests throug
 
 Ongoing AWS connections use the original signed-in principal. The encrypted vault
 retains the AWS CLI sign-in state, and scoped commands renew credentials as that
-principal. See [ongoing AWS access](features/provider-identity/USAGE.md#ongoing-aws-access).
+principal. Scoped AWS CLI processes allow a 35-second vault lock wait to cover credential export and principal verification. Browser handlers keep their existing timeout. See [ongoing AWS access](features/provider-identity/USAGE.md#ongoing-aws-access).
 
 ## Product dashboards (candidate #289)
 
