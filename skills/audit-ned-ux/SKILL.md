@@ -5,6 +5,12 @@ description: Judge whether a NED product screen, chat response or end-to-end beh
 
 # Audit NED UX
 
+## Use the current review process
+
+For NED shortfalls, use [audit-ux](../audit-ux/SKILL.md) for the walkthrough and one-page report. Apply the founder checks below to each relevant interaction. Keep detailed findings in the supporting evidence. Check the report with [audit-ux-eval](../audit-ux-eval/SKILL.md), labeling self-review honestly. A pass on a single interaction cannot establish product acceptance.
+
+For the recurring improvement cycle, resolve the latest DataNavAI/no-ego-dev main before each review and retest. Read all three skills from that revision and record its SHA separately from the product build. If the rubric changes, reassess the original evidence before comparing results. If current instructions are unavailable, mark the review UNVERIFIED. Never rely on an older local copy.
+
 ## Who decides whether it works?
 
 Review as a first-time founder who knows their business, customers and desired result. Assume everyday computer skills and the reading ability of a college graduate in any field. Assume no training in software development, cloud administration, AI agents or NED. Apply this standard to every user-facing surface, including small dialogs, notifications, settings, empty states and recovery steps.
