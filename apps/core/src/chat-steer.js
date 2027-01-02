@@ -15,7 +15,7 @@ export async function steerChat({turn,origin,key,prepared,send,preview}){
   turn.steering=(async()=>{
     const response=await fetch(origin+'/v1/runs/'+encodeURIComponent(run)+'/steer',{
       method:'POST',headers:{Authorization:'Bearer '+key,'Content-Type':'application/json'},
-      body:JSON.stringify({input}),redirect:'error',signal:AbortSignal.timeout(8000)
+      body:JSON.stringify({input,redirect:true}),redirect:'error',signal:AbortSignal.timeout(8000)
     });
     if(!response.ok){await response.body?.cancel();return false;}
     const data=await response.json();

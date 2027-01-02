@@ -34,7 +34,9 @@ export async function browserChat(t,{modelSetup,legacyQueue=false,onSteer,existi
       return json(run?200:404,run??{});
     }
     if(onSteer&&req.method==='POST'&&req.url==='/v1/runs/run_synthetic/steer'){
-      const result=await onSteer(JSON.parse(payload).input);
+      const body=JSON.parse(payload);
+      if(body.redirect!==true)return json(400,{});
+      const result=await onSteer(body.input);
       return result===false?json(409,{}):json(200,{accepted:true,run_id:'run_synthetic'});
     }
     if(stopAvailable&&req.method==='POST'&&req.url==='/v1/runs/run_synthetic/stop')return json(200,{run_id:'run_synthetic',status:'stopping'});
