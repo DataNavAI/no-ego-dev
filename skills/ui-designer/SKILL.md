@@ -7,7 +7,7 @@ license: MIT
 metadata:
   hermes:
     tags: [no-ego-dev, ui-design, product-design, qa]
-    related_skills: [mvp-planning, product-manager, qa, project-manager, ui-reviewer, english-copywriter, reviewable-artifacts]
+    related_skills: [mvp-planning, product-manager, qa, project-manager, audit-ux, english-copywriter, reviewable-artifacts]
 ---
 
 # UI Designer

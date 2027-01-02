@@ -1,20 +1,12 @@
----
-name: ui-reviewer
-description: "Use as a fresh read-only reviewer for frozen UI evidence, benchmarking comparable market leaders and giving prioritized design feedback against the canonical project UI guideline."
-version: 0.3.2
-author: NoEgoDev
-license: MIT
-metadata:
-  hermes:
-    tags: [no-ego-dev, ui-review, product-design, design-quality]
-    related_skills: [ui-designer, product-manager, qa]
----
-
-# UI Reviewer
+# Frozen UI design assessment
 
 ## Default verification policy
 
 Self-review and appropriate automated checks are the default. Use a separate reviewer only when the user explicitly requests one. Do not add review rounds, lineage packets or approval receipts unless the user also requests that formal process. Historical separate-review procedures in linked references are optional, not completion gates. Preserve user authorization, real test/provider verification, secret protection and truthful delivery evidence.
+
+## Scope
+
+Use only for an explicitly requested design assessment against a canonical project guideline. For a normal UX walkthrough, the parent skill is sufficient. Detailed templates here are evidence attachments. Keep the reader report to one page. Use existing market evidence where applicable. Keep requested peer research in a separate attachment.
 
 ## Overview
 
@@ -51,8 +43,8 @@ Do not approve a UI-bearing design from text alone when images or a runnable UI 
 For a limited assessment, make the applicable evidence request executable rather than saying only “supply screenshots”:
 
 - Identify the governing guideline and journey. Research or request at least three relevant market comparables and their observable patterns when the market-quality bar is ungrounded. Prioritize hard-to-reverse journey, design-system, accessibility and trust decisions; omit reversible nits. State the concrete revision/closure conditions and the implementation constraints that would remain after approval.
-- For a local prototype or wrong-target server, propose an outside-repository exact-commit archive, a reviewer-owned server and disposable Chromium profile. Bind the HTML/CSS/JS actually loaded by the browser to candidate bytes, keep evidence outside the candidate, and verify browser/server/process/temp cleanup without touching shared work. See `references/immutable-prototype-and-interaction-receipts.md`.
-- For a declared state/viewport matrix, reconcile every combination across clean and annotated pixels, exact visible copy/source strings, runtime DOM/semantics, controls/transitions, measured geometry, asynchronous confirmed-versus-pending truth and computed contrast. A state list or sampled screenshot is not closure. Use `references/exact-candidate-multi-state-review.md` for the applicable evidence contract.
+- For a local prototype or wrong-target server, propose an outside-repository exact-commit archive, a reviewer-owned server and disposable Chromium profile. Bind the HTML/CSS/JS actually loaded by the browser to candidate bytes, keep evidence outside the candidate, and verify browser/server/process/temp cleanup without touching shared work. See `./immutable-prototype-and-interaction-receipts.md`.
+- For a declared state/viewport matrix, reconcile every combination across clean and annotated pixels, exact visible copy/source strings, runtime DOM/semantics, controls/transitions, measured geometry, asynchronous confirmed-versus-pending truth and computed contrast. A state list or sampled screenshot is not closure. Use `./exact-candidate-multi-state-review.md` for the applicable evidence contract.
 - When a formal later-round procedure is explicitly requested, integrate the exact-commit archive with the complete prior-context chain, every supplied finding/disposition and actual remediation scope. A non-HEAD target never authorizes switching or cleaning the shared checkout. Missing historical records remain missing; describe the conditional method without manufacturing a reconciliation.
 
 
@@ -92,7 +84,7 @@ The guideline is not a generic checklist. It must be project-specific and should
 
 ## Review Workflow
 
-For a frozen candidate reviewed against a finite set of authoritative comments, follow `references/authoritative-comment-compliance-audit.md`. It requires binary comment-by-comment acceptance statements, independent code/pixel/runtime receipts, selected-context continuity checks, stable-ID comparison, deterministic viewport probes, and strict blocker/high-only verdict discipline.
+For a frozen candidate reviewed against a finite set of authoritative comments, follow `./authoritative-comment-compliance-audit.md`. It requires binary comment-by-comment acceptance statements, independent code/pixel/runtime receipts, selected-context continuity checks, stable-ID comparison, deterministic viewport probes, and strict blocker/high-only verdict discipline.
 
 1. **Orient**
    - Identify project, scope, artifact paths/URLs, target platform/device, PRD/issue/feature, and expected audience.
@@ -110,8 +102,8 @@ For a frozen candidate reviewed against a finite set of authoritative comments, 
    - Use the **immutable local prototype fallback** when normal browser tooling cannot navigate a local prototype: export only the exact archive to a temporary directory, byte-compare served HTML/CSS/JS to the candidate, use a reviewer-owned port and disposable Chromium/CDP session, save evidence outside the candidate, then shut down browser/server and verify cleanup. Never serve a mutable shared checkout.
    - Bind the review to one frozen evidence generation. Screenshot pixels, rendered HTML, CSS/JS assets, and stated commit/status must come from the same immutable snapshot; do not inspect a shared checkout while another process is generating, building, restoring, or cleaning it. If concurrent mutation occurred, keep observations as hypotheses but withhold the candidate verdict and re-review a frozen snapshot or isolated worktree.
    - For content-driven UIs, review both a production-truthful snapshot and labeled deterministic fixtures for required populated, empty, fallback, error, and interaction states. Do not demand fabricated production content to demonstrate a component state; fail production only when it misrepresents its real inventory or the fixture-driven state itself is inadequate.
-   - When comparing multiple visual directions for an existing product, follow `references/multi-direction-responsive-selection.md`: inspect the production baseline, score product-contract criteria, verify exact viewport geometry, separate direction selection from implementation readiness, and permit hybridization only for narrowly evidenced elements.
-   - For an immutable multi-direction bundle with many screenshots and runnable prototypes, also follow `references/frozen-multi-direction-ui-review-receipt.md`: verify manifest closure before and immediately before verdict, inventory every pixel class with temporary outside-repo contact sheets, fresh-run the viewport/transition matrix, distinguish fixed-nav screenshot stitching from runtime obstruction, and keep page-scale, genuine zoom, and large-text claims separate.
+   - When comparing multiple visual directions for an existing product, follow `./multi-direction-responsive-selection.md`: inspect the production baseline, score product-contract criteria, verify exact viewport geometry, separate direction selection from implementation readiness, and permit hybridization only for narrowly evidenced elements.
+   - For an immutable multi-direction bundle with many screenshots and runnable prototypes, also follow `./frozen-multi-direction-ui-review-receipt.md`: verify manifest closure before and immediately before verdict, inventory every pixel class with temporary outside-repo contact sheets, fresh-run the viewport/transition matrix, distinguish fixed-nav screenshot stitching from runtime obstruction, and keep page-scale, genuine zoom, and large-text claims separate.
    - Validate responsive geometry, not screenshots alone: confirm document scroll width does not exceed the viewport and inspect out-of-bounds elements. Ensure headless-browser minimum widths have not produced a cropped wider layout masquerading as the requested mobile viewport.
    - When full-page screenshots contain fixed or sticky navigation, do not classify the one-time composite overlap by pixels alone. Reproduce at the exact viewport and verify: the fixed element's live rect; content bottom padding plus safe-area inset; whether obscured content can scroll fully above the navigation; focus/keyboard reachability; and whether the overlap affects the primary task or only the screenshot composite. Record capture artifact and runtime defect separately.
    - Treat `pageScaleFactor`, CSS `zoom`, and a narrower viewport as different evidence. For a 200% requirement, record the mechanism used and pair visual capture with runtime geometry/text-reflow checks; never label CSS `zoom` as browser zoom.
@@ -119,13 +111,13 @@ For a frozen candidate reviewed against a finite set of authoritative comments, 
    - For SPA card-to-detail flows, test keyboard activation, focus placement after open, announcement/semantic context, and focus restoration after close. Visible focus styles by themselves are not sufficient.
    - Treat typecheck/export as build evidence only. If native UI was not exercised on an emulator/device, label native findings as code-level and require real-device visual QA before release approval.
    - Review the main user path first, then secondary states.
-   - See `references/implemented-ui-responsive-a11y-probes.md` for concrete responsive, large-text, SPA-focus, and cross-platform evidence probes.
-   - For a frozen multi-state candidate, use [`references/exact-candidate-multi-state-review.md`](references/exact-candidate-multi-state-review.md): reconcile declared states against clean/annotated pixels, source strings, runtime DOM, controls, transitions, geometry, asynchronous truth, and computed contrast.
-   - For a narrow copy/visual handoff, use [`references/focused-copy-visual-artifact-gate.md`](references/focused-copy-visual-artifact-gate.md) and return only the allowed verdict plus smallest material correction set.
-   - For a release-bearing horizontal carousel, use [`references/horizontal-carousel-interaction-receipt.md`](references/horizontal-carousel-interaction-receipt.md); screenshots never replace click, keyboard, alignment, link, and console receipts.
-   - For Round 2+ review of a non-HEAD candidate, use [`references/later-round-exact-commit-ui-reconciliation.md`](references/later-round-exact-commit-ui-reconciliation.md) and inspect an archive-bound exact commit without switching a shared checkout.
-   - When a new test is claimed to prevent the parent defect, use [`references/regression-test-parent-transplant.md`](references/regression-test-parent-transplant.md): candidate positive control plus a test-only transplant into an archived parent that fails on the expected old behavior.
-   - For dated market/comparable research, use `references/live-comparable-mobile-capture.md`: capture exact first/later mobile viewports, record final URL and geometry, inspect pixels plus DOM evidence, separate observation from transfer risk, and verify any scratch capture utility before reporting completion.
+   - See `./implemented-ui-responsive-a11y-probes.md` for concrete responsive, large-text, SPA-focus, and cross-platform evidence probes.
+   - For a frozen multi-state candidate, use [`./exact-candidate-multi-state-review.md`](./exact-candidate-multi-state-review.md): reconcile declared states against clean/annotated pixels, source strings, runtime DOM, controls, transitions, geometry, asynchronous truth, and computed contrast.
+   - For a narrow copy/visual handoff, use [`./focused-copy-visual-artifact-gate.md`](./focused-copy-visual-artifact-gate.md) and return only the allowed verdict plus smallest material correction set.
+   - For a release-bearing horizontal carousel, use [`./horizontal-carousel-interaction-receipt.md`](./horizontal-carousel-interaction-receipt.md); screenshots never replace click, keyboard, alignment, link, and console receipts.
+   - For Round 2+ review of a non-HEAD candidate, use [`./later-round-exact-commit-ui-reconciliation.md`](./later-round-exact-commit-ui-reconciliation.md) and inspect an archive-bound exact commit without switching a shared checkout.
+   - When a new test is claimed to prevent the parent defect, use [`./regression-test-parent-transplant.md`](./regression-test-parent-transplant.md): candidate positive control plus a test-only transplant into an archived parent that fails on the expected old behavior.
+   - For dated market/comparable research, see [pattern research](comparable-visual-pattern-research.md) and [mobile capture](live-comparable-mobile-capture.md). Capture exact first/later mobile viewports, record final URL and geometry, inspect pixels plus DOM evidence, separate observation from transfer risk, and verify any scratch capture utility before reporting completion.
 
 4. **Score against the bar**
    - Use `PASS`, `NEEDS ITERATION`, or `BLOCKED`.
@@ -268,17 +260,13 @@ For horizontal carousels, collect a **carousel geometry** and **interaction rece
 
 In **later-round exact-commit reconciliation**, verify the complete continuity chain and materialize the named commit without switching a shared checkout. Reconcile stable IDs and the exact parent-to-candidate correction scope before verdict. Prove new regressions with a **parent-transplant negative control**: candidate test passes on candidate implementation and the same new assertion fails for the expected old behavior when transplanted alone into an archived parent. Dependency/harness failures are not proof.
 
-Use [references/immutable-prototype-and-interaction-receipts.md](references/immutable-prototype-and-interaction-receipts.md) for exact commands, byte binding, evidence fields, and cleanup.
-
-## Comparable Visual-Pattern Research
-
-When the deliverable is a live comparable-product pattern/anti-pattern synthesis rather than a single-UI verdict, follow `references/comparable-visual-pattern-research.md`. It extends the capture mechanics in `references/live-comparable-mobile-capture.md` with category/job coverage, blocked-versus-clean overlay evidence, identity and image/text analysis, access-failure handling, transfer-risk rules, and the required durable synthesis. Finish the written evidence index and synthesis before giving the chat summary; screenshots alone are not a completed research deliverable.
+Use [references/immutable-prototype-and-interaction-receipts.md](./immutable-prototype-and-interaction-receipts.md) for exact commands, byte binding, evidence fields, and cleanup.
 
 ## Implemented UI Cleanup Pattern
 
-When the request is to make an existing website/app cleaner, more photo-rich, or more obviously clickable, use the focused pattern in `references/photo-rich-clickable-ui-cleanup.md`. In short: review the live/staged UI visually first, remove low-value explanatory copy, prioritize real imagery over placeholders, make clickable annotations look like polished CTA affordances rather than debug overlays, re-check for layout artifacts after CSS changes, and repeat production visual smoke after deployment.
+When the request is to make an existing website/app cleaner, more photo-rich, or more obviously clickable, use the focused pattern in `./photo-rich-clickable-ui-cleanup.md`. In short: review the live/staged UI visually first, remove low-value explanatory copy, prioritize real imagery over placeholders, make clickable annotations look like polished CTA affordances rather than debug overlays, re-check for layout artifacts after CSS changes, and repeat production visual smoke after deployment.
 
-For a full photo-heavy design-system specimen and rights-safe fixture review, follow `references/photo-heavy-design-system-frozen-review.md`. It covers media-as-data manifests, photo-density evidence, hidden clipping despite `overflow-x:hidden`, dynamic-text/fixed-nav reachability, strict zoom-label separation, and the rule that any post-dispatch mutation supersedes the old frozen review generation.
+For a full photo-heavy design-system specimen and rights-safe fixture review, follow `./photo-heavy-design-system-frozen-review.md`. It covers media-as-data manifests, photo-density evidence, hidden clipping despite `overflow-x:hidden`, dynamic-text/fixed-nav reachability, strict zoom-label separation, and the rule that any post-dispatch mutation supersedes the old frozen review generation.
 
 ## Common Pitfalls
 

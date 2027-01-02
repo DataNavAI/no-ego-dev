@@ -59,6 +59,8 @@ This inventory records capabilities found in the current source, tests, profile 
 
 ## Profile skill capabilities
 
+Use `audit-ux` for a single product, including its UI design. Use `audit-ux-eval` to check the report. The broader technical review pair `audit-web-app` and `audit-web-app-eval` is planned and has no installed packages or specification yet.
+
 Each self-contained skill is an agent-facing capability that needs corresponding feature coverage. The inventory lists every current skill folder separately to avoid hiding coverage gaps; future specs may group related skills around a shared user outcome and link all members. Skill instruction files and their `EVAL.yaml` files remain supporting material, not replacements for `SPEC.md`. Presence does not establish successful evaluation.
 
 | Capability / current skill | Status | Canonical spec | Evidence |
@@ -66,6 +68,8 @@ Each self-contained skill is an agent-facing capability that needs corresponding
 | `agent-identity-and-access` | implemented (profile instructions) | Missing — coverage gap | [instructions](../../skills/agent-identity-and-access/SKILL.md); [eval](../../skills/agent-identity-and-access/EVAL.yaml) |
 | `android-app-dev` | implemented (profile instructions) | Missing — coverage gap | [instructions](../../skills/android-app-dev/SKILL.md); [eval](../../skills/android-app-dev/EVAL.yaml) |
 | `architect` | implemented (profile instructions) | [spec](architecture-planning/SPEC.md) | [instructions](../../skills/architect/SKILL.md); [eval](../../skills/architect/EVAL.yaml) |
+| `audit-ux` | implemented (profile guidance) | [critical journey coverage](web-app-audit/SPEC.md) and [UI assessment](ui-design/SPEC.md) | [instructions](../../skills/audit-ux/SKILL.md), [eval](../../skills/audit-ux/EVAL.yaml) |
+| `audit-ux-eval` | implemented (profile guidance) | [critical journey coverage](web-app-audit/SPEC.md) | [instructions](../../skills/audit-ux-eval/SKILL.md), [eval](../../skills/audit-ux-eval/EVAL.yaml) |
 | `coder` | implemented (profile instructions) | Missing — coverage gap | [instructions](../../skills/coder/SKILL.md); [eval](../../skills/coder/EVAL.yaml) |
 | `connect-aws` | implemented (profile instructions; acceptance separate) | [spec](provider-identity/SPEC.md) | [instructions](../../skills/connect-aws/SKILL.md); [eval](../../skills/connect-aws/EVAL.yaml) |
 | `connect-github` | implemented (profile instructions; acceptance separate) | [spec](provider-identity/SPEC.md) | [instructions](../../skills/connect-github/SKILL.md); [eval](../../skills/connect-github/EVAL.yaml) |
@@ -108,7 +112,6 @@ Each self-contained skill is an agent-facing capability that needs corresponding
 | `tell-user-first` | implemented (profile instructions; acceptance separate) | [spec](communicator/SPEC.md#tc-071-early-updates-and-time-to-first-visible-text) | [instructions](../../skills/tell-user-first/SKILL.md); [eval](../../skills/tell-user-first/EVAL.yaml) |
 | `test-writing` | implemented (behavioral acceptance verified) | [SPEC.md](test-writing/SPEC.md) | [instructions](../../skills/test-writing/SKILL.md); [eval](../../skills/test-writing/EVAL.yaml) |
 | `ui-designer` | implemented (profile instructions; frozen planning acceptance) | [spec](ui-design/SPEC.md) | [instructions](../../skills/ui-designer/SKILL.md); [eval](../../skills/ui-designer/EVAL.yaml) |
-| `ui-reviewer` | implemented (profile instructions; frozen planning acceptance) | [spec](ui-design/SPEC.md) | [instructions](../../skills/ui-reviewer/SKILL.md); [eval](../../skills/ui-reviewer/EVAL.yaml) |
 | `unblocker` | implemented (profile instructions) | Missing — coverage gap | [instructions](../../skills/unblocker/SKILL.md); [eval](../../skills/unblocker/EVAL.yaml) |
 | `web-app-preview` | implemented (profile instructions; acceptance separate) | [spec](web-app-previews/SPEC.md) | [instructions](../../skills/web-app-preview/SKILL.md); [eval](../../skills/web-app-preview/EVAL.yaml) |
 | `web-game-dev` | implemented (profile instructions; frozen architecture acceptance) | [spec](browser-game-architecture/SPEC.md) | [instructions](../../skills/web-game-dev/SKILL.md); [eval](../../skills/web-game-dev/EVAL.yaml) |

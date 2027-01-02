@@ -7,7 +7,7 @@ license: MIT
 metadata:
   hermes:
     tags: [no-ego-dev, copywriting, ux-writing, microcopy, product-design]
-    related_skills: [ui-designer, ui-reviewer, product-manager, marketer]
+    related_skills: [ui-designer, audit-ux, product-manager, marketer]
 ---
 
 # English Copywriter
