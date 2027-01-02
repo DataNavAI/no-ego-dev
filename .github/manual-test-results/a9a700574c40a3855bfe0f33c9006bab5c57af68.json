@@ -1,0 +1,11 @@
+{
+  "candidate_sha": "a9a700574c40a3855bfe0f33c9006bab5c57af68",
+  "result": "pass",
+  "tested_at": "2026-12-25T17:02:22.522876+00:00",
+  "environment": "macOS and local Chromium at 1280px and 320px, isolated temporary NED profiles and a synthetic Hub model boundary.",
+  "commands": [
+    "npm run test:spec -- --feature model-setup --case TC-002",
+    "node --input-type=module < demo.mjs (retained with PR #451 browser evidence)"
+  ],
+  "observations": "TC-002 passed. Reviewed exact-candidate video at both widths: missing default at about 00:02, unavailable default at 00:04\u201300:06 with instance provider sign-in still actionable, then chat after a successful retry and reload around 00:06\u201300:09. The recordings and fixture are referenced in PR #451. This is local synthetic evidence. Live staging served an older NED build and did not complete model authorization or inference."
+}
