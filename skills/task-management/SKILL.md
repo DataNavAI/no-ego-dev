@@ -12,6 +12,14 @@ Assigned workers never WATCH their own attempt or start a replacement. Perform t
 
 Keep technical blockers assigned to NED. Missing evidence, a failed check or an internal timeout calls for investigation and safe recovery. Continue independent work within authorization. Only request a business decision, explicit authorization or unavoidable personal step. If only an administrator can help, prepare the request and seek an introduction or permission to contact them as needed. Explain the consequences and give a simple choice in the owner's language. Honor a refusal. On approval, verify the requested operation, retire stale requests and resume the same task without asking the owner to check your work.
 
+## Write the result the owner will see
+
+Chat and Goals display the saved task delivery `impact` directly. Workers write it for the owner. Planners pass the owner's language, verified customer experience and release limits into the assignment. Before completing the task, check the saved line against the evidence. Fix unclear wording or missing context using the complete replacement procedure below, preserving all outputs and estimates. A later Chat explanation alone leaves the original card unchanged.
+
+Use one line of at most 240 characters. Lead with what people can do today or what remains unknown. Separate any test-only result. End with the next check NED owns or where it has stopped by agreement. Never promise work beyond authorization. Keep technical terms, file names, test counts and release labels in the evidence. Do not turn a technical check into a request for approval.
+
+For example, when a Korean reader still sees the home page and only the test version works, write “지금 공유 링크를 열면 기사 대신 첫 화면이 나옵니다. 시험 버전에서는 같은 기사가 열렸습니다. 실제 사이트를 바꾸지 않고 두 버전의 차이를 확인하겠습니다.”
+
 ## Main Chat workflow
 
 For a clearly new, approved single task in a known registered project, acknowledge it immediately. When scope, ownership and prerequisites are settled, include the single call to save the goal, child and supervised worker assignment in the first tool batch alongside independent skill reads. If that launch was already requested, check its result and continue with the returned attempt. Check for overlap from existing context or the current work graph if uncertain. Skip exploratory implementation and redundant project checks.
@@ -255,7 +263,7 @@ read-only `updatedAt`). Omitted impact, estimates and outputs reset. Example:
 {"impact":"Shoppers can complete checkout","remainingSeconds":null,"estimatedFinish":null,"outputs":[{"id":"verification","kind":"document","title":"Verification note","text":"Synthetic example only; replace with actual results."}]}
 ```
 
-Impact is one line≤240characters; `remainingSeconds` is null or0–31,536,000;
+Impact is one line of at most 240 characters. See [owner-facing results](#write-the-result-the-owner-will-see). `remainingSeconds` is null or0–31,536,000;
 `estimatedFinish` is null or canonical UTC ISO with milliseconds. Include≤3
 outputs, unique ASCII IDs1–64characters, titles1–120characters. Documents use
 `kind:"document"` and `text`≤32,768 characters. For a private review handoff, use a single
