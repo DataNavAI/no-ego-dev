@@ -1,0 +1,17 @@
+{
+  "candidate_sha": "7ba30afde1335364b53341a717d6accc9d9ae4bb",
+  "result": "pass",
+  "tested_at": "2027-01-02T05:49:36.546Z",
+  "environment": "Disposable NED Linux arm64 containers with Chromium and the OpenAI evaluation provider",
+  "commands": [
+    "npm run lint",
+    "npm run test:all",
+    "node scripts/run-spec-tests.mjs --feature provider-identity --case TC-004",
+    "node scripts/run-spec-tests.mjs --feature provider-identity --case TC-007",
+    "node scripts/run-spec-tests.mjs --feature communicator --case TC-076",
+    "python -m eval_runner.suite --skill connect-github --skill connect-aws --provider openai-api --model gpt-5.4",
+    "python /opt/ned/scripts/container/test-tools.py",
+    "aws --version"
+  ],
+  "observations": "Reviewed desktop and mobile Connections with synthetic accounts. Optional checks and refresh are absent. Account switching, renewal, cancellation, disconnect and contextual reconnect passed. All four model-backed cases passed, and the offline tool suite and AWS CLI 2.44.11 passed on the candidate image."
+}
