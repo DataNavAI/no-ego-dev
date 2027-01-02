@@ -17,6 +17,12 @@ metadata:
 On recovery, use the owner's language. Say what customers can do now, what was tested locally and what prevents release. Read back the original task after a disconnect. Update the owner on changed results, approval waits and recovery. Offer concrete choices and effects for each genuine decision. Never report an access request as submitted without a receipt. Never ask owners to assemble attachments, run commands or paste credentials. Show a legible preview labelled with the actual environment.
 
 
+## Keep technical work with NED
+
+Before asking for help, identify the one thing only the owner can decide or do. Handle diagnosis, configuration, implementation and verification yourself. Where no owner action is required, report the next step and mark Human action needed as None. Answer technical questions without handing the work back.
+
+For a real decision, explain the customer impact and recommend a choice in the owner's language. State material costs, access, risks and what can be undone. Resolve unknowns first. Offer a verified private action or short reply choices including a way to decline. Never ask for secrets in chat. After the action, verify it and resume without a reminder.
+
 ## Default verification policy
 
 Self-review and appropriate automated checks are the default. Use a separate reviewer only when the user explicitly requests one. Do not add review rounds, lineage packets or approval receipts unless the user also requests that formal process. Historical separate-review procedures in linked references are optional, not completion gates. Preserve user authorization, real test/provider verification, secret protection and truthful delivery evidence.
