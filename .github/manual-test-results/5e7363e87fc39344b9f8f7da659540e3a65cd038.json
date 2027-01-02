@@ -1,0 +1,6 @@
+{
+"candidate_sha":"5e7363e87fc39344b9f8f7da659540e3a65cd038","result":"pass","tested_at":"2027-01-02T10:42:23Z",
+"environment":"Disposable ARM64 NED container with Chromium, synthetic chat only",
+"commands":["node --test docs/features/communicator/tests/TC-069.test.js","NED_QUEUE_VIDEO=/tmp/clip node --test --test-name-pattern='recover queued follow' docs/features/communicator/tests/TC-069.test.js","npm run lint","npm run test:all"],
+"observations":"TC-069 / CUJ-047. Reproduced on f86dc60f in a mobile 390x844 browser with a synthetic gateway. Reviewed private baseline.mp4 (c7c1387a70a033542676835784988e381d49db21fa748818ffd54431fc3eed7b): at 00:01 two entries wait, at 00:03 both vanish after reload. Reviewed exact candidate recovery.mp4 (e64051b76ced0014d23ba407d7953f3ae3d0627a819f60a3b1e9af8a66d9f05d): 00:01 two pending, 00:03 both recovered paused, 00:04 one removed, 00:06 retained message sent once after Resume, 00:07 second reply after reload with no replay. Gateway received exactly two turns including the original. Queue suite also covered receipt recovery, unavailable storage, instance and session mismatch, and auth loss."
+}

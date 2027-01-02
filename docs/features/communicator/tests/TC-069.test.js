@@ -68,7 +68,7 @@ test('TC-069: desktop Enter and mobile Queue preserve FIFO, cancel and draft con
   });
 });
 
-test('TC-069: uncertain reply pauses waiting messages until explicit resume and page refresh drops waiting entries',{timeout:30000},async t=>{
+test('TC-069: uncertain reply pauses waiting messages until explicit resume and page refresh retains paused entries',{timeout:30000},async t=>{
   const fixture=await browserChat(t);
   const {page,draft,turns}=fixture;
   await fixture.ready();
@@ -89,14 +89,17 @@ test('TC-069: uncertain reply pauses waiting messages until explicit resume and 
   await resume.click();
   await expectTurns(turns,2);
   assert.equal(turns[1].input,'Follow-up after recovery');
-  await draft.fill('Waiting only in this page');
+  await draft.fill('Waiting after refresh');
   await draft.press('Enter');
-  await expect(queueList(page)).toContainText('Waiting only in this page');
+  await expect(queueList(page)).toContainText('Waiting after refresh');
   await page.reload();
   await expect(page.getByRole('button',{name:'Stop response',exact:true})).toBeEnabled();
-  await expect(page.locator('#chat-queue')).toBeHidden();
+  await expect(queueList(page)).toContainText('Waiting after refresh');
   turns[1].finish();
   await fixture.ready();
+  await expect(resume).toBeEnabled();
+  await queueList(page).locator('button').first().click();
+  await expect(page.locator('#chat-queue')).toBeHidden();
   assert.equal(turns.length,2);
   assert.deepEqual(fixture.errors,[]);
 });
@@ -120,6 +123,7 @@ test('TC-069: the queue is bounded and access loss discards waiting sends',{time
   await expect(queueList(page).locator('li')).toHaveCount(5);
   await page.evaluate(()=>globalThis.document.dispatchEvent(new Event('ned-auth-lost')));
   await expect(page.locator('#chat-queue')).toBeHidden();
+  assert.equal(await page.evaluate(()=>sessionStorage.getItem('ned.pending-chat.v1')),null);
   turns[0].finish();
   await expect(page.getByRole('button',{name:'Send message',exact:true})).toBeDisabled();
   assert.equal(turns.length,1);
@@ -349,4 +353,101 @@ test('TC-069: an invalid queued upload cannot be replayed ahead of a valid messa
   await expectTurns(turns,2);
   assert.equal(turns[1].input,'Next');
   turns[1].finish();
+});
+
+test('TC-069: recover queued follow-ups in the same tab without replaying an admitted message',{timeout:40000},async t=>{
+  const dir=process.env.NED_QUEUE_VIDEO;
+  const viewport={width:390,height:844};
+  const fixture=await browserChat(t,{viewport,recordVideo:dir?{dir,size:viewport}:undefined});
+  const {page,draft,turns}=fixture;
+  const show=async()=>{if(dir)await page.waitForTimeout(1500);};
+  await fixture.ready();
+  await draft.fill('Check the news site');
+  await draft.press('Enter');
+  await expectTurns(turns,1);
+  turns[0].partial();
+  await expect(page.locator('[data-state="streaming"]')).toContainText('Visible partial 1');
+  await draft.fill('Open the shared story on my phone');
+  await draft.press('Enter');
+  await draft.fill('Remove this one');
+  await draft.press('Enter');
+  await expect(queueList(page).locator('li')).toHaveCount(2);
+  await show();
+  await page.reload();
+  await expect(page.getByRole('button',{name:'Stop response',exact:true})).toBeEnabled();
+  await show();
+  await expect(queueList(page)).toContainText('Open the shared story on my phone');
+  await page.getByRole('button',{name:'Remove queued message 2'}).click();
+  turns[0].finish();
+  const resume=page.locator('#chat-resume-queue');
+  await expect(resume).toBeEnabled();
+  assert.equal(turns.length,1);
+  await show();
+  await resume.click();
+  await expectTurns(turns,2);
+  assert.equal(turns[1].input,'Open the shared story on my phone');
+  turns[1].partial();
+  await show();
+  await page.reload();
+  await expect(page.getByRole('button',{name:'Stop response',exact:true})).toBeEnabled();
+  await expect(page.locator('#chat-queue')).toBeHidden();
+  turns[1].finish();
+  await fixture.ready();
+  await show();
+  assert.equal(turns.length,2);
+});
+
+test('TC-069: reload preserves queued upload receipts, never file bytes, and respects removal',{timeout:25000},async t=>{
+  const fixture=await browserChat(t);
+  const {page,draft,turns}=fixture;
+  await fixture.ready();
+  await draft.fill('Hold the reply');
+  await draft.press('Enter');
+  await expectTurns(turns,1);
+  await page.locator('#chat-files').setInputFiles({name:'note.txt',mimeType:'text/plain',buffer:Buffer.from('Synthetic context')});
+  await expect(page.locator('#chat-attachments')).toContainText('note.txt · Ready');
+  await draft.fill('Read the note');
+  await draft.press('Enter');
+  await expect(queueList(page)).toContainText('Read the note');
+  assert.doesNotMatch(await page.evaluate(()=>JSON.stringify(sessionStorage)),/Synthetic context/);
+  await page.reload();
+  await expect(queueList(page)).toContainText('Read the note');
+  turns[0].finish();
+  await fixture.ready();
+  await page.locator('#chat-resume-queue').click();
+  await expectTurns(turns,2);
+  assert.deepEqual(turns[1].input,[{type:'text',text:'Read the note'},{type:'text',text:'Attachment: note.txt\nSynthetic context'}]);
+  turns[1].finish();
+});
+
+test('TC-069: mismatch or unavailable storage fails safely',{timeout:30000},async t=>{
+  for(const variant of ['instance','session','storage disabled'])await t.test(variant,async t=>{
+    const fixture=await browserChat(t);
+    const {page,draft,turns}=fixture;
+    await fixture.ready();
+    await draft.fill('Hold');
+    await draft.press('Enter');
+    await expectTurns(turns,1);
+    if(variant==='storage disabled')await page.evaluate(()=>Object.defineProperty(globalThis,'sessionStorage',{get(){throw new Error('disabled');}}));
+    await draft.fill('Private follow-up');
+    await draft.press('Enter');
+    await expect(queueList(page)).toContainText('Private follow-up');
+    if(variant==='storage disabled'){
+      await expect(page.locator('#chat-queue-status')).toContainText('Keep this tab open');
+      await queueList(page).locator('button').click();
+    }else{
+      await page.evaluate(field=>{
+        const key='ned.pending-chat.v1';
+        const value=JSON.parse(sessionStorage.getItem(key));
+        value[field]='different';
+        sessionStorage.setItem(key,JSON.stringify(value));
+      },variant);
+      await page.reload();
+      await expect(page.getByRole('button',{name:'Stop response',exact:true})).toBeEnabled();
+    }
+    turns[0].finish();
+    await fixture.ready();
+    await expect(page.locator('#chat-queue')).toBeHidden();
+    assert.equal(turns.length,1);
+  });
 });

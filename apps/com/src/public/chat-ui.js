@@ -1,7 +1,7 @@
 import {linkOutputs} from './goal-artifacts.js';
 import {groupUpdates,workCard} from './activity-ui.js';
 import {renderReaction} from './message-reaction.js';
-import {apiFetch as fetch} from './api-client.js';
+import {apiClient,apiFetch as fetch} from './api-client.js';
 import {mountModelSetup} from './model-setup.js';
 import {mountTaskReferences} from './task-references.js';
 import {validateMessagePage} from './history.js';
@@ -146,6 +146,46 @@ export function mountChat(libraries) {
   let queuePaused=false,accessEpoch=0;
   const queueFull=()=>queued.length+Number(Boolean(activeTurn?.fromQueue&&!activeTurn.id))>=queueLimit;
   let renderedQueue=[];
+  // Only waiting entries belong to the tab. Never persist an in-flight admission.
+  const queueKey='ned.pending-chat.v1';
+  let queueSaved=true;
+  function saveQueue(){
+    try{
+      const storage=document.defaultView.sessionStorage;
+      storage.removeItem(queueKey);
+      if(queued.length){
+        const entries=queued.map(({input,taskRefs,files,invalidFiles})=>({
+          input,taskRefs,files:files.map(({id,name})=>({id,name})),invalidFiles:!!invalidFiles
+        }));
+        storage.setItem(queueKey,JSON.stringify({instance:apiClient.instanceId,session:sessionId,entries}));
+      }
+      queueSaved=true;
+    }catch{queueSaved=false;}
+  }
+  function restoreQueue(){
+    try{
+      const view=document.defaultView;
+      const storage=view.sessionStorage;
+      const raw=storage.getItem(queueKey);
+      if(!raw)return;
+      storage.removeItem(queueKey);
+      // A new tab may inherit a copy of the opener's session storage.
+      if(!document.wasDiscarded&&view.performance.getEntriesByType('navigation')[0]?.type!=='reload')return;
+      const {instance,session,entries}=JSON.parse(raw);
+      if(!instance||instance!==apiClient.instanceId||session!==sessionId||
+        !Array.isArray(entries)||!entries.length||entries.length>queueLimit)return;
+      const valid=({input,files,taskRefs})=>typeof input==='string'&&input.length<=8000&&
+        Array.isArray(files)&&files.length<=4&&files.every(f=>typeof f.id==='string'&&typeof f.name==='string')&&
+        Array.isArray(taskRefs)&&taskRefs.length<=9&&taskRefs.every(ref=>typeof ref.quote==='string'||
+          (typeof ref.projectId==='string'&&typeof ref.itemId==='string'));
+      if(!entries.every(valid))return;
+      for(const {input,files,taskRefs,invalidFiles} of entries){
+        queued.push({input,files,taskRefs,invalidFiles,session,accessEpoch,fromComposer:true});
+      }
+      queuePaused=true;
+      saveQueue();
+    }catch{/* Missing or malformed tab storage must not block Chat. */}
+  }
   let liveArticle,liveContent,progress;
   function fitDraft() {
     if(draft.clientWidth===0)return;
@@ -233,7 +273,7 @@ export function mountChat(libraries) {
     if(!panel)return;
     panel.hidden=queued.length===0;
     const message=element('chat-queue-status');
-    const label=queuePaused?'Queue paused':queueFull()?'Message queue is full':queued.length===1?'1 message queued':`${queued.length} messages queued`;
+    const label=!queueSaved?'Keep this tab open. Refreshing will lose waiting messages.':queuePaused?'Queue paused':queueFull()?'Message queue is full':queued.length===1?'1 message queued':`${queued.length} messages queued`;
     if(message.textContent!==label)message.textContent=label;
     const queueList=element('chat-queue-list');
     if(renderedQueue.length!==queued.length||queued.some((entry,index)=>entry!==renderedQueue[index])){
@@ -250,7 +290,7 @@ export function mountChat(libraries) {
         remove.addEventListener('click',()=>{
           const position=queued.indexOf(entry);
           if(position<0)return;
-          queued.splice(position,1);
+          queued.splice(position,1);saveQueue();
           if(!queued.length)queuePaused=false;
           render();
           (queueList.querySelectorAll('button')[position]??queueList.querySelector('button')??draft).focus({preventScroll:true});
@@ -596,13 +636,15 @@ export function mountChat(libraries) {
     if(epoch!==accessEpoch)return;
     if(!validSession(data.session))throw new Error('Unavailable');
     if(sessionId&&sessionId!==data.session.id){
-      media.clear();references.clear();queued.length=0;queuePaused=false;clearProviderContinuations();
+      media.clear();references.clear();queued.length=0;saveQueue();queuePaused=false;clearProviderContinuations();
       goalBoundary=phaseBoundary=Infinity;rows=[];providerAfter=undefined;draw();
     }
     goalBoundary=data.goalBoundary??0;phaseBoundary=data.phaseBoundary??0;
     if(document.defaultView?.Event)document.dispatchEvent(new document.defaultView.Event('ned-request-outcomes'));
     if(sessionId!==data.session.id)expandedBlocks.clear();
+    const firstConnection=!sessionId;
     sessionId=data.session.id;
+    if(firstConnection)restoreQueue();
     const preserveReader=readingSession===sessionId;
     if(data.active_turn){
       const turn=data.active_turn;
@@ -646,7 +688,7 @@ export function mountChat(libraries) {
     returning=true;
     void action(initialize);
   }
-  document.addEventListener('ned-auth-lost',()=>{authLost=true;accessEpoch++;historyRevision++;historyReady=false;reconnectNeeded=false;reconnectQueued=false;queued.length=0;queuePaused=false;clearProviderContinuations();render();});
+  document.addEventListener('ned-auth-lost',()=>{authLost=true;accessEpoch++;historyRevision++;historyReady=false;reconnectNeeded=false;reconnectQueued=false;queued.length=0;saveQueue();queuePaused=false;clearProviderContinuations();render();});
   document.addEventListener('ned-auth-restored',()=>{
     authLost=false;authReconnecting=true;reconnectNeeded=true;
     render();reconnectChat();
@@ -735,7 +777,7 @@ export function mountChat(libraries) {
     const entry=queued[0];
     if(entry){
       if(entry.invalidFiles||entry.session!==sessionId||entry.accessEpoch!==accessEpoch)return;
-      queued.shift();
+      queued.shift();saveQueue();
       runTurn(entry,true);
       return;
     }
@@ -766,7 +808,7 @@ export function mountChat(libraries) {
     if(fromComposer)draft.value='';
     fitDraft();
     if(waiting){
-      queued.push(entry);
+      queued.push(entry);saveQueue();
       render();
     }else runTurn(entry);
     if(fromComposer){bottom();renderLatest();}
@@ -787,7 +829,7 @@ export function mountChat(libraries) {
         void modelSetup.refresh();
         const rejected=invalidContextCodes.has(error.code)||chatConflictCodes.has(error.code);
         const invalidFiles=error.code==='invalid_attachment';
-        if(fromQueue&&rejected)queued.unshift({...entry,invalidFiles});
+        if(fromQueue&&rejected){queued.unshift({...entry,invalidFiles});saveQueue();}
         queuePaused=queued.length>0;
         let restoredDraft=false;
         if(fromComposer&&!fromQueue&&!draft.value&&!media.ready()&&!media.pending()&&!references.ready()){
