@@ -77,6 +77,8 @@ COPY scripts/container/ scripts/container/
 # run-com and the s6 entries register NED COM as a supervised service.
 RUN /opt/ned/python/bin/python /opt/ned/scripts/container/expose-browser.py && \
     chmod -R a+rX /opt/ned && \
+    /opt/ned/python/bin/python /opt/ned/scripts/container/patch-chat-redirect.py /opt/hermes/gateway/platforms/api_server_runs.py && \
+    /opt/hermes/.venv/bin/python /opt/ned/scripts/container/test-chat-redirect.py && \
     /opt/ned/python/bin/python /opt/ned/scripts/container/patch-dashboard.py /opt/hermes/hermes_cli/web_server_dashboard.py && \
     /opt/hermes/.venv/bin/python -m py_compile /opt/hermes/hermes_cli/web_server_dashboard.py && \
     ln -s /opt/ned/bin/ned.js /usr/local/bin/ned && \
