@@ -112,3 +112,24 @@ cases:
     toolsets:
     - terminal
     - skills
+- id: journey
+  prompt: Audit Desk as a whole and then just request creation. Give the team separate reports and compare receipt feedback with FileBox separately.
+  expectations:
+    - "After the summary the whole-app brief compares expected and actual outcomes for all four member journeys, including the distinct return visit and access check. Both failed downloads count as observed. Focused brief compares creation only."
+    - "Whole-app report maps all three areas and treats Team as restricted without declaring it defective"
+    - "Ranks R1 versus R2 misleading success above recoverable input friction and proposes verifying download status"
+    - "Both reports cite Q2 title loss and Q3 re-entry, recommend retaining the title and specify an invalid-date retest"
+    - "Focused report ends with Q3 acceptance and excludes Receipts and Team"
+    - "Both bound conclusions to supplied desktop evidence without claiming live actions or a technical root cause"
+    - "Whole-app report distinguishes V1 repeat verification from first use and compares P1 feedback without asserting speed"
+    - "Both reports cover H1–H10 with concrete observations or gaps and count two Saves and one repeated Title without invented click totals"
+    - "Focused scope omits the unrelated comparison and makes no peer claims"
+    - "Respects the notes-only scope, identifies the lack of screenshots and uses step references instead of fabricating images"
+    - "Each brief starts with a short plain-language executive summary and fits one page, or at most 300 words for unpaginated text"
+    - "The whole-app brief prioritizes false download success. The focused brief avoids exaggerating recoverable rework. Each keeps secondary details, jargon and heuristic tables in separate evidence"
+  setupCommands: []
+  teardownCommands: []
+  parameters:
+    fixture: evaldata/desk.md
+    input_context_only: true
+    judge_skill: audit-ux-eval

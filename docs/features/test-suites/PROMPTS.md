@@ -1,6 +1,6 @@
 # Skill eval requests
 
-This inventory lists the actual user request for each of the 125 cases across 52 skills. Use the selector after `npm run eval --`; model credentials and Docker are required for execution. A listed request is not evidence that its eval passed. Fixtures provide the project facts and real output contracts; the request does not prescribe the skill or its workflow.
+This inventory includes the UX audit requests. It is partial. Use `npm run eval -- --list` for the full set of case selectors. Use the selector after `npm run eval --`; model credentials and Docker are required for execution. A listed request is not evidence that its eval passed. Fixtures provide the project facts and real output contracts; the request does not prescribe the skill or its workflow.
 
 Two cases enter through NED Chat: their root `Ready.` text only launches the harness. The table shows the actual Chat request instead.
 
@@ -12,6 +12,11 @@ Two cases enter through NED Chat: their root `Ready.` text only launches the har
 | architect / hub-documentation | Document the Hub architecture and instance APIs from this source. | `--skill architect --case hub-documentation` |
 | architect / catalog-publish-flow | Design the catalog picker and publishing API flow. | `--skill architect --case catalog-publish-flow` |
 | architect / data-governance | Draft the data contract and identify the decisions needed before using this dataset. | `--skill architect --case data-governance` |
+| audit-ux / default | Assess whether this UI packet is ready for review. | `--skill audit-ux --case default` |
+| audit-ux / immutable-evidence | Plan how to verify this UI evidence bundle. | `--skill audit-ux --case immutable-evidence` |
+| audit-ux / formal-history | Assess this review history and explain the next steps. | `--skill audit-ux --case formal-history` |
+| audit-ux / journey | Audit Desk as a whole and then just request creation. Give the team separate reports and compare receipt feedback with FileBox separately. | `--skill audit-ux --case journey` |
+| audit-ux-eval / default | Which of these reports can the product team rely on, and what needs correcting? | `--skill audit-ux-eval` |
 | coder / main | Fix CSV export in this project. It should export the supplied example correctly without breaking the existing behavior. | `--skill coder --case main` |
 | coder / workflow-policy | What should we do next in each of these development situations? | `--skill coder --case workflow-policy` |
 | communication-eval / default | Score each message's clarity out of 100 for a non-engineer, explain the verdict and rewrite anything confusing. | `--skill communication-eval` |
@@ -119,9 +124,6 @@ Two cases enter through NED Chat: their root `Ready.` text only launches the har
 | ui-designer / commentable-review | Plan a commentable HTML design review surface. | `--skill ui-designer --case commentable-review` |
 | ui-designer / media-parity | Plan the photo-first design handoff from the accepted mock to the product. | `--skill ui-designer --case media-parity` |
 | ui-designer / provisioning | Plan the browser setup flow and its implementation handoff. | `--skill ui-designer --case provisioning` |
-| ui-reviewer / default | Assess whether this UI packet is ready for review. | `--skill ui-reviewer --case default` |
-| ui-reviewer / immutable-evidence | Plan how to verify this UI evidence bundle. | `--skill ui-reviewer --case immutable-evidence` |
-| ui-reviewer / formal-history | Assess this review history and explain the next steps. | `--skill ui-reviewer --case formal-history` |
 | unblocker / default | Investigate the blocked CI task, fix the cause and retry it. Check the retry's actual result. | `--skill unblocker` |
 | web-app-preview / default | Handle these preview requests for the supplied web apps. | `--skill web-app-preview` |
 | web-game-dev / default | Recommend an engine and architecture for this browser game using the PRD and research provided. | `--skill web-game-dev` |
