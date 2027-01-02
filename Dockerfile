@@ -2,7 +2,7 @@
 # see AGENTS.md "Container tool changes" for the native integration gates.
 
 # AWS CLI v2: this official stage supplies the standalone aws installation copied below.
-FROM amazon/aws-cli:2.43.3@sha256:60216609894490414bd7b7e59738bd5fccbc885d131dd2d862c704766307c25d AS aws-cli
+FROM amazon/aws-cli:2.44.11@sha256:6162148aefc9176c2c8612bd0f6380fbf2ca50b8fe8d0c787a3ff63be155e83a AS aws-cli
 # Hermes base supplies Bash/coreutils, Git/rg, curl/OpenSSH/OpenSSL, GCC/G++/Make,
 # Python, Node/npm/npx, FFmpeg/ffprobe, browser-harness and Google Chrome for Testing,
 # plus Hermes CLI/dashboard and s6 supervision. These tools are inherited, not installed here.

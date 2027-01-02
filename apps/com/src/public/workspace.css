@@ -78,10 +78,6 @@
  :is(#secret-manager,#provider-manager) h3{font-size:14px;line-height:1.5;margin:0 0 8px}
  :is(#secret-manager,#provider-manager) p{font-size:13px;line-height:1.6;margin:8px 0}
  :is(#secret-manager,#provider-manager) #access-forget{font-size:12px}
- #provider-connections{margin-top:24px;padding-top:20px;border-top:1px solid var(--border)}
- #provider-list{display:grid;gap:12px;margin-top:16px}
- :is(#secret-manager,#provider-manager) .provider-connection{min-width:0;padding:16px;border:1px solid var(--border);border-radius:10px}
- :is(#secret-manager,#provider-manager) .provider-connection>button{margin:8px 8px 0 0;font-size:12px}
  :is(#secret-manager,#provider-manager)>h3{margin-top:24px;padding-top:20px;border-top:1px solid var(--border)}
  :is(#secret-manager,#provider-manager) input,:is(#secret-manager,#provider-manager) textarea{font-size:14px}
  #secret-form{margin:16px 0;padding:16px;gap:8px;border:1px solid var(--border);border-radius:10px;background:#fafafa}

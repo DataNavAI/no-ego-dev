@@ -4,3 +4,36 @@
 .secret-request-card form[hidden]{display:none}.secret-request-card label{display:block;font-size:14px}.secret-request-card input{display:block;width:100%;min-width:0;min-height:44px;box-sizing:border-box;margin:8px 0;padding:10px;border:1px solid #d5d5d5;border-radius:8px;font:16px/1.5 system-ui}.secret-request-card form button+button{margin-left:8px}
 
 .private-manager{width:min(560px,calc(100vw - 32px));max-height:calc(100dvh - 48px);border:1px solid var(--border);border-radius:16px;padding:20px;color:var(--text);background:var(--surface);overflow:auto}.private-manager[hidden]{display:none}.private-manager::backdrop{background:#0006}.private-manager>header{display:flex;gap:16px;justify-content:space-between;align-items:center;margin-bottom:20px}.private-manager>header h2{margin:0}.private-manager #provider-list{display:grid;gap:16px}
+
+#provider-manager #provider-manager-title { font-size:20px; margin:0 0 16px; }
+#provider-list { display:grid; gap:12px; }
+#provider-status:empty { display:none; }
+#provider-manager .provider-connection {
+  min-width:0; padding:16px; border:1px solid var(--border); border-radius:12px;
+}
+#provider-manager .provider-connection h4 { margin:0; font-size:15px; line-height:1.4; }
+#provider-manager .provider-connection > p { margin:6px 0 0; font-size:14px; }
+#provider-manager .provider-connection > p:empty { display:none; }
+.connection-summary { display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px 12px; }
+.connection-state {
+  border-radius:999px; padding:3px 8px; background:var(--base-surface);
+  color:var(--muted); font-size:12px; font-weight:600;
+}
+.connection-state[data-state="connected"] { background:#e8f5ed; color:#17603a; }
+.connection-state[data-state="expired"] { background:#fff4da; color:#754c00; }
+.connection-actions { display:flex; align-items:flex-start; flex-wrap:wrap; gap:8px; margin-top:12px; }
+.connection-actions > details[open] { flex-basis:100%; }
+.connection-actions summary {
+  min-block-size:44px; padding:11px 10px; border-radius:8px; cursor:pointer; font-size:14px;
+}
+.connection-actions summary:hover { background:var(--hover); }
+#provider-manager :is(button, summary):focus-visible { outline:2px solid var(--focus); outline-offset:2px; }
+#provider-manager button.connection-primary {
+  background:var(--action); color:var(--surface); border-color:var(--action); font-weight:600;
+}
+#provider-manager button.connection-primary:hover { filter:brightness(.85); }
+.connection-options, .connection-confirmation { display:flex; flex-wrap:wrap; gap:8px; }
+.connection-options { border-top:1px solid var(--border); padding-top:10px; }
+.connection-confirmation { flex-basis:100%; padding-top:8px; }
+.connection-confirmation[hidden] { display:none; }
+.connection-confirmation p { flex-basis:100%; }

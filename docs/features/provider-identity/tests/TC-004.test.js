@@ -64,10 +64,11 @@ test('TC-004: Connections tab presents CLI requests, manages saved identities an
   await github.getByRole('button', {name: 'Sign in to GitHub'}).click();
   await expect(github.getByRole('link', {name: 'Open GitHub sign-in'})).toHaveAttribute('href', 'https://github.com/login/device');
   now += 5000;
-  await expect(github).toContainText('Connected as test-owner');
+  await expect(github).toContainText('test-owner');
+  await github.locator('summary').click();
   await github.getByRole('button', {name: 'Change connection'}).click();
   await github.getByRole('button', {name: 'Keep current connection'}).click();
-  await expect(github).toContainText('Connected as test-owner');
+  await expect(github).toContainText('test-owner');
 
   await godaddy.getByRole('button', {name: 'Connect', exact: true}).click();
   await godaddy.getByLabel('Managed domain').fill('example.test');
@@ -85,6 +86,7 @@ test('TC-004: Connections tab presents CLI requests, manages saved identities an
   await expect(godaddy).toContainText('Disconnected');
   assert.equal(await page.locator('html').evaluate(element => element.scrollWidth), 390);
 
+  await github.locator('summary').click();
   await github.getByRole('button', {name: 'Disconnect', exact: true}).click();
   await github.getByRole('button', {name: 'Disconnect from NED'}).click();
   await expect(github).toContainText('Disconnected');

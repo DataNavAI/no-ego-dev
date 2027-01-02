@@ -209,7 +209,6 @@ export function mountProviderIdentity({document, fetch: request = apiFetch} = {}
         card.replaceChildren(render(connection,{compact:true,current:()=>authGeneration,statusNode:feedback}),feedback);
       }else if(connection.status==='connected'&&connection.identity){
         card.replaceChildren(node('strong',names[provider]+' connected'),node('p','Connected as '+summary(connection.identity)));
-        accessControls(connection,card);
       }else{
         card.replaceChildren(node('strong', names[provider]),
           node('p', expired ? 'Request expired' : 'This request has ended.'),
@@ -295,45 +294,6 @@ export function mountProviderIdentity({document, fetch: request = apiFetch} = {}
     } catch {
       if (epoch === modalGeneration && modal.open) modalStatus.textContent = 'Authorization is unavailable. Try again.';
     }
-  }
-
-  function accessControls(connection,container){
-    const {provider,connectionId,identity}=connection;
-    if(!connectionId||!['github','aws'].includes(provider))return;
-    const github=provider==='github';
-    const result=node('p');
-    result.setAttribute('role','status');
-    const reconnect=github&&!connection.githubApp ? button('Reconnect GitHub',async()=>{
-      try{
-        const {connections}=await api('');
-        if(!container.isConnected)return;
-        const current=connections.find(item=>item.provider==='github'&&item.connectionId===connectionId);
-        if(!current?.request?.id)throw new Error('Unavailable');
-        await openModal({provider:'github',request_id:current.request.id},reconnect);
-      }catch{result.textContent='Refresh connections and try again.';}
-    }) : null;
-    if(reconnect)reconnect.hidden=true;
-    const check=button(github?'Check workflow access':'Check service access',async()=>{
-      check.disabled=true;
-      if(reconnect)reconnect.hidden=true;
-      result.textContent='Checking access…';
-      try{
-        const {access}=await api('/'+provider+'/check','POST',undefined,connectionId);
-        if(access==='available') result.textContent=github
-          ? 'Workflow access verified.'
-          : 'NED can list App Runner services in '+identity.region+'. Deployment permissions are separate.';
-        else if(access==='missing'){
-          void refreshChatRequests();
-          result.textContent=github
-            ? connection.githubApp?'Ask the GitHub App owner to grant workflow access.':'Workflow access is missing.'
-            : 'NED cannot list App Runner services in '+identity.region+'. Review apprunner:ListServices with your administrator or open Reconnect AWS in chat to use another AWS identity.';
-          if(reconnect)reconnect.hidden=false;
-        }else result.textContent='Access could not be verified. Check again later.';
-      }catch{result.textContent='Refresh the connection and try again.';}
-      finally{check.disabled=false;}
-    });
-    container.append(check,result);
-    if(reconnect)container.append(reconnect);
   }
 
   function render(connection, context = {}) {
@@ -456,26 +416,59 @@ export function mountProviderIdentity({document, fetch: request = apiFetch} = {}
       }
     }
     if (!pending) {
-      if (connection.renewable) section.append(node('p', connection.expiresAt===null
-        ? 'AWS did not provide a session renewal deadline.'
-        : `AWS sign-in renewal deadline: ${new Date(connection.expiresAt).toLocaleString()}.`));
-      if (provider === 'aws' && identity) {
-        if (connection.renewable) {
-          section.append(button('Renew AWS sign-in', () => action('request', undefined, {awsMode:'renew'})));
-        }
-        section.append(button('Change AWS account', () => action('request', undefined, {awsMode:'ongoing'})));
-      } else {
-        section.append(button(identity ? 'Change connection' : 'Connect', () => action('request')));
+      const header = node('div');
+      header.className = 'connection-summary';
+      const badge = node('span', status === 'expired' ? 'Expired' : identity ? 'Connected' : 'Disconnected');
+      badge.className = 'connection-state';
+      badge.dataset.state = status;
+      header.append(heading, badge);
+      guidance.hidden = !identity;
+      if (identity) guidance.textContent = summary(identity);
+      section.prepend(header);
+      if (connection.renewable && Number.isFinite(connection.expiresAt) && status !== 'expired') {
+        const deadline = new Date(connection.expiresAt);
+        const expiry = node('p', 'Sign-in expires ');
+        const time = node('time', deadline.toLocaleString(undefined, {dateStyle:'medium',timeStyle:'short'}));
+        time.dateTime = deadline.toISOString();
+        expiry.append(time);
+        section.append(expiry);
       }
-      if (identity) {
-        if(status==='connected')accessControls(connection,section);
+      const actions = node('div');
+      actions.className = 'connection-actions';
+      section.append(actions);
+      if (!identity) {
+        const connect = button('Connect', () => action('request'));
+        connect.className = 'connection-primary';
+        actions.append(connect);
+      } else {
+        const manage = node('details');
+        const disclosure = node('summary','Manage');
+        disclosure.setAttribute('aria-label', 'Manage ' + names[provider]);
+        const options = node('div');
+        options.className = 'connection-options';
+        manage.append(disclosure, options);
+        if (connection.renewable) {
+          const renew = button('Renew AWS sign-in', () => action('request', undefined, {awsMode:'renew'}));
+          if (connection.renewalDue || status === 'expired') {
+            renew.className = 'connection-primary';
+            actions.append(renew);
+          } else {
+            options.append(renew);
+          }
+        }
+        options.append(provider === 'aws'
+          ? button('Change AWS account', () => action('request', undefined, {awsMode:'ongoing'}))
+          : button('Change connection', () => action('request')));
         const confirmation = node('div');
+        confirmation.className = 'connection-confirmation';
         confirmation.hidden = true;
         const remove = button('Disconnect', () => {confirmation.hidden = false; confirm.focus();});
         const confirm = button('Disconnect from NED', () => action('disconnect'));
         confirmation.append(node('p', `Disconnect ${names[provider]}?`), confirm,
           button('Keep connection', () => {confirmation.hidden = true; remove.focus();}));
-        section.append(remove, confirmation);
+        options.append(remove, confirmation);
+        manage.addEventListener('toggle', () => { if (!manage.open) confirmation.hidden = true; });
+        actions.append(manage);
       }
     } else if (compact&&(provider==='github'||!['sign_in','confirm'].includes(pending.state))) {
       const reconnect=status==='connected' && identity && ['github','aws'].includes(provider);
@@ -658,7 +651,6 @@ export function mountProviderIdentity({document, fetch: request = apiFetch} = {}
     }
   }
 
-  document.getElementById('provider-refresh').addEventListener('click', refresh);
   document.addEventListener('ned-context-layout', () => {
     const next = settingsVisible();
     if (next === visible) return;
