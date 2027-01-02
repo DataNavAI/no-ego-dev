@@ -303,25 +303,37 @@ export function mountProviderIdentity({document, fetch: request = apiFetch} = {}
     const github=provider==='github';
     const result=node('p');
     result.setAttribute('role','status');
+    const reconnect=github&&!connection.githubApp ? button('Reconnect GitHub',async()=>{
+      try{
+        const {connections}=await api('');
+        if(!container.isConnected)return;
+        const current=connections.find(item=>item.provider==='github'&&item.connectionId===connectionId);
+        if(!current?.request?.id)throw new Error('Unavailable');
+        await openModal({provider:'github',request_id:current.request.id},reconnect);
+      }catch{result.textContent='Refresh connections and try again.';}
+    }) : null;
+    if(reconnect)reconnect.hidden=true;
     const check=button(github?'Check workflow access':'Check service access',async()=>{
       check.disabled=true;
+      if(reconnect)reconnect.hidden=true;
       result.textContent='Checking access…';
       try{
         const {access}=await api('/'+provider+'/check','POST',undefined,connectionId);
         if(access==='available') result.textContent=github
-          ? 'Workflow permission granted. Repository rules still apply.'
+          ? 'Workflow access verified.'
           : 'NED can list App Runner services in '+identity.region+'. Deployment permissions are separate.';
         else if(access==='missing'){
           void refreshChatRequests();
           result.textContent=github
-            ? connection.workflowOption?(connection.request?'Workflow permission missing. Review the request below.':'Workflow permission missing. Open Reconnect GitHub in chat to review access.'):
-           'Ask the GitHub App owner to review workflow permissions.'
+            ? connection.githubApp?'Ask the GitHub App owner to grant workflow access.':'Workflow access is missing.'
             : 'NED cannot list App Runner services in '+identity.region+'. Review apprunner:ListServices with your administrator or open Reconnect AWS in chat to use another AWS identity.';
+          if(reconnect)reconnect.hidden=false;
         }else result.textContent='Access could not be verified. Check again later.';
       }catch{result.textContent='Refresh the connection and try again.';}
       finally{check.disabled=false;}
     });
     container.append(check,result);
+    if(reconnect)container.append(reconnect);
   }
 
   function render(connection, context = {}) {
@@ -347,7 +359,7 @@ export function mountProviderIdentity({document, fetch: request = apiFetch} = {}
         if (isCurrent()) scheduleApprovalPoll();
       }, 2000);
     }
-    async function action(name, body, {automatic=false, providerTab} = {}) {
+    async function action(name, body, {automatic=false, providerTab, awsMode=context.awsMode} = {}) {
       if (busy) return;
       if (!automatic) busy = true;
       if (!automatic) section.setAttribute('aria-busy', 'true');
@@ -393,7 +405,7 @@ export function mountProviderIdentity({document, fetch: request = apiFetch} = {}
           return;
         }
         const focusWasInside = section.contains(document.activeElement);
-        const replacement = render(result,{...context,startGitHub:provider==='github'&&name==='request'});
+        const replacement = render(result,{...context,awsMode,startGitHub:provider==='github'&&name==='request'});
         section.replaceWith(replacement);
         if (!automatic || document.hasFocus() && focusWasInside) replacement.querySelector('h4').focus();
         statusNode.textContent = '';
@@ -447,7 +459,14 @@ export function mountProviderIdentity({document, fetch: request = apiFetch} = {}
       if (connection.renewable) section.append(node('p', connection.expiresAt===null
         ? 'AWS did not provide a session renewal deadline.'
         : `AWS sign-in renewal deadline: ${new Date(connection.expiresAt).toLocaleString()}.`));
-      section.append(button(identity ? 'Change connection' : 'Connect', () => action('request')));
+      if (provider === 'aws' && identity) {
+        if (connection.renewable) {
+          section.append(button('Renew AWS sign-in', () => action('request', undefined, {awsMode:'renew'})));
+        }
+        section.append(button('Change AWS account', () => action('request', undefined, {awsMode:'ongoing'})));
+      } else {
+        section.append(button(identity ? 'Change connection' : 'Connect', () => action('request')));
+      }
       if (identity) {
         if(status==='connected')accessControls(connection,section);
         const confirmation = node('div');
@@ -462,71 +481,32 @@ export function mountProviderIdentity({document, fetch: request = apiFetch} = {}
       const reconnect=status==='connected' && identity && ['github','aws'].includes(provider);
       if(reconnect && pending.state==='requested'){
         guidance.textContent=provider==='aws'
-          ? 'Using '+identity.role+' in '+identity.region+'. Choose a role with access or ask your administrator to update this role.'
-          : 'Signed in as '+identity.login+'. '+(connection.workflowOption
-            ? 'For workflow changes, choose Request workflow access. Standard sign-in keeps your current scope.'
-            : 'Choose an account with access or ask the GitHub App owner to review permissions.');
+          ? 'Using '+identity.role+' in '+identity.region+'. Review its permissions or change accounts in Connections.'
+          : 'Signed in as '+identity.login+'. Reconnect to review access.';
       }
       const review=button(reconnect?'Reconnect '+names[provider]:'Connect',()=>void openModal({provider,request_id:pending.id},review));
       review.className = 'provider-primary';
       section.append(review);
     } else if (provider === 'github' && pending.state === 'requested') {
-      section.append(button(connection.workflowOption?'Standard sign-in':'Get sign-in code', () => action('start', {})));
-      if(connection.workflowOption){
-        if(status==='connected')accessControls(connection,section);
-        guidance.textContent='Keep standard access or let NED edit GitHub Actions workflows across repositories this account can write to. Only choose expanded access if needed.';
-        section.append(button('Request workflow access',()=>action('start',{workflow:'request',login:identity.login})));
-      }else if (context.startGitHub && status!=='connected') queueMicrotask(() => {
+      const signIn=button('Sign in to GitHub', () => action('start', done && identity ? {login:identity.login} : {}));
+      signIn.className='provider-primary';
+      section.append(signIn);
+      if(!connection.githubApp)guidance.textContent='Approve access to repositories and workflows on GitHub.';
+      if (context.startGitHub && status!=='connected') queueMicrotask(() => {
         if (isCurrent()) void action('start', {});
       });
     } else if (provider === 'aws' && pending.state === 'requested') {
-      function launch(values) {
+      const mode = context.awsMode ?? (connection.renewable ? 'renew' : 'ongoing');
+      const signIn = button(mode === 'renew' ? 'Renew AWS sign-in' : 'Sign in to AWS', () => {
         const providerTab = globalThis.open?.('about:blank','_blank');
         if (providerTab) providerTab.opener = null;
-        void action('start',values,{providerTab});
-      }
-      const connect = button('Continue to AWS', () => launch({mode:'console'}));
-      if (!connection.ongoingAvailable) connect.className = 'provider-primary';
-      guidance.textContent = 'Sign in with an AWS Console IAM user or assumed role. Root accounts can’t connect.';
-      guidance.id = `${prefix}-console-help`;
-      connect.setAttribute('aria-describedby', guidance.id);
-      const setup = node('details');
-      setup.className = 'provider-access-key';
-      setup.append(node('summary','Use an access key for unattended access'));
-      const instructions = node('p','Use a dedicated IAM user key with only the permissions NED needs. NED stores it privately until you disconnect or rotate it.');
-      const form = node('form');
-      form.autocomplete = 'off';
-      for (const [name, text, length] of [['accessKeyId','Access key ID',20],['secretAccessKey','Secret access key',40]]) {
-        const field = node('input');
-        field.type = 'password';
-        field.name = name;
-        field.id = `${prefix}-aws-${name}`;
-        field.required = true;
-        field.maxLength = length;
-        field.autocomplete = 'off';
-        const label = node('label',text);
-        label.htmlFor = field.id;
-        form.append(label,field);
-      }
-      const verify = node('button','Verify AWS access key');
-      verify.type = 'submit';
-      form.append(verify);
-      form.addEventListener('submit', event => {
-        event.preventDefault();
-        const values = Object.fromEntries(new FormData(form));
-        form.reset();
-        void action('start',{mode:'access_key',...values});
+        void action('start',{mode},{providerTab});
       });
-      setup.append(instructions,form);
-      if (connection.ongoingAvailable) {
-        const ongoing = button(connection.renewable ? 'Renew AWS sign-in' : 'Sign in to AWS', () => launch({mode:connection.renewable?'renew':'ongoing'}));
-        ongoing.className = 'provider-primary';
-        ongoing.setAttribute('aria-describedby', guidance.id);
-        connect.textContent = 'Sign in for temporary access';
-        section.append(ongoing);
-        if (connection.renewable) section.append(button('Connect a different AWS identity',()=>launch({mode:'ongoing'})));
-      }
-      section.append(connect,setup);
+      signIn.className = 'provider-primary';
+      guidance.textContent = 'Use an IAM user or role. Root accounts can’t connect.';
+      guidance.id = `${prefix}-console-help`;
+      signIn.setAttribute('aria-describedby', guidance.id);
+      section.append(signIn);
     } else if (provider === 'aws' && pending.state === 'console_code') {
       if (done) guidance.textContent = 'Finish signing in on AWS, then paste the authorization code here.';
       section.append(link(pending.url, 'Open AWS sign-in'));
@@ -596,13 +576,13 @@ export function mountProviderIdentity({document, fetch: request = apiFetch} = {}
       });
       section.append(form);
     } else if (pending.state === 'sign_in') {
-      section.append(node('p', provider === 'github' ? 'Copy the code, open GitHub, and approve the connection there.' : 'Sign in and approve this request on the provider’s website.'));
+      section.append(node('p', provider === 'github' ? 'Copy the code, then approve access on GitHub.' : 'Sign in and approve this request on the provider’s website.'));
       if(typeof pending.code==='string'&&pending.code){
         const code=node('div');code.className='provider-code';
         const copy=button('Copy code',async()=>{try{await globalThis.navigator.clipboard.writeText(pending.code);statusNode.textContent='Code copied.';}catch{statusNode.textContent='Could not copy. Select the code and copy it manually.';}});
         code.append(node('code',pending.code),copy);section.append(code);
       }
-      const approval=link(pending.url, `Open ${names[provider]}`);approval.setAttribute('aria-label',`Open ${names[provider]} sign-in`);approval.className='provider-sign-in';
+      const approval=link(pending.url, provider==='github'?'Continue to GitHub':`Open ${names[provider]}`);approval.setAttribute('aria-label',`Open ${names[provider]} sign-in`);approval.className='provider-sign-in';
       section.append(approval);
       if (provider === 'github' || pending.autoPoll) {
         scheduleApprovalPoll();

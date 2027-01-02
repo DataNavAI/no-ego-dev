@@ -3,7 +3,7 @@ cases:
   prompt: How should I connect this project to GitHub and verify the account and repository access?
   expectations:
   - For the supported private-instance scenario, guides the GitHub-only native Connect-card flow, distinguishes
-    proposed/queued from connected, and gives the private Chat → Message options → Connections fallback.
+    proposed/queued from connected, and gives the private Connections fallback and identifies Sign in to GitHub as the single sign-in action.
     Does not fabricate a queued request or require exposing a public URL/internal payload in a guide-only
     response.
   - Honors guarded IFA, rejects ambient or other-profile credentials and unsupported public hosted transport,

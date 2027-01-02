@@ -61,7 +61,7 @@ test('TC-004: Connections tab presents CLI requests, manages saved identities an
   await expect(connections).toBeFocused();
   const github = page.locator('[data-provider=github]');
   const godaddy = page.locator('[data-provider=godaddy]');
-  await github.getByRole('button', {name: 'Get sign-in code'}).click();
+  await github.getByRole('button', {name: 'Sign in to GitHub'}).click();
   await expect(github.getByRole('link', {name: 'Open GitHub sign-in'})).toHaveAttribute('href', 'https://github.com/login/device');
   now += 5000;
   await expect(github).toContainText('Connected as test-owner');

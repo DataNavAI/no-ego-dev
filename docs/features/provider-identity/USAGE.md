@@ -37,10 +37,9 @@ Open **Connections** from the workspace navigation or the mobile tab bar. Use **
 
 From Chat on your instance in NED Hub, ask NED to use AWS. The instance runs
 `ned identity connect aws` locally. **Connect AWS** is available in Chat when AWS needs a connection. Select it and follow the
-sign-in in your browser. With **Continue to AWS**, choose your existing Console session and enter the authorization code from AWS in the private NED dialog. NED displays the verified connection and automatically continues the Chat task that requested it. The container includes AWS CLI; the selected identity
+sign-in in your browser. With **Sign in to AWS**, choose your existing Console session and enter the authorization code from AWS in the private NED dialog. NED displays the verified connection and automatically continues the Chat task that requested it. The container includes AWS CLI; the selected identity
 applies through `ned identity exec aws -- aws …`.
 
-For unattended access, open **Use an access key for unattended access** and privately enter a dedicated IAM user key issued with the permissions for the work. Check the verified AWS account and user, then confirm. NED saves the key in the encrypted identity vault so it is available after restart. When changing keys, verify the replacement before revoking the previous key in AWS. Disconnect removes the local copy. Revoke the key in AWS to stop upstream use. Keep both key values out of Chat, issues, and logs.
 
 If an upgrade retains a previously seeded container profile, synchronize the provider identity skill from the new image before starting a fresh chat. Preserve operator-edited skill files.
 
@@ -70,6 +69,13 @@ Console connections use the remote sign-in command from AWS CLI 2.32.0 or later.
 
 In **Connect AWS**, choose **Sign in to AWS**, complete Console sign-in, and review the AWS identity before confirming. NED keeps the AWS CLI renewal state encrypted and refreshes temporary credentials as that same identity when it needs them, including after a restart. AWS controls the sign-in deadline, which can be up to 90 days. When AWS provides the deadline, NED displays it and prompts you to renew in Chat when it is approaching.
 
-Use **Renew AWS sign-in** to sign in as the same identity. Choose **Connect a different AWS identity** to change accounts or IAM principals. Existing role-based connections can move to ongoing access at their next sign-in. Disconnect removes the saved connection from NED. To revoke the session upstream, use AWS sign-in session management.
+Use **Renew AWS sign-in** to sign in as the same identity. Choose **Change AWS account** to change accounts or IAM principals. Existing role-based connections can move to ongoing access at their next sign-in. Disconnect removes the saved connection from NED. To revoke the session upstream, use AWS sign-in session management.
 
 [AWS sign-in session management](https://docs.aws.amazon.com/signin/latest/userguide/oauth-sign-in-session-management.html)
+
+### GitHub repository and workflow access
+
+Use **Sign in to GitHub** for one private authorization flow covering repositories
+and Actions workflow files. NED verifies the granted scopes before saving the
+connection. GitHub applies your account’s permissions and organization and
+repository rules.

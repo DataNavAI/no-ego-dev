@@ -18,6 +18,13 @@ case "$1 $2" in
       printf 'invalid credentials JSON\n'
       exit 0
     fi
+    if [ -n "${AWS_LOGIN_CACHE_DIRECTORY-}" ]; then
+      /bin/mkdir -p "$AWS_LOGIN_CACHE_DIRECTORY"
+      if [ ! -f "$AWS_LOGIN_CACHE_DIRECTORY/01234567890123456789.json" ]; then
+        printf '[default]\nlogin_session = mock\n' > "$AWS_CONFIG_FILE"
+        printf '{"refreshToken":"mock-refresh-private","dpopKey":"mock-key-private"}' > "$AWS_LOGIN_CACHE_DIRECTORY/01234567890123456789.json"
+      fi
+    fi
     printf '{"Version":1,"AccessKeyId":"mock-console-key","SecretAccessKey":"mock-console-secret","SessionToken":"mock-console-session","Expiration":"2099-01-01T00:00:00Z"}\n'
     ;;
   'sts get-caller-identity')

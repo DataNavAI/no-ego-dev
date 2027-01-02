@@ -9,8 +9,13 @@ if(args[0]==='auth'&&args[1]==='login'){
  if(mode==='failed'){process.stderr.write('synthetic private error');process.exit(1);}
  if(mode!=='silent'){process.stderr.write('! First copy your one-time code: ABCD-');
  process.stderr.write('1234\nOpen this URL to continue in your web browser: '+(mode==='bad-url'?'https://evil.invalid/':'https://github.com/login/device')+'\n');}
- const timer=setInterval(()=>{const state=JSON.parse(readFileSync(control,'utf8')).mode;if(state==='approved'||state==='wrong-user'||state==='hang-api'){clearInterval(timer);writeFileSync(join(process.env.GH_CONFIG_DIR,'hosts.yml'),'synthetic private credential');process.exit(0);}},10);
+ const timer=setInterval(()=>{const state=JSON.parse(readFileSync(control,'utf8')).mode;if(state==='approved'||state==='wrong-user'||state==='hang-api'||state.startsWith('scope-')){clearInterval(timer);writeFileSync(join(process.env.GH_CONFIG_DIR,'hosts.yml'),'synthetic private credential');process.exit(0);}},10);
 }else if(args[0]==='api'&&JSON.parse(readFileSync(control,'utf8')).mode==='hang-api')setInterval(()=>{},1000);
-else if(args[0]==='api'&&args[1]==='user')process.stdout.write(JSON.stringify({login:JSON.parse(readFileSync(control,'utf8')).mode==='wrong-user'?'other-user':'fixture-user',id:42}));
+else if(args[0]==='api'&&args[1]==='user'){
+ const mode=JSON.parse(readFileSync(control,'utf8')).mode;
+ const scopes=mode==='scope-no-workflow'?'repo, read:org':mode==='scope-no-repo'?'workflow':'repo, read:org, workflow';
+ const headers=mode==='scope-unverified'?'':`X-OAuth-Scopes: ${scopes}\r\n`;
+ process.stdout.write('HTTP/2.0 200 OK\r\n'+headers+'Content-Type: application/json\r\n\r\n'+JSON.stringify({login:mode==='wrong-user'?'other-user':'fixture-user',id:42}));
+}
 else if(args[0]==='auth'&&args[1]==='token')process.stdout.write('synthetic-gh-selected-token\n');
 else process.exit(1);
