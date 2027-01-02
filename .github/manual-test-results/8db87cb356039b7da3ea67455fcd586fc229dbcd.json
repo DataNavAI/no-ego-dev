@@ -1,0 +1,6 @@
+{
+"candidate_sha":"8db87cb356039b7da3ea67455fcd586fc229dbcd","result":"pass","tested_at":"2027-01-02T17:25:41Z",
+"environment":"Disposable ARM64 NED with Chromium and mocked model gateway",
+"commands":["NED_STEER_VIDEO=/tmp/vid node --test --test-name-pattern='live steering' docs/features/communicator/tests/TC-069.test.js","python -m pytest","npm run lint","npm run test:all"],
+"observations":"Self-reviewed TC-069 synthetic Chromium mobile and desktop recordings on candidate 8db87cb. At 0–1s a draft and Stop coexist, at 2–3s the follow-up is in Chat during the original stream and after reload, at 4–6s both messages remain once after completion and refresh. The controlled gateway received the correction before finishing with only one run. Separate tests cover a refusal, an explicitly undelivered final steer, quoted replies, scrolling from history, and AWS verification. Private MP4 SHA256 mobile 3cbd48d53b1fbef4d6a897ea9dd690637120f570032f7c92a06de8f5571a714c, desktop 7548cb7cf2bdf9d5c84baf56788d16f88bf5cde483c14c2f08f4bfbca062222c."
+}
