@@ -55,6 +55,10 @@ and mutations.
    Core atomically claims as its canonical owner. Do not recursively delegate
    the same assignment. Include an instruction to publish actual task delivery
    outputs and name the generated artifacts in the worker's final result.
+   Supply the owner's language, observed customer behavior and limits. Require
+   a plain-language delivery impact covering today's experience, what was
+   tested separately and NED's next authorized step. Review this visible line
+   before completion alongside the saved evidence.
 3. POST `/coordinator/reconcile` with `{}`. This explicit supported tick can
    admit the reserved worker while the planning Chat turn remains open; the
    ordinary scheduled queue waits for Chat to finish. Retain/read the tick.
